@@ -88,6 +88,14 @@ found always runs (#70). Coverage is planned.
   their debug form (a class by its string form), except that `toBe` on a class instance
   (`expect<T extends object>`) tests identity, the same object (#70); `toEqual` compares its
   fields.
+- Mocks (#70): `mock(impl)` takes a function of up to four parameters and returns a `Mock0` …
+  `Mock4` that records each call's arguments (`calls`: the argument, or a tuple of them for two
+  or more) and results (`results`). Its `fn` is the function to pass where one is expected
+  (`button.onClick = m.fn`; it's a field, called as `m.fn(x)`, #331); `returns(v)` makes every
+  call return `v`, `returnsOnce(v)` the next one, and `reset()` forgets it all. `expect(m)` has
+  `toHaveBeenCalled`, `toHaveBeenCalledTimes(n)`, `toHaveBeenCalledWith(args)` (some call),
+  `toHaveBeenLastCalledWith(args)` and `toHaveReturnedWith(v)`, compared by debug form. A
+  mock's `impl` can't throw (no `throws` on its type).
 - A failed expectation stops the test (in an async test, after an `await`, it's recorded and the
   test continues). A panic or an exception escaping the test fails it, and the file goes on
   (also a panic after an `await` in an async test, #70).

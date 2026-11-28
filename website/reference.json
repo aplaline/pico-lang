@@ -193,6 +193,13 @@
     "Resolves": "std-test#Resolves",
     "Rejects": "std-test#Rejects",
     "ObjectExpect": "std-test#ObjectExpect",
+    "MockCalls": "std-test#MockCalls",
+    "Mock0": "std-test#Mock0",
+    "Mock1": "std-test#Mock1",
+    "Mock2": "std-test#Mock2",
+    "Mock3": "std-test#Mock3",
+    "Mock4": "std-test#Mock4",
+    "MockExpect": "std-test#MockExpect",
     "DurationParts": "std-time#DurationParts",
     "Duration": "std-time#Duration",
     "Instant": "std-time#Instant",
@@ -25357,6 +25364,591 @@
             }
           ],
           "source": "test.pi:2369",
+          "members": []
+        },
+        {
+          "name": "MockCalls",
+          "kind": "class",
+          "signature": "class MockCalls<P, R>",
+          "doc": "<p>What a mock recorded (#70): the arguments of each call (<code>P</code>: the argument, a tuple of them\nfor two or more, <code>void</code> for none) and what each returned. <code>Mock0</code> … <code>Mock4</code> add the\nfunction to pass around, <code>fn</code>; <code>expect(m)</code> checks the calls.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"calls\", () => {\n  const m = mock((x: int) => x * 2)\n  m.fn(3)\n  expect(m.calls).toEqual([3])\n  expect(m.results).toEqual([6])\n})\n// pico test: ✓ calls"
+            }
+          ],
+          "source": "test.pi:2387",
+          "members": [
+            {
+              "name": "calls",
+              "kind": "field",
+              "signature": "public calls: P[] = []",
+              "doc": "<p>Each call's arguments, in order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"pairs\", () => {\n  const m = mock((a: int, b: string) => `${b}${a}`)\n  m.fn(1, \"x\")\n  expect(m.calls[0][1]).toBe(\"x\")\n})\n// pico test: ✓ pairs"
+                }
+              ],
+              "source": "test.pi:2401",
+              "members": []
+            },
+            {
+              "name": "results",
+              "kind": "field",
+              "signature": "public results: R[] = []",
+              "doc": "<p>What each call returned, in order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"results\", () => {\n  const m = mock(() => \"hi\")\n  m.fn()\n  expect(m.results).toEqual([\"hi\"])\n})\n// pico test: ✓ results"
+                }
+              ],
+              "source": "test.pi:2415",
+              "members": []
+            },
+            {
+              "name": "callCount",
+              "kind": "property",
+              "signature": "public get callCount(): int",
+              "doc": "<p>How many times it was called.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"callCount\", () => {\n  const m = mock((x: int) => x)\n  m.fn(1)\n  m.fn(2)\n  expect(m.callCount).toBe(2)\n})\n// pico test: ✓ callCount"
+                }
+              ],
+              "source": "test.pi:2435",
+              "members": []
+            },
+            {
+              "name": "returns",
+              "kind": "method",
+              "signature": "public returns(value: R): void",
+              "doc": "<p>Every call from now on returns <code>value</code> (the implementation isn't called).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"returns\", () => {\n  const m = mock((x: int) => x * 2)\n  m.returns(7)\n  expect(m.fn(3)).toBe(7)\n})\n// pico test: ✓ returns"
+                }
+              ],
+              "source": "test.pi:2450",
+              "members": []
+            },
+            {
+              "name": "returnsOnce",
+              "kind": "method",
+              "signature": "public returnsOnce(value: R): void",
+              "doc": "<p>The next call returns <code>value</code> (several queue up, first first); then it's back to\n<code>returns</code> or the implementation.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"returnsOnce\", () => {\n  const m = mock(() => 0)\n  m.returnsOnce(1)\n  m.returnsOnce(2)\n  expect([m.fn(), m.fn(), m.fn()]).toEqual([1, 2, 0])\n})\n// pico test: ✓ returnsOnce"
+                }
+              ],
+              "source": "test.pi:2467",
+              "members": []
+            },
+            {
+              "name": "reset",
+              "kind": "method",
+              "signature": "public reset(): void",
+              "doc": "<p>Forgets the calls, the results and what <code>returns</code> and <code>returnsOnce</code> set.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"reset\", () => {\n  const m = mock((x: int) => x)\n  m.returns(9)\n  m.fn(1)\n  m.reset()\n  expect(m.callCount).toBe(0)\n  expect(m.fn(5)).toBe(5)\n})\n// pico test: ✓ reset"
+                }
+              ],
+              "source": "test.pi:2485",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mock0",
+          "kind": "class",
+          "signature": "class Mock0<R> extends MockCalls<void, R>",
+          "doc": "<p>A mock of a function without parameters (<code>mock(() =&gt; …)</code> makes one).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, Mock0 } from \"std/test\"\n\ntest(\"Mock0\", () => {\n  const m = new Mock0<int>(() => 1)\n  expect(m.fn()).toBe(1)\n})\n// pico test: ✓ Mock0"
+            }
+          ],
+          "source": "test.pi:2526",
+          "members": [
+            {
+              "name": "fn",
+              "kind": "field",
+              "signature": "public readonly fn: () => R",
+              "doc": "<p>The function to pass where one is expected; calls are recorded.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\nfunction twice(f: () => void): void { f(); f() }\n\ntest(\"fn\", () => {\n  const m = mock(() => {})\n  twice(m.fn)\n  expect(m).toHaveBeenCalledTimes(2)\n})\n// pico test: ✓ fn"
+                }
+              ],
+              "source": "test.pi:2542",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(impl: () => R)",
+              "doc": "<p>A mock calling <code>impl</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, Mock0 } from \"std/test\"\n\ntest(\"new Mock0\", () => {\n  expect(new Mock0<string>(() => \"x\").callCount).toBe(0)\n})\n// pico test: ✓ new Mock0"
+                }
+              ],
+              "source": "test.pi:2555",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mock1",
+          "kind": "class",
+          "signature": "class Mock1<A, R> extends MockCalls<A, R>",
+          "doc": "<p>A mock of a function of one parameter (<code>mock((a: A) =&gt; …)</code> makes one).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, Mock1 } from \"std/test\"\n\ntest(\"Mock1\", () => {\n  const m = new Mock1<int, int>((x: int) => x + 1)\n  expect(m.fn(1)).toBe(2)\n})\n// pico test: ✓ Mock1"
+            }
+          ],
+          "source": "test.pi:2573",
+          "members": [
+            {
+              "name": "fn",
+              "kind": "field",
+              "signature": "public readonly fn: (a: A) => R",
+              "doc": "<p>The function to pass where one is expected; calls are recorded.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"fn\", () => {\n  const m = mock((s: string) => s.length)\n  expect([\"a\", \"bb\"].map(m.fn)).toEqual([1, 2])\n  expect(m).toHaveBeenCalledWith(\"bb\")\n})\n// pico test: ✓ fn"
+                }
+              ],
+              "source": "test.pi:2587",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(impl: (a: A) => R)",
+              "doc": "<p>A mock calling <code>impl</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, Mock1 } from \"std/test\"\n\ntest(\"new Mock1\", () => {\n  expect(new Mock1<int, bool>((x: int) => x > 0).callCount).toBe(0)\n})\n// pico test: ✓ new Mock1"
+                }
+              ],
+              "source": "test.pi:2600",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mock2",
+          "kind": "class",
+          "signature": "class Mock2<A, B, R> extends MockCalls<[A, B], R>",
+          "doc": "<p>A mock of a function of two parameters (<code>mock((a: A, b: B) =&gt; …)</code> makes one); a call's\narguments are recorded as a tuple.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, Mock2 } from \"std/test\"\n\ntest(\"Mock2\", () => {\n  const m = new Mock2<int, int, int>((a: int, b: int) => a + b)\n  expect(m.fn(1, 2)).toBe(3)\n})\n// pico test: ✓ Mock2"
+            }
+          ],
+          "source": "test.pi:2619",
+          "members": [
+            {
+              "name": "fn",
+              "kind": "field",
+              "signature": "public readonly fn: (a: A, b: B) => R",
+              "doc": "<p>The function to pass where one is expected; calls are recorded.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"fn\", () => {\n  const m = mock((a: int, b: int) => a - b)\n  m.fn(5, 3)\n  expect(m).toHaveBeenCalledWith([5, 3])\n})\n// pico test: ✓ fn"
+                }
+              ],
+              "source": "test.pi:2633",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(impl: (a: A, b: B) => R)",
+              "doc": "<p>A mock calling <code>impl</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, Mock2 } from \"std/test\"\n\ntest(\"new Mock2\", () => {\n  expect(new Mock2<int, int, int>((a: int, b: int) => a).callCount).toBe(0)\n})\n// pico test: ✓ new Mock2"
+                }
+              ],
+              "source": "test.pi:2646",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mock3",
+          "kind": "class",
+          "signature": "class Mock3<A, B, C, R> extends MockCalls<[A, B, C], R>",
+          "doc": "<p>A mock of a function of three parameters (<code>mock((a: A, b: B, c: C) =&gt; …)</code> makes one).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"Mock3\", () => {\n  const m = mock((a: int, b: int, c: int) => a + b + c)\n  expect(m.fn(1, 2, 3)).toBe(6)\n  expect(m).toHaveBeenCalledWith([1, 2, 3])\n})\n// pico test: ✓ Mock3"
+            }
+          ],
+          "source": "test.pi:2665",
+          "members": [
+            {
+              "name": "fn",
+              "kind": "field",
+              "signature": "public readonly fn: (a: A, b: B, c: C) => R",
+              "doc": "<p>The function to pass where one is expected; calls are recorded.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"fn\", () => {\n  const m = mock((a: string, b: string, c: string) => a + b + c)\n  expect(m.fn(\"a\", \"b\", \"c\")).toBe(\"abc\")\n})\n// pico test: ✓ fn"
+                }
+              ],
+              "source": "test.pi:2678",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(impl: (a: A, b: B, c: C) => R)",
+              "doc": "<p>A mock calling <code>impl</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, Mock3 } from \"std/test\"\n\ntest(\"new Mock3\", () => {\n  expect(new Mock3<int, int, int, int>((a: int, b: int, c: int) => a).callCount).toBe(0)\n})\n// pico test: ✓ new Mock3"
+                }
+              ],
+              "source": "test.pi:2691",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mock4",
+          "kind": "class",
+          "signature": "class Mock4<A, B, C, D, R> extends MockCalls<[A, B, C, D], R>",
+          "doc": "<p>A mock of a function of four parameters (<code>mock((a: A, b: B, c: C, d: D) =&gt; …)</code> makes one).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"Mock4\", () => {\n  const m = mock((a: int, b: int, c: int, d: int) => a * b * c * d)\n  expect(m.fn(1, 2, 3, 4)).toBe(24)\n  expect(m).toHaveBeenCalledWith([1, 2, 3, 4])\n})\n// pico test: ✓ Mock4"
+            }
+          ],
+          "source": "test.pi:2710",
+          "members": [
+            {
+              "name": "fn",
+              "kind": "field",
+              "signature": "public readonly fn: (a: A, b: B, c: C, d: D) => R",
+              "doc": "<p>The function to pass where one is expected; calls are recorded.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"fn\", () => {\n  const m = mock((a: int, b: int, c: int, d: int) => a + d)\n  expect(m.fn(1, 0, 0, 2)).toBe(3)\n})\n// pico test: ✓ fn"
+                }
+              ],
+              "source": "test.pi:2723",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(impl: (a: A, b: B, c: C, d: D) => R)",
+              "doc": "<p>A mock calling <code>impl</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, Mock4 } from \"std/test\"\n\ntest(\"new Mock4\", () => {\n  expect(new Mock4<int, int, int, int, int>((a: int, b: int, c: int, d: int) => a).callCount).toBe(0)\n})\n// pico test: ✓ new Mock4"
+                }
+              ],
+              "source": "test.pi:2736",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "mock",
+          "kind": "function",
+          "signature": "function mock<R>(impl: () => R): Mock0<R>",
+          "doc": "<p>A mock of a function without parameters that calls <code>impl</code> and records each call.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"mock()\", () => {\n  const m = mock(() => 42)\n  expect(m.fn()).toBe(42)\n  expect(m).toHaveBeenCalled()\n})\n// pico test: ✓ mock()"
+            }
+          ],
+          "source": "test.pi:2755",
+          "members": []
+        },
+        {
+          "name": "mock",
+          "kind": "function",
+          "signature": "function mock<A, R>(impl: (a: A) => R): Mock1<A, R>",
+          "doc": "<p>A mock of a function of one parameter that calls <code>impl</code> and records each call (#70).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\nclass Service {\n  public onValue: (v: int) => void = (v: int) => {}\n  public emit(v: int): void { this.onValue(v) }\n}\n\ntest(\"a callback\", () => {\n  const m = mock((v: int) => {})\n  const s = new Service()\n  s.onValue = m.fn\n  s.emit(3)\n  expect(m).toHaveBeenCalledTimes(1)\n  expect(m).toHaveBeenCalledWith(3)\n})\n// pico test: ✓ a callback"
+            }
+          ],
+          "source": "test.pi:2777",
+          "members": []
+        },
+        {
+          "name": "mock",
+          "kind": "function",
+          "signature": "function mock<A, B, R>(impl: (a: A, b: B) => R): Mock2<A, B, R>",
+          "doc": "<p>A mock of a function of two parameters that calls <code>impl</code> and records each call.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"mock(a, b)\", () => {\n  const m = mock((a: int, b: int) => a * b)\n  expect(m.fn(6, 7)).toBe(42)\n})\n// pico test: ✓ mock(a, b)"
+            }
+          ],
+          "source": "test.pi:2790",
+          "members": []
+        },
+        {
+          "name": "mock",
+          "kind": "function",
+          "signature": "function mock<A, B, C, R>(impl: (a: A, b: B, c: C) => R): Mock3<A, B, C, R>",
+          "doc": "<p>A mock of a function of three parameters that calls <code>impl</code> and records each call.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"mock(a, b, c)\", () => {\n  const m = mock((a: int, b: int, c: int) => a)\n  expect(m.fn(1, 2, 3)).toBe(1)\n})\n// pico test: ✓ mock(a, b, c)"
+            }
+          ],
+          "source": "test.pi:2803",
+          "members": []
+        },
+        {
+          "name": "mock",
+          "kind": "function",
+          "signature": "function mock<A, B, C, D, R>(impl: (a: A, b: B, c: C, d: D) => R): Mock4<A, B, C, D, R>",
+          "doc": "<p>A mock of a function of four parameters that calls <code>impl</code> and records each call.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"mock(a, b, c, d)\", () => {\n  const m = mock((a: int, b: int, c: int, d: int) => d)\n  expect(m.fn(1, 2, 3, 4)).toBe(4)\n})\n// pico test: ✓ mock(a, b, c, d)"
+            }
+          ],
+          "source": "test.pi:2816",
+          "members": []
+        },
+        {
+          "name": "MockExpect",
+          "kind": "class",
+          "signature": "class MockExpect<P, R>",
+          "doc": "<p>Expectations on a mock's calls (<code>expect(m)</code> makes one; #70). Arguments and results are\ncompared like <code>toEqual</code>, by their debug form.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"MockExpect\", () => {\n  const m = mock((x: int) => x)\n  expect(m).not.toHaveBeenCalled()\n})\n// pico test: ✓ MockExpect"
+            }
+          ],
+          "source": "test.pi:2831",
+          "members": [
+            {
+              "name": "mock",
+              "kind": "field",
+              "signature": "public readonly mock: MockCalls<P, R>",
+              "doc": "<p>The mock under test.</p>\n",
+              "examples": [],
+              "source": "test.pi:2833",
+              "members": []
+            },
+            {
+              "name": "negated",
+              "kind": "field",
+              "signature": "public readonly negated: bool",
+              "doc": "<p>Whether the matchers are negated (by <code>.not</code>).</p>\n",
+              "examples": [],
+              "source": "test.pi:2835",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(mock: MockCalls<P, R>, negated: bool = false)",
+              "doc": "<p>Expectations on <code>mock</code>; negated when <code>negated</code> is <code>true</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, mock, MockExpect } from \"std/test\"\n\ntest(\"by hand\", () => {\n  const m = mock(() => 1)\n  m.fn()\n  new MockExpect<void, int>(m).toHaveBeenCalled()   // what `expect(m)` makes\n})\n// pico test: ✓ by hand"
+                }
+              ],
+              "source": "test.pi:2850",
+              "members": []
+            },
+            {
+              "name": "not",
+              "kind": "property",
+              "signature": "public get not(): MockExpect<P, R>",
+              "doc": "<p>The opposite expectation: <code>expect(m).not.toHaveBeenCalled()</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"not\", () => {\n  const m = mock((x: int) => x)\n  m.fn(1)\n  expect(m).not.toHaveBeenCalledWith(2)\n})\n// pico test: ✓ not"
+                }
+              ],
+              "source": "test.pi:2868",
+              "members": []
+            },
+            {
+              "name": "toHaveBeenCalled",
+              "kind": "method",
+              "signature": "public toHaveBeenCalled(): void",
+              "doc": "<p>It was called at least once.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"toHaveBeenCalled\", () => {\n  const m = mock(() => {})\n  m.fn()\n  expect(m).toHaveBeenCalled()\n})\n// pico test: ✓ toHaveBeenCalled"
+                }
+              ],
+              "source": "test.pi:2889",
+              "members": []
+            },
+            {
+              "name": "toHaveBeenCalledTimes",
+              "kind": "method",
+              "signature": "public toHaveBeenCalledTimes(times: int): void",
+              "doc": "<p>It was called <code>times</code> times.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"toHaveBeenCalledTimes\", () => {\n  const m = mock((x: int) => x)\n  m.fn(1)\n  m.fn(2)\n  expect(m).toHaveBeenCalledTimes(2)\n})\n// pico test: ✓ toHaveBeenCalledTimes"
+                }
+              ],
+              "source": "test.pi:2905",
+              "members": []
+            },
+            {
+              "name": "toHaveBeenCalledWith",
+              "kind": "method",
+              "signature": "public toHaveBeenCalledWith(args: P): void",
+              "doc": "<p>Some call passed <code>args</code> (the argument; a tuple of them for two or more).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"toHaveBeenCalledWith\", () => {\n  const m = mock((s: string) => {})\n  m.fn(\"a\")\n  m.fn(\"b\")\n  expect(m).toHaveBeenCalledWith(\"a\")\n})\n// pico test: ✓ toHaveBeenCalledWith"
+                }
+              ],
+              "source": "test.pi:2923",
+              "members": []
+            },
+            {
+              "name": "toHaveBeenLastCalledWith",
+              "kind": "method",
+              "signature": "public toHaveBeenLastCalledWith(args: P): void",
+              "doc": "<p>The last call passed <code>args</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"toHaveBeenLastCalledWith\", () => {\n  const m = mock((x: int) => x)\n  m.fn(1)\n  m.fn(2)\n  expect(m).toHaveBeenLastCalledWith(2)\n})\n// pico test: ✓ toHaveBeenLastCalledWith"
+                }
+              ],
+              "source": "test.pi:2942",
+              "members": []
+            },
+            {
+              "name": "toHaveReturnedWith",
+              "kind": "method",
+              "signature": "public toHaveReturnedWith(value: R): void",
+              "doc": "<p>Some call returned <code>value</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"toHaveReturnedWith\", () => {\n  const m = mock((x: int) => x * 10)\n  m.fn(4)\n  expect(m).toHaveReturnedWith(40)\n})\n// pico test: ✓ toHaveReturnedWith"
+                }
+              ],
+              "source": "test.pi:2961",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "expect",
+          "kind": "function",
+          "signature": "function expect<R>(m: Mock0<R>): MockExpect<void, R>",
+          "doc": "<p>Expectations on a mock's calls (#70): <code>toHaveBeenCalled</code>, <code>toHaveBeenCalledTimes</code>,\n<code>toHaveBeenCalledWith</code>, <code>toHaveBeenLastCalledWith</code>, <code>toHaveReturnedWith</code>.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"a mock\", () => {\n  const m = mock((x: int) => x * 2)\n  m.fn(3)\n  expect(m).toHaveBeenCalledWith(3)\n  expect(m).toHaveReturnedWith(6)\n})\n// pico test: ✓ a mock"
+            }
+          ],
+          "source": "test.pi:2982",
+          "members": []
+        },
+        {
+          "name": "expect",
+          "kind": "function",
+          "signature": "function expect<A, R>(m: Mock1<A, R>): MockExpect<A, R>",
+          "doc": "<p>Expectations on a Mock1's calls (#70).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"expect(Mock1)\", () => {\n  const m = mock((x: int) => x)\n  m.fn(1)\n  expect(m).toHaveBeenCalledWith(1)\n})\n// pico test: ✓ expect(Mock1)"
+            }
+          ],
+          "source": "test.pi:2996",
+          "members": []
+        },
+        {
+          "name": "expect",
+          "kind": "function",
+          "signature": "function expect<A, B, R>(m: Mock2<A, B, R>): MockExpect<[A, B], R>",
+          "doc": "<p>Expectations on a Mock2's calls (#70).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"expect(Mock2)\", () => {\n  const m = mock((a: int, b: int) => a)\n  m.fn(1, 2)\n  expect(m).toHaveBeenCalledWith([1, 2])\n})\n// pico test: ✓ expect(Mock2)"
+            }
+          ],
+          "source": "test.pi:3010",
+          "members": []
+        },
+        {
+          "name": "expect",
+          "kind": "function",
+          "signature": "function expect<A, B, C, R>(m: Mock3<A, B, C, R>): MockExpect<[A, B, C], R>",
+          "doc": "<p>Expectations on a Mock3's calls (#70).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"expect(Mock3)\", () => {\n  const m = mock((a: int, b: int, c: int) => a)\n  m.fn(1, 2, 3)\n  expect(m).toHaveBeenCalledTimes(1)\n})\n// pico test: ✓ expect(Mock3)"
+            }
+          ],
+          "source": "test.pi:3024",
+          "members": []
+        },
+        {
+          "name": "expect",
+          "kind": "function",
+          "signature": "function expect<A, B, C, D, R>(m: Mock4<A, B, C, D, R>): MockExpect<[A, B, C, D], R>",
+          "doc": "<p>Expectations on a Mock4's calls (#70).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { test, expect, mock } from \"std/test\"\n\ntest(\"expect(Mock4)\", () => {\n  const m = mock((a: int, b: int, c: int, d: int) => a)\n  m.fn(1, 2, 3, 4)\n  expect(m).toHaveBeenCalled()\n})\n// pico test: ✓ expect(Mock4)"
+            }
+          ],
+          "source": "test.pi:3038",
           "members": []
         }
       ]
