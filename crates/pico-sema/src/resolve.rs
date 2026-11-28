@@ -24,6 +24,9 @@ pub struct Modules {
     /// The entry module (its top level may use `let`).
     pub entry: Option<FileId>,
     pub imports: Vec<Import>,
+    /// Anonymous object types to make up front (field names, sorted): those `...rest`
+    /// patterns needed in an earlier pass (#53; see `Types::anon_requests`).
+    pub anon_shapes: Vec<Vec<String>>,
     /// The local names of `export { a, b as c }` lists (`a`, `b`), by module, for the language
     /// server (#81).
     pub export_names: Vec<(FileId, Ident)>,
@@ -225,6 +228,8 @@ pub fn resolve_modules(
         globals_declared: HashSet::new(),
         f: FnState::default(),
         structs: Vec::new(),
+        anon_structs: HashMap::new(),
+        anon_shapes: modules.anon_shapes.clone(),
         top_structs: Names::default(),
         enums: Vec::new(),
         top_enums: Names::default(),
@@ -463,6 +468,10 @@ struct Resolver {
     globals_declared: HashSet<GlobalId>,
     f: FnState,
     structs: Vec<StructDef>,
+    /// Anonymous object types by their (sorted) field names (#53).
+    anon_structs: HashMap<Vec<String>, StructId>,
+    /// Those to make before anything else (`Modules::anon_shapes`).
+    anon_shapes: Vec<Vec<String>>,
     top_structs: Names<StructId>,
     enums: Vec<EnumDef>,
     top_enums: Names<EnumId>,
@@ -686,6 +695,10 @@ impl Resolver {
     // ------------------------------------------------------------ program
 
     fn program(&mut self, module: &ast::Module) -> Program {
+        // The anonymous object types an earlier pass asked for (#53).
+        for shape in std::mem::take(&mut self.anon_shapes) {
+            self.anon_struct(&shape, module.span);
+        }
         // Pass 1: top-level functions and bindings.
         let mut fn_decls: Vec<(FnId, &ast::FnDecl, Option<StructId>)> = Vec::new();
         let mut struct_decls: Vec<(StructId, &ast::StructDecl)> = Vec::new();
@@ -1102,6 +1115,7 @@ impl Resolver {
             globals: std::mem::take(&mut self.globals),
             expr_spans: std::mem::take(&mut self.spans),
             structs: std::mem::take(&mut self.structs),
+            anon_structs: std::mem::take(&mut self.anon_structs),
             enums: std::mem::take(&mut self.enums),
             error_class: self
                 .top_structs
@@ -3884,9 +3898,6 @@ impl Resolver {
             }
             // `{ x, y: py, port = 8080 }`: fields; a default replaces a null field.
             ast::PatternKind::Struct { fields, rest, .. } => {
-                if rest.is_some() {
-                    self.not_implemented(span, "`...rest` in object patterns");
-                }
                 let tmp = self.hidden_local("<destructured>", span);
                 self.f.locals[tmp.0 as usize].ty = ty;
                 out.push(Stmt::Let {
@@ -3916,6 +3927,22 @@ impl Resolver {
                         span: f.name.span,
                     });
                     self.destructure(&sub, value, mutable, None, out, global);
+                }
+                // `...rest`: the other fields, as an anonymous object (#53).
+                if let Some(Some(name)) = rest {
+                    let object = self.expr(ExprKind::Var(Var::Local(tmp)), name.span);
+                    let value = self.expr(
+                        ExprKind::RestOf {
+                            object: Box::new(object),
+                            without: fields.iter().map(|f| f.name.name.clone()).collect(),
+                        },
+                        name.span,
+                    );
+                    let ident = ast::Pattern {
+                        kind: ast::PatternKind::Ident(name.clone()),
+                        span: name.span,
+                    };
+                    self.destructure(&ident, value, mutable, None, out, global);
                 }
             }
             _ => self.not_implemented(span, "this kind of destructuring pattern"),
@@ -5065,9 +5092,31 @@ impl Resolver {
                 }
                 Ty::Fn(ps.into(), Box::new(ret), ts.into())
             }
-            ast::TypeKind::Object(_) => {
-                self.not_implemented(t.span, "object types outside discriminated unions");
-                Ty::Error
+            ast::TypeKind::Object(fs) => {
+                // `{ a: int, b: string }` (#53): the anonymous struct of its field names, its
+                // type arguments the field types (by name).
+                let mut named: Vec<(String, Ty)> = Vec::new();
+                for f in fs {
+                    let mut ty = self.resolve_type(&f.ty);
+                    if f.optional {
+                        ty = ty.nullable();
+                    }
+                    if named.iter().any(|(n, _)| *n == f.name.name) {
+                        self.error(
+                            codes::DUPLICATE_FIELD,
+                            f.name.span,
+                            format!("the field `{}` appears twice", f.name.name),
+                            "already declared",
+                        );
+                        continue;
+                    }
+                    named.push((f.name.name.clone(), ty));
+                }
+                named.sort_by(|a, b| a.0.cmp(&b.0));
+                let names: Vec<String> = named.iter().map(|(n, _)| n.clone()).collect();
+                let sid = self.anon_struct(&names, t.span);
+                let args: Vec<Ty> = named.into_iter().map(|(_, t)| t).collect();
+                Ty::Struct(sid, self.structs[sid.0 as usize].name.clone().into(), args.into())
             }
             ast::TypeKind::Immutable(inner) => Ty::Immutable(Box::new(self.resolve_type(inner))),
             ast::TypeKind::Error => Ty::Error,
@@ -5076,6 +5125,42 @@ impl Resolver {
                 Ty::Error
             }
         }
+    }
+
+    /// The anonymous struct with these field names (sorted, distinct; #53), made on first use:
+    /// generic, with one type parameter per field, so `{ a: int }` is `{a}<int>`. Two
+    /// anonymous object types are the same type when their names and field types are.
+    pub(crate) fn anon_struct(&mut self, names: &[String], span: Span) -> StructId {
+        if let Some(id) = self.anon_structs.get(names) {
+            return *id;
+        }
+        let id = StructId(self.structs.len() as u32);
+        let mut def = StructDef::new(format!("{{{}}}", names.join(", ")), span, false);
+        for (i, n) in names.iter().enumerate() {
+            def.generics.push(TypeParam {
+                name: format!("<{n}>"),
+                span,
+                bounds: Vec::new(),
+                iface_args: Vec::new(),
+                default: None,
+                comptime: None,
+                value_param: None,
+                is_len: false,
+            });
+            def.fields.push(FieldDef {
+                name: n.clone(),
+                ty: Ty::Param(Ty::type_owner(id), i as u32, format!("<{n}>").into()),
+                span,
+                preassigned: false,
+                readonly: false,
+                weak: false,
+                ephemeron: false,
+                json_name: None,
+            });
+        }
+        self.structs.push(def);
+        self.anon_structs.insert(names.to_vec(), id);
+        id
     }
 
     /// A struct, class or interface type with type arguments (defaults fill in missing ones).
@@ -7906,8 +7991,19 @@ impl Resolver {
         if let Some(s) = sid {
             self.fit_comptime_args(s, &mut type_args);
         }
+        // `{ a: 1, b }` without a type: the anonymous struct of its names (#53), used when
+        // nothing else is expected.
+        let anon = if sid.is_none() && inits.iter().all(|f| matches!(f.key, InitKey::Name)) {
+            let mut names: Vec<String> = inits.iter().map(|f| f.name.clone()).collect();
+            names.sort();
+            names.dedup();
+            (names.len() == inits.len()).then(|| self.anon_struct(&names, span))
+        } else {
+            None
+        };
         ExprKind::Object {
             ty: sid,
+            anon,
             fields: inits,
             type_args,
         }
@@ -8115,12 +8211,15 @@ fn pattern_idents<'a>(p: &'a ast::Pattern, out: &mut Vec<&'a ast::Ident>) {
             }
         }
         ast::PatternKind::Rest(Some(n)) => out.push(n),
-        ast::PatternKind::Struct { fields, .. } => {
+        ast::PatternKind::Struct { fields, rest, .. } => {
             for f in fields {
                 match &f.pat {
                     Some(p) => pattern_idents(p, out),
                     None => out.push(&f.name),
                 }
+            }
+            if let Some(Some(n)) = rest {
+                out.push(n);
             }
         }
         _ => {}

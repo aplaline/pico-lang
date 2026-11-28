@@ -4450,6 +4450,18 @@ impl FnBuilder<'_, '_> {
                 self.call_fn_value(ctor, ops, Ty::Void, e.span);
                 obj
             }
+            ExprKind::RestOf { object, .. } => {
+                // The kept fields, copied from the object into the anonymous one (#53).
+                let src_ty = self.ty_of(object);
+                let v = self.expr(object);
+                let src = self.temp(src_ty);
+                self.assign(Place::local(src), Rvalue::Use(v), e.span);
+                let ops = self.cx.types.rest_fields[&e.id]
+                    .iter()
+                    .map(|i| Operand::Copy(Place::local(src).field(*i)))
+                    .collect();
+                self.rvalue_to_temp(Rvalue::Aggregate(ty.clone(), ops), ty, e.span)
+            }
             ExprKind::Object { fields, .. } if self.cx.types.map_literals.contains_key(&e.id) => {
                 self.map_literal(fields, ty, e.span)
             }
@@ -7537,10 +7549,16 @@ impl FnBuilder<'_, '_> {
             .enumerate()
             .filter(|(_, (_, t))| has_value(t))
             .collect();
+        // (An anonymous object's name is its field names: it shows as `{ a: 1 }`, #53.)
+        let head = if name.starts_with('{') {
+            String::new()
+        } else {
+            format!("{name} ")
+        };
         if shown.is_empty() {
-            return lit(&format!("{name} {{}}"));
+            return lit(&format!("{head}{{}}"));
         }
-        let mut acc = lit(&format!("{name} {{ "));
+        let mut acc = lit(&format!("{head}{{ "));
         for (n, (i, (fname, fty))) in shown.into_iter().enumerate() {
             let sep = if n == 0 { "" } else { ", " };
             acc = self.concat_str(acc, lit(&format!("{sep}{fname}: ")), span);

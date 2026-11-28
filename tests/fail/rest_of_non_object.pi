@@ -1,0 +1,7 @@
+// `...rest` needs an object to take the other fields of (#53).
+// error: E0318
+// at: 6:14
+function f(n: int): void {
+  const p = n
+  const { ...r } = p
+}

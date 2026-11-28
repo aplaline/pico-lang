@@ -326,12 +326,28 @@ fn check(name: String, text: String, dir: &Path, opts: BuildOptions, mode: Mode)
     }
     t.stage("decorators");
     if recover || !diags.iter().any(Diagnostic::is_error) {
-        let (program, mut d) = pico_sema::resolve_modules(&module, file, &modules);
+        let before = diags.len();
+        let (mut program, mut d) = pico_sema::resolve_modules(&module, file, &modules);
         diags.append(&mut d);
         diags.extend(workers_unavailable(&program, &modules, &sm, &target_os));
         t.stage("resolve");
-        if recover || !diags.iter().any(Diagnostic::is_error) {
-            let (ty, mut d) = pico_sema::check(&program);
+        let mut checked = (recover || !diags.iter().any(Diagnostic::is_error))
+            .then(|| pico_sema::check(&program));
+        // `...rest` patterns that need anonymous object types the program doesn't have: once
+        // more with them made up front (#53).
+        if let Some((ty, _)) = &checked
+            && !ty.anon_requests.is_empty()
+        {
+            modules.anon_shapes = ty.anon_requests.clone();
+            diags.truncate(before);
+            let (p, mut d) = pico_sema::resolve_modules(&module, file, &modules);
+            program = p;
+            diags.append(&mut d);
+            diags.extend(workers_unavailable(&program, &modules, &sm, &target_os));
+            checked = (recover || !diags.iter().any(Diagnostic::is_error))
+                .then(|| pico_sema::check(&program));
+        }
+        if let Some((ty, mut d)) = checked {
             diags.append(&mut d);
             t.stage("typecheck");
             if mode == Mode::Lint && !diags.iter().any(Diagnostic::is_error) {
