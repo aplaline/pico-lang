@@ -283,7 +283,9 @@ pub fn run(f: &Fixture) -> Outcome {
             return Outcome::Fail(format!("bad directives:\n  {}", problems.join("\n  ")));
         }
     };
-    if let Some(t) = test_target()
+    // The target the native runs are for: `PICO_TEST_TARGET`, or this machine (macOS's list
+    // applies to host runs too).
+    if let Some(t) = test_target().or_else(|| Some(pico_driver::Target::host()))
         && let Some((_, why)) = target_skips(&f.root, t)
             .into_iter()
             .find(|(p, _)| f.name.starts_with(p.as_str()))
@@ -812,11 +814,12 @@ pub fn run_all(root: &Path, filter: Option<&str>) -> Report {
     report
 }
 
-/// What a target can't run yet: `tests/<os>-skip.txt` (`windows`, `wasi`, `browser`, `musl`) lists name prefixes,
+/// What a target can't run yet: `tests/<os>-skip.txt` (`windows`, `macos`, `wasi`, `browser`, `musl`) lists name prefixes,
 /// each with the task or reason; (prefix, why).
 pub fn target_skips(root: &Path, target: pico_driver::Target) -> Vec<(String, String)> {
     let file = match target.os {
         pico_driver::target::Os::Windows => "windows-skip.txt",
+        pico_driver::target::Os::Macos => "macos-skip.txt",
         pico_driver::target::Os::Wasi => "wasi-skip.txt",
         pico_driver::target::Os::Browser => "browser-skip.txt",
         // Static musl programs (no dynamic linker).
