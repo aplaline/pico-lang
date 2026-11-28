@@ -1054,6 +1054,7 @@ impl<'ctx> Gen<'ctx, '_> {
             | "pico_gc_dump_roots" => void.fn_type(&[], false),
             "pico_gc_stat" => i64t.fn_type(&[i64t.into()], false),
             "pico_arena_enter" => void.fn_type(&[], false),
+            "pico_cov_hit" => void.fn_type(&[i64t.into(), i64t.into()], false),
             "pico_arena_exit_rescue" => void.fn_type(
                 &[
                     ptr.into(),
@@ -4529,6 +4530,13 @@ impl<'ctx> Gen<'ctx, '_> {
                                 .build_call(self.rt("pico_print_newline"), &[], "")
                                 .unwrap();
                         }
+                    }
+                    Callee::Builtin(Builtin::CovHit) => {
+                        let id = self.operand(fx, &args[0]).expect("a counter id");
+                        let n = self.operand(fx, &args[1]).expect("a counter count");
+                        self.b
+                            .build_call(self.rt("pico_cov_hit"), &[id.into(), n.into()], "")
+                            .unwrap();
                     }
                     Callee::Builtin(Builtin::ArenaEnter) => {
                         self.b

@@ -61,6 +61,7 @@ pub fn lower(
                     ret: Ty::Void,
                     locals: Vec::new(),
                     blocks: vec![mir::BasicBlock {
+                        term_loc: Default::default(),
                         stmts: Vec::new(),
                         term: Terminator::Unreachable,
                     }],
@@ -513,6 +514,7 @@ fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export
             (Some(o), Some(r)) => (
                 Ty::Void,
                 mir::BasicBlock {
+                    term_loc: Default::default(),
                     stmts: vec![mir::Statement {
                         place: Place::deref(o),
                         rvalue: Rvalue::Use(Operand::Copy(Place::local(r))),
@@ -524,6 +526,7 @@ fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export
             _ => (
                 sig.ret.clone(),
                 mir::BasicBlock {
+                    term_loc: Default::default(),
                     stmts: Vec::new(),
                     term: Terminator::Return(result.map(|r| Operand::Copy(Place::local(r)))),
                 },
@@ -531,6 +534,7 @@ fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export
         };
         let blocks = vec![
             mir::BasicBlock {
+                term_loc: Default::default(),
                 stmts: Vec::new(),
                 term: Terminator::Call {
                     callee: Callee::Fn(e.func),
@@ -1245,6 +1249,7 @@ impl Cx<'_> {
             fn_id: entry,
             locals: Vec::new(),
             blocks: vec![(Vec::new(), None)],
+            term_locs: HashMap::new(),
             cur: BlockId(0),
             loops: Vec::new(),
             handlers: Vec::new(),
@@ -1353,7 +1358,9 @@ impl Cx<'_> {
         let blocks = b
             .blocks
             .into_iter()
-            .map(|(stmts, term)| mir::BasicBlock {
+            .enumerate()
+            .map(|(i, (stmts, term))| mir::BasicBlock {
+                term_loc: b.term_locs.get(&(i as u32)).copied().unwrap_or_default(),
                 stmts,
                 term: term.unwrap_or(Terminator::Unreachable),
             })
@@ -1482,6 +1489,7 @@ impl Cx<'_> {
                 locals,
                 blocks: vec![
                     mir::BasicBlock {
+                        term_loc: Default::default(),
                         stmts: vec![mir::Statement {
                             place: Place::local(this),
                             rvalue: Rvalue::Use(Operand::Copy(Place::deref(Local(0)).field(0))),
@@ -1496,6 +1504,7 @@ impl Cx<'_> {
                         },
                     },
                     mir::BasicBlock {
+                        term_loc: Default::default(),
                         stmts: Vec::new(),
                         term: Terminator::Return(result.map(|r| Operand::Copy(Place::local(r)))),
                     },
@@ -1543,6 +1552,7 @@ impl Cx<'_> {
                 locals,
                 blocks: vec![
                     mir::BasicBlock {
+                        term_loc: Default::default(),
                         stmts: Vec::new(),
                         term: Terminator::Call {
                             callee: Callee::Fn(f),
@@ -1553,6 +1563,7 @@ impl Cx<'_> {
                         },
                     },
                     mir::BasicBlock {
+                        term_loc: Default::default(),
                         stmts: Vec::new(),
                         term: Terminator::Return(result.map(|r| Operand::Copy(Place::local(r)))),
                     },
@@ -1863,6 +1874,7 @@ impl Cx<'_> {
         let _ = fns;
         let blocks = vec![
             mir::BasicBlock {
+                term_loc: Default::default(),
                 stmts: vec![mir::Statement {
                     place: Place::local(data),
                     rvalue: Rvalue::IfaceData(Operand::Copy(Place::local(Local(0)))),
@@ -1877,6 +1889,7 @@ impl Cx<'_> {
                 },
             },
             mir::BasicBlock {
+                term_loc: Default::default(),
                 stmts: Vec::new(),
                 term: Terminator::Return(result.map(|r| Operand::Copy(Place::local(r)))),
             },
@@ -1959,6 +1972,7 @@ impl Cx<'_> {
         args.extend(params[1..].iter().map(|l| Operand::Copy(Place::local(*l))));
         let blocks = vec![
             mir::BasicBlock {
+                term_loc: Default::default(),
                 stmts: vec![mir::Statement {
                     place: Place::local(data),
                     rvalue: Rvalue::IfaceData(Operand::Copy(Place::local(Local(0)))),
@@ -1973,6 +1987,7 @@ impl Cx<'_> {
                 },
             },
             mir::BasicBlock {
+                term_loc: Default::default(),
                 stmts: Vec::new(),
                 term: Terminator::Return(result.map(|r| Operand::Copy(Place::local(r)))),
             },
@@ -2022,6 +2037,7 @@ impl Cx<'_> {
             fn_id: id,
             locals: Vec::new(),
             blocks: vec![(Vec::new(), None)],
+            term_locs: HashMap::new(),
             cur: BlockId(0),
             loops: Vec::new(),
             handlers: Vec::new(),
@@ -2161,7 +2177,9 @@ impl Cx<'_> {
         let blocks = b
             .blocks
             .into_iter()
-            .map(|(stmts, term)| mir::BasicBlock {
+            .enumerate()
+            .map(|(i, (stmts, term))| mir::BasicBlock {
+                term_loc: b.term_locs.get(&(i as u32)).copied().unwrap_or_default(),
                 stmts,
                 term: term.unwrap_or(Terminator::Unreachable),
             })
@@ -2203,6 +2221,8 @@ struct FnBuilder<'c, 'a> {
     fn_id: FnId,
     locals: Vec<LocalDecl>,
     blocks: Vec<(Vec<mir::Statement>, Option<Terminator>)>,
+    /// Where each block's `return` is (coverage, #70), by block.
+    term_locs: HashMap<u32, Loc>,
     cur: BlockId,
     loops: Vec<LoopTarget>,
     /// Where a raised exception goes: the enclosing `try`s' dispatch blocks, innermost last.
@@ -4817,6 +4837,8 @@ impl FnBuilder<'_, '_> {
                     Some((v, _)) if ret_has_value => Terminator::Return(Some(v)),
                     _ => Terminator::Return(None),
                 };
+                let loc = self.loc(e.span);
+                self.term_locs.insert(self.cur.0, loc);
                 self.diverge(term);
                 Operand::Const(Const::Void)
             }

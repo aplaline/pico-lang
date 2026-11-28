@@ -8747,6 +8747,8 @@ impl<'p> Checker<'p> {
             Builtin::ArenaEnter | Builtin::ArenaExit | Builtin::ArenaExitRescue => {
                 (arity(&[0]), Ty::Void)
             }
+            // (Never written in source: the coverage pass adds it to MIR.)
+            Builtin::CovHit => (arity(&[2]), Ty::Void),
             Builtin::RefId => {
                 if let Some(x) = args.first() {
                     let t = self.infer(x);
@@ -8814,6 +8816,7 @@ impl<'p> Checker<'p> {
                 Builtin::ArenaEnter | Builtin::ArenaExit | Builtin::ArenaExitRescue => {
                     "no arguments"
                 }
+                Builtin::CovHit => "2 arguments",
                 Builtin::GcCollect
                 | Builtin::GcCollectYoung
                 | Builtin::GcPause

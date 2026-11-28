@@ -202,3 +202,66 @@ fn watch_reruns_only_affected_files() {
         "{third}"
     );
 }
+
+/// `pico test --coverage` (#70): line and branch coverage of the program's own code (not the
+/// standard library, not the test files), natively and in the interpreter alike, as a table
+/// and as `coverage/lcov.info`.
+#[test]
+fn coverage_counts_lines_and_branches() {
+    let dir = std::env::temp_dir().join(format!("pico-test-coverage-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("lib.pi"),
+        "export function sign(x: int): string {\n  if (x > 0) {\n    return \"positive\"\n  }\n  \
+         if (x < 0) {\n    return \"negative\"\n  }\n  return \"zero\"\n}\n\n\
+         export function unused(): int {\n  return 42\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("lib.test.pi"),
+        "import { test, expect } from \"std/test\"\nimport { sign } from \"./lib\"\n\
+         test(\"positive\", () => expect(sign(3)).toBe(\"positive\"))\n\
+         test(\"zero\", () => expect(sign(0)).toBe(\"zero\"))\n",
+    )
+    .unwrap();
+    for mode in [None, Some("--interp")] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_pico"));
+        cmd.current_dir(&dir).arg("test").arg("--coverage");
+        if let Some(m) = mode {
+            cmd.arg(m);
+        }
+        let out = cmd.arg(".").output().expect("run pico");
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        assert!(
+            out.status.success(),
+            "{text}{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let row = text
+            .lines()
+            .find(|l| l.trim_start().starts_with("lib.pi"))
+            .unwrap_or_else(|| panic!("no lib.pi row ({mode:?}):\n{text}"));
+        assert!(
+            row.contains("4/6") && row.contains("3/4"),
+            "{mode:?}: {row}"
+        );
+        let table = text.split("coverage:").nth(1).unwrap_or("");
+        assert!(
+            !table.contains("stdlib") && !table.contains("lib.test.pi"),
+            "{text}"
+        );
+        let lcov = std::fs::read_to_string(dir.join("coverage/lcov.info")).unwrap();
+        for want in [
+            "SF:lib.pi",
+            "DA:3,1",
+            "DA:6,0",
+            "DA:12,0",
+            "BRDA:5,0,0,0",
+            "LH:4",
+            "BRH:3",
+        ] {
+            assert!(lcov.contains(want), "{mode:?}: no {want} in\n{lcov}");
+        }
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}

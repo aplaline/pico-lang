@@ -22,6 +22,9 @@
 #if defined(_WIN32)
 #include <fcntl.h>
 #include <io.h>
+#include <process.h>
+#elif !defined(__wasi__)
+#include <unistd.h>
 #endif
 
 /* ---------------------------------------------------------------- memory: see pico_gc.c */
@@ -1250,6 +1253,56 @@ uint64_t pico_ipow_u(uint64_t base, uint64_t exp, int32_t bits, int32_t *overflo
     return (uint64_t)acc;
 }
 
+/* ---------------------------------------------------------------- coverage */
+
+/* `pico test --coverage` (#70): counter `id` of `n` was reached once more. The counters are
+ * allocated at the first hit (every hit passes the same `n`) and written at exit when
+ * PICO_COVERAGE names a directory: `<dir>/<pid>.counts`, the executable's path on the first
+ * line (its map is `<exe>.covmap`), then one count per line. */
+static uint64_t *cov_counts;
+static int64_t cov_n;
+
+void pico_cov_hit(int64_t id, int64_t n) {
+    uint64_t *c = __atomic_load_n(&cov_counts, __ATOMIC_ACQUIRE);
+    if (!c) {
+        uint64_t *fresh = calloc((size_t)n, sizeof(uint64_t));
+        uint64_t *expected = NULL;
+        if (__atomic_compare_exchange_n(&cov_counts, &expected, fresh, 0, __ATOMIC_SEQ_CST,
+                                        __ATOMIC_SEQ_CST)) {
+            cov_n = n;
+            c = fresh;
+        } else {
+            free(fresh);
+            c = expected;
+        }
+    }
+    if (id >= 0 && id < n) __atomic_fetch_add(&c[id], 1, __ATOMIC_RELAXED);
+}
+
+extern char **pico_argv;
+
+static void cov_dump(void) {
+#if defined(__wasi__)
+    return; /* (no coverage on WASI: no process ids, no PICO_COVERAGE directory) */
+#else
+    uint64_t *c = __atomic_load_n(&cov_counts, __ATOMIC_ACQUIRE);
+    const char *dir = getenv("PICO_COVERAGE");
+    if (!c || !dir || !*dir || !pico_argv || !pico_argv[0]) return;
+#if defined(_WIN32)
+    int pid = _getpid();
+#else
+    int pid = (int)getpid();
+#endif
+    char path[4096];
+    snprintf(path, sizeof path, "%s/%d.counts", dir, pid);
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+    fprintf(f, "exe %s\n", pico_argv[0]);
+    for (int64_t i = 0; i < cov_n; i++) fprintf(f, "%" PRIu64 "\n", c[i]);
+    fclose(f);
+#endif
+}
+
 /* ---------------------------------------------------------------- entry */
 
 /* Ends the program with `code`, its output flushed. On WASI a code other than 0 goes through
@@ -1260,6 +1313,11 @@ void pico_run_at_exit(void) {
     void (*f)(void) = pico_at_exit;
     pico_at_exit = NULL;
     if (f) f();
+    static int cov_written;
+    if (!cov_written) {
+        cov_written = 1;
+        cov_dump();
+    }
 }
 
 _Noreturn void pico_exit(int code) {

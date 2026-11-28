@@ -5176,6 +5176,8 @@ impl<'p> Gen<'p> {
                         s.call(import_index("ref_id"));
                         self.call_result(fx, s, dest.as_ref(), &Ty::Int(IntTy::I64))?;
                     }
+                    // No coverage on WasmGC (#70): the counter is left out.
+                    Callee::Builtin(Builtin::CovHit) => {}
                     Callee::Builtin(b) => {
                         return unsupported(format!("the builtin `{}`", b.name()));
                     }

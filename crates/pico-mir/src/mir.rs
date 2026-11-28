@@ -387,6 +387,9 @@ impl Function {
 pub struct BasicBlock {
     pub stmts: Vec<Statement>,
     pub term: Terminator,
+    /// Where the code that ended the block is, when its terminator has no `loc` of its own
+    /// (a `return`; `Loc::default()` otherwise): coverage counts the line (#70).
+    pub term_loc: Loc,
 }
 
 /// Where a place starts.

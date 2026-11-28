@@ -216,6 +216,10 @@ impl Panic {
 
 /// Runs the program's entry function, writing program output to `out`. Workers run on
 /// threads of their own, each with its own interpreter (its own globals).
+/// `pico test --coverage` (#70): how many times each coverage counter was reached, in every
+/// thread of the program (`Builtin::CovHit`). The driver writes it out after the run.
+pub static COVERAGE: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+
 pub fn run(program: &Program, out: &mut dyn Write) -> Result<(), Panic> {
     run_in(program, out, None)
 }
@@ -707,6 +711,17 @@ impl Interp<'_, '_> {
             }
             // No collector here: nothing to do, and every statistic is zero.
             Builtin::GcStat => return Value::Int(0),
+            Builtin::CovHit => {
+                if let Some(Value::Int(id)) = vals.first() {
+                    let mut c = COVERAGE.lock().unwrap_or_else(|e| e.into_inner());
+                    let i = *id as usize;
+                    if c.len() <= i {
+                        c.resize(i + 1, 0);
+                    }
+                    c[i] += 1;
+                }
+                Ok(())
+            }
             // Arenas only change where memory comes from.
             Builtin::ArenaEnter
             | Builtin::ArenaExit

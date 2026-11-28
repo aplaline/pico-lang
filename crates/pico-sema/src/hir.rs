@@ -830,6 +830,9 @@ pub enum Builtin {
     /// Opening and closing a scoped arena (lowering emits them around `arena { … }`).
     ArenaEnter,
     ArenaExit,
+    /// `pico test --coverage`: counter `id` of `count` (constant `int`s) was reached once more.
+    /// Only the coverage pass emits it (#70).
+    CovHit,
     /// Closing an arena while an exception leaves it: what the pending exception reaches in
     /// the arena is first copied to the heap.
     ArenaExitRescue,
@@ -988,6 +991,7 @@ impl Builtin {
             Builtin::ReactivityOn => "__reactivity_on",
             Builtin::ArenaEnter => "<arena enter>",
             Builtin::ArenaExit => "<arena exit>",
+            Builtin::CovHit => "<coverage hit>",
             Builtin::ArenaExitRescue => "<arena exit, rescuing the exception>",
             Builtin::RawArenaNew => "__raw_arena_new",
             Builtin::RawArenaFree => "__raw_arena_free",
