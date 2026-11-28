@@ -1,6 +1,6 @@
 # Pico for VS Code
 
-Support for the [Pico Programming Language](https://padcom.github.io/pico-lang/): TypeScript-style
+Support for the [Pico Programming Language](https://aplaline.github.io/pico-lang/): TypeScript-style
 syntax, compiled through LLVM to native code and WebAssembly.
 
 ```ts
@@ -15,7 +15,7 @@ const res = await fetch("https://api.example.com/users", {
 ## Requirements
 
 The extension runs the `pico` compiler, which isn't bundled: install a release from the
-[downloads](https://github.com/padcom/pico-lang/releases/latest) (macOS, Linux and Windows) and put
+[downloads](https://github.com/aplaline/pico-lang/releases/latest) (macOS, Linux and Windows) and put
 its `bin` directory on your PATH, or point `pico.server.path` at it. Debugging also needs lldb
 (`lldb-dap`; Xcode's on macOS).
 
@@ -66,10 +66,10 @@ The command **pico: Restart Language Server** restarts it, after updating `pico`
 
 ## Links
 
-[Website](https://padcom.github.io/pico-lang/) ·
-[Language tour](https://github.com/padcom/pico-lang/blob/main/docs/TOUR.md) ·
-[Specification](https://github.com/padcom/pico-lang/tree/main/docs/spec) ·
-[Issues](https://github.com/padcom/pico-lang/issues)
+[Website](https://aplaline.github.io/pico-lang/) ·
+[Language tour](https://github.com/aplaline/pico-lang/blob/main/docs/TOUR.md) ·
+[Specification](https://github.com/aplaline/pico-lang/tree/main/docs/spec) ·
+[Issues](https://github.com/aplaline/pico-lang/issues)
 
 ## Working on the extension
 
