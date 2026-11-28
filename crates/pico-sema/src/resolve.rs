@@ -5116,7 +5116,11 @@ impl Resolver {
                 let names: Vec<String> = named.iter().map(|(n, _)| n.clone()).collect();
                 let sid = self.anon_struct(&names, t.span);
                 let args: Vec<Ty> = named.into_iter().map(|(_, t)| t).collect();
-                Ty::Struct(sid, self.structs[sid.0 as usize].name.clone().into(), args.into())
+                Ty::Struct(
+                    sid,
+                    self.structs[sid.0 as usize].name.clone().into(),
+                    args.into(),
+                )
             }
             ast::TypeKind::Immutable(inner) => Ty::Immutable(Box::new(self.resolve_type(inner))),
             ast::TypeKind::Error => Ty::Error,
