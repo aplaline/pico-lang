@@ -1,5 +1,6 @@
 //! The `pico` command-line tool.
 
+mod coverage;
 mod dap;
 mod doc;
 mod symbolize;
@@ -112,6 +113,10 @@ enum Command {
         /// Store the snapshots `toMatchSnapshot` takes again, replacing the old ones (#70).
         #[arg(short = 'u', long)]
         update_snapshots: bool,
+        /// Measure line and branch coverage of the program's own code: a table after the
+        /// summary, and `coverage/lcov.info` (#70).
+        #[arg(long)]
+        coverage: bool,
     },
     /// Run the benchmarks (`bench(…)` from `std/test`) in `*.bench.pi` and `*.test.pi`
     /// files, one file at a time, optimized.
@@ -429,6 +434,7 @@ fn main() -> ExitCode {
             watch,
             jobs,
             update_snapshots,
+            coverage,
         }) => {
             let t = TestRun {
                 paths: if paths.is_empty() {
@@ -442,6 +448,7 @@ fn main() -> ExitCode {
                 bench: false,
                 jobs: jobs.unwrap_or_else(|| default_jobs(TEST_JOB_MB)),
                 update_snapshots,
+                coverage,
             };
             if watch { t.watch() } else { t.run() }
         }
@@ -457,6 +464,7 @@ fn main() -> ExitCode {
             bench: true,
             jobs: 1,
             update_snapshots: false,
+            coverage: false,
         }
         .run(),
         None => ExitCode::SUCCESS,
@@ -474,6 +482,8 @@ struct TestRun {
     jobs: usize,
     /// `-u`: `toMatchSnapshot` stores its snapshots again.
     update_snapshots: bool,
+    /// `--coverage`: line and branch coverage (#70).
+    coverage: bool,
 }
 
 /// One file's result.
@@ -536,6 +546,10 @@ impl TestRun {
         if self.update_snapshots {
             cmd.env("PICO_TEST_UPDATE", "1");
         }
+        match self.coverage_dir() {
+            Some(d) => cmd.env("PICO_COVERAGE", d),
+            None => cmd.env_remove("PICO_COVERAGE"),
+        };
         match &self.filter {
             Some(f) => cmd.env("PICO_TEST_FILTER", f),
             None => cmd.env_remove("PICO_TEST_FILTER"),
@@ -610,7 +624,39 @@ impl TestRun {
         self.run_files(&files)
     }
 
+    /// Where the runs' coverage counts go (one directory per `pico test`).
+    fn coverage_dir(&self) -> Option<PathBuf> {
+        self.coverage
+            .then(|| std::env::temp_dir().join(format!("pico-coverage-{}", std::process::id())))
+    }
+
     fn run_files(&self, files: &[PathBuf]) -> ExitCode {
+        let cov = self.coverage_dir();
+        if let Some(d) = &cov {
+            let _ = std::fs::remove_dir_all(d);
+            if let Err(e) = std::fs::create_dir_all(d) {
+                eprintln!("error: cannot create {}: {e}", d.display());
+                return ExitCode::FAILURE;
+            }
+        }
+        let code = self.run_files_counted(files);
+        if let Some(d) = &cov {
+            let report = coverage::collect(d);
+            let _ = std::fs::remove_dir_all(d);
+            let cwd = std::env::current_dir().unwrap_or_default();
+            print!("{}", coverage::table(&report, &cwd));
+            let out = Path::new("coverage");
+            match std::fs::create_dir_all(out)
+                .and_then(|_| std::fs::write(out.join("lcov.info"), coverage::lcov(&report)))
+            {
+                Ok(()) => println!("  (lcov: coverage/lcov.info)"),
+                Err(e) => eprintln!("error: cannot write coverage/lcov.info: {e}"),
+            }
+        }
+        code
+    }
+
+    fn run_files_counted(&self, files: &[PathBuf]) -> ExitCode {
         let next = std::sync::atomic::AtomicUsize::new(0);
         let results: std::sync::Mutex<Vec<FileResult>> = std::sync::Mutex::new(Vec::new());
         let print = std::sync::Mutex::new(());
@@ -782,21 +828,68 @@ fn explain_hint(diags: &[pico_diag::Diagnostic]) {
     }
 }
 
+/// `PICO_COVERAGE=<dir>` (set by `pico test --coverage`, #70): the directory the counts go to.
+fn coverage_dir() -> Option<PathBuf> {
+    std::env::var_os("PICO_COVERAGE")
+        .filter(|d| !d.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Adds the coverage counters to the checked program; what they stand for.
+fn instrument_coverage(checked: &mut pico_driver::Checked) -> Option<pico_mir::coverage::Map> {
+    let mir = checked.mir.as_mut()?;
+    // The standard library isn't the program's own code: its files, by either spelling.
+    let std_dir = pico_driver::stdlib_dir();
+    let mut std_dirs = vec![std_dir.display().to_string()];
+    if let Ok(c) = pico_runtime::canonical(&std_dir) {
+        std_dirs.push(c.display().to_string());
+    }
+    Some(pico_mir::coverage::instrument(mir, |f| {
+        std_dirs
+            .iter()
+            .all(|d| pico_mir::coverage::counted_file(f, &format!("{}/", d.trim_end_matches('/'))))
+    }))
+}
+
+/// After an interpreted run with coverage: `<dir>/<pid>.counts` (naming its map, written next
+/// to it) with the interpreter's counts.
+fn write_interp_coverage(dir: &Path, map: &pico_mir::coverage::Map) {
+    let pid = std::process::id();
+    let map_path = dir.join(format!("{pid}.covmap"));
+    if std::fs::write(&map_path, map.to_text()).is_err() {
+        return;
+    }
+    let counts = pico_interp::COVERAGE
+        .lock()
+        .map(|c| c.clone())
+        .unwrap_or_default();
+    let mut text = format!("map {}\n", map_path.display());
+    for i in 0..map.counters.len() {
+        text.push_str(&format!("{}\n", counts.get(i).copied().unwrap_or(0)));
+    }
+    let _ = std::fs::write(dir.join(format!("{pid}.counts")), text);
+}
+
 fn run(path: &Path, interp: bool, opts: pico_driver::BuildOptions, args: &[String]) -> ExitCode {
-    let checked = match checked_or_report(path, opts) {
+    let mut checked = match checked_or_report(path, opts) {
         Ok(c) => c,
         Err(code) => return code,
     };
+    let coverage = coverage_dir().and_then(|d| Some((d, instrument_coverage(&mut checked)?)));
     if interp {
         let mir = checked.mir.as_ref().expect("MIR after a clean check");
         let mut out = std::io::stdout();
-        return match pico_driver::run_interp_with(
+        let r = pico_driver::run_interp_with(
             mir,
             &mut out,
             None,
             args.to_vec(),
             Some(path.to_path_buf()),
-        ) {
+        );
+        if let Some((dir, map)) = &coverage {
+            write_interp_coverage(dir, map);
+        }
+        return match r {
             Ok(()) => ExitCode::SUCCESS,
             Err(p) if p.exit.is_some() => ExitCode::from(p.exit.unwrap_or(0).clamp(0, 255) as u8),
             Err(p) => {
@@ -816,6 +909,12 @@ fn run(path: &Path, interp: bool, opts: pico_driver::BuildOptions, args: &[Strin
             return ExitCode::FAILURE;
         }
     };
+    if let Some((_, map)) = &coverage {
+        // What the executable's counts stand for (its counts file names the executable).
+        let mut p = exe.clone().into_os_string();
+        p.push(".covmap");
+        let _ = std::fs::write(p, map.to_text());
+    }
     timings_peak();
     let mut cmd = match run_command(&exe, opts.target) {
         Ok(c) => c,
