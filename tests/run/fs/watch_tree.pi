@@ -58,6 +58,15 @@ async function events(w: Watcher, n: i32): Promise<void> {
   for (let i = 0; i < n; i++) show(await w.next())
 }
 
+/// `n` events, by path: a recursive removal may come in more than one look at the tree (the
+/// files first while the directory is still there, as on macOS's FSEvents), in either order.
+async function sortedEvents(w: Watcher, n: i32): Promise<void> {
+  const got: WatchEvent[] = []
+  for (let i = 0; i < n; i++) got.push((await w.next())!)
+  got.sort((a: WatchEvent, b: WatchEvent) => a.path.localeCompare(b.path))
+  for (const e of got) show(e)
+}
+
 await mkdir("t/a/b/c", recursive: true)
 await mkdir("t/k")
 await writeText("t/a/b/c/deep.txt", "1")
@@ -76,7 +85,7 @@ await events(w, 4)
 await writeText("t/n/o/p/q.txt", "r", append: true)
 await events(w, 1)
 await remove("t/z", recursive: true)
-await events(w, 5)
+await sortedEvents(w, 5)
 await writeText("t/k/x.txt", "y", append: true)
 await events(w, 1)
 w.close()
