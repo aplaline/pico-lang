@@ -1,0 +1,88 @@
+// Mocks (#70): `mock(impl)` records calls and results; `m.fn` is the function to pass; the
+// call matchers on `expect(m)`, negated, and what a failing one says.
+// exit: 1
+// expect:   ✓ records calls
+// expect:   ✓ returns and returnsOnce
+// expect:   ✓ arities
+// expect:   ✓ a callback field
+// expect:   ✓ not
+// expect:   ✗ wrong arguments
+// expect:       expected the mock to have been called with 2, but its calls were [1]
+// expect:   ✗ never called
+// expect:       expected the mock to have been called 1 time, but its calls were []
+// expect: pico-test: 5 passed, 2 failed, 0 skipped
+import { env } from "std/process"
+import { test, expect, mock } from "std/test"
+
+env.set("PICO_TEST_TIMES", "0")
+
+class Service {
+  public onValue: (v: int) => void = (v: int) => {}
+
+  public emit(v: int): void { this.onValue(v) }
+}
+
+test("records calls", () => {
+  const m = mock((x: int) => x * 2)
+  expect([1, 2, 3].map(m.fn)).toEqual([2, 4, 6])
+  expect(m.calls).toEqual([1, 2, 3])
+  expect(m.results).toEqual([2, 4, 6])
+  expect(m.callCount).toBe(3)
+  expect(m).toHaveBeenCalledTimes(3)
+  expect(m).toHaveBeenCalledWith(2)
+  expect(m).toHaveBeenLastCalledWith(3)
+  expect(m).toHaveReturnedWith(6)
+})
+
+test("returns and returnsOnce", () => {
+  const m = mock((s: string) => s.length)
+  m.returnsOnce(100)
+  m.returns(7)
+  expect([m.fn("a"), m.fn("bb"), m.fn("ccc")]).toEqual([100, 7, 7])
+  m.reset()
+  expect(m.callCount).toBe(0)
+  expect(m.fn("abcd")).toBe(4)
+})
+
+test("arities", () => {
+  const z = mock(() => "none")
+  expect(z.fn()).toBe("none")
+  expect(z).toHaveBeenCalled()
+  const two = mock((a: int, b: string) => `${b}${a}`)
+  expect(two.fn(1, "x")).toBe("x1")
+  expect(two).toHaveBeenCalledWith([1, "x"])
+  const three = mock((a: int, b: int, c: int) => a + b + c)
+  expect(three.fn(1, 2, 3)).toBe(6)
+  expect(three).toHaveBeenCalledWith([1, 2, 3])
+  const four = mock((a: bool, b: bool, c: bool, d: bool) => a && d)
+  expect(four.fn(true, false, false, true)).toBe(true)
+  expect(four).toHaveBeenLastCalledWith([true, false, false, true])
+})
+
+test("a callback field", () => {
+  const m = mock((v: int) => {})
+  const s = new Service()
+  s.onValue = m.fn
+  s.emit(5)
+  s.emit(6)
+  expect(m.calls).toEqual([5, 6])
+})
+
+test("not", () => {
+  const m = mock((x: int) => x)
+  expect(m).not.toHaveBeenCalled()
+  m.fn(1)
+  expect(m).not.toHaveBeenCalledWith(2)
+  expect(m).not.toHaveReturnedWith(2)
+})
+
+test("wrong arguments", () => {
+  const m = mock((x: int) => x)
+  m.fn(1)
+  expect(m).toHaveBeenCalledWith(2)
+})
+
+test("never called", () => {
+  const m = mock(() => {})
+  expect(m).toHaveBeenCalledTimes(1)
+})

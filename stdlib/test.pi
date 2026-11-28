@@ -2367,3 +2367,672 @@ export function expect<T>(actual: T): Expect<T> { new Expect<T>(actual) }
 /// // pico test: ✓ an object
 /// ```
 export function expect<T extends object>(actual: T): ObjectExpect<T> { new ObjectExpect<T>(actual) }
+
+/// What a mock recorded (#70): the arguments of each call (`P`: the argument, a tuple of them
+/// for two or more, `void` for none) and what each returned. `Mock0` … `Mock4` add the
+/// function to pass around, `fn`; `expect(m)` checks the calls.
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("calls", () => {
+///   const m = mock((x: int) => x * 2)
+///   m.fn(3)
+///   expect(m.calls).toEqual([3])
+///   expect(m.results).toEqual([6])
+/// })
+/// // pico test: ✓ calls
+/// ```
+export class MockCalls<P, R> {
+  /// Each call's arguments, in order.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("pairs", () => {
+  ///   const m = mock((a: int, b: string) => `${b}${a}`)
+  ///   m.fn(1, "x")
+  ///   expect(m.calls[0][1]).toBe("x")
+  /// })
+  /// // pico test: ✓ pairs
+  /// ```
+  public calls: P[] = []
+  /// What each call returned, in order.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("results", () => {
+  ///   const m = mock(() => "hi")
+  ///   m.fn()
+  ///   expect(m.results).toEqual(["hi"])
+  /// })
+  /// // pico test: ✓ results
+  /// ```
+  public results: R[] = []
+  /// (`returns`: what every call returns instead of calling the implementation.)
+  __always: R[] = []
+  /// (`returnsOnce`: what the next calls return, first first.)
+  __once: R[] = []
+
+  /// How many times it was called.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("callCount", () => {
+  ///   const m = mock((x: int) => x)
+  ///   m.fn(1)
+  ///   m.fn(2)
+  ///   expect(m.callCount).toBe(2)
+  /// })
+  /// // pico test: ✓ callCount
+  /// ```
+  public get callCount(): int { return this.calls.length }
+
+  /// Every call from now on returns `value` (the implementation isn't called).
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("returns", () => {
+  ///   const m = mock((x: int) => x * 2)
+  ///   m.returns(7)
+  ///   expect(m.fn(3)).toBe(7)
+  /// })
+  /// // pico test: ✓ returns
+  /// ```
+  public returns(value: R): void { this.__always = [value] }
+
+  /// The next call returns `value` (several queue up, first first); then it's back to
+  /// `returns` or the implementation.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("returnsOnce", () => {
+  ///   const m = mock(() => 0)
+  ///   m.returnsOnce(1)
+  ///   m.returnsOnce(2)
+  ///   expect([m.fn(), m.fn(), m.fn()]).toEqual([1, 2, 0])
+  /// })
+  /// // pico test: ✓ returnsOnce
+  /// ```
+  public returnsOnce(value: R): void { this.__once.push(value) }
+
+  /// Forgets the calls, the results and what `returns` and `returnsOnce` set.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("reset", () => {
+  ///   const m = mock((x: int) => x)
+  ///   m.returns(9)
+  ///   m.fn(1)
+  ///   m.reset()
+  ///   expect(m.callCount).toBe(0)
+  ///   expect(m.fn(5)).toBe(5)
+  /// })
+  /// // pico test: ✓ reset
+  /// ```
+  public reset(): void {
+    this.calls = []
+    this.results = []
+    this.__always = []
+    this.__once = []
+  }
+
+  /// (Records a call of `args`, and what it returns: a queued value, the `returns` value, or
+  /// `impl`'s.)
+  protected __record(args: P, impl: () => R): R {
+    this.calls.push(args)
+    let r: R
+    if (this.__once.length > 0) {
+      const first = this.__once[0]
+      this.__once.splice(0, 1)
+      r = first
+    } else if (this.__always.length > 0) {
+      r = this.__always[0]
+    } else {
+      r = impl()
+    }
+    this.results.push(r)
+    return r
+  }
+}
+
+/// (The `void` argument list a `Mock0` records.)
+function __nothing(): void {}
+
+/// A mock of a function without parameters (`mock(() => …)` makes one).
+///
+/// @example
+/// ```ts
+/// import { test, expect, Mock0 } from "std/test"
+///
+/// test("Mock0", () => {
+///   const m = new Mock0<int>(() => 1)
+///   expect(m.fn()).toBe(1)
+/// })
+/// // pico test: ✓ Mock0
+/// ```
+export class Mock0<R> extends MockCalls<void, R> {
+  /// The function to pass where one is expected; calls are recorded.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// function twice(f: () => void): void { f(); f() }
+  ///
+  /// test("fn", () => {
+  ///   const m = mock(() => {})
+  ///   twice(m.fn)
+  ///   expect(m).toHaveBeenCalledTimes(2)
+  /// })
+  /// // pico test: ✓ fn
+  /// ```
+  public readonly fn: () => R
+
+  /// A mock calling `impl`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, Mock0 } from "std/test"
+  ///
+  /// test("new Mock0", () => {
+  ///   expect(new Mock0<string>(() => "x").callCount).toBe(0)
+  /// })
+  /// // pico test: ✓ new Mock0
+  /// ```
+  constructor(impl: () => R) {
+    super()
+    this.fn = (): R => this.__record(__nothing(), impl)
+  }
+}
+
+/// A mock of a function of one parameter (`mock((a: A) => …)` makes one).
+///
+/// @example
+/// ```ts
+/// import { test, expect, Mock1 } from "std/test"
+///
+/// test("Mock1", () => {
+///   const m = new Mock1<int, int>((x: int) => x + 1)
+///   expect(m.fn(1)).toBe(2)
+/// })
+/// // pico test: ✓ Mock1
+/// ```
+export class Mock1<A, R> extends MockCalls<A, R> {
+  /// The function to pass where one is expected; calls are recorded.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("fn", () => {
+  ///   const m = mock((s: string) => s.length)
+  ///   expect(["a", "bb"].map(m.fn)).toEqual([1, 2])
+  ///   expect(m).toHaveBeenCalledWith("bb")
+  /// })
+  /// // pico test: ✓ fn
+  /// ```
+  public readonly fn: (a: A) => R
+
+  /// A mock calling `impl`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, Mock1 } from "std/test"
+  ///
+  /// test("new Mock1", () => {
+  ///   expect(new Mock1<int, bool>((x: int) => x > 0).callCount).toBe(0)
+  /// })
+  /// // pico test: ✓ new Mock1
+  /// ```
+  constructor(impl: (a: A) => R) {
+    super()
+    this.fn = (a: A): R => this.__record(a, () => impl(a))
+  }
+}
+
+/// A mock of a function of two parameters (`mock((a: A, b: B) => …)` makes one); a call's
+/// arguments are recorded as a tuple.
+///
+/// @example
+/// ```ts
+/// import { test, expect, Mock2 } from "std/test"
+///
+/// test("Mock2", () => {
+///   const m = new Mock2<int, int, int>((a: int, b: int) => a + b)
+///   expect(m.fn(1, 2)).toBe(3)
+/// })
+/// // pico test: ✓ Mock2
+/// ```
+export class Mock2<A, B, R> extends MockCalls<[A, B], R> {
+  /// The function to pass where one is expected; calls are recorded.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("fn", () => {
+  ///   const m = mock((a: int, b: int) => a - b)
+  ///   m.fn(5, 3)
+  ///   expect(m).toHaveBeenCalledWith([5, 3])
+  /// })
+  /// // pico test: ✓ fn
+  /// ```
+  public readonly fn: (a: A, b: B) => R
+
+  /// A mock calling `impl`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, Mock2 } from "std/test"
+  ///
+  /// test("new Mock2", () => {
+  ///   expect(new Mock2<int, int, int>((a: int, b: int) => a).callCount).toBe(0)
+  /// })
+  /// // pico test: ✓ new Mock2
+  /// ```
+  constructor(impl: (a: A, b: B) => R) {
+    super()
+    this.fn = (a: A, b: B): R => this.__record([a, b], () => impl(a, b))
+  }
+}
+
+/// A mock of a function of three parameters (`mock((a: A, b: B, c: C) => …)` makes one).
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("Mock3", () => {
+///   const m = mock((a: int, b: int, c: int) => a + b + c)
+///   expect(m.fn(1, 2, 3)).toBe(6)
+///   expect(m).toHaveBeenCalledWith([1, 2, 3])
+/// })
+/// // pico test: ✓ Mock3
+/// ```
+export class Mock3<A, B, C, R> extends MockCalls<[A, B, C], R> {
+  /// The function to pass where one is expected; calls are recorded.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("fn", () => {
+  ///   const m = mock((a: string, b: string, c: string) => a + b + c)
+  ///   expect(m.fn("a", "b", "c")).toBe("abc")
+  /// })
+  /// // pico test: ✓ fn
+  /// ```
+  public readonly fn: (a: A, b: B, c: C) => R
+
+  /// A mock calling `impl`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, Mock3 } from "std/test"
+  ///
+  /// test("new Mock3", () => {
+  ///   expect(new Mock3<int, int, int, int>((a: int, b: int, c: int) => a).callCount).toBe(0)
+  /// })
+  /// // pico test: ✓ new Mock3
+  /// ```
+  constructor(impl: (a: A, b: B, c: C) => R) {
+    super()
+    this.fn = (a: A, b: B, c: C): R => this.__record([a, b, c], () => impl(a, b, c))
+  }
+}
+
+/// A mock of a function of four parameters (`mock((a: A, b: B, c: C, d: D) => …)` makes one).
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("Mock4", () => {
+///   const m = mock((a: int, b: int, c: int, d: int) => a * b * c * d)
+///   expect(m.fn(1, 2, 3, 4)).toBe(24)
+///   expect(m).toHaveBeenCalledWith([1, 2, 3, 4])
+/// })
+/// // pico test: ✓ Mock4
+/// ```
+export class Mock4<A, B, C, D, R> extends MockCalls<[A, B, C, D], R> {
+  /// The function to pass where one is expected; calls are recorded.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("fn", () => {
+  ///   const m = mock((a: int, b: int, c: int, d: int) => a + d)
+  ///   expect(m.fn(1, 0, 0, 2)).toBe(3)
+  /// })
+  /// // pico test: ✓ fn
+  /// ```
+  public readonly fn: (a: A, b: B, c: C, d: D) => R
+
+  /// A mock calling `impl`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, Mock4 } from "std/test"
+  ///
+  /// test("new Mock4", () => {
+  ///   expect(new Mock4<int, int, int, int, int>((a: int, b: int, c: int, d: int) => a).callCount).toBe(0)
+  /// })
+  /// // pico test: ✓ new Mock4
+  /// ```
+  constructor(impl: (a: A, b: B, c: C, d: D) => R) {
+    super()
+    this.fn = (a: A, b: B, c: C, d: D): R => this.__record([a, b, c, d], () => impl(a, b, c, d))
+  }
+}
+
+/// A mock of a function without parameters that calls `impl` and records each call.
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("mock()", () => {
+///   const m = mock(() => 42)
+///   expect(m.fn()).toBe(42)
+///   expect(m).toHaveBeenCalled()
+/// })
+/// // pico test: ✓ mock()
+/// ```
+export function mock<R>(impl: () => R): Mock0<R> { new Mock0<R>(impl) }
+/// A mock of a function of one parameter that calls `impl` and records each call (#70).
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// class Service {
+///   public onValue: (v: int) => void = (v: int) => {}
+///   public emit(v: int): void { this.onValue(v) }
+/// }
+///
+/// test("a callback", () => {
+///   const m = mock((v: int) => {})
+///   const s = new Service()
+///   s.onValue = m.fn
+///   s.emit(3)
+///   expect(m).toHaveBeenCalledTimes(1)
+///   expect(m).toHaveBeenCalledWith(3)
+/// })
+/// // pico test: ✓ a callback
+/// ```
+export function mock<A, R>(impl: (a: A) => R): Mock1<A, R> { new Mock1<A, R>(impl) }
+/// A mock of a function of two parameters that calls `impl` and records each call.
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("mock(a, b)", () => {
+///   const m = mock((a: int, b: int) => a * b)
+///   expect(m.fn(6, 7)).toBe(42)
+/// })
+/// // pico test: ✓ mock(a, b)
+/// ```
+export function mock<A, B, R>(impl: (a: A, b: B) => R): Mock2<A, B, R> { new Mock2<A, B, R>(impl) }
+/// A mock of a function of three parameters that calls `impl` and records each call.
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("mock(a, b, c)", () => {
+///   const m = mock((a: int, b: int, c: int) => a)
+///   expect(m.fn(1, 2, 3)).toBe(1)
+/// })
+/// // pico test: ✓ mock(a, b, c)
+/// ```
+export function mock<A, B, C, R>(impl: (a: A, b: B, c: C) => R): Mock3<A, B, C, R> { new Mock3<A, B, C, R>(impl) }
+/// A mock of a function of four parameters that calls `impl` and records each call.
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("mock(a, b, c, d)", () => {
+///   const m = mock((a: int, b: int, c: int, d: int) => d)
+///   expect(m.fn(1, 2, 3, 4)).toBe(4)
+/// })
+/// // pico test: ✓ mock(a, b, c, d)
+/// ```
+export function mock<A, B, C, D, R>(impl: (a: A, b: B, c: C, d: D) => R): Mock4<A, B, C, D, R> { new Mock4<A, B, C, D, R>(impl) }
+
+/// Expectations on a mock's calls (`expect(m)` makes one; #70). Arguments and results are
+/// compared like `toEqual`, by their debug form.
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("MockExpect", () => {
+///   const m = mock((x: int) => x)
+///   expect(m).not.toHaveBeenCalled()
+/// })
+/// // pico test: ✓ MockExpect
+/// ```
+export class MockExpect<P, R> {
+  /// The mock under test.
+  public readonly mock: MockCalls<P, R>
+  /// Whether the matchers are negated (by `.not`).
+  public readonly negated: bool
+
+  /// Expectations on `mock`; negated when `negated` is `true`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, mock, MockExpect } from "std/test"
+  ///
+  /// test("by hand", () => {
+  ///   const m = mock(() => 1)
+  ///   m.fn()
+  ///   new MockExpect<void, int>(m).toHaveBeenCalled()   // what `expect(m)` makes
+  /// })
+  /// // pico test: ✓ by hand
+  /// ```
+  constructor(mock: MockCalls<P, R>, negated: bool = false) {
+    this.mock = mock
+    this.negated = negated
+  }
+
+  /// The opposite expectation: `expect(m).not.toHaveBeenCalled()`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("not", () => {
+  ///   const m = mock((x: int) => x)
+  ///   m.fn(1)
+  ///   expect(m).not.toHaveBeenCalledWith(2)
+  /// })
+  /// // pico test: ✓ not
+  /// ```
+  public get not(): MockExpect<P, R> { new MockExpect<P, R>(this.mock, !this.negated) }
+
+  __check(ok: bool, what: string): void {
+    if (ok == this.negated) {
+      __fail(`expected the mock ${if (this.negated) "not " else ""}${what}, but its calls were ${__show(this.mock.calls)}`)
+    }
+  }
+
+  /// It was called at least once.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("toHaveBeenCalled", () => {
+  ///   const m = mock(() => {})
+  ///   m.fn()
+  ///   expect(m).toHaveBeenCalled()
+  /// })
+  /// // pico test: ✓ toHaveBeenCalled
+  /// ```
+  public toHaveBeenCalled(): void { this.__check(this.mock.calls.length > 0, "to have been called") }
+
+  /// It was called `times` times.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("toHaveBeenCalledTimes", () => {
+  ///   const m = mock((x: int) => x)
+  ///   m.fn(1)
+  ///   m.fn(2)
+  ///   expect(m).toHaveBeenCalledTimes(2)
+  /// })
+  /// // pico test: ✓ toHaveBeenCalledTimes
+  /// ```
+  public toHaveBeenCalledTimes(times: int): void {
+    this.__check(this.mock.calls.length == times, `to have been called ${times} time${if (times == 1) "" else "s"}`)
+  }
+
+  /// Some call passed `args` (the argument; a tuple of them for two or more).
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("toHaveBeenCalledWith", () => {
+  ///   const m = mock((s: string) => {})
+  ///   m.fn("a")
+  ///   m.fn("b")
+  ///   expect(m).toHaveBeenCalledWith("a")
+  /// })
+  /// // pico test: ✓ toHaveBeenCalledWith
+  /// ```
+  public toHaveBeenCalledWith(args: P): void {
+    const want = __show(args)
+    this.__check(this.mock.calls.some((c: P) => __show(c) == want), `to have been called with ${want}`)
+  }
+
+  /// The last call passed `args`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("toHaveBeenLastCalledWith", () => {
+  ///   const m = mock((x: int) => x)
+  ///   m.fn(1)
+  ///   m.fn(2)
+  ///   expect(m).toHaveBeenLastCalledWith(2)
+  /// })
+  /// // pico test: ✓ toHaveBeenLastCalledWith
+  /// ```
+  public toHaveBeenLastCalledWith(args: P): void {
+    const n = this.mock.calls.length
+    const want = __show(args)
+    this.__check(n > 0 && __show(this.mock.calls[n - 1]) == want, `to have been last called with ${want}`)
+  }
+
+  /// Some call returned `value`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { test, expect, mock } from "std/test"
+  ///
+  /// test("toHaveReturnedWith", () => {
+  ///   const m = mock((x: int) => x * 10)
+  ///   m.fn(4)
+  ///   expect(m).toHaveReturnedWith(40)
+  /// })
+  /// // pico test: ✓ toHaveReturnedWith
+  /// ```
+  public toHaveReturnedWith(value: R): void {
+    const want = __show(value)
+    this.__check(this.mock.results.some((r: R) => __show(r) == want), `to have returned ${want}`)
+  }
+}
+
+/// Expectations on a mock's calls (#70): `toHaveBeenCalled`, `toHaveBeenCalledTimes`,
+/// `toHaveBeenCalledWith`, `toHaveBeenLastCalledWith`, `toHaveReturnedWith`.
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("a mock", () => {
+///   const m = mock((x: int) => x * 2)
+///   m.fn(3)
+///   expect(m).toHaveBeenCalledWith(3)
+///   expect(m).toHaveReturnedWith(6)
+/// })
+/// // pico test: ✓ a mock
+/// ```
+export function expect<R>(m: Mock0<R>): MockExpect<void, R> { new MockExpect<void, R>(m) }
+/// Expectations on a Mock1's calls (#70).
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("expect(Mock1)", () => {
+///   const m = mock((x: int) => x)
+///   m.fn(1)
+///   expect(m).toHaveBeenCalledWith(1)
+/// })
+/// // pico test: ✓ expect(Mock1)
+/// ```
+export function expect<A, R>(m: Mock1<A, R>): MockExpect<A, R> { new MockExpect<A, R>(m) }
+/// Expectations on a Mock2's calls (#70).
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("expect(Mock2)", () => {
+///   const m = mock((a: int, b: int) => a)
+///   m.fn(1, 2)
+///   expect(m).toHaveBeenCalledWith([1, 2])
+/// })
+/// // pico test: ✓ expect(Mock2)
+/// ```
+export function expect<A, B, R>(m: Mock2<A, B, R>): MockExpect<[A, B], R> { new MockExpect<[A, B], R>(m) }
+/// Expectations on a Mock3's calls (#70).
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("expect(Mock3)", () => {
+///   const m = mock((a: int, b: int, c: int) => a)
+///   m.fn(1, 2, 3)
+///   expect(m).toHaveBeenCalledTimes(1)
+/// })
+/// // pico test: ✓ expect(Mock3)
+/// ```
+export function expect<A, B, C, R>(m: Mock3<A, B, C, R>): MockExpect<[A, B, C], R> { new MockExpect<[A, B, C], R>(m) }
+/// Expectations on a Mock4's calls (#70).
+///
+/// @example
+/// ```ts
+/// import { test, expect, mock } from "std/test"
+///
+/// test("expect(Mock4)", () => {
+///   const m = mock((a: int, b: int, c: int, d: int) => a)
+///   m.fn(1, 2, 3, 4)
+///   expect(m).toHaveBeenCalled()
+/// })
+/// // pico test: ✓ expect(Mock4)
+/// ```
+export function expect<A, B, C, D, R>(m: Mock4<A, B, C, D, R>): MockExpect<[A, B, C, D], R> { new MockExpect<[A, B, C, D], R>(m) }
