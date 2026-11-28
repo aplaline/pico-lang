@@ -6,14 +6,14 @@
   "publisher": "padcom",
   "license": "MIT",
   "icon": "images/pico-icon.png",
-  "homepage": "https://padcom.github.io/pico-lang/",
+  "homepage": "https://aplaline.github.io/pico-lang/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/padcom/pico-lang.git",
+    "url": "https://github.com/aplaline/pico-lang.git",
     "directory": "editors/vscode"
   },
   "bugs": {
-    "url": "https://github.com/padcom/pico-lang/issues"
+    "url": "https://github.com/aplaline/pico-lang/issues"
   },
   "galleryBanner": {
     "color": "#1e1e2e",

@@ -96,7 +96,7 @@ function markTree(hash) {
 function sourceLink(item) {
   if (!item.source) return "";
   const [file, line] = item.source.split(":");
-  return `<a class="ref-src" href="https://github.com/padcom/pico-lang/blob/main/stdlib/${file}#L${line}" title="${esc(item.source)}">source</a>`;
+  return `<a class="ref-src" href="https://github.com/aplaline/pico-lang/blob/main/stdlib/${file}#L${line}" title="${esc(item.source)}">source</a>`;
 }
 
 function itemHtml(module, item, path, level) {
