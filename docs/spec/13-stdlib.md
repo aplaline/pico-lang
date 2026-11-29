@@ -457,10 +457,18 @@ included, both rejecting with an `AbortError` whose `cause` says what timed out;
 `content-length` is larger and as soon as a chunked or unsized body passes it (#136). The
 response body is read whole before `fetch` resolves. `ResponseInit` `{ status,
 statusText, headers }`; a body (`BodyInit`) is a `string` (`text/plain;charset=UTF-8`), a
-`Uint8Array`, a `ReadableStream<Uint8Array>` (sent chunked) or `URLSearchParams` (form
-encoded). Bodies have `body` (a stream), `bodyUsed`, `bytes()`, `arrayBuffer()`, `text()` and
-`json<T>()` (as `JSON.parse<T>`), each readable once; `clone()` on a `Request` or `Response`
-copies it before then (a streamed body is split with `tee`), and throws a `TypeError` after. `Response.json<T>(data, init)` and
+`Uint8Array`, a `ReadableStream<Uint8Array>` (sent chunked), `URLSearchParams` (form
+encoded) or `FormData` (`multipart/form-data` with a random boundary; #66). Bodies have `body` (a
+stream), `bodyUsed`, `bytes()`, `arrayBuffer()`, `text()`, `json<T>()` (as `JSON.parse<T>`) and
+`formData()` (a multipart or form-encoded body: text fields as `string`s, file fields as
+`File`s), each readable once; `clone()` on a `Request` or `Response`
+copies it before then (a streamed body is split with `tee`), and throws a `TypeError` after.
+`FormData` (Web shape: `append(name, value)` with a string, or a `Blob` and a file name,
+`set`, `get`, `getAll`, `has`, `delete`, `keys`, `values`, `entries`, iteration) holds
+`FormDataEntryValue = string | File`; `File` is a `Blob` with `name` and `lastModified`
+(`new File(parts, name, { type, lastModified })`). Names and file names are sent with `"`, CR
+and LF percent-encoded and text values with CR LF line breaks, as browsers send them.
+`Response.json<T>(data, init)` (`data` may be an object literal: an anonymous object, #53) and
 `Response.redirect(url, status = 302)` build responses; `ok`, `status`, `statusText`, `url`,
 `redirected`. Header fields are a `HeadersInit = [string, string][] | Map<string, string> |
 Headers`, so a map literal works where they're expected, as in JS: `fetch(url, { headers: {

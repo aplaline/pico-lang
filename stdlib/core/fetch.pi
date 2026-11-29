@@ -219,7 +219,7 @@ class Headers implements Iterable<[string, string]> {
 }
 
 /// What a request or response body can be made from.
-type BodyInit = string | Uint8Array | ReadableStream<Uint8Array> | URLSearchParams
+type BodyInit = string | Uint8Array | ReadableStream<Uint8Array> | URLSearchParams | FormData
 
 /// A copy of `h` (or new headers).
 function __headersCopy(h: HeadersInit?): Headers {
@@ -271,6 +271,14 @@ class __Body {
           this.__bytes = new TextEncoder().encode(p.toString())
           if (!headers.has("content-type")) {
             headers.set("content-type", "application/x-www-form-urlencoded;charset=UTF-8")
+          }
+        },
+        f: FormData => {
+          // `multipart/form-data` with a boundary of its own (#66).
+          const boundary = `----picoFormBoundary${new Hex().encode(crypto.getRandomValues(new Uint8Array(12)))}`
+          this.__bytes = __multipart(f, boundary)
+          if (!headers.has("content-type")) {
+            headers.set("content-type", `multipart/form-data; boundary=${boundary}`)
           }
         },
       }
@@ -348,6 +356,37 @@ class __Body {
   public async text(): Promise<string> throws Error {
     const b = await this.bytes()
     new TextDecoder().decode(b)
+  }
+
+  /// The body as form fields (#66): a `multipart/form-data` body (text fields as strings, file
+  /// fields as `File`s) or an `application/x-www-form-urlencoded` one; a `TypeError` for
+  /// another content type or a malformed body.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("name", "ann")
+  /// form.append("photo", new Blob(["…"], "image/png"), "me.png")
+  /// const req = new Request("http://example.com/", { method: "POST", body: form })
+  /// const got = await req.formData()
+  /// match (got.get("photo")) {
+  ///   photo: File => println(`${photo.name} ${photo.type}`)   // me.png image/png
+  ///   _ => println("no photo")
+  /// }
+  /// ```
+  public async formData(): Promise<FormData> throws Error {
+    const ct = this.headers.get("content-type") ?? ""
+    const b = await this.bytes()
+    const lower = ct.toLowerCase()
+    if (lower.startsWith("application/x-www-form-urlencoded")) {
+      const out = new FormData()
+      for (const [k, v] of new URLSearchParams(new TextDecoder().decode(b))) out.append(k, v)
+      return out
+    }
+    if (!lower.startsWith("multipart/form-data")) {
+      throw new TypeError(`the body isn't form data (content-type ${ct:?})`)
+    }
+    __parseMultipart(b, __boundaryOf(ct))
   }
 
   /// The body parsed as JSON into a `T` (as `JSON.parse<T>`).
@@ -1456,4 +1495,390 @@ class Blob {
   public stream(): ReadableStream<Uint8Array> {
     ReadableStream.from([this.__bytes.slice()])
   }
+}
+
+/// A `File`'s options: its media type and modification time (milliseconds since the epoch).
+///
+/// @example
+/// ```ts
+/// const opts: FilePropertyBag = { type: "text/plain", lastModified: 0 }
+/// println(new File(["hi"], "a.txt", opts).lastModified)   // 0
+/// ```
+struct FilePropertyBag {
+  /// The media type (empty unless given).
+  type?: string
+  /// When it was last modified (now unless given).
+  lastModified?: int
+}
+
+/// A `Blob` with a file name and a modification time (Web File API), as form data holds
+/// file fields (#66).
+///
+/// @example
+/// ```ts
+/// const f = new File(["hello"], "hello.txt", { type: "text/plain" })
+/// println(`${f.name} ${f.size} ${f.type}`)   // hello.txt 5 text/plain
+/// ```
+class File extends Blob {
+  /// The file's name.
+  public readonly name: string
+  /// When it was last modified, in milliseconds since the epoch.
+  public readonly lastModified: int
+
+  /// A file of `parts` named `name`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new File([new Uint8Array(3)], "data.bin").size)   // 3
+  /// ```
+  constructor(parts: BlobPart[], name: string, options: FilePropertyBag = {}) {
+    super(parts, options.type ?? "")
+    this.name = name
+    this.lastModified = options.lastModified ?? (Date.now() as int)
+  }
+}
+
+/// A form field's value: text, or a file.
+type FormDataEntryValue = string | File
+
+/// Form fields, in order, a name possibly more than once (Web `FormData`, #66): a `fetch` body
+/// (sent as `multipart/form-data`), and what `formData()` reads from a request or response.
+///
+/// @example
+/// ```ts
+/// const form = new FormData()
+/// form.append("tag", "a")
+/// form.append("tag", "b")
+/// form.set("name", "ann")
+/// println(form.getAll("tag").length)   // 2
+/// println(form.get("name"))            // ann
+/// ```
+class FormData implements Iterable<[string, FormDataEntryValue]> {
+  /// (The fields, in order.)
+  public __list: [string, FormDataEntryValue][] = []
+
+  /// An empty form.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new FormData().has("x"))   // false
+  /// ```
+  constructor() {}
+
+  /// Adds a text field.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("q", "pico")
+  /// match (form.get("q")) {
+  ///   s: string => println(s)   // pico
+  ///   _ => println("no q")
+  /// }
+  /// ```
+  public append(name: string, value: string): void {
+    this.__list.push([name, value])
+  }
+
+  /// Adds a file field: `value` as a `File` named `filename` (or its own name, or `"blob"`).
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("doc", new Blob(["x"]), "x.txt")
+  /// match (form.get("doc")) {
+  ///   f: File => println(f.name)   // x.txt
+  ///   _ => println("not a file")
+  /// }
+  /// ```
+  public append(name: string, value: Blob, filename: string? = null): void {
+    this.__list.push([name, __asFile(value, filename)])
+  }
+
+  /// Sets a text field: replaces the first field named `name` and removes the others.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("a", "1")
+  /// form.append("a", "2")
+  /// form.set("a", "3")
+  /// println(form.getAll("a").length)   // 1
+  /// ```
+  public set(name: string, value: string): void {
+    this.__set(name, value)
+  }
+
+  /// Sets a file field (as `append` makes it a `File`), replacing every field named `name`.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.set("f", new Blob(["y"]), "y.txt")
+  /// println(form.has("f"))   // true
+  /// ```
+  public set(name: string, value: Blob, filename: string? = null): void {
+    this.__set(name, __asFile(value, filename))
+  }
+
+  __set(name: string, value: FormDataEntryValue): void {
+    const i = this.__list.findIndex((e: [string, FormDataEntryValue]) => e[0] == name)
+    if (i < 0) {
+      this.__list.push([name, value])
+      return
+    }
+    const kept: [string, FormDataEntryValue][] = []
+    for (let k = 0; k < this.__list.length; k++) {
+      const e = this.__list[k]
+      if (k == i) {
+        kept.push([name, value])
+      } else if (e[0] != name) {
+        kept.push(e)
+      }
+    }
+    this.__list = kept
+  }
+
+  /// Removes every field named `name`.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("a", "1")
+  /// form.delete("a")
+  /// println(form.has("a"))   // false
+  /// ```
+  public delete(name: string): void {
+    this.__list = this.__list.filter((e: [string, FormDataEntryValue]) => e[0] != name)
+  }
+
+  /// The first field named `name`'s value, or `null`.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// println(form.get("missing"))   // null
+  /// ```
+  public get(name: string): FormDataEntryValue? {
+    for (const e of this.__list) {
+      if (e[0] == name) return e[1]
+    }
+    return null
+  }
+
+  /// Every value of the fields named `name`, in order.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("x", "1")
+  /// form.append("x", "2")
+  /// println(form.getAll("x").length)   // 2
+  /// ```
+  public getAll(name: string): FormDataEntryValue[] {
+    return this.__list.filter((e: [string, FormDataEntryValue]) => e[0] == name).map((e: [string, FormDataEntryValue]) => e[1])
+  }
+
+  /// Whether a field is named `name`.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("x", "1")
+  /// println(form.has("x"))   // true
+  /// ```
+  public has(name: string): bool {
+    return this.__list.some((e: [string, FormDataEntryValue]) => e[0] == name)
+  }
+
+  /// The fields' names, in order (repeated names repeated).
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("a", "1")
+  /// form.append("b", "2")
+  /// println(form.keys().join(","))   // a,b
+  /// ```
+  public keys(): string[] {
+    return this.__list.map((e: [string, FormDataEntryValue]) => e[0])
+  }
+
+  /// The fields' values, in order.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("a", "1")
+  /// println(form.values().length)   // 1
+  /// ```
+  public values(): FormDataEntryValue[] {
+    return this.__list.map((e: [string, FormDataEntryValue]) => e[1])
+  }
+
+  /// The fields as name/value pairs, in order.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("a", "1")
+  /// println(form.entries().length)   // 1
+  /// ```
+  public entries(): [string, FormDataEntryValue][] {
+    return this.__list.slice(0)
+  }
+
+  /// The fields, for `for (const [name, value] of form)`.
+  ///
+  /// @example
+  /// ```ts
+  /// const form = new FormData()
+  /// form.append("a", "1")
+  /// for (const [name, value] of form) println(name)   // a
+  /// ```
+  public iterator(): Iterator<[string, FormDataEntryValue]> {
+    __Array_iterator(this.entries())
+  }
+}
+
+/// `value` as a `File` named `filename` (or its own name, or `"blob"`).
+function __asFile(value: Blob, filename: string?): File {
+  const own = match (value) {
+    f: File => f.name
+    _ => "blob"
+  }
+  match (value) {
+    f: File if filename == null => f
+    _ => {
+      const out = new File([], filename ?? own, { type: value.type })
+      out.__bytes = value.__bytes
+      out
+    }
+  }
+}
+
+/// A form field's name or file name in a `Content-Disposition` header: `"`, CR and LF
+/// percent-encoded (as browsers send them).
+function __formName(s: string): string {
+  return s.replaceAll("\"", "%22").replaceAll("\r", "%0D").replaceAll("\n", "%0A")
+}
+
+/// A text field's value with its line breaks as CR LF (as browsers send them).
+function __crlf(s: string): string {
+  return s.replaceAll("\r\n", "\n").replaceAll("\r", "\n").replaceAll("\n", "\r\n")
+}
+
+/// `form` as a `multipart/form-data` body with `boundary`.
+function __multipart(form: FormData, boundary: string): Uint8Array {
+  const enc = new TextEncoder()
+  const parts: Uint8Array[] = []
+  for (const [name, value] of form) {
+    match (value) {
+      s: string => {
+        parts.push(enc.encode(`--${boundary}\r\nContent-Disposition: form-data; name="${__formName(name)}"\r\n\r\n${__crlf(s)}\r\n`))
+      },
+      f: File => {
+        const type = if (f.type == "") "application/octet-stream" else f.type
+        parts.push(enc.encode(`--${boundary}\r\nContent-Disposition: form-data; name="${__formName(name)}"; filename="${__formName(f.name)}"\r\nContent-Type: ${type}\r\n\r\n`))
+        parts.push(f.__bytes)
+        parts.push(enc.encode("\r\n"))
+      },
+    }
+  }
+  parts.push(enc.encode(`--${boundary}--\r\n`))
+  return __concatBytes(parts)
+}
+
+/// The `boundary` parameter of a `multipart/form-data` content type (quoted or not).
+function __boundaryOf(ct: string): string throws TypeError {
+  for (const param of ct.split(";")) {
+    const p = param.trim()
+    if (p.toLowerCase().startsWith("boundary=")) {
+      const b = p.slice(9)
+      return if (b.length >= 2 && b.startsWith("\"") && b.endsWith("\"")) b.slice(1, b.length - 1) else b
+    }
+  }
+  throw new TypeError("a multipart/form-data body needs a boundary")
+}
+
+/// Where `needle` first occurs in `hay` from `from`, or -1.
+function __indexOfBytes(hay: Uint8Array, needle: Uint8Array, from: int): int {
+  const n = needle.length
+  if (n == 0) return from
+  const first = needle.get(0)
+  let i = from
+  while (i + n <= hay.length) {
+    if (hay.get(i) == first) {
+      let k = 1
+      while (k < n && hay.get(i + k) == needle.get(k)) k++
+      if (k == n) return i
+    }
+    i++
+  }
+  return -1
+}
+
+/// A `Content-Disposition` header's parameter (`name`, `filename`), unquoted, or `null`.
+function __dispositionParam(header: string, key: string): string? {
+  for (const param of header.split(";")) {
+    const p = param.trim()
+    const eq = p.indexOf("=")
+    if (eq > 0 && p.slice(0, eq).trim().toLowerCase() == key) {
+      let v = p.slice(eq + 1).trim()
+      if (v.length >= 2 && v.startsWith("\"") && v.endsWith("\"")) v = v.slice(1, v.length - 1)
+      return v.replaceAll("%22", "\"").replaceAll("%0D", "\r").replaceAll("%0A", "\n")
+    }
+  }
+  return null
+}
+
+/// A `multipart/form-data` body's fields (#66).
+function __parseMultipart(body: Uint8Array, boundary: string): FormData throws TypeError {
+  const enc = new TextEncoder()
+  const dec = new TextDecoder()
+  const delim = enc.encode(`--${boundary}`)
+  const crlf2 = enc.encode("\r\n\r\n")
+  const form = new FormData()
+  let at = __indexOfBytes(body, delim, 0)
+  if (at < 0) throw new TypeError("the multipart body has no boundary line")
+  while (true) {
+    at += delim.length
+    // `--` after the boundary ends the body.
+    if (at + 1 < body.length && body.get(at) == 45 && body.get(at + 1) == 45) break
+    // (The rest of the boundary line.)
+    const lineEnd = __indexOfBytes(body, enc.encode("\r\n"), at)
+    if (lineEnd < 0) throw new TypeError("the multipart body ends inside a boundary line")
+    const headEnd = __indexOfBytes(body, crlf2, lineEnd)
+    if (headEnd < 0) throw new TypeError("a multipart part's headers don't end")
+    let name: string? = null
+    let filename: string? = null
+    let type = ""
+    for (const line of dec.decode(body.slice(lineEnd + 2, headEnd)).split("\r\n")) {
+      const colon = line.indexOf(":")
+      if (colon < 0) continue
+      const key = line.slice(0, colon).trim().toLowerCase()
+      const value = line.slice(colon + 1).trim()
+      if (key == "content-disposition") {
+        name = __dispositionParam(value, "name")
+        filename = __dispositionParam(value, "filename")
+      } else if (key == "content-type") {
+        type = value
+      }
+    }
+    const start = headEnd + 4
+    const next = __indexOfBytes(body, enc.encode(`\r\n--${boundary}`), start)
+    if (next < 0) throw new TypeError("a multipart part doesn't end")
+    const data = body.slice(start, next)
+    if (name == null) throw new TypeError("a multipart part has no name")
+    const fn = filename
+    if (fn != null) {
+      const f = new File([], fn, { type: type })
+      f.__bytes = data
+      form.__list.push([name ?? "", f])
+    } else {
+      form.__list.push([name ?? "", dec.decode(data)])
+    }
+    at = next + 2
+  }
+  return form
 }

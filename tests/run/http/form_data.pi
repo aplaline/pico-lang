@@ -1,0 +1,80 @@
+// Form data (#66): `FormData` and `File`, sent as `multipart/form-data` (quoted names, CR LF
+// line breaks, file types), read back by `formData()` from a request, a server and a
+// hand-written body; `application/x-www-form-urlencoded` too; and `Response.json` of object
+// literals (anonymous objects, #53).
+// expect: true
+// expect: ann "the" coder
+// expect: "line1\r\nline2"
+// expect: 2
+// expect: me.png image/png 000102ff
+// expect: blob "application/octet-stream" raw
+// expect: {"fields":6,"name":"ann \"the\" coder"}
+// expect: 1 two words
+// expect: hello a b.txt file body
+// expect: 1
+// expect: false
+// expect: {"items":[1,2],"ok":true}
+// expect: 201 {"nested":{"deep":"x"}}
+import { serve } from "std/http"
+function text(v: FormDataEntryValue?): string {
+  match (v) {
+    s: string => s
+    f: File => `<file ${f.name}>`
+    _ => "null"
+  }
+}
+const form = new FormData()
+form.append("name", "ann \"the\" coder")
+form.append("bio", "line1\nline2")
+form.append("tags", "a")
+form.append("tags", "b")
+form.append("photo", new File([Uint8Array.from([0, 1, 2, 255])], "me.png", { type: "image/png" }))
+form.append("blob", new Blob(["raw"]))
+const req = new Request("http://example.com/", { method: "POST", body: form })
+println((req.headers.get("content-type") ?? "").startsWith("multipart/form-data; boundary=----picoFormBoundary"))
+const got = await req.formData()
+println(text(got.get("name")))
+match (got.get("bio")) {
+  t: string => println(JSON.stringify(t))
+  _ => println("no bio")
+}
+println(got.getAll("tags").length)
+match (got.get("photo")) {
+  photo: File => println(`${photo.name} ${photo.type} ${new Hex().encode(await photo.bytes())}`)
+  _ => println("no photo")
+}
+match (got.get("blob")) {
+  b: File => println(`${b.name} ${b.type:?} ${await b.text()}`)
+  _ => println("no blob")
+}
+// A server reading a posted form
+async function handle(r: Request): Promise<Response> throws Error {
+  const f = await r.formData()
+  const name = match (f.get("name")) {
+    t: string => t
+    _ => ""
+  }
+  return Response.json({ fields: f.keys().length, name: name })
+}
+const server = await serve({ port: 0 }, handle)
+const res = await fetch(`http://127.0.0.1:${server.addr.port}/`, { method: "POST", body: form })
+println(await res.text())
+// urlencoded
+const u = await new Request("http://x/", { method: "POST", body: new URLSearchParams("a=1&b=two%20words") }).formData()
+println(`${text(u.get("a"))} ${text(u.get("b"))}`)
+// a hand-written body with a quoted boundary
+const raw = "--XyZ\r\nContent-Disposition: form-data; name=\"t\"\r\n\r\nhello\r\n--XyZ\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a b.txt\"\r\nContent-Type: text/plain\r\n\r\nfile body\r\n--XyZ--\r\n"
+const hw = await new Response(raw, { headers: { "content-type": "multipart/form-data; boundary=\"XyZ\"" } }).formData()
+match (hw.get("f")) {
+  hf: File => println(`${text(hw.get("t"))} ${hf.name} ${await hf.text()}`)
+  _ => println("no file")
+}
+form.set("tags", "c")
+println(form.getAll("tags").length)
+form.delete("photo")
+println(form.has("photo"))
+await server.shutdown()
+const r = Response.json({ ok: true, items: [1, 2] })
+println(await r.text())
+const n = Response.json({ nested: { deep: "x" } }, { status: 201 })
+println(`${n.status} ${await n.text()}`)
