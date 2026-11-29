@@ -2240,7 +2240,7 @@ static void sock_close(int64_t s) { close((int)s); }
 static void sock_private(int64_t s) { fcntl((int)s, F_SETFD, FD_CLOEXEC); }
 #endif
 
-#if defined(__wasi__)
+#if defined(__wasi__) && !defined(PICO_BROWSER)
 /* ---- sockets on WASI preview 2 (P8.5c, decision 257) ----
  * Sockets are `wasi:sockets` resources behind ids from SOCK_BASE (so they're never taken for
  * file descriptors), driven through wit-bindgen's bindings (`runtime/wasi/imports.h`). There
@@ -3236,6 +3236,53 @@ static int64_t net_control(int64_t op, int64_t a, int64_t b) {
     return 0;
 }
 
+#elif defined(PICO_BROWSER)
+/* ---- no sockets in the browser (#77) ----
+ * A browser build leaves `wasi:sockets` out (the module doesn't import it): socket jobs fail
+ * with ENOTSUP, and the loop's wait is only a sleep (the glue drives it from browser timers). */
+static void net_submit(Job *j) {
+    errno = ENOTSUP;
+    fail(j);
+    finish(j);
+}
+
+static int64_t net_control(int64_t op, int64_t a, int64_t b) {
+    (void)op;
+    (void)a;
+    (void)b;
+    return -1;
+}
+
+void pico_wasi_poll(int64_t ms) {
+    if (ms > 0) {
+        struct timespec t = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000};
+        nanosleep(&t, NULL);
+    }
+}
+
+ptrdiff_t pico_wasi_send(int fd, const unsigned char *buf, size_t len) {
+    (void)fd;
+    (void)buf;
+    (void)len;
+    errno = ENOTSUP;
+    return -1;
+}
+
+ptrdiff_t pico_wasi_recv(int fd, unsigned char *buf, size_t len) {
+    (void)fd;
+    (void)buf;
+    (void)len;
+    errno = ENOTSUP;
+    return -1;
+}
+
+void pico_wasi_wait(int fd, int write) {
+    (void)fd;
+    (void)write;
+}
+#endif
+
+#if defined(__wasi__)
 extern int pico_argc;
 extern char **pico_argv;
 extern char **environ;
