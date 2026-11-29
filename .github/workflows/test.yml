@@ -58,11 +58,45 @@ jobs:
           source scripts/env.sh
           cargo test --quiet -p pico-cli
 
+      # The harness crashed once with SIGSEGV and never again (#307): keep a core dump of any
+      # crash, and print its backtrace, to catch it the next time.
+      - name: Keep core dumps
+        if: matrix.part == 'golden'
+        run: |
+          mkdir -p "$RUNNER_TEMP/cores" && chmod 777 "$RUNNER_TEMP/cores"
+          sudo sysctl -w kernel.core_pattern="$RUNNER_TEMP/cores/core.%e.%p"
+
       - name: pico-tests (the golden suite, natively)
         if: matrix.part == 'golden'
         run: |
           source scripts/env.sh
+          ulimit -c unlimited
           cargo test --quiet -p pico-tests
+
+      - name: Backtraces of crashes
+        if: failure() && matrix.part == 'golden'
+        run: |
+          shopt -s nullglob
+          cores=("$RUNNER_TEMP"/cores/core.*)
+          if [ ${#cores[@]} -eq 0 ]; then echo "no core dumps"; exit 0; fi
+          command -v gdb >/dev/null || sudo apt-get install -y -qq gdb
+          for c in "${cores[@]}"; do
+            # (The core names the executable, cut to 15 characters: `golden-<hash>`'s start.)
+            exe=$(file "$c" | sed -n "s/.*execfn: '\([^']*\)'.*/\1/p")
+            [ -n "$exe" ] || exe=$(ls -t target/debug/deps/golden-* | grep -v '\.d$' | head -1)
+            echo "==== $c ($exe)"
+            gdb -batch -q -ex 'thread apply all bt' "$exe" "$c" || true
+            cp "$exe" "$RUNNER_TEMP/cores/" 2>/dev/null || true
+          done
+
+      - name: Keep the core dumps
+        if: failure() && matrix.part == 'golden'
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-cores
+          path: ${{ runner.temp }}/cores
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The whole of `scripts/test.sh` on a Mac, after a merge into main only: pull requests still
   # run the golden programs on macOS (`macos-build`, `macos`), and macOS runners queue longest.
