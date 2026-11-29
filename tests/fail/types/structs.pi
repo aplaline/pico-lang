@@ -5,7 +5,7 @@
 // error: E0312
 // at: 21:21
 // error: E0313
-// at: 22:11
+// at: 22:13
 // error: E0308
 // at: 23:18
 // error: E0309
@@ -19,7 +19,7 @@ function len(p: P): i32 { p.x }
 const a = P { x: 1 }
 const b = P { x: 1, y: 2, z: 3 }
 const c = P { x: 1, x: 2, y: 3 }
-const d = { x: 1, y: 2 }
+const d = { "x": 1 }
 const e = P { x: "one", y: 2 }
 const f = a.z
 println(`${a}`)
