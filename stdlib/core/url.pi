@@ -2,7 +2,7 @@
 // programs meet in practice: special schemes (http, https, ws, wss, ftp, file) with
 // authority, default ports, dot segments and percent-encoding, opaque paths for other
 // schemes (`mailto:`, `data:`), IPv6 hosts in brackets, and resolving against a base.
-// Not covered: IDNA (non-ASCII host names are percent-encoded), IPv4 number forms other
+// IDNA for special schemes' hosts (#66: UTS #46, `<core>/idna.pi`). Not covered: IPv4 number forms other
 // than dotted decimal, and `blob:` origins.
 
 function __defaultPort(scheme: string): string {
@@ -556,13 +556,28 @@ class URL {
         host = auth.slice(0, colon)
         port = auth.slice(colon + 1)
       }
-      host = __decode(host, false).toLowerCase()
-      for (const c of host) {
-        if (c == ' ' || c == '#' || c == '%' || c == '/' || c == ':' || c == '<' || c == '>' || c == '?' || c == '@' || c == '[' || c == '\\' || c == ']' || c == '^' || c == '|') {
-          this.fail(input)
+      if (__isSpecial(this.scheme)) {
+        // A domain: percent-decoded, then UTS #46's "domain to ASCII" (IDNA, #66), then no
+        // forbidden domain code point.
+        const ascii = __domainToAscii(__decode(host, false))
+        if (ascii == null) this.fail(input)
+        host = ascii ?? ""
+        for (const c of host) {
+          const n = (c as u32) as int
+          if (n <= 0x20 || n == 0x7F || c == '#' || c == '%' || c == '/' || c == ':' || c == '<' || c == '>' || c == '?' || c == '@' || c == '[' || c == '\\' || c == ']' || c == '^' || c == '|') {
+            this.fail(input)
+          }
         }
+      } else {
+        // An opaque host: kept, percent-encoded.
+        host = __decode(host, false).toLowerCase()
+        for (const c of host) {
+          if (c == ' ' || c == '#' || c == '%' || c == '/' || c == ':' || c == '<' || c == '>' || c == '?' || c == '@' || c == '[' || c == '\\' || c == ']' || c == '^' || c == '|') {
+            this.fail(input)
+          }
+        }
+        host = __encode(host, "")
       }
-      host = __encode(host, "")
     }
     if (port.length > 0) {
       for (const c of port) {

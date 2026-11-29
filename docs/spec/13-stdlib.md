@@ -427,7 +427,16 @@ opaque path. `pathname`, `search`, `hash`, `host` and `protocol` can be set (#66
 replaced and the URL parsed again (`searchParams` follows); what the URL Standard rejects (a path
 of an opaque URL, a host where there's none, a scheme between special and other) is ignored;
 `username`, `password`, `hostname` and `port` are plain fields; `href` has no setter (make a new
-`URL`). Not covered yet: IDNA (non-ASCII hosts are percent-encoded), IPv4 number forms.
+`URL`). A special scheme's host goes through IDNA (#66), as the URL Standard's "domain to
+ASCII": UTS #46 on Unicode 16.0, non-transitional (`straße.de` is `xn--strae-oqa.de`), with
+CheckBidi and CheckJoiners and without the hyphen, STD3 and DNS length checks, so
+`new URL("https://münchen.de/").hostname` is `xn--mnchen-3ya.de` and an invalid name throws a
+`TypeError`; it agrees with every case of Unicode's IdnaTestV2 under those options (Node's
+own URL parser is laxer on some: `xn--a.com`, bidi rules for leading hyphens). Its tables
+(`stdlib/core/data/idna.txt`, 109 KB from `scripts/gen-idna.py`: the mapping table, NFC data,
+bidi classes and joining types) are only in programs that parse a non-ASCII host or an
+`xn--` label (Unicode License v3, in the notices file). Other schemes' hosts stay opaque,
+percent-encoded. Not covered yet: IPv4 number forms.
 `URLSearchParams(init: string | [string, string][])` has `append`, `delete`, `get`,
 `getAll`, `has`, `set`, `sort`, `size`, `keys`, `entries`, `for…of` and `toString()`
 (`application/x-www-form-urlencoded`).
