@@ -53,11 +53,17 @@ fn notices_list_what_is_linked_in() {
         "sjis",
         None,
     );
-    assert!(sjis.contains("- WHATWG Encoding Standard index tables, CC BY 4.0\n"), "{sjis}");
+    assert!(
+        sjis.contains("- WHATWG Encoding Standard index tables, CC BY 4.0\n"),
+        "{sjis}"
+    );
 
     // Unicode data (#62) only where it's used: here a regex property class.
     let uni = build(&d, "println(/\\p{Lu}/u.test(\"A\"))\n", "uni", None);
-    assert!(uni.contains("- Unicode data (UCD 16.0, CLDR 48), Unicode License v3\n"), "{uni}");
+    assert!(
+        uni.contains("- Unicode data (UCD 16.0, CLDR 48), Unicode License v3\n"),
+        "{uni}"
+    );
     assert!(uni.contains("UNICODE LICENSE V3"), "{uni}");
 
     let crypto = build(

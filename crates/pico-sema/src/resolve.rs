@@ -8745,7 +8745,10 @@ impl Resolver {
             ast::ExprKind::If {
                 cond: Box::new(is_null),
                 then: Box::new(build::block(
-                    vec![set_done(true), build::stmt(build::e(ast::ExprKind::Break(None), span))],
+                    vec![
+                        set_done(true),
+                        build::stmt(build::e(ast::ExprKind::Break(None), span)),
+                    ],
                     span,
                 )),
                 else_: None,

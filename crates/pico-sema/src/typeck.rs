@@ -6874,9 +6874,12 @@ impl<'p> Checker<'p> {
             // An object literal fits a struct whose fields it names, giving each required one,
             // with a literal-typed field's value among its literals (`type: "bytes"`): that
             // picks between overloads taking different structs (#63).
-            (ExprKind::Object { ty: None, fields, .. }, Ty::Struct(sid, _, _)) => {
-                self.object_fits_struct(fields, sid)
-            }
+            (
+                ExprKind::Object {
+                    ty: None, fields, ..
+                },
+                Ty::Struct(sid, _, _),
+            ) => self.object_fits_struct(fields, sid),
             (ExprKind::Object { .. }, Ty::Struct(..) | Ty::Enum(..)) => true,
             (ExprKind::Object { ty: None, .. }, Ty::Class(sid, _, _)) => self.is_core_map(&sid),
             (_, Ty::Param(..)) => true,
@@ -6906,7 +6909,9 @@ impl<'p> Checker<'p> {
                 return false;
             };
             if let (ExprKind::Str(v), Ty::Lits(_, vals)) = (&f.value.kind, &d.ty)
-                && !vals.iter().any(|l| matches!(l, LitVal::Str(x) if **x == **v))
+                && !vals
+                    .iter()
+                    .any(|l| matches!(l, LitVal::Str(x) if **x == **v))
             {
                 return false;
             }

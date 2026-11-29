@@ -52,9 +52,10 @@ struct QueuingStrategy<T> {
 ///
 /// @example
 /// ```ts
-/// const s = new ReadableStream<string>({}, new CountQueuingStrategy({ highWaterMark: 4 }))
-/// const r = s.getReader()
-/// println(r.desiredSize)   // 4
+/// const s = new ReadableStream<string>({
+///   start: (c) => println(c.desiredSize),   // 4
+/// }, new CountQueuingStrategy({ highWaterMark: 4 }))
+/// println(s.locked)   // false
 /// ```
 class CountQueuingStrategy {
   /// The number of chunks to queue.
@@ -126,9 +127,6 @@ struct QueuingStrategyInit {
   highWaterMark: int
 }
 
-/// What a stream's constructor takes as its strategy.
-type __AnyStrategy<T> = QueuingStrategy<T> | CountQueuingStrategy | ByteLengthQueuingStrategy
-
 /// A chunk's byte length (`ByteLengthQueuingStrategy`).
 function __byteLengthOf<T>(chunk: T): int {
   const u: unknown = chunk
@@ -138,23 +136,6 @@ function __byteLengthOf<T>(chunk: T): int {
     v: DataView => v.byteLength,
     s: string => new TextEncoder().encode(s).length,
     _ => panic("ByteLengthQueuingStrategy: the chunk has no byte length"),
-  }
-}
-
-/// A strategy's high-water mark (or `dflt`) and its size function (null: 1 per chunk).
-function __hwmOf<T>(s: __AnyStrategy<T>, dflt: int): int {
-  match (s) {
-    q: QueuingStrategy<T> => q.highWaterMark ?? dflt,
-    c: CountQueuingStrategy => c.highWaterMark,
-    b: ByteLengthQueuingStrategy => b.highWaterMark,
-  }
-}
-
-function __sizeFnOf<T>(s: __AnyStrategy<T>): ((chunk: T) => int)? {
-  match (s) {
-    q: QueuingStrategy<T> => q.size,
-    _c: CountQueuingStrategy => null,
-    _b: ByteLengthQueuingStrategy => (chunk: T) => __byteLengthOf(chunk),
   }
 }
 
@@ -408,7 +389,9 @@ class ReadableByteStreamController {
       const p = this.pending[0]
       if (replaced) p.view.setAll(view.subarray(0, n), p.filled)
       p.filled += n
-      if (p.filled >= p.min || (n == 0 && this.__s.__state != 0)) this.finishFirst(this.__s.__state != 0)
+      if (p.filled >= p.min || (n == 0 && this.__s.__state != 0)) this.finishFirst(
+        this.__s.__state != 0
+      )
       this.__s.__pull()
     } else if (n > 0) {
       this.enqueue(view.subarray(0, n))
@@ -578,7 +561,10 @@ class ReadableStreamBYOBReader {
   /// const r = s.getReader({ mode: "byob" })
   /// println((await r.read(new Uint8Array(4), { min: 3 })).value?.join(","))   // 1,2,3
   /// ```
-  public read(view: Uint8Array, options: ReadableStreamBYOBReaderReadOptions = {}): Promise<ReadResult<Uint8Array>, Error> {
+  public read(
+    view: Uint8Array,
+    options: ReadableStreamBYOBReaderReadOptions = {}
+  ): Promise<ReadResult<Uint8Array>, Error> {
     if (this.released) panic("the reader was released")
     if (view.length == 0) panic("read: an empty view")
     const min = options.min ?? 1
@@ -811,10 +797,10 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// // 20
   /// // 30
   /// ```
-  constructor(source: UnderlyingSource<T> = {}, strategy: __AnyStrategy<T> = QueuingStrategy<T> {}) {
+  constructor(source: UnderlyingSource<T> = {}, strategy: QueuingStrategy<T> = {}) {
     this.source = source
-    this.hwm = __hwmOf(strategy, 1)
-    this.sizeOf = __sizeFnOf(strategy)
+    this.hwm = strategy.highWaterMark ?? 1
+    this.sizeOf = strategy.size
     const c = new ReadableStreamDefaultController<T>(this)
     this.ctl = c
     const st = source.start
@@ -825,6 +811,34 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
       this.started = true
       this.pullIfNeeded()
     })
+  }
+
+  /// A stream counting chunks (`new CountQueuingStrategy({ highWaterMark })`, #63).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 2 }))
+  /// println(s.locked)   // false
+  /// ```
+  constructor(source: UnderlyingSource<T>, strategy: CountQueuingStrategy) {
+    this(source, QueuingStrategy<T> { highWaterMark: strategy.highWaterMark })
+  }
+
+  /// A stream counting bytes (`new ByteLengthQueuingStrategy({ highWaterMark })`, #63).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 64 }))
+  /// println(s.locked)   // false
+  /// ```
+  constructor(source: UnderlyingSource<T>, strategy: ByteLengthQueuingStrategy) {
+    this(
+      source,
+      QueuingStrategy<T> {
+        highWaterMark: strategy.highWaterMark,
+        size: (c: T) => __byteLengthOf(c)
+      }
+    )
   }
 
   /// A byte stream (#63): `{ type: "bytes", pull, … }` with a `ReadableByteStreamController`,
@@ -865,7 +879,11 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   }
 
   /// Makes `s` a byte stream fed by `src` (#63).
-  static __bytes(s: ReadableStream<Uint8Array>, src: UnderlyingByteSource, strategy: QueuingStrategy<Uint8Array>): void {
+  static __bytes(
+    s: ReadableStream<Uint8Array>,
+    src: UnderlyingByteSource,
+    strategy: QueuingStrategy<Uint8Array>
+  ): void {
     const bc = new ReadableByteStreamController(s, src.autoAllocateChunkSize ?? 0)
     s.__byob = bc
     s.sizeOf = strategy.size ?? ((c: Uint8Array) => c.length)
@@ -875,8 +893,12 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     const pullAsync = src.pullAsync
     const cancel = src.cancel
     s.source = {
-      pull: if (pull != null) (_c: ReadableStreamDefaultController<Uint8Array>) => pull(bc) else null,
-      pullAsync: if (pullAsync != null) (_c: ReadableStreamDefaultController<Uint8Array>) => pullAsync(bc) else null,
+      pull: if (pull != null) (
+        _c: ReadableStreamDefaultController<Uint8Array>
+      ) => pull(bc) else null,
+      pullAsync: if (pullAsync != null) (
+        _c: ReadableStreamDefaultController<Uint8Array>
+      ) => pullAsync(bc) else null,
       cancel: if (cancel != null) (reason: Error?) => cancel(reason) else null,
     }
     const c = new ReadableStreamDefaultController<Uint8Array>(s)
@@ -1074,7 +1096,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// const c = await r.read(new Uint8Array(8))
   /// println(`${a.value?.join(",")} ${b.value?.join(",")} ${c.done}`)   // 1,2 3,4,5 true
   /// ```
-  public getReader(options: ReadableStreamGetReaderOptions): ReadableStreamBYOBReader {
+  public getReader(_options: ReadableStreamGetReaderOptions): ReadableStreamBYOBReader {
     const c = this.__byob
     if (c == null) {
       panic("a BYOB reader needs a byte stream ({ type: \"bytes\" })")
@@ -1131,7 +1153,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// for await (const n of s.values({ preventCancel: true })) {
   ///   if (n == 1) break
   /// }
-  /// println(await s.getReader().read())   // ReadResult { done: false, value: 2 }
+  /// println((await s.getReader().read()).value)   // 2
   /// ```
   public values(options: StreamIteratorOptions = {}): AsyncIterator<T, Error> {
     if (this.__locked) {
@@ -1741,10 +1763,10 @@ class WritableStream<T> {
   /// await writer.close()
   /// println(bytes)   // 10
   /// ```
-  constructor(sink: UnderlyingSink<T> = {}, strategy: __AnyStrategy<T> = QueuingStrategy<T> {}) {
+  constructor(sink: UnderlyingSink<T> = {}, strategy: QueuingStrategy<T> = {}) {
     this.sink = sink
-    this.hwm = __hwmOf(strategy, 1)
-    this.sizeOf = __sizeFnOf(strategy)
+    this.hwm = strategy.highWaterMark ?? 1
+    this.sizeOf = strategy.size
     const c = new WritableStreamDefaultController((e: Error) => this.__error(e))
     this.ctl = c
     const st = sink.start
@@ -1755,6 +1777,36 @@ class WritableStream<T> {
       this.started = true
       this.advance()
     })
+  }
+
+  /// A stream counting chunks (#63).
+  ///
+  /// @example
+  /// ```ts
+  /// const ws = new WritableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 3 }))
+  /// println(ws.getWriter().desiredSize)   // 3
+  /// ```
+  constructor(sink: UnderlyingSink<T>, strategy: CountQueuingStrategy) {
+    this(sink, QueuingStrategy<T> { highWaterMark: strategy.highWaterMark })
+  }
+
+  /// A stream counting bytes (#63).
+  ///
+  /// @example
+  /// ```ts
+  /// const ws = new WritableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 10 }))
+  /// const w = ws.getWriter()
+  /// w.write(new Uint8Array(4))
+  /// println(w.desiredSize)   // 10
+  /// ```
+  constructor(sink: UnderlyingSink<T>, strategy: ByteLengthQueuingStrategy) {
+    this(
+      sink,
+      QueuingStrategy<T> {
+        highWaterMark: strategy.highWaterMark,
+        size: (c: T) => __byteLengthOf(c)
+      }
+    )
   }
 
   /// Whether a writer (or a pipe) holds the stream.
@@ -2479,8 +2531,8 @@ class TransformStream<I, O> {
   /// // 4
   /// // 6
   /// ```
-  constructor(transformer: Transformer<I, O>, writableStrategy: __AnyStrategy<I> = QueuingStrategy<I> {},
-    readableStrategy: __AnyStrategy<O> = QueuingStrategy<O> { highWaterMark: 0 }) {
+  constructor(transformer: Transformer<I, O>, writableStrategy: QueuingStrategy<I> = {},
+    readableStrategy: QueuingStrategy<O> = { highWaterMark: 0 }) {
     if (transformer.transform == null && transformer.transformAsync == null) {
       panic("a TransformStream needs transform or transformAsync")
     }

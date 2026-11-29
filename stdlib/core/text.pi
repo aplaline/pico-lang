@@ -541,7 +541,9 @@ class __LegacyDecoder {
         this.third = 0
         return -2
       }
-      const p = (this.first - 0x81) * 12600 + (this.second - 0x30) * 1260 + (this.third - 0x81) * 10 + b - 0x30
+      const p = (this.first - 0x81) * 12600 + (
+        this.second - 0x30
+      ) * 1260 + (this.third - 0x81) * 10 + b - 0x30
       this.first = 0
       this.second = 0
       this.third = 0
@@ -568,7 +570,10 @@ class __LegacyDecoder {
       this.first = 0
       const off = if (b < 0x7F) 0x40 else 0x41
       let c = -1
-      if ((b >= 0x40 && b <= 0x7E) || (b >= 0x80 && b <= 0xFE)) c = this.at(this.index, (lead - 0x81) * 190 + b - off)
+      if ((b >= 0x40 && b <= 0x7E) || (b >= 0x80 && b <= 0xFE)) c = this.at(
+        this.index,
+        (lead - 0x81) * 190 + b - off
+      )
       if (c >= 0) return c
       if (b < 0x80) this.prepend(b)
       return -2
@@ -769,7 +774,12 @@ class __LegacyDecoder {
 
 /// `bytes` through decoder `d` (the start of a stream that goes on if `stream`): the text, with
 /// U+FFFD for errors unless `fatal` (then a `TypeError`).
-function __decodeLegacy(d: __LegacyDecoder, bytes: Uint8Array, stream: bool, fatal: bool): string throws TypeError {
+function __decodeLegacy(
+  d: __LegacyDecoder,
+  bytes: Uint8Array,
+  stream: bool,
+  fatal: bool
+): string throws TypeError {
   const out: int[] = []
   let i = 0
   loop {
