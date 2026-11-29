@@ -150,6 +150,12 @@
     "Vec4": "std-math#Vec4",
     "Quat": "std-math#Quat",
     "Mat4": "std-math#Mat4",
+    "Mat3": "std-math#Mat3",
+    "Vec2f": "std-math#Vec2f",
+    "Vec3f": "std-math#Vec3f",
+    "Vec4f": "std-math#Vec4f",
+    "Mat4f": "std-math#Mat4f",
+    "Mat3f": "std-math#Mat3f",
     "Random": "std-math#Random",
     "BigInt": "std-math#BigInt",
     "ClassDecl": "std-meta#ClassDecl",
@@ -17406,6 +17412,1632 @@
           ]
         },
         {
+          "name": "Mat3",
+          "kind": "struct",
+          "signature": "struct Mat3 implements Formattable",
+          "doc": "<p>A 3×3 matrix (#60): 2D transforms in homogeneous coordinates (<code>translation</code>, <code>rotation</code>,\n<code>scaling</code>, applied to <code>Vec2</code> points and directions) and normal matrices (<code>normalMatrix</code>).\nColumn-major, as <code>Mat4</code>; <code>a * b</code> applies <code>b</code> first.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Mat3, Vec2 } from \"std/math\"\n\nconst m = Mat3.translation(Vec2.of(10, 0)) * Mat3.scaling(Vec2.of(2, 2))\nprintln(`${m.transformPoint(Vec2.of(1, 1))}`)   // (12, 2)"
+            }
+          ],
+          "source": "math.pi:1442",
+          "members": [
+            {
+              "name": "m",
+              "kind": "field",
+              "signature": "m: [number; 9]",
+              "doc": "<p>The 9 elements, column-major: the element in <code>row</code>, <code>col</code> is <code>m[col * 3 + row]</code>.</p>\n",
+              "examples": [],
+              "source": "math.pi:1444",
+              "members": []
+            },
+            {
+              "name": "identity",
+              "kind": "property",
+              "signature": "static get identity(): Mat3",
+              "doc": "<p>The identity matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.determinant())   // 1"
+                }
+              ],
+              "source": "math.pi:1454",
+              "members": []
+            },
+            {
+              "name": "fromColumnMajor",
+              "kind": "method",
+              "signature": "static fromColumnMajor(v: number[]): Mat3",
+              "doc": "<p>From 9 numbers in column-major order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromColumnMajor([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:1466",
+              "members": []
+            },
+            {
+              "name": "fromRows",
+              "kind": "method",
+              "signature": "static fromRows(v: number[]): Mat3",
+              "doc": "<p>From 9 numbers row by row (as a matrix is written down).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 2"
+                }
+              ],
+              "source": "math.pi:1481",
+              "members": []
+            },
+            {
+              "name": "translation",
+              "kind": "method",
+              "signature": "static translation(v: Vec2): Mat3",
+              "doc": "<p>A 2D translation by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.translation(Vec2.of(1, 2)).transformPoint(Vec2.of(0, 0))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:1498",
+              "members": []
+            },
+            {
+              "name": "scaling",
+              "kind": "method",
+              "signature": "static scaling(v: Vec2): Mat3",
+              "doc": "<p>A 2D scaling by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.scaling(Vec2.of(2, 3)).transformPoint(Vec2.of(1, 1))}`)   // (2, 3)"
+                }
+              ],
+              "source": "math.pi:1510",
+              "members": []
+            },
+            {
+              "name": "rotation",
+              "kind": "method",
+              "signature": "static rotation(angle: number): Mat3",
+              "doc": "<p>A 2D rotation by <code>angle</code> radians, counter-clockwise.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nconst p = Mat3.rotation(Math.PI / 2).transformPoint(Vec2.of(1, 0))\nprintln(p.approxEquals(Vec2.of(0, 1)))   // true"
+                }
+              ],
+              "source": "math.pi:1523",
+              "members": []
+            },
+            {
+              "name": "fromMat4",
+              "kind": "method",
+              "signature": "static fromMat4(m: Mat4): Mat3",
+              "doc": "<p>The upper-left 3×3 part of <code>m</code> (its rotation and scaling).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Mat4, Vec3 } from \"std/math\"\n\nprintln(Mat3.fromMat4(Mat4.scaling(Vec3.of(2, 3, 4))).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:1537",
+              "members": []
+            },
+            {
+              "name": "normalMatrix",
+              "kind": "method",
+              "signature": "static normalMatrix(m: Mat4): Mat3?",
+              "doc": "<p>The matrix that transforms normals for model matrix <code>m</code>: the inverse transpose of its\nupper-left 3×3 part, or <code>null</code> if that isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Mat4, Vec3 } from \"std/math\"\n\nconst n = Mat3.normalMatrix(Mat4.scaling(Vec3.of(2, 1, 1)))\nif (n != null) println(n.get(0, 0))   // 0.5"
+                }
+              ],
+              "source": "math.pi:1555",
+              "members": []
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "get(row: int, col: int): number",
+              "doc": "<p>The element in <code>row</code>, <code>col</code> (0 to 2).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.get(2, 2))   // 1"
+                }
+              ],
+              "source": "math.pi:1569",
+              "members": []
+            },
+            {
+              "name": "transformPoint",
+              "kind": "method",
+              "signature": "transformPoint(p: Vec2): Vec2",
+              "doc": "<p>A 2D point transformed (with <code>w</code> = 1: translations apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.translation(Vec2.of(5, 5)).transformPoint(Vec2.of(1, 2))}`)   // (6, 7)"
+                }
+              ],
+              "source": "math.pi:1599",
+              "members": []
+            },
+            {
+              "name": "transformDirection",
+              "kind": "method",
+              "signature": "transformDirection(d: Vec2): Vec2",
+              "doc": "<p>A 2D direction transformed (with <code>w</code> = 0: translations don't apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.translation(Vec2.of(5, 5)).transformDirection(Vec2.of(1, 2))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:1612",
+              "members": []
+            },
+            {
+              "name": "transpose",
+              "kind": "method",
+              "signature": "transpose(): Mat3",
+              "doc": "<p>Rows and columns swapped.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).transpose().get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:1625",
+              "members": []
+            },
+            {
+              "name": "determinant",
+              "kind": "method",
+              "signature": "determinant(): number",
+              "doc": "<p>The determinant.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:1641",
+              "members": []
+            },
+            {
+              "name": "invert",
+              "kind": "method",
+              "signature": "invert(): Mat3?",
+              "doc": "<p>The inverse, or <code>null</code> if the matrix isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nconst m = Mat3.translation(Vec2.of(3, 4))\nconst inv = m.invert()\nif (inv != null) println((m * inv).approxEquals(Mat3.identity))   // true\nprintln(Mat3.fromRows([1, 2, 3, 2, 4, 6, 0, 0, 1]).invert() == null)   // true"
+                }
+              ],
+              "source": "math.pi:1658",
+              "members": []
+            },
+            {
+              "name": "toArray",
+              "kind": "method",
+              "signature": "toArray(): number[]",
+              "doc": "<p>The 9 elements, column-major.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.toArray().length)   // 9"
+                }
+              ],
+              "source": "math.pi:1684",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Mat3, eps: number = 1e-9): bool",
+              "doc": "<p>Whether every element is within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.approxEquals(Mat3.identity))   // true"
+                }
+              ],
+              "source": "math.pi:1698",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p>Row by row: <code>[1, 0, 0; 0, 1, 0; 0, 0, 1]</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(`${Mat3.identity}`)   // [1, 0, 0; 0, 1, 0; 0, 0, 1]"
+                }
+              ],
+              "source": "math.pi:1713",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each element formatted with <code>spec</code>; an invalid spec panics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(`${Mat3.identity:.1f}`)   // [1.0, 0.0, 0.0; 0.0, 1.0, 0.0; 0.0, 0.0, 1.0]"
+                }
+              ],
+              "source": "math.pi:1731",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Vec2f",
+          "kind": "struct",
+          "signature": "struct Vec2f implements Formattable",
+          "doc": "<p>A 2D vector.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Vec2f } from \"std/math\"\n\nconst pos = Vec2f.of(1, 2)\nconst vel = Vec2f.of(3, 4)\nprintln(`${pos + vel * 2}`)     // (7, 10)\nprintln(vel.length())           // 5\nprintln(`${vel.normalize()}`)   // (0.6, 0.8)"
+            }
+          ],
+          "source": "math.pi:1754",
+          "members": [
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x: f32",
+              "doc": "<p>The x component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1756",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y: f32",
+              "doc": "<p>The y component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1758",
+              "members": []
+            },
+            {
+              "name": "of",
+              "kind": "method",
+              "signature": "static of(x: f32, y: f32): Vec2f",
+              "doc": "<p>The vector <code>(x, y)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1.5, 2)\nprintln(`${v}`)   // (1.5, 2)\nprintln(v.x)      // 1.5"
+                }
+              ],
+              "source": "math.pi:1770",
+              "members": []
+            },
+            {
+              "name": "zero",
+              "kind": "property",
+              "signature": "static get zero(): Vec2f",
+              "doc": "<p><code>(0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(`${Vec2f.zero}`)                   // (0, 0)\nprintln(`${Vec2f.zero + Vec2f.of(2, 3)}`)   // (2, 3)"
+                }
+              ],
+              "source": "math.pi:1780",
+              "members": []
+            },
+            {
+              "name": "one",
+              "kind": "property",
+              "signature": "static get one(): Vec2f",
+              "doc": "<p><code>(1, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(`${Vec2f.one * 5}`)   // (5, 5)"
+                }
+              ],
+              "source": "math.pi:1789",
+              "members": []
+            },
+            {
+              "name": "dot",
+              "kind": "method",
+              "signature": "dot(o: Vec2f): f32",
+              "doc": "<p>The dot product with <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 2).dot(Vec2f.of(3, 4)))   // 11\nprintln(Vec2f.of(1, 0).dot(Vec2f.of(0, 1)))   // 0"
+                }
+              ],
+              "source": "math.pi:1809",
+              "members": []
+            },
+            {
+              "name": "cross",
+              "kind": "method",
+              "signature": "cross(o: Vec2f): f32",
+              "doc": "<p>The z of the 3D cross product (positive when <code>o</code> is counter-clockwise from this).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 0).cross(Vec2f.of(0, 1)))   // 1\nprintln(Vec2f.of(0, 1).cross(Vec2f.of(1, 0)))   // -1"
+                }
+              ],
+              "source": "math.pi:1819",
+              "members": []
+            },
+            {
+              "name": "lengthSquared",
+              "kind": "method",
+              "signature": "lengthSquared(): f32",
+              "doc": "<p>The squared length (cheaper than <code>length()</code>, for comparisons).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst a = Vec2f.of(3, 4)\nprintln(a.lengthSquared())                          // 25\nprintln(a.lengthSquared() < Vec2f.of(6, 0).lengthSquared())   // true"
+                }
+              ],
+              "source": "math.pi:1830",
+              "members": []
+            },
+            {
+              "name": "length",
+              "kind": "method",
+              "signature": "length(): f32",
+              "doc": "<p>The Euclidean length.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(3, 4).length())   // 5"
+                }
+              ],
+              "source": "math.pi:1839",
+              "members": []
+            },
+            {
+              "name": "normalize",
+              "kind": "method",
+              "signature": "normalize(): Vec2f",
+              "doc": "<p>This direction with length 1 (the zero vector stays zero).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(`${Vec2f.of(0, 5).normalize()}`)   // (0, 1)\nprintln(`${Vec2f.zero.normalize()}`)       // (0, 0)"
+                }
+              ],
+              "source": "math.pi:1849",
+              "members": []
+            },
+            {
+              "name": "distance",
+              "kind": "method",
+              "signature": "distance(o: Vec2f): f32",
+              "doc": "<p>The Euclidean distance to <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 1).distance(Vec2f.of(4, 5)))   // 5"
+                }
+              ],
+              "source": "math.pi:1861",
+              "members": []
+            },
+            {
+              "name": "lerp",
+              "kind": "method",
+              "signature": "lerp(o: Vec2f, t: f32): Vec2f",
+              "doc": "<p>The point <code>t</code> of the way from this to <code>o</code> (<code>t</code> isn't clamped: outside 0..1 it extrapolates).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst a = Vec2f.of(0, 0)\nconst b = Vec2f.of(10, 4)\nprintln(`${a.lerp(b, 0.5)}`)   // (5, 2)\nprintln(`${a.lerp(b, 2)}`)     // (20, 8)"
+                }
+              ],
+              "source": "math.pi:1873",
+              "members": []
+            },
+            {
+              "name": "rotate",
+              "kind": "method",
+              "signature": "rotate(angle: f32): Vec2f",
+              "doc": "<p>Rotated counter-clockwise by <code>angle</code> radians.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1, 0).rotate((Math.PI / 2) as f32)\nprintln(`${v:.3f}`)                       // (0.000, 1.000)\nprintln(v.approxEquals(Vec2f.of(0, 1)))    // true"
+                }
+              ],
+              "source": "math.pi:1884",
+              "members": []
+            },
+            {
+              "name": "angle",
+              "kind": "method",
+              "signature": "angle(): f32",
+              "doc": "<p>The angle from the x axis, in radians (<code>-π..π</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 0).angle())             // 0\nprintln(`${Vec2f.of(0, 2).angle():.4f}`)    // 1.5708"
+                }
+              ],
+              "source": "math.pi:1898",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Vec2f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each component within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(0.1, 0.2) + Vec2f.of(0.2, 0.1)\nprintln(v.approxEquals(Vec2f.of(0.3, 0.3)))         // true\nprintln(v.approxEquals(Vec2f.of(0.3, 0.31), 1e-3))  // false"
+                }
+              ],
+              "source": "math.pi:1909",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p><code>(x, y)</code>, e.g. <code>(1.5, 2)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1.5, 2).toString())   // (1.5, 2)"
+                }
+              ],
+              "source": "math.pi:1920",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each component formatted with <code>spec</code> (<code>${v:.2f}</code> is <code>(1.50, 2.00)</code>); an invalid spec panics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1.5, 2)\nprintln(`${v:.2f}`)          // (1.50, 2.00)\nprintln(v.format(\".1f\"))     // (1.5, 2.0)"
+                }
+              ],
+              "source": "math.pi:1931",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Vec3f",
+          "kind": "struct",
+          "signature": "struct Vec3f implements Formattable",
+          "doc": "<p>A 3D vector.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Vec3f } from \"std/math\"\n\nconst a = Vec3f.of(1, 2, 3)\nconst b = Vec3f.of(4, 5, 6)\nprintln(`${a + b}`)        // (5, 7, 9)\nprintln(a.dot(b))          // 32\nprintln(`${a.cross(b)}`)   // (-3, 6, -3)"
+            }
+          ],
+          "source": "math.pi:1946",
+          "members": [
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x: f32",
+              "doc": "<p>The x component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1948",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y: f32",
+              "doc": "<p>The y component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1950",
+              "members": []
+            },
+            {
+              "name": "z",
+              "kind": "field",
+              "signature": "z: f32",
+              "doc": "<p>The z component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1952",
+              "members": []
+            },
+            {
+              "name": "of",
+              "kind": "method",
+              "signature": "static of(x: f32, y: f32, z: f32): Vec3f",
+              "doc": "<p>The vector <code>(x, y, z)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.of(1, 2, 3)}`)   // (1, 2, 3)"
+                }
+              ],
+              "source": "math.pi:1962",
+              "members": []
+            },
+            {
+              "name": "zero",
+              "kind": "property",
+              "signature": "static get zero(): Vec3f",
+              "doc": "<p><code>(0, 0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.zero}`)   // (0, 0, 0)"
+                }
+              ],
+              "source": "math.pi:1971",
+              "members": []
+            },
+            {
+              "name": "one",
+              "kind": "property",
+              "signature": "static get one(): Vec3f",
+              "doc": "<p><code>(1, 1, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.one * 2}`)   // (2, 2, 2)"
+                }
+              ],
+              "source": "math.pi:1980",
+              "members": []
+            },
+            {
+              "name": "unitX",
+              "kind": "property",
+              "signature": "static get unitX(): Vec3f",
+              "doc": "<p><code>(1, 0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitX}`)   // (1, 0, 0)"
+                }
+              ],
+              "source": "math.pi:1989",
+              "members": []
+            },
+            {
+              "name": "unitY",
+              "kind": "property",
+              "signature": "static get unitY(): Vec3f",
+              "doc": "<p><code>(0, 1, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitY * 3}`)   // (0, 3, 0)"
+                }
+              ],
+              "source": "math.pi:1998",
+              "members": []
+            },
+            {
+              "name": "unitZ",
+              "kind": "property",
+              "signature": "static get unitZ(): Vec3f",
+              "doc": "<p><code>(0, 0, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitX.cross(Vec3f.unitY)}`)   // (0, 0, 1)\nprintln(`${Vec3f.unitZ}`)                     // (0, 0, 1)"
+                }
+              ],
+              "source": "math.pi:2008",
+              "members": []
+            },
+            {
+              "name": "dot",
+              "kind": "method",
+              "signature": "dot(o: Vec3f): f32",
+              "doc": "<p>The dot product with <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2, 3).dot(Vec3f.of(4, 5, 6)))   // 32"
+                }
+              ],
+              "source": "math.pi:2028",
+              "members": []
+            },
+            {
+              "name": "cross",
+              "kind": "method",
+              "signature": "cross(o: Vec3f): Vec3f",
+              "doc": "<p>The cross product <code>this × o</code> (right-handed: <code>unitX.cross(unitY)</code> is <code>unitZ</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitY.cross(Vec3f.unitZ)}`)       // (1, 0, 0)\nprintln(`${Vec3f.of(1, 2, 3).cross(Vec3f.of(1, 2, 3))}`)   // (0, 0, 0)"
+                }
+              ],
+              "source": "math.pi:2038",
+              "members": []
+            },
+            {
+              "name": "lengthSquared",
+              "kind": "method",
+              "signature": "lengthSquared(): f32",
+              "doc": "<p>The squared length (cheaper than <code>length()</code>, for comparisons).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2, 2).lengthSquared())   // 9"
+                }
+              ],
+              "source": "math.pi:2049",
+              "members": []
+            },
+            {
+              "name": "length",
+              "kind": "method",
+              "signature": "length(): f32",
+              "doc": "<p>The Euclidean length.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2, 2).length())   // 3"
+                }
+              ],
+              "source": "math.pi:2058",
+              "members": []
+            },
+            {
+              "name": "normalize",
+              "kind": "method",
+              "signature": "normalize(): Vec3f",
+              "doc": "<p>This direction with length 1 (the zero vector stays zero).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.of(0, 0, 7).normalize()}`)   // (0, 0, 1)"
+                }
+              ],
+              "source": "math.pi:2067",
+              "members": []
+            },
+            {
+              "name": "distance",
+              "kind": "method",
+              "signature": "distance(o: Vec3f): f32",
+              "doc": "<p>The Euclidean distance to <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 1, 1).distance(Vec3f.of(3, 3, 2)))   // 3"
+                }
+              ],
+              "source": "math.pi:2079",
+              "members": []
+            },
+            {
+              "name": "lerp",
+              "kind": "method",
+              "signature": "lerp(o: Vec3f, t: f32): Vec3f",
+              "doc": "<p>The point <code>t</code> of the way from this to <code>o</code> (<code>t</code> isn't clamped: outside 0..1 it extrapolates).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.zero.lerp(Vec3f.of(2, 4, 6), 0.5)}`)   // (1, 2, 3)"
+                }
+              ],
+              "source": "math.pi:2088",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Vec3f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each component within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nconst v = Vec3f.of(0.1, 0.2, 0.3) * 10\nprintln(v.approxEquals(Vec3f.of(1, 2, 3)))   // true"
+                }
+              ],
+              "source": "math.pi:2100",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p><code>(x, y, z)</code>, e.g. <code>(1, 2, 3)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2.5, 3).toString())   // (1, 2.5, 3)"
+                }
+              ],
+              "source": "math.pi:2113",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each component formatted with <code>spec</code> (<code>${v:.2f}</code> is <code>(1.00, 2.00, 3.00)</code>); an invalid spec\npanics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nconst v = Vec3f.of(1, 2, 3)\nprintln(`${v:.2f}`)        // (1.00, 2.00, 3.00)\nprintln(v.format(\"e\"))     // (1e0, 2e0, 3e0)"
+                }
+              ],
+              "source": "math.pi:2125",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Vec4f",
+          "kind": "struct",
+          "signature": "struct Vec4f implements Formattable",
+          "doc": "<p>A 4D vector (homogeneous coordinates: <code>w</code> = 1 for points, 0 for directions).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Vec4f, Vec3f } from \"std/math\"\n\nconst p = Vec4f.point(Vec3f.of(1, 2, 3))\nprintln(`${p}`)           // (1, 2, 3, 1)\nprintln(`${p * 2}`)       // (2, 4, 6, 2)\nprintln(`${p.xyz()}`)     // (1, 2, 3)"
+            }
+          ],
+          "source": "math.pi:2139",
+          "members": [
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x: f32",
+              "doc": "<p>The x component.</p>\n",
+              "examples": [],
+              "source": "math.pi:2141",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y: f32",
+              "doc": "<p>The y component.</p>\n",
+              "examples": [],
+              "source": "math.pi:2143",
+              "members": []
+            },
+            {
+              "name": "z",
+              "kind": "field",
+              "signature": "z: f32",
+              "doc": "<p>The z component.</p>\n",
+              "examples": [],
+              "source": "math.pi:2145",
+              "members": []
+            },
+            {
+              "name": "w",
+              "kind": "field",
+              "signature": "w: f32",
+              "doc": "<p>The w component (1 for a point, 0 for a direction).</p>\n",
+              "examples": [],
+              "source": "math.pi:2147",
+              "members": []
+            },
+            {
+              "name": "of",
+              "kind": "method",
+              "signature": "static of(x: f32, y: f32, z: f32, w: f32): Vec4f",
+              "doc": "<p>The vector <code>(x, y, z, w)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(1, 2, 3, 4)}`)   // (1, 2, 3, 4)"
+                }
+              ],
+              "source": "math.pi:2157",
+              "members": []
+            },
+            {
+              "name": "point",
+              "kind": "method",
+              "signature": "static point(v: Vec3f): Vec4f",
+              "doc": "<p><code>v</code> as a point: <code>w</code> = 1, so translations apply.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f, Vec3f, Mat4f } from \"std/math\"\n\nconst p = Vec4f.point(Vec3f.of(1, 2, 3))\nprintln(`${Mat4f.translation(Vec3f.of(10, 0, 0)) * p}`)   // (11, 2, 3, 1)"
+                }
+              ],
+              "source": "math.pi:2167",
+              "members": []
+            },
+            {
+              "name": "direction",
+              "kind": "method",
+              "signature": "static direction(v: Vec3f): Vec4f",
+              "doc": "<p><code>v</code> as a direction: <code>w</code> = 0, so translations don't apply.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f, Vec3f, Mat4f } from \"std/math\"\n\nconst d = Vec4f.direction(Vec3f.of(1, 2, 3))\nprintln(`${Mat4f.translation(Vec3f.of(10, 0, 0)) * d}`)   // (1, 2, 3, 0)"
+                }
+              ],
+              "source": "math.pi:2177",
+              "members": []
+            },
+            {
+              "name": "zero",
+              "kind": "property",
+              "signature": "static get zero(): Vec4f",
+              "doc": "<p><code>(0, 0, 0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.zero}`)   // (0, 0, 0, 0)"
+                }
+              ],
+              "source": "math.pi:2186",
+              "members": []
+            },
+            {
+              "name": "dot",
+              "kind": "method",
+              "signature": "dot(o: Vec4f): f32",
+              "doc": "<p>The dot product with <code>o</code> (all four components).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 2, 3, 4).dot(Vec4f.of(1, 1, 1, 1)))   // 10"
+                }
+              ],
+              "source": "math.pi:2206",
+              "members": []
+            },
+            {
+              "name": "lengthSquared",
+              "kind": "method",
+              "signature": "lengthSquared(): f32",
+              "doc": "<p>The squared length over all four components.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 1, 1, 1).lengthSquared())   // 4"
+                }
+              ],
+              "source": "math.pi:2215",
+              "members": []
+            },
+            {
+              "name": "length",
+              "kind": "method",
+              "signature": "length(): f32",
+              "doc": "<p>The Euclidean length over all four components.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 1, 1, 1).length())   // 2"
+                }
+              ],
+              "source": "math.pi:2224",
+              "members": []
+            },
+            {
+              "name": "normalize",
+              "kind": "method",
+              "signature": "normalize(): Vec4f",
+              "doc": "<p>This vector with length 1, <code>w</code> included (the zero vector stays zero).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(2, 2, 2, 2).normalize()}`)   // (0.5, 0.5, 0.5, 0.5)"
+                }
+              ],
+              "source": "math.pi:2233",
+              "members": []
+            },
+            {
+              "name": "xyz",
+              "kind": "method",
+              "signature": "xyz(): Vec3f",
+              "doc": "<p><code>x, y, z</code> (divided by <code>w</code> when it isn't 0 or 1: the perspective divide).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(2, 4, 6, 2).xyz()}`)   // (1, 2, 3)\nprintln(`${Vec4f.of(2, 4, 6, 0).xyz()}`)   // (2, 4, 6)"
+                }
+              ],
+              "source": "math.pi:2246",
+              "members": []
+            },
+            {
+              "name": "lerp",
+              "kind": "method",
+              "signature": "lerp(o: Vec4f, t: f32): Vec4f",
+              "doc": "<p>The point <code>t</code> of the way from this to <code>o</code> (<code>t</code> isn't clamped: outside 0..1 it extrapolates).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.zero.lerp(Vec4f.of(4, 4, 4, 4), 0.25)}`)   // (1, 1, 1, 1)"
+                }
+              ],
+              "source": "math.pi:2257",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Vec4f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each component within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 2, 3, 1).approxEquals(Vec4f.of(1, 2, 3.0000000001, 1)))   // true"
+                }
+              ],
+              "source": "math.pi:2266",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p><code>(x, y, z, w)</code>, e.g. <code>(1, 2, 3, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 2, 3, 1).toString())   // (1, 2, 3, 1)"
+                }
+              ],
+              "source": "math.pi:2281",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each component formatted with <code>spec</code> (<code>${v:.1f}</code> is <code>(1.0, 2.0, 3.0, 1.0)</code>); an invalid spec\npanics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(1, 2, 3, 1):.1f}`)   // (1.0, 2.0, 3.0, 1.0)"
+                }
+              ],
+              "source": "math.pi:2291",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mat4f",
+          "kind": "struct",
+          "signature": "struct Mat4f implements Formattable",
+          "doc": "<p>A 4×4 matrix, column-major (<code>m[col * 4 + row]</code>, as OpenGL and WebGPU upload it), acting on\ncolumn vectors: <code>a * b</code> applies <code>b</code> first.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Mat4f, Vec3f } from \"std/math\"\n\n// Scale, then rotate a quarter turn around z, then move: `a * b` applies `b` first.\nconst model = Mat4f.translation(Vec3f.of(10, 0, 0)) * Mat4f.rotationZ((Math.PI / 2) as f32) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${model.transformPoint(Vec3f.unitX):.1f}`)   // (10.0, 2.0, 0.0)"
+            }
+          ],
+          "source": "math.pi:2307",
+          "members": [
+            {
+              "name": "m",
+              "kind": "field",
+              "signature": "m: [f32; 16]",
+              "doc": "<p>The 16 elements, column-major: the element in <code>row</code>, <code>col</code> is <code>m[col * 4 + row]</code>.</p>\n",
+              "examples": [],
+              "source": "math.pi:2309",
+              "members": []
+            },
+            {
+              "name": "identity",
+              "kind": "property",
+              "signature": "static get identity(): Mat4f",
+              "doc": "<p>The identity matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.identity.transformPoint(Vec3f.of(1, 2, 3))}`)   // (1, 2, 3)\nprintln(Mat4f.identity.determinant())                           // 1"
+                }
+              ],
+              "source": "math.pi:2320",
+              "members": []
+            },
+            {
+              "name": "fromColumnMajor",
+              "kind": "method",
+              "signature": "static fromColumnMajor(v: f32[]): Mat4f",
+              "doc": "<p>From 16 numbers in column-major order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f } from \"std/math\"\n\nconst m = Mat4f.fromColumnMajor([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1])\nprintln(m.get(0, 3))   // 5"
+                }
+              ],
+              "source": "math.pi:2335",
+              "members": []
+            },
+            {
+              "name": "fromRows",
+              "kind": "method",
+              "signature": "static fromRows(v: f32[]): Mat4f",
+              "doc": "<p>From 16 numbers as written on paper (row by row).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f } from \"std/math\"\n\nconst m = Mat4f.fromRows([\n  1, 0, 0, 5,\n  0, 1, 0, 6,\n  0, 0, 1, 7,\n  0, 0, 0, 1,\n])\nprintln(m.get(1, 3))   // 6"
+                }
+              ],
+              "source": "math.pi:2356",
+              "members": []
+            },
+            {
+              "name": "translation",
+              "kind": "method",
+              "signature": "static translation(v: Vec3f): Mat4f",
+              "doc": "<p>A translation by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst t = Mat4f.translation(Vec3f.of(1, 2, 3))\nprintln(`${t.transformPoint(Vec3f.zero)}`)          // (1, 2, 3)\nprintln(`${t.transformDirection(Vec3f.unitX)}`)     // (1, 0, 0)"
+                }
+              ],
+              "source": "math.pi:2375",
+              "members": []
+            },
+            {
+              "name": "scaling",
+              "kind": "method",
+              "signature": "static scaling(v: Vec3f): Mat4f",
+              "doc": "<p>A scaling by <code>v.x</code>, <code>v.y</code> and <code>v.z</code> along the axes.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst s = Mat4f.scaling(Vec3f.of(2, 3, 4))\nprintln(`${s.transformPoint(Vec3f.one)}`)   // (2, 3, 4)"
+                }
+              ],
+              "source": "math.pi:2392",
+              "members": []
+            },
+            {
+              "name": "rotation",
+              "kind": "method",
+              "signature": "static rotation(axis: Vec3f, angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around <code>axis</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst r = Mat4f.rotation(Vec3f.unitZ, (Math.PI as f32))\nprintln(`${r.transformPoint(Vec3f.unitX):.3f}`)   // (-1.000, 0.000, 0.000)"
+                }
+              ],
+              "source": "math.pi:2409",
+              "members": []
+            },
+            {
+              "name": "rotationX",
+              "kind": "method",
+              "signature": "static rotationX(angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around the x axis (counter-clockwise when the axis points at the\nviewer).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationX((Math.PI / 2) as f32).transformPoint(Vec3f.unitY):.3f}`)   // (0.000, 0.000, 1.000)"
+                }
+              ],
+              "source": "math.pi:2431",
+              "members": []
+            },
+            {
+              "name": "rotationY",
+              "kind": "method",
+              "signature": "static rotationY(angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around the y axis (counter-clockwise when the axis points at the\nviewer).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationY((Math.PI / 2) as f32).transformPoint(Vec3f.unitZ):.3f}`)   // (1.000, 0.000, 0.000)"
+                }
+              ],
+              "source": "math.pi:2441",
+              "members": []
+            },
+            {
+              "name": "rotationZ",
+              "kind": "method",
+              "signature": "static rotationZ(angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around the z axis (counter-clockwise when the axis points at the\nviewer).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ((Math.PI / 2) as f32).transformPoint(Vec3f.unitX):.3f}`)   // (0.000, 1.000, 0.000)"
+                }
+              ],
+              "source": "math.pi:2451",
+              "members": []
+            },
+            {
+              "name": "perspective",
+              "kind": "method",
+              "signature": "static perspective(fovy: f32, aspect: f32, near: f32, far: f32): Mat4f",
+              "doc": "<p>A perspective projection (OpenGL clip space, z in -1..1): <code>fovy</code> radians vertically.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst proj = Mat4f.perspective((Math.PI / 2) as f32, 16.0 / 9.0, 0.1, 100)\n// A point on the near plane maps to z = -1 in clip space, one on the far plane to 1.\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -0.1)).z:.3f}`)   // -1.000\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -100)).z:.3f}`)   // 1.000"
+                }
+              ],
+              "source": "math.pi:2464",
+              "members": []
+            },
+            {
+              "name": "orthographic",
+              "kind": "method",
+              "signature": "static orthographic(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32): Mat4f",
+              "doc": "<p>An orthographic projection (OpenGL clip space).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst proj = Mat4f.orthographic(0, 800, 0, 600, -1, 1)\nprintln(`${proj.transformPoint(Vec3f.of(400, 300, 0))}`)   // (0, 0, 0)\nprintln(`${proj.transformPoint(Vec3f.of(800, 600, 0))}`)   // (1, 1, 0)"
+                }
+              ],
+              "source": "math.pi:2485",
+              "members": []
+            },
+            {
+              "name": "lookAt",
+              "kind": "method",
+              "signature": "static lookAt(eye: Vec3f, target: Vec3f, up: Vec3f): Mat4f",
+              "doc": "<p>A view matrix: the camera at <code>eye</code> looking at <code>target</code>, <code>up</code> roughly up. Panics when <code>eye</code> is\n<code>target</code>, or <code>up</code> is along the view direction (there is no side axis then).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst view = Mat4f.lookAt(Vec3f.of(0, 0, 5), Vec3f.zero, Vec3f.unitY)\n// The target ends up straight ahead of the camera (down its -z axis).\nprintln(`${view.transformPoint(Vec3f.zero)}`)   // (0, 0, -5)"
+                }
+              ],
+              "source": "math.pi:2505",
+              "members": []
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "get(row: int, col: int): f32",
+              "doc": "<p>The element in <code>row</code>, <code>col</code> (0-based).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(7, 8, 9))\nprintln(m.get(0, 3))   // 7\nprintln(m.get(3, 3))   // 1"
+                }
+              ],
+              "source": "math.pi:2534",
+              "members": []
+            },
+            {
+              "name": "transformPoint",
+              "kind": "method",
+              "signature": "transformPoint(p: Vec3f): Vec3f",
+              "doc": "<p>A point (w = 1) transformed, with the perspective divide.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(0, 1, 0)) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${m.transformPoint(Vec3f.of(1, 1, 1))}`)   // (2, 3, 2)"
+                }
+              ],
+              "source": "math.pi:2566",
+              "members": []
+            },
+            {
+              "name": "transformDirection",
+              "kind": "method",
+              "signature": "transformDirection(d: Vec3f): Vec3f",
+              "doc": "<p>A direction (w = 0) transformed: no translation.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(0, 1, 0)) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${m.transformDirection(Vec3f.of(1, 1, 1))}`)   // (2, 2, 2)"
+                }
+              ],
+              "source": "math.pi:2576",
+              "members": []
+            },
+            {
+              "name": "transpose",
+              "kind": "method",
+              "signature": "transpose(): Mat4f",
+              "doc": "<p>Rows and columns swapped.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst t = Mat4f.translation(Vec3f.of(1, 2, 3)).transpose()\nprintln(t.get(3, 0))   // 1\nprintln(t.get(0, 3))   // 0"
+                }
+              ],
+              "source": "math.pi:2591",
+              "members": []
+            },
+            {
+              "name": "determinant",
+              "kind": "method",
+              "signature": "determinant(): f32",
+              "doc": "<p>The determinant (0 for a singular matrix).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(Mat4f.scaling(Vec3f.of(2, 3, 4)).determinant())   // 24\nprintln(Mat4f.scaling(Vec3f.of(1, 0, 1)).determinant())   // 0"
+                }
+              ],
+              "source": "math.pi:2608",
+              "members": []
+            },
+            {
+              "name": "invert",
+              "kind": "method",
+              "signature": "invert(): Mat4f?",
+              "doc": "<p>The inverse, or <code>null</code> for a singular matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(1, 2, 3))\nconst inv = m.invert()\nif (inv != null) println(`${inv.transformPoint(Vec3f.of(1, 2, 3))}`)   // (0, 0, 0)\nprintln(Mat4f.scaling(Vec3f.zero).invert() == null)                    // true"
+                }
+              ],
+              "source": "math.pi:2624",
+              "members": []
+            },
+            {
+              "name": "toArray",
+              "kind": "method",
+              "signature": "toArray(): f32[]",
+              "doc": "<p>The 16 numbers in column-major order (for uploading).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst a = Mat4f.translation(Vec3f.of(5, 6, 7)).toArray()\nprintln(a.length)                                  // 16\nprintln(a.slice(12).join(\", \"))                    // 5, 6, 7, 1"
+                }
+              ],
+              "source": "math.pi:2768",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Mat4f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each element within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.rotationZ((Math.PI / 4) as f32) * Mat4f.rotationZ(-(Math.PI / 4) as f32)\nprintln(m.approxEquals(Mat4f.identity))   // true"
+                }
+              ],
+              "source": "math.pi:2783",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p>Row by row: <code>[1, 0, 0, 0; 0, 1, 0, 0; …]</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(Mat4f.translation(Vec3f.of(1, 2, 3)).toString())\n// [1, 0, 0, 1; 0, 1, 0, 2; 0, 0, 1, 3; 0, 0, 0, 1]"
+                }
+              ],
+              "source": "math.pi:2799",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Row by row as <code>toString</code>, each element formatted by <code>spec</code> (<code>${m:.2f}</code>; #57).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ((Math.PI / 4) as f32):.2f}`)\n// [0.71, -0.71, 0.00, 0.00; 0.71, 0.71, 0.00, 0.00; 0.00, 0.00, 1.00, 0.00; 0.00, 0.00, 0.00, 1.00]"
+                }
+              ],
+              "source": "math.pi:2818",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mat3f",
+          "kind": "struct",
+          "signature": "struct Mat3f implements Formattable",
+          "doc": "<p>A 3×3 matrix (#60): 2D transforms in homogeneous coordinates (<code>translation</code>, <code>rotation</code>,\n<code>scaling</code>, applied to <code>Vec2f</code> points and directions) and normal matrices (<code>normalMatrix</code>).\nColumn-major, as <code>Mat4f</code>; <code>a * b</code> applies <code>b</code> first.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst m = Mat3f.translation(Vec2f.of(10, 0)) * Mat3f.scaling(Vec2f.of(2, 2))\nprintln(`${m.transformPoint(Vec2f.of(1, 1))}`)   // (12, 2)"
+            }
+          ],
+          "source": "math.pi:2842",
+          "members": [
+            {
+              "name": "m",
+              "kind": "field",
+              "signature": "m: [f32; 9]",
+              "doc": "<p>The 9 elements, column-major: the element in <code>row</code>, <code>col</code> is <code>m[col * 3 + row]</code>.</p>\n",
+              "examples": [],
+              "source": "math.pi:2844",
+              "members": []
+            },
+            {
+              "name": "identity",
+              "kind": "property",
+              "signature": "static get identity(): Mat3f",
+              "doc": "<p>The identity matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.determinant())   // 1"
+                }
+              ],
+              "source": "math.pi:2854",
+              "members": []
+            },
+            {
+              "name": "fromColumnMajor",
+              "kind": "method",
+              "signature": "static fromColumnMajor(v: f32[]): Mat3f",
+              "doc": "<p>From 9 numbers in column-major order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromColumnMajor([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:2866",
+              "members": []
+            },
+            {
+              "name": "fromRows",
+              "kind": "method",
+              "signature": "static fromRows(v: f32[]): Mat3f",
+              "doc": "<p>From 9 numbers row by row (as a matrix is written down).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 2"
+                }
+              ],
+              "source": "math.pi:2881",
+              "members": []
+            },
+            {
+              "name": "translation",
+              "kind": "method",
+              "signature": "static translation(v: Vec2f): Mat3f",
+              "doc": "<p>A 2D translation by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.translation(Vec2f.of(1, 2)).transformPoint(Vec2f.of(0, 0))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:2898",
+              "members": []
+            },
+            {
+              "name": "scaling",
+              "kind": "method",
+              "signature": "static scaling(v: Vec2f): Mat3f",
+              "doc": "<p>A 2D scaling by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.scaling(Vec2f.of(2, 3)).transformPoint(Vec2f.of(1, 1))}`)   // (2, 3)"
+                }
+              ],
+              "source": "math.pi:2910",
+              "members": []
+            },
+            {
+              "name": "rotation",
+              "kind": "method",
+              "signature": "static rotation(angle: f32): Mat3f",
+              "doc": "<p>A 2D rotation by <code>angle</code> radians, counter-clockwise.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst p = Mat3f.rotation((Math.PI / 2) as f32).transformPoint(Vec2f.of(1, 0))\nprintln(p.approxEquals(Vec2f.of(0, 1)))   // true"
+                }
+              ],
+              "source": "math.pi:2923",
+              "members": []
+            },
+            {
+              "name": "fromMat4",
+              "kind": "method",
+              "signature": "static fromMat4(m: Mat4f): Mat3f",
+              "doc": "<p>The upper-left 3×3 part of <code>m</code> (its rotation and scaling).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Mat4f, Vec3f } from \"std/math\"\n\nprintln(Mat3f.fromMat4(Mat4f.scaling(Vec3f.of(2, 3, 4))).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:2937",
+              "members": []
+            },
+            {
+              "name": "normalMatrix",
+              "kind": "method",
+              "signature": "static normalMatrix(m: Mat4f): Mat3f?",
+              "doc": "<p>The matrix that transforms normals for model matrix <code>m</code>: the inverse transpose of its\nupper-left 3×3 part, or <code>null</code> if that isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Mat4f, Vec3f } from \"std/math\"\n\nconst n = Mat3f.normalMatrix(Mat4f.scaling(Vec3f.of(2, 1, 1)))\nif (n != null) println(n.get(0, 0))   // 0.5"
+                }
+              ],
+              "source": "math.pi:2955",
+              "members": []
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "get(row: int, col: int): f32",
+              "doc": "<p>The element in <code>row</code>, <code>col</code> (0 to 2).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.get(2, 2))   // 1"
+                }
+              ],
+              "source": "math.pi:2969",
+              "members": []
+            },
+            {
+              "name": "transformPoint",
+              "kind": "method",
+              "signature": "transformPoint(p: Vec2f): Vec2f",
+              "doc": "<p>A 2D point transformed (with <code>w</code> = 1: translations apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.translation(Vec2f.of(5, 5)).transformPoint(Vec2f.of(1, 2))}`)   // (6, 7)"
+                }
+              ],
+              "source": "math.pi:2999",
+              "members": []
+            },
+            {
+              "name": "transformDirection",
+              "kind": "method",
+              "signature": "transformDirection(d: Vec2f): Vec2f",
+              "doc": "<p>A 2D direction transformed (with <code>w</code> = 0: translations don't apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.translation(Vec2f.of(5, 5)).transformDirection(Vec2f.of(1, 2))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:3012",
+              "members": []
+            },
+            {
+              "name": "transpose",
+              "kind": "method",
+              "signature": "transpose(): Mat3f",
+              "doc": "<p>Rows and columns swapped.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).transpose().get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:3025",
+              "members": []
+            },
+            {
+              "name": "determinant",
+              "kind": "method",
+              "signature": "determinant(): f32",
+              "doc": "<p>The determinant.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:3041",
+              "members": []
+            },
+            {
+              "name": "invert",
+              "kind": "method",
+              "signature": "invert(): Mat3f?",
+              "doc": "<p>The inverse, or <code>null</code> if the matrix isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst m = Mat3f.translation(Vec2f.of(3, 4))\nconst inv = m.invert()\nif (inv != null) println((m * inv).approxEquals(Mat3f.identity))   // true\nprintln(Mat3f.fromRows([1, 2, 3, 2, 4, 6, 0, 0, 1]).invert() == null)   // true"
+                }
+              ],
+              "source": "math.pi:3058",
+              "members": []
+            },
+            {
+              "name": "toArray",
+              "kind": "method",
+              "signature": "toArray(): f32[]",
+              "doc": "<p>The 9 elements, column-major.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.toArray().length)   // 9"
+                }
+              ],
+              "source": "math.pi:3084",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Mat3f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Whether every element is within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.approxEquals(Mat3f.identity))   // true"
+                }
+              ],
+              "source": "math.pi:3098",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p>Row by row: <code>[1, 0, 0; 0, 1, 0; 0, 0, 1]</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(`${Mat3f.identity}`)   // [1, 0, 0; 0, 1, 0; 0, 0, 1]"
+                }
+              ],
+              "source": "math.pi:3113",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each element formatted with <code>spec</code>; an invalid spec panics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(`${Mat3f.identity:.1f}`)   // [1.0, 0.0, 0.0; 0.0, 1.0, 0.0; 0.0, 0.0, 1.0]"
+                }
+              ],
+              "source": "math.pi:3131",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "Random",
           "kind": "class",
           "signature": "class Random",
@@ -17416,7 +19048,7 @@
               "code": "import { Random } from \"std/math\"\n\nconst rng = new Random(42)          // the same numbers on every run and target\nconst die = rng.int(1, 7)           // 1 to 6\nprintln(die >= 1 && die <= 6)       // true\nconst dice = new Random()           // seeded from the system: different every run\nprintln(dice.float() < 1)           // true"
             }
           ],
-          "source": "math.pi:1444",
+          "source": "math.pi:3162",
           "members": [
             {
               "name": "constructor",
@@ -17429,7 +19061,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst a = new Random(7)\nconst b = new Random(7)\nprintln(a.nextU32() == b.nextU32())   // true"
                 }
               ],
-              "source": "math.pi:1457",
+              "source": "math.pi:3175",
               "members": []
             },
             {
@@ -17443,7 +19075,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random(42)\nprintln(rng.nextU32())   // 4210423199"
                 }
               ],
-              "source": "math.pi:1470",
+              "source": "math.pi:3188",
               "members": []
             },
             {
@@ -17457,7 +19089,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nconst x = rng.float()\nprintln(x >= 0 && x < 1)   // true"
                 }
               ],
-              "source": "math.pi:1482",
+              "source": "math.pi:3200",
               "members": []
             },
             {
@@ -17471,7 +19103,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nconst roll = rng.int(1, 7)\nprintln(roll >= 1 && roll <= 6)   // true"
                 }
               ],
-              "source": "math.pi:1494",
+              "source": "math.pi:3212",
               "members": []
             },
             {
@@ -17485,7 +19117,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nprintln(rng.bool(1))   // true\nprintln(rng.bool(0))   // false\nprintln(rng.bool())    // true or false, each half of the time"
                 }
               ],
-              "source": "math.pi:1530",
+              "source": "math.pi:3248",
               "members": []
             },
             {
@@ -17499,7 +19131,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random(1)\nlet sum = 0.0\nfor (let i = 0; i < 10000; i++) sum += rng.gaussian(100, 15)\nprintln(Math.abs(sum / 10000 - 100) < 1)   // true (the mean is close to 100)"
                 }
               ],
-              "source": "math.pi:1543",
+              "source": "math.pi:3261",
               "members": []
             },
             {
@@ -17513,7 +19145,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nconst colour = rng.pick([\"red\", \"green\", \"blue\"])\nprintln(colour)   // one of red, green, blue"
                 }
               ],
-              "source": "math.pi:1560",
+              "source": "math.pi:3278",
               "members": []
             },
             {
@@ -17527,7 +19159,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst cards = [1, 2, 3, 4, 5]\nnew Random().shuffle(cards)\nprintln(cards.join(\" \"))   // e.g. 3 1 5 2 4"
                 }
               ],
-              "source": "math.pi:1575",
+              "source": "math.pi:3293",
               "members": []
             }
           ]
@@ -17543,7 +19175,7 @@
               "code": "import { BigInt } from \"std/math\"\n\nconst a = BigInt.of(2).pow(64)\nconst b = new BigInt(1000)\nprintln(a)                       // 18446744073709551616\nprintln(a * b + BigInt.of(1))    // 18446744073709551616001\nprintln(a / b)                   // 18446744073709551\nprintln(a % b)                   // 616"
             }
           ],
-          "source": "math.pi:1605",
+          "source": "math.pi:3323",
           "members": [
             {
               "name": "constructor",
@@ -17556,7 +19188,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(new BigInt(-42))   // -42\nprintln(new BigInt())      // 0"
                 }
               ],
-              "source": "math.pi:1620",
+              "source": "math.pi:3338",
               "members": []
             },
             {
@@ -17570,7 +19202,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(9007199254740993) * BigInt.of(3))   // 27021597764222979"
                 }
               ],
-              "source": "math.pi:1652",
+              "source": "math.pi:3370",
               "members": []
             },
             {
@@ -17584,7 +19216,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\ntry {\n  println(BigInt.parse(\"123456789012345678901234567890\"))   // 123456789012345678901234567890\n  println(BigInt.parse(\"ff\", 16))                           // 255\n  println(BigInt.parse(\"0b1010\"))                           // 10\n  println(BigInt.parse(\"12x\"))\n} catch (e) {\n  println(\"not a number\")                                   // not a number\n}"
                 }
               ],
-              "source": "math.pi:1670",
+              "source": "math.pi:3388",
               "members": []
             },
             {
@@ -17598,7 +19230,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(0).isZero)                    // true\nprintln((BigInt.of(5) - BigInt.of(5)).isZero)   // true"
                 }
               ],
-              "source": "math.pi:1707",
+              "source": "math.pi:3425",
               "members": []
             },
             {
@@ -17612,7 +19244,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(-3).isNegative)   // true\nprintln(BigInt.of(0).isNegative)    // false"
                 }
               ],
-              "source": "math.pi:1717",
+              "source": "math.pi:3435",
               "members": []
             },
             {
@@ -17626,7 +19258,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst n = BigInt.of(10).pow(12) / BigInt.of(4)\nprintln(n.toInt() + 1)   // 250000000001"
                 }
               ],
-              "source": "math.pi:1728",
+              "source": "math.pi:3446",
               "members": []
             },
             {
@@ -17640,7 +19272,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(2).pow(70).toNumber())   // 1.1805916207174113e+21"
                 }
               ],
-              "source": "math.pi:1752",
+              "source": "math.pi:3470",
               "members": []
             },
             {
@@ -17654,7 +19286,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(5).not())    // -6\nprintln(BigInt.of(-1).not())   // 0"
                 }
               ],
-              "source": "math.pi:1988",
+              "source": "math.pi:3775",
               "members": []
             },
             {
@@ -17668,7 +19300,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(1).shiftLeft(100))   // 1267650600228229401496703205376\nprintln(BigInt.of(-3).shiftLeft(2))    // -12"
                 }
               ],
-              "source": "math.pi:2001",
+              "source": "math.pi:3788",
               "members": []
             },
             {
@@ -17682,7 +19314,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(1000).shiftRight(3))   // 125\nprintln(BigInt.of(-9).shiftRight(1))     // -5"
                 }
               ],
-              "source": "math.pi:2016",
+              "source": "math.pi:3803",
               "members": []
             },
             {
@@ -17696,7 +19328,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(2).pow(100))   // 1267650600228229401496703205376\nprintln(BigInt.of(7).pow(0))     // 1"
                 }
               ],
-              "source": "math.pi:2086",
+              "source": "math.pi:3873",
               "members": []
             },
             {
@@ -17710,7 +19342,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(-12).abs())   // 12"
                 }
               ],
-              "source": "math.pi:2107",
+              "source": "math.pi:3894",
               "members": []
             },
             {
@@ -17724,7 +19356,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst a = BigInt.of(10).pow(20)\nconst b = BigInt.of(10).pow(19)\nprintln(a.compareTo(b))   // 1\nprintln(b.compareTo(a))   // -1\nprintln(a.compareTo(a))   // 0"
                 }
               ],
-              "source": "math.pi:2121",
+              "source": "math.pi:3908",
               "members": []
             },
             {
@@ -17738,7 +19370,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(2).pow(10).equals(BigInt.of(1024)))   // true"
                 }
               ],
-              "source": "math.pi:2135",
+              "source": "math.pi:3922",
               "members": []
             },
             {
@@ -17752,7 +19384,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst n = BigInt.of(-2).pow(65)\nprintln(n.toString())   // -36893488147419103232\nprintln(`n = ${n}`)     // n = -36893488147419103232"
                 }
               ],
-              "source": "math.pi:2147",
+              "source": "math.pi:3934",
               "members": []
             },
             {
@@ -17766,7 +19398,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst b = BigInt.parse(\"-12345678901234567890\")\nprintln(`[${b:>24}] [${b:#x}] [${b:+026}]`)\n// [   -12345678901234567890] [-0xab54a98ceb1f0ad2] [-0000012345678901234567890]"
                 }
               ],
-              "source": "math.pi:2161",
+              "source": "math.pi:3948",
               "members": []
             },
             {
@@ -17780,7 +19412,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(255).toStringRadix(16))   // ff\nprintln(BigInt.of(-5).toStringRadix(2))     // -101"
                 }
               ],
-              "source": "math.pi:2185",
+              "source": "math.pi:3972",
               "members": []
             }
           ]
