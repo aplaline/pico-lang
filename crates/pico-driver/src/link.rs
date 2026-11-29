@@ -720,6 +720,28 @@ pub(crate) struct Libc {
     pub start: Vec<(PathBuf, Option<&'static str>)>,
 }
 
+/// The arguments that make clang read C headers as `t` sees them (#75: a `c:` import for a
+/// cross target): its triple and the bundled libc headers the runtime is built with, instead
+/// of the host's.
+pub(crate) fn header_args(t: Target) -> Result<Vec<String>, String> {
+    use crate::target::{Env, Os};
+    let cc = clang()?;
+    let libc = match (t.os, t.env) {
+        (Os::Macos, _) => darwin_libc(cc).args,
+        (Os::Linux, Env::Musl) => {
+            let m = crate::musl::libc(t, cc)?;
+            crate::musl::runtime_libc(t, cc, &m).args
+        }
+        (Os::Linux, _) => gnu_libc(t, cc)?.args,
+        (Os::Windows, _) => crate::mingw::runtime_args(cc),
+        (Os::Wasi, _) => crate::wasi::runtime_libc(cc).args,
+        (Os::Browser, _) => crate::wasi::runtime_libc_for(cc, true).args,
+    };
+    let mut args = vec![format!("--target={}", t.clang_triple()), "-nostdinc".to_string()];
+    args.extend(libc);
+    Ok(args)
+}
+
 /// glibc: Zig's multi-version headers (see `third_party/zig-libc/README.md`) for the target's
 /// version, and our start files.
 fn gnu_libc(t: Target, cc: &Clang) -> Result<Libc, String> {
