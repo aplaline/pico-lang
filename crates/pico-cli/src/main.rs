@@ -1282,7 +1282,8 @@ fn parse_lib(s: &str) -> Result<pico_driver::LibKind, String> {
     }
 }
 
-/// `pico build --lib static|shared`: `lib<name>.a`/`.so` and `lib<name>.h` by default.
+/// `pico build --lib static|shared`: `lib<name>.a`, or `lib<name>.so`/`.dylib`/`<name>.dll`, and
+/// the header next to it, by default.
 fn build_lib(
     path: &Path,
     output: Option<PathBuf>,
@@ -1295,11 +1296,18 @@ fn build_lib(
     };
     let out = output.unwrap_or_else(|| {
         let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-        let ext = match kind {
-            pico_driver::LibKind::Static => "a",
-            pico_driver::LibKind::Shared => "so",
-        };
-        PathBuf::from(format!("lib{stem}.{ext}"))
+        // The target's conventions (#76): `libx.so`, `libx.dylib`, `x.dll`; `libx.a` static.
+        let os = opts.target.unwrap_or_else(pico_driver::Target::host).os;
+        match (kind, os) {
+            (pico_driver::LibKind::Static, _) => PathBuf::from(format!("lib{stem}.a")),
+            (pico_driver::LibKind::Shared, pico_driver::target::Os::Macos) => {
+                PathBuf::from(format!("lib{stem}.dylib"))
+            }
+            (pico_driver::LibKind::Shared, pico_driver::target::Os::Windows) => {
+                PathBuf::from(format!("{stem}.dll"))
+            }
+            (pico_driver::LibKind::Shared, _) => PathBuf::from(format!("lib{stem}.so")),
+        }
     });
     match pico_driver::build_library(&checked, &out, opts, kind) {
         Ok(header) => {

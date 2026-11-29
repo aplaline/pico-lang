@@ -1,8 +1,10 @@
 // error: E0355
 // error: E0355
-// Spec §12.4: exported C signatures take numbers, `bool` and pointers.
+// Spec §12.4: exported C signatures take numbers, `bool`, pointers, strings and `@pod` structs.
+struct Plain { n: int }
+
 @export("c")
-export function greet(name: string): int { name.length }
+export function count(p: Plain): int { p.n }
 
 @export("c")
 export function list(): int[] { [1, 2] }

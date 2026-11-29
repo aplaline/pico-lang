@@ -18,6 +18,8 @@ pub(crate) enum Part {
     Ed25519,
     /// Unicode data: regex property classes (UCD) and Intl formats (CLDR), #61 #62.
     Unicode,
+    /// The Encoding Standard's index tables (`TextDecoder`'s legacy encodings, #63).
+    WhatwgEncoding,
     Musl,
     Mingw,
     WasiLibc,
@@ -31,6 +33,7 @@ const MBEDTLS: &str = include_str!("../../../third_party/mbedtls/LICENSE");
 const MINIZ: &str = include_str!("../../../third_party/miniz/LICENSE");
 const ED25519: &str = include_str!("../../../third_party/ed25519/LICENSE");
 const UNICODE: &str = include_str!("../../../third_party/unicode/LICENSE");
+const WHATWG_ENCODING: &str = include_str!("../../../third_party/whatwg-encoding/LICENSE");
 const MUSL: &str = include_str!("../../../third_party/musl/COPYRIGHT");
 const MINGW: &str = include_str!("../../../third_party/zig-libc/mingw/COPYING");
 const WASI_LIBC: &str = include_str!("../../../third_party/zig-libc/wasi/LICENSE");
@@ -76,6 +79,7 @@ impl Part {
             Part::Miniz => "miniz 3.1.2, MIT",
             Part::Ed25519 => "Ed25519 (orlp/ed25519, from ref10), zlib",
             Part::Unicode => "Unicode data (UCD 16.0, CLDR 48), Unicode License v3",
+            Part::WhatwgEncoding => "WHATWG Encoding Standard index tables, CC BY 4.0",
             Part::Musl => "musl libc, MIT",
             Part::Mingw => "mingw-w64 (the CRT, ZPL-2.1, and winpthreads, MIT)",
             Part::WasiLibc => {
@@ -96,6 +100,7 @@ impl Part {
             Part::Miniz => vec![("LICENSE", MINIZ)],
             Part::Ed25519 => vec![("LICENSE", ED25519)],
             Part::Unicode => vec![("LICENSE", UNICODE)],
+            Part::WhatwgEncoding => vec![("LICENSE", WHATWG_ENCODING)],
             Part::Musl => vec![("COPYRIGHT", MUSL)],
             Part::Mingw => vec![("COPYING", MINGW), ("winpthreads", WINPTHREADS)],
             Part::WasiLibc => vec![
@@ -146,6 +151,10 @@ pub(crate) fn write(
     }
     if uses_unicode_data(&text) {
         parts.push(Part::Unicode);
+    }
+    // (The class info of the object caching the tables, as for the Unicode data.)
+    if text.contains("pico.classinfo.__EncData") {
+        parts.push(Part::WhatwgEncoding);
     }
     parts.sort();
     parts.dedup();

@@ -15,6 +15,35 @@ use pico_syntax::ast;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
+/// A defaulted argument is an `Undef` of the parameter's declared type, which in a generic
+/// class's method still names the class's type parameters (`QueuingStrategy<T>`, #63): give it
+/// the type the called instance's parameter has.
+fn fix_default_arg_types(fns: &mut [mir::Function]) {
+    let param_tys: Vec<Vec<Ty>> = fns
+        .iter()
+        .map(|f| f.params.iter().map(|p| f.local_ty(*p).clone()).collect())
+        .collect();
+    for f in fns.iter_mut() {
+        for b in &mut f.blocks {
+            if let Terminator::Call {
+                callee: Callee::Fn(id),
+                args,
+                ..
+            } = &mut b.term
+                && let Some(ps) = param_tys.get(id.0 as usize)
+            {
+                for (a, p) in args.iter_mut().zip(ps) {
+                    if let Operand::Const(Const::Undef(t)) = a
+                        && t != p
+                    {
+                        *t = p.clone();
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub fn lower(
     program: &hir::Program,
     types: &Types,
@@ -198,6 +227,7 @@ pub fn lower(
             }
         }
     }
+    fix_default_arg_types(&mut fns);
     cx.build_fn_values(&mut fns);
     let itables = cx.build_itables(&mut fns);
     let globals = program
@@ -424,9 +454,23 @@ fn export_problem(p: &hir::Program, e: &hir::Export, sig: &FnSig) -> Option<Diag
         bad.push("it throws: an exported function has to catch its errors".to_string());
     }
     if e.abi == hir::ExportAbi::C {
-        // C (spec §12.4): numbers, `bool` and pointers (structs by pointer for now).
+        // C (spec §12.4): numbers, `bool`, pointers, strings (`const char *` in, a `char *` the
+        // caller frees out) and `@pod` structs by value (through a C shim); #76.
+        let pod = |t: &Ty| match t {
+            Ty::Struct(sid, _, args) => {
+                args.is_empty()
+                    && p.struct_def(*sid)
+                        .decorators
+                        .iter()
+                        .any(|(d, _)| d == "pod")
+            }
+            _ => false,
+        };
         for t in sig.params.iter().chain(std::iter::once(&sig.ret)) {
-            let ok = matches!(t, Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Ref(_))
+            let ok = matches!(
+                t,
+                Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Ref(_) | Ty::Str
+            ) || pod(t)
                 || matches!(t, Ty::Nullable(p) if matches!(**p, Ty::Ref(_)))
                 || (*t == Ty::Void && std::ptr::eq(t, &sig.ret));
             if !ok {
@@ -471,7 +515,13 @@ fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export
             continue;
         }
         let js = e.abi == hir::ExportAbi::Js;
-        let by_ptr = |t: &Ty| js && matches!(t, Ty::Struct(..));
+        // (Structs: by pointer to the wrapper, for JavaScript and, under a C shim, for C, #76.)
+        let by_ptr = |t: &Ty| matches!(t, Ty::Struct(..));
+        // (C strings, #76: `const char *` parameters become strings before the call, a string
+        // result a `malloc`ed copy after it.)
+        let c_str = |t: &Ty| !js && *t == Ty::Str;
+        let c_ptr = Ty::Ref(Box::new(Ty::Int(IntTy::U8)));
+        let mut converts: Vec<(Local, Local)> = Vec::new();
         let mut locals = Vec::new();
         let out_param = by_ptr(&sig.ret).then(|| {
             locals.push(LocalDecl {
@@ -494,6 +544,13 @@ fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export
                     name: Some(name),
                 });
                 args.push(Operand::Copy(Place::deref(l)));
+            } else if c_str(t) {
+                locals.push(LocalDecl {
+                    ty: c_ptr.clone(),
+                    name: Some(name),
+                });
+                converts.push((l, Local(0)));
+                args.push(Operand::Copy(Place::local(l)));
             } else {
                 locals.push(LocalDecl {
                     ty: t.clone(),
@@ -503,6 +560,20 @@ fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export
             }
         }
         let params: Vec<Local> = (0..locals.len() as u32).map(Local).collect();
+        // The strings the C pointers become, each a local of its own.
+        for (c, s) in converts.iter_mut() {
+            let tmp = Local(locals.len() as u32);
+            locals.push(LocalDecl {
+                ty: Ty::Str,
+                name: None,
+            });
+            *s = tmp;
+            for a in args.iter_mut() {
+                if matches!(a, Operand::Copy(p) if *p == Place::local(*c)) {
+                    *a = Operand::Copy(Place::local(tmp));
+                }
+            }
+        }
         let result = has_value(&sig.ret).then(|| {
             locals.push(LocalDecl {
                 ty: sig.ret.clone(),
@@ -532,20 +603,66 @@ fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export
                 },
             ),
         };
-        let blocks = vec![
-            mir::BasicBlock {
+        let from_c = (!converts.is_empty()).then(|| cx.core_fn("pico_str_from_c"));
+        let mut blocks: Vec<mir::BasicBlock> = Vec::new();
+        for (c, s) in &converts {
+            let next = BlockId(blocks.len() as u32 + 1);
+            blocks.push(mir::BasicBlock {
                 term_loc: Default::default(),
                 stmts: Vec::new(),
                 term: Terminator::Call {
-                    callee: Callee::Fn(e.func),
-                    args,
-                    dest: result.map(Place::local),
-                    next: BlockId(1),
+                    callee: Callee::Fn(from_c.expect("strings")),
+                    args: vec![Operand::Copy(Place::local(*c))],
+                    dest: Some(Place::local(*s)),
+                    next,
                     loc: Loc::default(),
                 },
+            });
+        }
+        let next = BlockId(blocks.len() as u32 + 1);
+        blocks.push(mir::BasicBlock {
+            term_loc: Default::default(),
+            stmts: Vec::new(),
+            term: Terminator::Call {
+                callee: Callee::Fn(e.func),
+                args,
+                dest: result.map(Place::local),
+                next,
+                loc: Loc::default(),
             },
-            last,
-        ];
+        });
+        let (ret, last) = if c_str(&sig.ret)
+            && let Some(r) = result
+        {
+            // The result as a C string the caller frees.
+            let out = Local(locals.len() as u32);
+            locals.push(LocalDecl {
+                ty: c_ptr.clone(),
+                name: None,
+            });
+            blocks.push(mir::BasicBlock {
+                term_loc: Default::default(),
+                stmts: Vec::new(),
+                term: Terminator::Call {
+                    callee: Callee::Fn(cx.core_fn("pico_str_dup")),
+                    args: vec![Operand::Copy(Place::local(r))],
+                    dest: Some(Place::local(out)),
+                    next: BlockId(blocks.len() as u32 + 1),
+                    loc: Loc::default(),
+                },
+            });
+            (
+                c_ptr.clone(),
+                mir::BasicBlock {
+                    term_loc: Default::default(),
+                    stmts: Vec::new(),
+                    term: Terminator::Return(Some(Operand::Copy(Place::local(out)))),
+                },
+            )
+        } else {
+            (ret, last)
+        };
+        blocks.push(last);
         let wrapper = FnId(fns.len() as u32);
         fns.push(mir::Function {
             library: false,

@@ -725,6 +725,8 @@ function __string_fromCBytes(bytes: Uint8Array): string {
 // `string.fromC(p)` (spec §12.1): a copy of the NUL-terminated UTF-8 string at `p`.
 extern "C" {
   function pico_str_from_c(p: ptr<u8>): string
+  /// (A `malloc`ed copy of `s` for C, which frees it: an exported function's string result, #76.)
+  function pico_str_dup(s: string): ptr<u8>
 }
 
 /// A string built piece by piece, in time linear in its length: appending to a `string` with `+`

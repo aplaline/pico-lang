@@ -45,6 +45,19 @@ fn notices_list_what_is_linked_in() {
     assert!(!hello.contains("musl"), "{hello}");
     assert!(!hello.contains("Unicode"), "{hello}");
 
+    // The Encoding Standard's tables (#63) only where a legacy encoding is decoded.
+    assert!(!hello.contains("WHATWG"), "{hello}");
+    let sjis = build(
+        &d,
+        "println(try! new TextDecoder(\"sjis\").decode(Uint8Array.from([0x93, 0xFA])))\n",
+        "sjis",
+        None,
+    );
+    assert!(
+        sjis.contains("- WHATWG Encoding Standard index tables, CC BY 4.0\n"),
+        "{sjis}"
+    );
+
     // Unicode data (#61, #62) only where it's used: a regex property class, a locale format.
     let uni = build(&d, "println(/\\p{Lu}/u.test(\"A\"))\n", "uni", None);
     assert!(

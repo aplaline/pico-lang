@@ -40,6 +40,8 @@ pub const LIBS: &[&str] = &[
 pub struct Mingw {
     /// `crt2.o`, linked first.
     pub start: PathBuf,
+    /// `dllcrt2.o`: a DLL's entry instead (`pico build --lib shared`, #76).
+    pub dll_start: PathBuf,
     /// libmingw32's objects, linked as needed.
     pub lib: Vec<PathBuf>,
     /// The import libraries.
@@ -132,12 +134,20 @@ fn sources(t: Target) -> Result<Vec<(String, PathBuf)>, String> {
 /// MinGW for `t`, compiled on first use.
 pub fn libc(t: Target, cc: &Clang) -> Result<Mingw, String> {
     let crt = crt_args(t, cc);
-    let mut jobs = vec![Job {
-        src: dir().join("crt/crtexe.c"),
-        obj: "crt2.o".into(),
-        args: crt.clone(),
-        start: true,
-    }];
+    let mut jobs = vec![
+        Job {
+            src: dir().join("crt/crtexe.c"),
+            obj: "crt2.o".into(),
+            args: crt.clone(),
+            start: true,
+        },
+        Job {
+            src: dir().join("crt/crtdll.c"),
+            obj: "dllcrt2.o".into(),
+            args: crt.clone(),
+            start: true,
+        },
+    ];
     let mut pthread = cc_args(t, cc);
     pthread.extend([
         "-DIN_WINPTHREAD".into(),
@@ -168,6 +178,7 @@ pub fn libc(t: Target, cc: &Clang) -> Result<Mingw, String> {
     let built = cached_build("mingw", &format!("{arch}-crt"), &jobs, &[], |_| Ok(()))?;
     Ok(Mingw {
         start: built.join("crt2.o"),
+        dll_start: built.join("dllcrt2.o"),
         lib: jobs
             .iter()
             .filter(|j| !j.start)

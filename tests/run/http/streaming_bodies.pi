@@ -1,0 +1,92 @@
+// Received bodies stream (#66): a response body chunk by chunk as the server sends it, an upload
+// reaching the handler piece by piece, an unread request body read past (keep-alive goes on), and
+// a cancelled response body (its connection closed, the next request opens another).
+// expect: first: chunk 1; (before the end: true)
+// expect: rest: chunk 2;chunk 3;
+// expect: 5000
+// expect: ok
+// expect: ok
+// expect: first part 1; (before the end: true), 21 bytes
+// expect: ignored
+// expect: ok
+import { serve } from "std/http"
+import { delay } from "std/timers"
+
+// The server sends three chunks 50 ms apart; the client sees each as it arrives (#66).
+let sent = 0
+let uploaded = 0
+async function handle(req: Request): Promise<Response> throws Error {
+  const path = new URL(req.url).pathname
+  if (path == "/slow") {
+    let n = 0
+    return new Response(new ReadableStream<Uint8Array>({
+      pullAsync: (c) => {
+        n += 1
+        sent = n
+        if (n > 3) {
+          c.close()
+          return delay(0)
+        }
+        c.enqueue(new TextEncoder().encode(`chunk ${n};`))
+        return delay(50)
+      },
+    }))
+  }
+  if (path == "/len") return new Response("x".repeat(5000))
+  if (path == "/upload") {
+    // The handler gets the request body as it arrives (#66).
+    const rd = req.body!.getReader()
+    const first = await rd.read()
+    const got = new TextDecoder().decode(first.value ?? new Uint8Array(0))
+    const early = uploaded <= 3
+    let n = (first.value?.length ?? 0)
+    loop {
+      const p = await rd.read()
+      if (p.done) break
+      n += p.value?.length ?? 0
+    }
+    return new Response(`first ${got} (before the end: ${early}), ${n} bytes`)
+  }
+  if (path == "/ignore") return new Response("ignored")
+  return new Response("ok")
+}
+
+const server = await serve({ port: 0 }, handle)
+const base = `http://127.0.0.1:${server.addr.port}`
+const res = await fetch(`${base}/slow`)
+const reader = res.body!.getReader()
+const first = await reader.read()
+println(`first: ${new TextDecoder().decode(first.value ?? new Uint8Array(0))} (before the end: ${sent <= 3})`)
+let rest = ""
+loop {
+  const r = await reader.read()
+  if (r.done) break
+  rest = rest + new TextDecoder().decode(r.value ?? new Uint8Array(0))
+}
+println(`rest: ${rest}`)
+// Bodies read to their end, one after another on the pooled connection.
+println((await (await fetch(`${base}/len`)).text()).length)
+println(await (await fetch(`${base}/`)).text())
+// A cancelled body closes its connection; the next request opens another.
+const big = await fetch(`${base}/len`)
+await big.body!.cancel()
+println(await (await fetch(`${base}/`)).text())
+// An upload streamed to the handler, chunk by chunk.
+let k = 0
+const body = new ReadableStream<Uint8Array>({
+  pullAsync: (c) => {
+    k += 1
+    uploaded = k
+    if (k > 3) {
+      c.close()
+      return delay(0)
+    }
+    c.enqueue(new TextEncoder().encode(`part ${k};`))
+    return delay(50)
+  },
+})
+println(await (await fetch(`${base}/upload`, { method: "POST", body })).text())
+// A handler that doesn't read the body: the rest is read past, the connection still works.
+println(await (await fetch(`${base}/ignore`, { method: "POST", body: "z".repeat(10000) })).text())
+println(await (await fetch(`${base}/`)).text())
+await server.shutdown()
