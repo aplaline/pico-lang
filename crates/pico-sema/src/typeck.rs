@@ -6871,6 +6871,12 @@ impl<'p> Checker<'p> {
             (ExprKind::Unary(UnOp::Neg, inner), _) => self.literal_fits(inner, t),
             (ExprKind::Null, Ty::Nullable(_)) => true,
             (ExprKind::Array(xs), Ty::Array(_)) if xs.is_empty() => true,
+            // An object literal fits a struct whose fields it names, giving each required one,
+            // with a literal-typed field's value among its literals (`type: "bytes"`): that
+            // picks between overloads taking different structs (#63).
+            (ExprKind::Object { ty: None, fields, .. }, Ty::Struct(sid, _, _)) => {
+                self.object_fits_struct(fields, sid)
+            }
             (ExprKind::Object { .. }, Ty::Struct(..) | Ty::Enum(..)) => true,
             (ExprKind::Object { ty: None, .. }, Ty::Class(sid, _, _)) => self.is_core_map(&sid),
             (_, Ty::Param(..)) => true,
@@ -6887,6 +6893,27 @@ impl<'p> Checker<'p> {
             }
             _ => false,
         }
+    }
+
+    /// Whether the fields of an object literal fit struct `sid` (see `literal_fits`).
+    fn object_fits_struct(&self, fields: &[FieldInit], sid: StructId) -> bool {
+        if fields.iter().any(|f| !matches!(f.key, InitKey::Name)) {
+            return true;
+        }
+        let def = self.program.struct_def(sid);
+        for f in fields {
+            let Some(d) = def.fields.iter().find(|d| d.name == f.name) else {
+                return false;
+            };
+            if let (ExprKind::Str(v), Ty::Lits(_, vals)) = (&f.value.kind, &d.ty)
+                && !vals.iter().any(|l| matches!(l, LitVal::Str(x) if **x == **v))
+            {
+                return false;
+            }
+        }
+        def.fields
+            .iter()
+            .all(|d| d.preassigned || fields.iter().any(|f| f.name == d.name))
     }
 
     /// Whether a `t` goes into the union `p` (or a nullable one) as one of its members, as
