@@ -645,6 +645,7 @@ fn ends_operand(k: &TokenKind, closed_ctl: bool) -> bool {
         k,
         TokenKind::Ident(_)
             | TokenKind::Int { .. }
+            | TokenKind::BigInt(_)
             | TokenKind::Float { .. }
             | TokenKind::Str(_)
             | TokenKind::Template(_)
@@ -782,6 +783,8 @@ mod tests {
     #[test]
     fn binary_operators_are_spaced() {
         assert_eq!(f("const x = a+b*-c\n"), "const x = a + b * -c\n");
+        // A bigint literal is an operand (#60).
+        assert_eq!(f("const n = 12n-3n\n"), "const n = 12n - 3n\n");
         assert_eq!(
             f("x+=1\ny=x??0\nz=(a)-1\n"),
             "x += 1\ny = x ?? 0\nz = (a) - 1\n"
