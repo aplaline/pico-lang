@@ -108,8 +108,9 @@ pub fn counted_file(path: &str, stdlib: &str) -> bool {
 }
 
 /// One function's planned counters: its index; (block, counter) per counted block; (block,
-/// then-edge?, counter) per branch edge.
-type Plan = (usize, Vec<(usize, usize)>, Vec<(usize, bool, usize)>);
+/// edge, counter) per branch edge (edge: a `Branch`'s then (0) or else (1), a `Switch`'s case
+/// or, last, its otherwise).
+type Plan = (usize, Vec<(usize, usize)>, Vec<(usize, usize, usize)>);
 
 /// Adds the counters to `p`'s user functions (`counted` says which of `p.files` are the
 /// program's own) and returns what they stand for.
@@ -167,12 +168,19 @@ pub fn instrument(p: &mut Program, counted: impl Fn(&str) -> bool) -> Map {
                 file: file as u32,
                 lines,
             });
-            if let Terminator::Branch { .. } = b.term {
+            let ways = match &b.term {
+                Terminator::Branch { .. } => 2,
+                // (A `match` on an enum: each variant is a way, #53.)
+                // (Its `otherwise` is unreachable after an exhaustive match: not counted.)
+                Terminator::Switch { cases, .. } => cases.len(),
+                _ => 0,
+            };
+            if ways > 0 {
                 let line = locs.last().map_or(0, |l| l.line);
                 let branch = branches[file];
                 branches[file] += 1;
-                for (arm, then) in [(0, true), (1, false)] {
-                    edges.push((bi, then, map.counters.len()));
+                for arm in 0..ways as u32 {
+                    edges.push((bi, arm as usize, map.counters.len()));
                     map.counters.push(Counter::Branch {
                         file: file as u32,
                         line,
@@ -200,18 +208,9 @@ pub fn instrument(p: &mut Program, counted: impl Fn(&str) -> bool) -> Map {
     for (fi, blocks, edges) in plans {
         let f = &mut p.fns[fi];
         // Branch edges first (they retarget the branch, which then moves with its block).
-        for (bi, then, id) in edges {
-            let target = match &f.blocks[bi].term {
-                Terminator::Branch {
-                    then: t, else_: e, ..
-                } => {
-                    if then {
-                        *t
-                    } else {
-                        *e
-                    }
-                }
-                _ => continue,
+        for (bi, way, id) in edges {
+            let Some(target) = edge_target(&mut f.blocks[bi].term, way).map(|t| *t) else {
+                continue;
             };
             let edge = BlockId(f.blocks.len() as u32);
             f.blocks.push(BasicBlock {
@@ -219,15 +218,8 @@ pub fn instrument(p: &mut Program, counted: impl Fn(&str) -> bool) -> Map {
                 stmts: Vec::new(),
                 term: hit(id, target, Loc::default()),
             });
-            if let Terminator::Branch {
-                then: t, else_: e, ..
-            } = &mut f.blocks[bi].term
-            {
-                if then {
-                    *t = edge;
-                } else {
-                    *e = edge;
-                }
+            if let Some(t) = edge_target(&mut f.blocks[bi].term, way) {
+                *t = edge;
             }
         }
         for (bi, id) in blocks {
@@ -248,6 +240,30 @@ pub fn instrument(p: &mut Program, counted: impl Fn(&str) -> bool) -> Map {
         }
     }
     map
+}
+
+/// Where way `way` of a `Branch` or `Switch` goes (see [`Plan`]).
+fn edge_target(t: &mut Terminator, way: usize) -> Option<&mut BlockId> {
+    match t {
+        Terminator::Branch { then, else_, .. } => match way {
+            0 => Some(then),
+            1 => Some(else_),
+            _ => None,
+        },
+        Terminator::Switch {
+            cases, otherwise, ..
+        } => {
+            let n = cases.len();
+            if way < n {
+                Some(&mut cases[way].1)
+            } else if way == n {
+                Some(otherwise)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
 }
 
 /// The source positions of a block's code, in order.
