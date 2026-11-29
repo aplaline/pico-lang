@@ -138,7 +138,10 @@ pub fn build_gc(mir: &Program, out: &Path, packages: &[String]) -> Result<(), St
     let crypto = if uses_crypto {
         let path = f.wasm.with_extension("crypto.wasm");
         crate::link::link_crypto_wasm(&path)?;
-        format!("{:?}", path.file_name().unwrap_or_default().to_string_lossy())
+        format!(
+            "{:?}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        )
     } else {
         "null".to_string()
     };

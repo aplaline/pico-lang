@@ -108,7 +108,11 @@ const IMPORTS: &[(&str, &[ValT], &[ValT])] = &[
     ("gc_collect", &[], &[]),
     // `std/crypto` (#78): operation `op` on `n` packed bytes in the companion module; the
     // result's bytes, or `null` and the error (`crypto_err`).
-    ("crypto_op", &[ValT::I64, ValT::Str, ValT::I32], &[ValT::Str]),
+    (
+        "crypto_op",
+        &[ValT::I64, ValT::Str, ValT::I32],
+        &[ValT::Str],
+    ),
     ("crypto_err", &[], &[ValT::I64]),
     ("math", &[ValT::I32, ValT::F64, ValT::F64], &[ValT::F64]),
     // std/js (`__io` 150–168 but 163, decision 259): op, a, b, c, s, t.
@@ -1228,12 +1232,17 @@ impl<'p> Gen<'p> {
                 s.call(bytes);
                 self.operand(fx, s, &args[3])?;
                 s.i32_wrap_i64();
-                s.call(import_index("crypto_op")).local_tee(res).ref_is_null();
+                s.call(import_index("crypto_op"))
+                    .local_tee(res)
+                    .ref_is_null();
                 s.if_(BlockType::Empty);
                 s.i64_const(-1).global_set(j);
                 s.call(import_index("crypto_err")).global_set(j + 1);
                 s.else_();
-                s.local_get(res).array_len().i64_extend_i32_u().global_set(j + 1);
+                s.local_get(res)
+                    .array_len()
+                    .i64_extend_i32_u()
+                    .global_set(j + 1);
                 s.i64_const(1)
                     .global_get(j + 1)
                     .i64_const(0)
@@ -5283,7 +5292,8 @@ impl<'p> Gen<'p> {
                             119 => {
                                 s.i64_const(0);
                             }
-                            130 | 131 | 132 | 140 | 105 | 113 | 114 | 125 | 134 | 135 | 136 | 137 => {
+                            130 | 131 | 132 | 140 | 105 | 113 | 114 | 125 | 134 | 135 | 136
+                            | 137 => {
                                 self.io_job(fx, s, op, args)?;
                                 s.i64_const(1);
                             }
