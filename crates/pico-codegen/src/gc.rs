@@ -512,6 +512,13 @@ fn successors(t: &Terminator) -> Vec<usize> {
     match t {
         Terminator::Goto(b) | Terminator::Unguard(b) => vec![b.0 as usize],
         Terminator::Branch { then, else_, .. } => vec![then.0 as usize, else_.0 as usize],
+        Terminator::Switch {
+            cases, otherwise, ..
+        } => cases
+            .iter()
+            .map(|c| c.1.0 as usize)
+            .chain([otherwise.0 as usize])
+            .collect(),
         Terminator::Call { next, .. } => vec![next.0 as usize],
         Terminator::Guard { body, handler } => vec![body.0 as usize, handler.0 as usize],
         Terminator::Return(_)

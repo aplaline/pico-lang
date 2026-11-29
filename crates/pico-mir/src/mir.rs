@@ -744,7 +744,7 @@ impl Terminator {
     /// Calls `f` on every operand, in order.
     pub fn for_each_operand(&mut self, f: &mut impl FnMut(&mut Operand)) {
         match self {
-            Terminator::Branch { cond, .. } => f(cond),
+            Terminator::Branch { cond, .. } | Terminator::Switch { value: cond, .. } => f(cond),
             Terminator::Return(Some(o)) | Terminator::Panic { msg: o, .. } => f(o),
             Terminator::Call { args, .. } | Terminator::TailCall { args, .. } => {
                 args.iter_mut().for_each(f)
@@ -765,7 +765,7 @@ impl Terminator {
     /// Calls `f` on every operand, in order.
     pub fn operands(&self, f: &mut impl FnMut(&Operand)) {
         match self {
-            Terminator::Branch { cond, .. } => f(cond),
+            Terminator::Branch { cond, .. } | Terminator::Switch { value: cond, .. } => f(cond),
             Terminator::Return(Some(o)) | Terminator::Panic { msg: o, .. } => f(o),
             Terminator::Call { args, .. } | Terminator::TailCall { args, .. } => {
                 args.iter().for_each(f)
@@ -839,6 +839,13 @@ pub enum Terminator {
         else_: BlockId,
     },
     Return(Option<Operand>),
+    /// Jumps to the block of the case equal to `value` (an integer: an enum's tag), or to
+    /// `otherwise` (#53: `match` on an enum reads the tag once).
+    Switch {
+        value: Operand,
+        cases: Vec<(u32, BlockId)>,
+        otherwise: BlockId,
+    },
     Call {
         callee: Callee,
         args: Vec<Operand>,
@@ -1115,6 +1122,21 @@ pub fn dump(p: &Program) -> String {
                     format!(
                         "branch {cond} -> [true: bb{}, false: bb{}]",
                         then.0, else_.0
+                    )
+                }
+                Terminator::Switch {
+                    value,
+                    cases,
+                    otherwise,
+                } => {
+                    let cs: Vec<String> = cases
+                        .iter()
+                        .map(|(k, b)| format!("{k}: bb{}", b.0))
+                        .collect();
+                    format!(
+                        "switch {value} -> [{}, otherwise: bb{}]",
+                        cs.join(", "),
+                        otherwise.0
                     )
                 }
                 Terminator::Return(Some(o)) => format!("return {o}"),

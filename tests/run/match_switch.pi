@@ -1,0 +1,57 @@
+// `match` on an enum is a decision tree (#53): the tag is read once and each variant tries only
+// its own arms, in order: guards, or-patterns, literal fields that fall through to later arms,
+// a binding catch-all, and match statements.
+// expect: 3 unit circle
+// expect: 12 circle
+// expect: 4 other Shape.Rect(w: 2, h: 2)
+// expect: 0 flat rect
+// expect: 6 other Shape.Rect(w: 2, h: 3)
+// expect: 0 other Shape.Dot
+// expect: 0 other Shape.Line(len: 4)
+// expect: 0 long line
+// expect: 2 round, 5 angular
+enum Shape {
+  Circle(r: f64),
+  Rect(w: f64, h: f64),
+  Dot,
+  Line(len: f64),
+}
+
+function area(s: Shape): f64 {
+  return match (s) {
+    Circle(r) => 3.0 * r * r,
+    Rect(w, h) if w == h => w * w,
+    Rect(w, h) => w * h,
+    Dot | Line(_) => 0.0,
+  }
+}
+
+function kind(s: Shape): string {
+  return match (s) {
+    Circle(1.0) => "unit circle",
+    Rect(0.0, _) | Rect(_, 0.0) => "flat rect",
+    Line(len) if len > 10.0 => "long line",
+    Circle(_) => "circle",
+    other => `other ${other:?}`,
+  }
+}
+
+function count(shapes: Shape[]): void {
+  let round = 0
+  let angular = 0
+  for (const s of shapes) {
+    match (s) {
+      Circle(_) => { round += 1 },
+      Rect(_, _) | Line(_) => { angular += 1 },
+      Dot => {},
+    }
+  }
+  println(`${round} round, ${angular} angular`)
+}
+
+const all = [Shape.Circle(1.0), Shape.Circle(2.0), Shape.Rect(2.0, 2.0), Shape.Rect(0.0, 3.0),
+  Shape.Rect(2.0, 3.0), Shape.Dot, Shape.Line(4.0), Shape.Line(12.0)]
+for (const s of all) {
+  println(`${area(s)} ${kind(s)}`)
+}
+count(all)
