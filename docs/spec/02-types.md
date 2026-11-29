@@ -47,8 +47,10 @@ class Meters { constructor(public value: f64) {} }
 class Feet   { constructor(public value: f64) {} }
 const m: Meters = new Feet(3)   // error: Feet is not Meters
 ```
-Object type literals (`{ x: f64, y: f64 }`) are anonymous types (#53): value types like structs,
-the same type wherever the same field names have the same types, in any order. A plain
+Object type literals (`{ x: f64, y: f64 }`) are anonymous types (#53): objects shared by
+reference, as in JavaScript (assigning or passing one hands over the same object, so a change
+through any holder is seen by all, and `==` is identity), the same type wherever the same field
+names have the same types, in any order. A plain
 `{ x, y }` literal is accepted when the expected type is a named struct/class/record type, and it
 constructs that type; with nothing else expected (`const p = { x: 1, y: 2 }`, a generic
 parameter) it builds an anonymous object, its field types inferred. Fields are kept, shown

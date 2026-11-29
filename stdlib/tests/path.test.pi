@@ -1,6 +1,15 @@
 // std/path (POSIX, as Node's `path.posix`).
 import { describe, test, expect } from "std/test"
-import { join, normalize, dirname, basename, extname, relative, isAbsolute, resolve } from "std/path"
+import {
+  join,
+  normalize,
+  dirname,
+  basename,
+  extname,
+  relative,
+  isAbsolute,
+  resolve
+} from "std/path"
 
 describe("std/path", () => {
   test("join and normalize", () => {

@@ -4456,11 +4456,11 @@ impl FnBuilder<'_, '_> {
                 let v = self.expr(object);
                 let src = self.temp(src_ty);
                 self.assign(Place::local(src), Rvalue::Use(v), e.span);
-                let ops = self.cx.types.rest_fields[&e.id]
+                let ops: Vec<Operand> = self.cx.types.rest_fields[&e.id]
                     .iter()
                     .map(|i| Operand::Copy(Place::local(src).field(*i)))
                     .collect();
-                self.rvalue_to_temp(Rvalue::Aggregate(ty.clone(), ops), ty, e.span)
+                self.new_object(&ty, ops, e.span)
             }
             ExprKind::Object { fields, .. } if self.cx.types.map_literals.contains_key(&e.id) => {
                 self.map_literal(fields, ty, e.span)
@@ -4521,6 +4521,10 @@ impl FnBuilder<'_, '_> {
                         })
                     })
                     .collect();
+                if matches!(ty, Ty::Class(..)) {
+                    // An anonymous object (#53): a class, so a new shared object.
+                    return self.new_object(&ty, ops, e.span);
+                }
                 self.rvalue_to_temp(Rvalue::Aggregate(ty.clone(), ops), ty, e.span)
             }
             ExprKind::Index { object, index, .. } if self.ty_of(object) == Ty::Str => {
@@ -6196,6 +6200,17 @@ impl FnBuilder<'_, '_> {
         });
         let next = self.new_block();
         self.switch_to(next);
+    }
+
+    /// A new object of class type `t` with its fields set to `ops`, in field order (an
+    /// anonymous object, #53).
+    fn new_object(&mut self, t: &Ty, ops: Vec<Operand>, span: Span) -> Operand {
+        let obj = self.temp(t.clone());
+        self.assign(Place::local(obj), Rvalue::New(t.clone()), span);
+        for (i, v) in ops.into_iter().enumerate() {
+            self.assign(Place::local(obj).field(i as u32), Rvalue::Use(v), span);
+        }
+        Operand::Copy(Place::local(obj))
     }
 
     /// A new object of core class type `t` with the given fields set (by name).

@@ -43,7 +43,10 @@ function __unit(_res: __IoResult): void {}
 
 /// The bytes of a view as a buffer handle starting at its first byte, and their count.
 function __bytesOf(data: Uint8Array): ArrayBuffer {
-  if (data.byteOffset == 0) data.buffer else data.buffer.slice(data.byteOffset, data.byteOffset + data.length)
+  if (data.byteOffset == 0) data.buffer else data.buffer.slice(
+    data.byteOffset,
+    data.byteOffset + data.length
+  )
 }
 
 /// The file's text (UTF-8; anything else rejects with kind `"InvalidData"`).
@@ -99,7 +102,11 @@ export function readBytes(path: string): Promise<Uint8Array, IoError> {
 /// print(await readText(log))   // first, then second
 /// await remove(log)
 /// ```
-export function writeText(path: string, text: string, append: bool = false): Promise<void, IoError> {
+export function writeText(
+  path: string,
+  text: string,
+  append: bool = false
+): Promise<void, IoError> {
   __job<void>(3, if (append) 1 else 0, 0, 0, path, text, path, __unit)
 }
 
@@ -117,7 +124,11 @@ export function writeText(path: string, text: string, append: bool = false): Pro
 /// println((await readBytes(path)).length)   // 4
 /// await remove(path)
 /// ```
-export function writeBytes(path: string, data: Uint8Array, append: bool = false): Promise<void, IoError> {
+export function writeBytes(
+  path: string,
+  data: Uint8Array,
+  append: bool = false
+): Promise<void, IoError> {
   const buf = __bytesOf(data)
   __job<void>(4, if (append) 1 else 0, buf.__handle, data.length, path, "", path, __unit)
 }
@@ -185,7 +196,16 @@ function __info(text: string): FileInfo {
 /// }
 /// ```
 export function stat(path: string, followLinks: bool = true): Promise<FileInfo, IoError> {
-  __job<FileInfo>(5, if (followLinks) 0 else 1, 0, 0, path, "", path, (res: __IoResult) => __info(__io_text(res.job)))
+  __job<FileInfo>(
+    5,
+    if (followLinks) 0 else 1,
+    0,
+    0,
+    path,
+    "",
+    path,
+    (res: __IoResult) => __info(__io_text(res.job))
+  )
 }
 
 /// Whether something exists at `path`.
@@ -382,7 +402,9 @@ function __entries(text: string): DirEntry[] {
   for (const line of text.split("\u{0}")) {
     if (line.length >= 2) {
       const k = line.slice(0, 1)
-      out.push({ name: line.slice(2), isFile: k == "f", isDirectory: k == "d", isSymlink: k == "l" })
+      out.push(
+        { name: line.slice(2), isFile: k == "f", isDirectory: k == "d", isSymlink: k == "l" }
+      )
     }
   }
   return out
@@ -406,7 +428,16 @@ function __entries(text: string): DirEntry[] {
 /// await remove(dir, recursive: true)
 /// ```
 export async function* readDir(path: string): AsyncIterator<DirEntry> throws IoError {
-  const entries = await __job<DirEntry[]>(9, 0, 0, 0, path, "", path, (res: __IoResult) => __entries(__io_text(res.job)))
+  const entries = await __job<DirEntry[]>(
+    9,
+    0,
+    0,
+    0,
+    path,
+    "",
+    path,
+    (res: __IoResult) => __entries(__io_text(res.job))
+  )
   for (const e of entries) {
     yield e
   }
@@ -484,7 +515,7 @@ export class File implements AsyncDisposable {
     check()
     __job<Uint8Array?>(11, fd, n, 0, "", "", path, (res: __IoResult) => {
       if (res.r2 == 0) {
-        __buf_op(2, res.r, 0, 0);
+        __buf_op(2, res.r, 0, 0)
         null
       } else {
         new Uint8Array(new ArrayBuffer(res.r, res.r2, true), 0, res.r2)
@@ -624,7 +655,10 @@ export class File implements AsyncDisposable {
 }
 
 /// One pull of `File.readable`: the next chunk, or the end (which closes the file).
-async function __readChunk(f: File, c: ReadableStreamDefaultController<Uint8Array>): Promise<void> throws Error {
+async function __readChunk(
+  f: File,
+  c: ReadableStreamDefaultController<Uint8Array>
+): Promise<void> throws Error {
   const b = await f.read(65536)
   if (b != null && b.length > 0) {
     c.enqueue(b)
@@ -828,7 +862,7 @@ export class Watcher implements Disposable, AsyncIterable<WatchEvent> {
     }
     closed = true
     __watchers.unregister(this)
-    __io(106, id, 0, 0, "", "");
+    __io(106, id, 0, 0, "", "")
     serve()
   }
 

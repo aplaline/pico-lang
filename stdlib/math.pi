@@ -222,7 +222,9 @@ export struct Vec2 implements Formattable {
   /// println(v.approxEquals(Vec2.of(0.3, 0.3)))         // true
   /// println(v.approxEquals(Vec2.of(0.3, 0.31), 1e-3))  // false
   /// ```
-  approxEquals(o: Vec2, eps: number = 1e-9): bool { return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps }
+  approxEquals(o: Vec2, eps: number = 1e-9): bool {
+    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps
+  }
   /// `(x, y)`, e.g. `(1.5, 2)`.
   ///
   /// @example
@@ -349,7 +351,9 @@ export struct Vec3 implements Formattable {
   /// println(`${Vec3.unitY.cross(Vec3.unitZ)}`)       // (1, 0, 0)
   /// println(`${Vec3.of(1, 2, 3).cross(Vec3.of(1, 2, 3))}`)   // (0, 0, 0)
   /// ```
-  cross(o: Vec3): Vec3 { return Vec3 { x: y * o.z - z * o.y, y: z * o.x - x * o.z, z: x * o.y - y * o.x } }
+  cross(o: Vec3): Vec3 {
+    return Vec3 { x: y * o.z - z * o.y, y: z * o.x - x * o.z, z: x * o.y - y * o.x }
+  }
   /// The squared length (cheaper than `length()`, for comparisons).
   ///
   /// @example
@@ -397,7 +401,9 @@ export struct Vec3 implements Formattable {
   ///
   /// println(`${Vec3.zero.lerp(Vec3.of(2, 4, 6), 0.5)}`)   // (1, 2, 3)
   /// ```
-  lerp(o: Vec3, t: number): Vec3 { return Vec3 { x: x + (o.x - x) * t, y: y + (o.y - y) * t, z: z + (o.z - z) * t } }
+  lerp(o: Vec3, t: number): Vec3 {
+    return Vec3 { x: x + (o.x - x) * t, y: y + (o.y - y) * t, z: z + (o.z - z) * t }
+  }
   /// Each component within `eps` of `o`'s.
   ///
   /// @example
@@ -462,7 +468,12 @@ export struct Vec4 implements Formattable {
   ///
   /// println(`${Vec4.of(1, 2, 3, 4)}`)   // (1, 2, 3, 4)
   /// ```
-  static of(x: number, y: number, z: number, w: number): Vec4 { return Vec4 { x: x, y: y, z: z, w: w } }
+  static of(
+    x: number,
+    y: number,
+    z: number,
+    w: number
+  ): Vec4 { return Vec4 { x: x, y: y, z: z, w: w } }
   /// `v` as a point: `w` = 1, so translations apply.
   ///
   /// @example
@@ -572,7 +583,11 @@ export struct Vec4 implements Formattable {
   /// println(Vec4.of(1, 2, 3, 1).approxEquals(Vec4.of(1, 2, 3.0000000001, 1)))   // true
   /// ```
   approxEquals(o: Vec4, eps: number = 1e-9): bool {
-    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(z - o.z) <= eps && Math.abs(w - o.w) <= eps
+    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(
+      z - o.z
+    ) <= eps && Math.abs(
+      w - o.w
+    ) <= eps
   }
   /// `(x, y, z, w)`, e.g. `(1, 2, 3, 1)`.
   ///
@@ -638,7 +653,12 @@ export struct Quat implements Formattable {
   /// println(q.length())            // 5
   /// println(`${q.normalize()}`)    // (0, 0, 0.6, 0.8)
   /// ```
-  static of(x: number, y: number, z: number, w: number): Quat { return Quat { x: x, y: y, z: z, w: w } }
+  static of(
+    x: number,
+    y: number,
+    z: number,
+    w: number
+  ): Quat { return Quat { x: x, y: y, z: z, w: w } }
 
   /// A rotation by `angle` radians around `axis` (normalized here).
   ///
@@ -665,7 +685,13 @@ export struct Quat implements Formattable {
   /// println(`${q.rotate(Vec3.unitX):.3f}`)        // (0.000, 1.000, 0.000)
   /// ```
   static fromEuler(rx: number, ry: number, rz: number): Quat {
-    return Quat.fromAxisAngle(Vec3.unitZ, rz) * Quat.fromAxisAngle(Vec3.unitY, ry) * Quat.fromAxisAngle(Vec3.unitX, rx)
+    return Quat.fromAxisAngle(Vec3.unitZ, rz) * Quat.fromAxisAngle(
+      Vec3.unitY,
+      ry
+    ) * Quat.fromAxisAngle(
+      Vec3.unitX,
+      rx
+    )
   }
 
   /// The Hamilton product: `a * b` rotates by `b`, then by `a`.
@@ -776,13 +802,23 @@ export struct Quat implements Formattable {
     }
     if (cos > 0.9995) {
       // Nearly the same: interpolate linearly.
-      return Quat { x: x + (b.x - x) * t, y: y + (b.y - y) * t, z: z + (b.z - z) * t, w: w + (b.w - w) * t }.normalize()
+      return Quat {
+        x: x + (b.x - x) * t,
+        y: y + (b.y - y) * t,
+        z: z + (b.z - z) * t,
+        w: w + (b.w - w) * t
+      }.normalize()
     }
     const theta = Math.acos(cos)
     const s = Math.sin(theta)
     const ka = Math.sin((1.0 - t) * theta) / s
     const kb = Math.sin(t * theta) / s
-    return Quat { x: x * ka + b.x * kb, y: y * ka + b.y * kb, z: z * ka + b.z * kb, w: w * ka + b.w * kb }
+    return Quat {
+      x: x * ka + b.x * kb,
+      y: y * ka + b.y * kb,
+      z: z * ka + b.z * kb,
+      w: w * ka + b.w * kb
+    }
   }
 
   /// The rotation matrix.
@@ -809,7 +845,11 @@ export struct Quat implements Formattable {
   /// println(q.approxEquals(-q))                                  // false
   /// ```
   approxEquals(o: Quat, eps: number = 1e-9): bool {
-    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(z - o.z) <= eps && Math.abs(w - o.w) <= eps
+    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(
+      z - o.z
+    ) <= eps && Math.abs(
+      w - o.w
+    ) <= eps
   }
   /// `(x, y, z, w)`, e.g. `(0, 0, 0, 1)` for the identity.
   ///
@@ -859,7 +899,9 @@ export struct Mat4 implements Formattable {
   /// println(Mat4.identity.determinant())                           // 1
   /// ```
   static get identity(): Mat4 {
-    return Mat4 { m: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] }
+    return Mat4 {
+      m: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    }
   }
 
   /// From 16 numbers in column-major order.
@@ -945,7 +987,9 @@ export struct Mat4 implements Formattable {
   /// const r = Mat4.rotation(Vec3.unitZ, Math.PI)
   /// println(`${r.transformPoint(Vec3.unitX):.3f}`)   // (-1.000, 0.000, 0.000)
   /// ```
-  static rotation(axis: Vec3, angle: number): Mat4 { Mat4.fromQuat(Quat.fromAxisAngle(axis, angle)) }
+  static rotation(axis: Vec3, angle: number): Mat4 {
+    Mat4.fromQuat(Quat.fromAxisAngle(axis, angle))
+  }
   /// A rotation by `angle` radians around the x axis (counter-clockwise when the axis points at the
   /// viewer).
   ///
@@ -1031,7 +1075,14 @@ export struct Mat4 implements Formattable {
   /// println(`${proj.transformPoint(Vec3.of(400, 300, 0))}`)   // (0, 0, 0)
   /// println(`${proj.transformPoint(Vec3.of(800, 600, 0))}`)   // (1, 1, 0)
   /// ```
-  static orthographic(left: number, right: number, bottom: number, top: number, near: number, far: number): Mat4 {
+  static orthographic(
+    left: number,
+    right: number,
+    bottom: number,
+    top: number,
+    near: number,
+    far: number
+  ): Mat4 {
     Mat4.fromRows([
       2.0 / (right - left), 0.0, 0.0, -(right + left) / (right - left),
       0.0, 2.0 / (top - bottom), 0.0, -(top + bottom) / (top - bottom),
@@ -1057,7 +1108,9 @@ export struct Mat4 implements Formattable {
     const f = d.normalize()
     const side = f.cross(up)
     // `up` along the view direction leaves no side axis: the matrix would be degenerate (#44).
-    if (side.dot(side) < 1e-12 * up.dot(up)) panic("Mat4.lookAt: up is parallel to the view direction")
+    if (side.dot(side) < 1e-12 * up.dot(up)) panic(
+      "Mat4.lookAt: up is parallel to the view direction"
+    )
     const s = side.normalize()
     const u = s.cross(f)
     Mat4.fromRows([
@@ -1179,22 +1232,126 @@ export struct Mat4 implements Formattable {
   /// The adjugate (transposed cofactors) of a column-major matrix.
   static __cofactors(m: [number; 16]): [number; 16] {
     let inv = m
-    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10]
-    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10]
-    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9]
-    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9]
-    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10]
-    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10]
-    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9]
-    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9]
-    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6]
-    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6]
-    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5]
-    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5]
-    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6]
-    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6]
-    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
-    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[
+      14
+    ] + m[
+      13
+    ] * m[6] * m[
+      11
+    ] - m[
+      13
+    ] * m[7] * m[
+      10
+    ]
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[
+      14
+    ] - m[
+      12
+    ] * m[6] * m[
+      11
+    ] + m[
+      12
+    ] * m[7] * m[
+      10
+    ]
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[
+      13
+    ] + m[
+      12
+    ] * m[5] * m[
+      11
+    ] - m[
+      12
+    ] * m[7] * m[9]
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[
+      13
+    ] - m[
+      12
+    ] * m[5] * m[
+      10
+    ] + m[
+      12
+    ] * m[6] * m[9]
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[
+      14
+    ] - m[
+      13
+    ] * m[2] * m[
+      11
+    ] + m[
+      13
+    ] * m[3] * m[
+      10
+    ]
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[
+      14
+    ] + m[
+      12
+    ] * m[2] * m[
+      11
+    ] - m[
+      12
+    ] * m[3] * m[
+      10
+    ]
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[
+      13
+    ] - m[
+      12
+    ] * m[1] * m[
+      11
+    ] + m[
+      12
+    ] * m[3] * m[9]
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[
+      13
+    ] + m[
+      12
+    ] * m[1] * m[
+      10
+    ] - m[
+      12
+    ] * m[2] * m[9]
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[
+      14
+    ] + m[
+      13
+    ] * m[2] * m[7] - m[
+      13
+    ] * m[3] * m[6]
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[
+      14
+    ] - m[
+      12
+    ] * m[2] * m[7] + m[
+      12
+    ] * m[3] * m[6]
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[
+      13
+    ] + m[
+      12
+    ] * m[1] * m[7] - m[
+      12
+    ] * m[3] * m[5]
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[
+      13
+    ] - m[
+      12
+    ] * m[1] * m[6] + m[
+      12
+    ] * m[2] * m[5]
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[
+      10
+    ] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6]
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[
+      10
+    ] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6]
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[
+      11
+    ] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
+    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[
+      10
+    ] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
     return inv
   }
 
@@ -1666,7 +1823,10 @@ export class BigInt implements Formattable {
     if (this.sign == o.sign) return BigInt.__make(this.sign, BigInt.__addMag(this.limbs, o.limbs))
     const c = BigInt.__cmpMag(this.limbs, o.limbs)
     if (c == 0) return new BigInt(0)
-    if (c > 0) BigInt.__make(this.sign, BigInt.__subMag(this.limbs, o.limbs)) else BigInt.__make(o.sign, BigInt.__subMag(o.limbs, this.limbs))
+    if (c > 0) BigInt.__make(
+      this.sign,
+      BigInt.__subMag(this.limbs, o.limbs)
+    ) else BigInt.__make(o.sign, BigInt.__subMag(o.limbs, this.limbs))
   }
 
   operator -(): BigInt { BigInt.__make(-this.sign, this.limbs) }

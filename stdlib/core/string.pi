@@ -192,7 +192,11 @@ function __splitStr(s: string, separator: string): string[] {
 /// println("a1b22".replace(/\d+/g, "#"))              // a#b#
 /// println("john smith".replace(/(\w+) (\w+)/, "$2, $1"))   // smith, john
 /// ```
-function __String_replace(s: string, search: string | RegExp, replacement: string | ((m: RegExpMatch) => string)): string {
+function __String_replace(
+  s: string,
+  search: string | RegExp,
+  replacement: string | ((m: RegExpMatch) => string)
+): string {
   match (search) {
     t: string => {
       const i = __String_indexOf(s, t)
@@ -213,10 +217,19 @@ function __String_replace(s: string, search: string | RegExp, replacement: strin
 /// println("one two two".replaceAll("two", "2"))   // one 2 2
 /// println("a-b_c".replaceAll(/[-_]/g, (m) => "."))   // a.b.c
 /// ```
-function __String_replaceAll(s: string, search: string | RegExp, replacement: string | ((m: RegExpMatch) => string)): string {
+function __String_replaceAll(
+  s: string,
+  search: string | RegExp,
+  replacement: string | ((m: RegExpMatch) => string)
+): string {
   match (search) {
     t: string => match (replacement) {
-      r: string => if (r.includes("$")) __rReplace(s, RegExp.__literal(__rQuote(t), "g"), r, true) else __replaceAllStr(s, t, r),
+      r: string => if (r.includes("$")) __rReplace(
+        s,
+        RegExp.__literal(__rQuote(t), "g"),
+        r,
+        true
+      ) else __replaceAllStr(s, t, r),
       f: __ReplaceFn => __rReplace(s, RegExp.__literal(__rQuote(t), "g"), f, true),
     },
     re: RegExp => {

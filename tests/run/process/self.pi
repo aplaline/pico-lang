@@ -28,12 +28,32 @@ println(`PATH set: ${env.has("PATH")}`)
 println(`PICO_TEST_X: ${env.get("PICO_TEST_X")}`)
 env.set("PICO_TEST_X", "42")
 println(`set: ${env.get("PICO_TEST_X")}`)
-println((await Command.shell(if (windows) "echo child sees %PICO_TEST_X%" else "echo child sees $PICO_TEST_X").output()).stdout.trim())
-println((await Command.shell(if (windows) "echo child sees %LANG%" else "echo child sees $LANG", env: { LANG: "C" }).output()).stdout.trim())
-const bare = await (if (windows) Command.shell("if defined PATH (echo PATH=%PATH%) else (echo.)", clearEnv: true) else new Command("/usr/bin/env", clearEnv: true)).output()
+println(
+  (
+    await Command.shell(
+      if (windows) "echo child sees %PICO_TEST_X%" else "echo child sees $PICO_TEST_X"
+    ).output()
+  ).stdout.trim()
+)
+println(
+  (
+    await Command.shell(
+      if (windows) "echo child sees %LANG%" else "echo child sees $LANG",
+      env: { LANG: "C" }
+    ).output()
+  ).stdout.trim()
+)
+const bare = await (
+  if (windows) Command.shell(
+    "if defined PATH (echo PATH=%PATH%) else (echo.)",
+    clearEnv: true
+  ) else new Command("/usr/bin/env", clearEnv: true)
+).output()
 println(`cleared: <${bare.stdout.trim()}>`)
 await mkdir("sub")
-const sub = await (if (windows) Command.shell("cd", cwd: "sub") else new Command("pwd", cwd: "sub")).output()
+const sub = await (
+  if (windows) Command.shell("cd", cwd: "sub") else new Command("pwd", cwd: "sub")
+).output()
 println(`in sub: ${sub.stdout.trim().endsWith(`${sep}sub`)}`)
 println(`cwd absolute: ${isAbsolute(cwd())}`)
 const n = await stdout.writeText("written to stdout\n")

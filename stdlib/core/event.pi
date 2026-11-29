@@ -127,7 +127,7 @@ class __Loop {
         if (done != null) {
           done()
         }
-        __io(104, j, 0, 0, "", "");
+        __io(104, j, 0, 0, "", "")
         return true
       }
     }
@@ -282,7 +282,15 @@ function __runEventLoop(): void {
 /// The id of the job `__ioSubmit` submitted last (`Reader.close()` cancels its read by it).
 let __lastJob = -1
 
-function __ioSubmit(op: int, a: int, b: int, c: int, s: string, t: string, done: (job: int) => void): void {
+function __ioSubmit(
+  op: int,
+  a: int,
+  b: int,
+  c: int,
+  s: string,
+  t: string,
+  done: (job: int) => void
+): void {
   const job = __io(op, a, b, c, s, t)
   __lastJob = job
   __theLoop().io.set(job, () => {

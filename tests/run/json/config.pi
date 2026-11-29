@@ -32,7 +32,9 @@ function tryParse(text: string) {
 }
 
 tryParse('{"port": 8080, "host": "localhost", "tags": ["a", "b\\n"], "user_id": 7}')
-tryParse('{"user_id": 1, "debug": true, "host": "h", "tags": [], "port": 1, "extra": {"a": [1, null]}}')
+tryParse(
+  '{"user_id": 1, "debug": true, "host": "h", "tags": [], "port": 1, "extra": {"a": [1, null]}}'
+)
 // Errors name the place and what was wrong.
 tryParse('{"port": "x", "host": "h", "tags": [], "user_id": 1}')
 tryParse('{"port": 70000, "host": "h", "tags": [], "user_id": 1}')

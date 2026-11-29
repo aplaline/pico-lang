@@ -164,7 +164,9 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
       // More buckets only when the live entries need them; else this just drops the deleted ones
       // (a map with churn but few entries stays small, #97).
       const grow = this.buckets.length < 8 || this.count * 2 >= this.buckets.length
-      this.rehash(if (this.buckets.length < 8) 8 else if (grow) this.buckets.length * 2 else this.buckets.length)
+      this.rehash(
+        if (this.buckets.length < 8) 8 else if (grow) this.buckets.length * 2 else this.buckets.length
+      )
     }
     this.items.push(new __MapEntry(key, value))
     this.buckets[this.bucket(key)].push(this.items.length - 1)

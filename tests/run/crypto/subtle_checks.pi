@@ -32,7 +32,13 @@ async function main(): Promise<void> throws CryptoError {
   } catch (e: CryptoError) {
     println(`decrypt with an encrypt-only key: ${e.kind}`)
   }
-  const hk = await s.importKey("raw", enc.encode("k"), { name: "HMAC", hash: "SHA-256" }, false, ["verify"])
+  const hk = await s.importKey(
+    "raw",
+    enc.encode("k"),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  )
   try {
     await s.sign("HMAC", hk, enc.encode("x"))
     println("sign with a verify-only key: accepted")
@@ -47,11 +53,21 @@ async function main(): Promise<void> throws CryptoError {
   } catch (e: CryptoError) {
     println(`bogus P-256 point: ${e.kind}`)
   }
-  const ec = pair(await s.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]))
+  const ec = pair(
+    await s.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])
+  )
   const raw = await s.exportKey("raw", ec.publicKey)
-  const back = await s.importKey("raw", raw, { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"])
+  const back = await s.importKey(
+    "raw",
+    raw,
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["verify"]
+  )
   println(`real P-256 point: ${back.type}`)
-  const both = secret(await s.generateKey({ name: "AES-GCM", length: 128 }, true, ["encrypt", "decrypt"]))
+  const both = secret(
+    await s.generateKey({ name: "AES-GCM", length: 128 }, true, ["encrypt", "decrypt"])
+  )
   const ct2 = await s.encrypt({ name: "AES-GCM", iv: iv }, both, enc.encode("hello"))
   try {
     await s.decrypt({ name: "AES-GCM", iv: iv, tagLength: 96 }, both, ct2)

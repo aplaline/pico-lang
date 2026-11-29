@@ -1,6 +1,14 @@
 // std/crypto round trips.
 import { describe, test, expect } from "std/test"
-import { digest, hmac, Aead, EcKeyPair, ecdsaVerify, randomBytes, timingSafeEqual } from "std/crypto"
+import {
+  digest,
+  hmac,
+  Aead,
+  EcKeyPair,
+  ecdsaVerify,
+  randomBytes,
+  timingSafeEqual
+} from "std/crypto"
 
 describe("std/crypto", () => {
   test("hashes have their sizes", () => {
@@ -13,7 +21,9 @@ describe("std/crypto", () => {
     const nonce = randomBytes(12)
     const box = Aead.chacha20Poly1305(key)
     const sealed = box.seal(nonce, "secret message")
-    expect(timingSafeEqual(box.open(nonce, sealed), new TextEncoder().encode("secret message"))).toBeTruthy()
+    expect(
+      timingSafeEqual(box.open(nonce, sealed), new TextEncoder().encode("secret message"))
+    ).toBeTruthy()
     sealed.set(0, sealed.get(0) ^ 1)
     expect(() => { box.open(nonce, sealed); }).toThrow("authenticate")
   })

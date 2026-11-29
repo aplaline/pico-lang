@@ -1022,9 +1022,19 @@ fn fmt(paths: &[PathBuf], check: bool) -> ExitCode {
             eprintln!("skipping {}: it has syntax errors", f.display());
             continue;
         }
-        let dir = f.parent().unwrap_or(Path::new("."));
+        // (Absolute: `pico fmt a.pi`'s parent is "", where no `project.json` is found.)
+        let abs = std::path::absolute(f).unwrap_or_else(|_| f.clone());
+        let dir = abs.parent().unwrap_or(Path::new("."));
         let opts = pico_driver::fmt_options(dir);
-        match pico_syntax::fmt::format(&text, opts) {
+        // Laid out, then the blank lines `blankLines` asks for (#79), then laid out again.
+        let formatted =
+            pico_syntax::fmt::format(&text, opts).and_then(
+                |once| match pico_lint::blank_line_fixes(&abs, &once) {
+                    Some(spaced) => pico_syntax::fmt::format(&spaced, opts),
+                    None => Ok(once),
+                },
+            );
+        match formatted {
             Ok(out) if out == text => {}
             Ok(out) => {
                 unformatted += 1;

@@ -8,7 +8,18 @@
 // expect: list a file: NotADirectory (d/f.txt): not a directory: d/f.txt
 // expect: read non-UTF-8: InvalidData (d/bad.txt): not valid UTF-8: d/bad.txt
 // Failed operations reject with an `IoError`: the path, a portable kind and a message.
-import { readText, writeText, writeBytes, mkdir, remove, readDir, stat, open, File, FileInfo } from "std/fs"
+import {
+  readText,
+  writeText,
+  writeBytes,
+  mkdir,
+  remove,
+  readDir,
+  stat,
+  open,
+  File,
+  FileInfo
+} from "std/fs"
 
 async function attempt<T>(what: string, p: Promise<T, IoError>): Promise<void> {
   try {

@@ -498,7 +498,7 @@ impl fmt::Display for Ty {
             Ty::Unknown => f.write_str("unknown"),
             Ty::Null => f.write_str("null"),
             // An anonymous object type (#53): its name is its field names, `{a, b}`.
-            Ty::Struct(_, name, args) if name.starts_with('{') => {
+            Ty::Struct(_, name, args) | Ty::Class(_, name, args) if name.starts_with('{') => {
                 let names = name.trim_start_matches('{').trim_end_matches('}');
                 let parts: Vec<String> = names
                     .split(", ")
