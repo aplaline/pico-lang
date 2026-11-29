@@ -190,6 +190,46 @@ export default async function init(options = {}) {
   const freeSlots = [];
   let lastError = null;
   let staged = null;
+  /** `@export("js")` (#77): the exception an export threw (thrown once it returns), and the
+   * JavaScript promises of async exports' calls, by id. */
+  let thrown = null;
+  const promises = new Map();
+  let nextPromise = 1;
+  const jsError = (name, message) => {
+    const e = new Error(message);
+    e.name = name;
+    return e;
+  };
+  /** Throws what the export just called threw (outside `enter`, where an exception would
+   * end the program). */
+  const rethrow = () => {
+    if (thrown) {
+      const e = thrown;
+      thrown = null;
+      throw e;
+    }
+  };
+  /** An async export's call that threw before starting (a bad argument): a rejected promise. */
+  const rejected = (id) => {
+    promises.delete(id);
+    const e = thrown;
+    thrown = null;
+    return Promise.reject(e);
+  };
+  /** A promise for an async export's call, and its id; `conv` turns the value's JSON text
+   * into what it resolves with. */
+  const promised = (conv) => {
+    const id = nextPromise++;
+    const p = new Promise((resolve, reject) => promises.set(id, { resolve, reject, conv }));
+    return [id, p];
+  };
+  const settle = (id, ok, s, t) => {
+    const w = promises.get(id);
+    promises.delete(id);
+    if (!w) return;
+    if (ok) w.resolve(w.conv(s));
+    else w.reject(jsError(s, t));
+  };
   const put = (v) => {
     if (v === undefined) return 0;
     if (v === null) return 1;
@@ -261,6 +301,10 @@ export default async function init(options = {}) {
     func: (id) => put((...args) => callback(id, args)),
     module: (p, n) => put(jsModules[txt(p, n)]),
     equals: (a, b) => (val(a) === val(b) ? 1 : 0),
+    fail(p, n, q, m) {
+      thrown = jsError(txt(p, n), txt(q, m));
+    },
+    settle: (id, ok, p, n, q, m) => settle(id, ok, txt(p, n), txt(q, m)),
   };
   /** A `JsValue.fn` function was called from JavaScript. */
   function callback(id, args) {
@@ -390,15 +434,23 @@ export default async function init(options = {}) {
     if (!h.__ptr) throw new ArgError(`this ${cls.name} was freed`);
     return h.__ptr;
   };
+  /** A handle class's getter or setter (#77), next to its other half. */
+  const accessor = (cls, name, kind, f) => {
+    const d = Object.getOwnPropertyDescriptor(cls.prototype, name) ?? { configurable: true };
+    d[kind] = f;
+    Object.defineProperty(cls.prototype, name, d);
+  };
   /** Calls an export: converts, runs the loop's due work afterwards, releases temporaries. */
   function call(f) {
     const temps = [];
     try {
-      return enter(() => {
+      const r = enter(() => {
         const r = f(temps);
         if (depth === 1) ex.pico_resume(); // what the call queued (microtasks, due timers)
         return r;
       });
+      rethrow();
+      return r;
     } finally {
       for (const t of temps) t();
     }

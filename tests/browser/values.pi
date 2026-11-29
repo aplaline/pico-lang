@@ -1,0 +1,129 @@
+// Built for wasm32-browser and driven from JavaScript by values.mjs: arrays, enums,
+// nullables, exceptions and async functions at the `@export("js")` boundary (#77).
+enum Shape {
+  Dot
+  Circle(r: f64)
+  Rect(w: f64, h: f64)
+}
+
+struct Item { name: string; tags: string[]; price: f64? }
+
+class Box {
+  public label: string
+  constructor(label: string) { this.label = label }
+}
+
+// A handle class's public methods, getters and setters are the JavaScript object's (#77).
+class Account {
+  owner: string
+  cents: int = 0
+  history: int[] = []
+  constructor(owner: string) { this.owner = owner }
+  public deposit(n: int): int throws BadInput {
+    if (n <= 0) throw new BadInput(`bad amount ${n}`)
+    this.cents += n
+    this.history.push(n)
+    this.cents
+  }
+  public moves(): int[] { this.history }
+  public get balance(): int { this.cents }
+  public get name(): string { this.owner }
+  public set name(v: string) { this.owner = v }
+  public virtual describe(): string { `${this.owner}: ${this.cents}` }
+  public partner(): Account { new Account(`${this.owner}'s partner`) }
+  public async later(): Promise<int> {
+    await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+    this.cents
+  }
+  secret(): int { 42 }
+}
+
+class Savings extends Account {
+  constructor(owner: string) { super(owner) }
+  public override describe(): string { `savings of ${super.describe()}` }
+}
+
+@export("js")
+export function open(owner: string, savings: bool): Account {
+  if (savings) new Savings(owner) else new Account(owner)
+}
+
+class BadInput extends Error {
+  constructor(message: string) { super(message) }
+}
+
+@export("js")
+export function total(xs: int[]): int {
+  let s = 0
+  for (const x of xs) s += x
+  s
+}
+
+@export("js")
+export function squares(n: int): f64[] {
+  const out: f64[] = []
+  for (let i = 1; i <= n; i++) out.push((i * i) as f64)
+  out
+}
+
+@export("js")
+export function area(s: Shape): f64 {
+  match (s) {
+    Shape.Dot => 0.0
+    Shape.Circle(r) => 3.0 * r * r
+    Shape.Rect(w, h) => w * h
+  }
+}
+
+@export("js")
+export function shapes(): Shape[] { [Shape.Dot, Shape.Circle(2.0), Shape.Rect(1.0, 3.0)] }
+
+@export("js")
+export function tagged(it: Item): Item {
+  const p = it.price
+  Item {
+    name: it.name.toUpperCase(),
+    tags: [...it.tags, "seen"],
+    price: if (p == null) null else p * 2.0
+  }
+}
+
+@export("js")
+export function half(n: int?): int? { if (n == null) null else n / 2 }
+
+@export("js")
+export function shout(s: string?): string? { s?.toUpperCase() }
+
+@export("js")
+export function label(b: Box?): string { b?.label ?? "none" }
+
+@export("js")
+export function maybeBox(make: bool): Box? { if (make) new Box("made") else null }
+
+@export("js")
+export function parsePositive(text: string): int throws BadInput {
+  const n = int.parse(text) ?? 0
+  if (n <= 0) throw new BadInput(`not positive: ${text}`)
+  n
+}
+
+@export("js")
+export async function slowDouble(n: int): Promise<int> {
+  await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+  n * 2
+}
+
+@export("js")
+export async function slowFail(msg: string): Promise<void> throws Error {
+  await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+  throw new Error(msg)
+}
+
+@export("js")
+export async function names(n: int): Promise<string[]> {
+  const out: string[] = []
+  for (let i = 0; i < n; i++) out.push(`n${i}`)
+  out
+}
+
+println("started")

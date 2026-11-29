@@ -8,7 +8,7 @@
 //! objects (laid out in linear memory as the generated code lays them out), and class
 //! instances are handles that keep their object alive until they're freed or collected.
 
-use pico_mir::mir::{Export, Program};
+use pico_mir::mir::{Export, MemberKind, Program};
 use pico_sema::hir::ExportAbi;
 use pico_sema::ty::{FloatTy, IntTy, Ty};
 use std::fmt::Write;
@@ -61,6 +61,8 @@ pub fn build(
         structs: Vec::new(),
         gc: false,
         gc_structs: Vec::new(),
+        enums: Vec::new(),
+        members: Default::default(),
     };
     let exports: Vec<&Export> = mir
         .exports
@@ -117,6 +119,8 @@ pub fn build_gc(mir: &Program, out: &Path, packages: &[String]) -> Result<(), St
         structs: Vec::new(),
         gc: true,
         gc_structs: Vec::new(),
+        enums: Vec::new(),
+        members: Default::default(),
     };
     for e in &mir.exports {
         if e.abi == ExportAbi::Js && !e.name.starts_with("__") {
@@ -149,26 +153,55 @@ struct Gen<'a> {
     /// The WasmGC glue (`build_gc`), and the structs whose converters it has so far.
     gc: bool,
     gc_structs: Vec<pico_sema::hir::StructId>,
+    /// Enums used so far (their types in `app.d.ts`).
+    enums: Vec<pico_sema::hir::EnumId>,
+    /// The handle classes' members in `app.d.ts`, by class (#77).
+    members: std::collections::BTreeMap<String, Vec<String>>,
 }
 
 impl Gen<'_> {
+    /// The glue of export `e` (a function on `app`, or a handle class's member) and its line
+    /// in `app.d.ts`. On linear memory structs go through buffers (`pico_js_alloc`); on WasmGC
+    /// (`ex.js_<name>`) references go as they are.
     fn export(&mut self, e: &Export) {
-        if self.gc {
-            return self.export_gc(e);
-        }
-        let sym = crate::export_symbol(e);
-        let params: Vec<String> = e.params.iter().map(|(n, _)| js_name(n)).collect();
+        let gc = self.gc;
+        let member = e.member.clone();
+        // (A member's first parameter is the handle: `this` on the JavaScript side.)
+        let skip = usize::from(member.is_some());
+        let params: Vec<String> = e.params[skip..].iter().map(|(n, _)| js_name(n)).collect();
         let mut body = String::new();
         let mut args = Vec::new();
-        let out = matches!(e.ret, Ty::Struct(..));
+        let out = !gc && e.promise.is_none() && !e.json_ret && matches!(e.ret, Ty::Struct(..));
+        if let Some(t) = &e.promise {
+            let _ = writeln!(
+                body,
+                "    const [id$, promise$] = promised({});",
+                promise_conv(t)
+            );
+            args.push("BigInt(id$)".to_string());
+        }
         if out {
             let (size, _) = self.p.size_align_with(&e.ret, PTR);
             let _ = writeln!(body, "    const out = ex.pico_js_alloc({size});");
             let _ = writeln!(body, "    temps.push(() => ex.pico_js_free(out));");
             args.push("out".to_string());
         }
-        for (name, (_, t)) in params.iter().zip(&e.params) {
-            if let Ty::Struct(..) = t {
+        if let Some((cls, ..)) = &member {
+            self.class(cls);
+            let f = if gc { "refOf" } else { "ptrOf" };
+            args.push(format!("{f}(this, {})", js_name(cls)));
+        }
+        for (k, (name, (_, t))) in params.iter().zip(&e.params[skip..]).enumerate() {
+            if e.json[k + skip] {
+                let (mk, end) = if gc {
+                    ("mkStr(", ")")
+                } else {
+                    ("str(", ", temps)")
+                };
+                args.push(format!("{mk}JSON.stringify({name}) ?? \"null\"{end}"));
+            } else if gc {
+                args.push(self.gc_to_wasm(t, name));
+            } else if let Ty::Struct(..) = t {
                 let (size, _) = self.p.size_align_with(t, PTR);
                 let buf = format!("{name}$");
                 let _ = writeln!(body, "    const {buf} = ex.pico_js_alloc({size});");
@@ -180,64 +213,75 @@ impl Gen<'_> {
                 args.push(self.js_to_wasm(t, name));
             }
         }
-        let callexpr = format!("ex.{sym}({})", args.join(", "));
-        if out {
-            let _ = writeln!(body, "    {callexpr};");
+        let callexpr = if gc {
+            format!("ex[{:?}]({})", format!("js_{}", e.name), args.join(", "))
+        } else {
+            format!("ex.{}({})", crate::export_symbol(e), args.join(", "))
+        };
+        if e.promise.is_some() {
+            let _ = writeln!(
+                body,
+                "    {callexpr};\n    if (thrown) return rejected(id$);\n    return promise$;"
+            );
+        } else if out {
+            let _ = writeln!(body, "    {callexpr};\n    if (thrown) return;");
             let load = self.load(&e.ret, "out", "0");
             let _ = writeln!(body, "    return {load};");
         } else if matches!(e.ret, Ty::Void) {
-            let _ = writeln!(body, "    {callexpr};");
+            let _ = writeln!(body, "    {callexpr};\n    if (thrown) return;");
         } else {
-            let _ = writeln!(body, "    const r = {callexpr};");
-            let _ = writeln!(body, "    return {};", self.wasm_to_js(&e.ret, "r"));
+            let _ = writeln!(body, "    const r = {callexpr};\n    if (thrown) return;");
+            let v = match (e.json_ret, gc) {
+                (true, false) => "JSON.parse(readStr(r))".to_string(),
+                (true, true) => "JSON.parse(str(r))".to_string(),
+                (false, false) => self.wasm_to_js(&e.ret, "r"),
+                (false, true) => self.gc_to_js(&e.ret, "r"),
+            };
+            let _ = writeln!(body, "    return {v};");
         }
-        let _ = writeln!(
-            self.js,
-            "  app[{name:?}] = ({ps}) =>\n    call((temps) => {{\n{body}    }});",
-            name = e.name,
-            ps = params.join(", "),
-        );
+        let temps = if gc { "" } else { "temps" };
+        let ps = params.join(", ");
+        let f = format!("({ps}) {{\n    return call(({temps}) => {{\n{body}    }});\n  }}");
         let dps: Vec<String> = params
             .iter()
-            .zip(&e.params)
+            .zip(&e.params[skip..])
             .map(|(n, (_, t))| format!("{n}: {}", self.ts(t)))
             .collect();
         let ret = self.ts(&e.ret);
-        let _ = writeln!(self.dts, "  {}({}): {ret};", e.name, dps.join(", "));
-    }
-
-    /// An export on the WasmGC build: `ex.js_<name>` takes and returns references as they are.
-    fn export_gc(&mut self, e: &Export) {
-        let params: Vec<String> = e.params.iter().map(|(n, _)| js_name(n)).collect();
-        let args: Vec<String> = params
-            .iter()
-            .zip(&e.params)
-            .map(|(n, (_, t))| self.gc_to_wasm(t, n))
-            .collect();
-        let callexpr = format!("ex[{:?}]({})", format!("js_{}", e.name), args.join(", "));
-        let body = if matches!(e.ret, Ty::Void) {
-            callexpr
-        } else {
-            self.gc_to_js(&e.ret, &callexpr)
-        };
-        let _ = writeln!(
-            self.js,
-            "  app[{name:?}] = ({ps}) => call(() => {body});",
-            name = e.name,
-            ps = params.join(", "),
-        );
-        let dps: Vec<String> = params
-            .iter()
-            .zip(&e.params)
-            .map(|(n, (_, t))| format!("{n}: {}", self.ts(t)))
-            .collect();
-        let ret = self.ts(&e.ret);
-        let _ = writeln!(self.dts, "  {}({}): {ret};", e.name, dps.join(", "));
+        match member {
+            None => {
+                let _ = writeln!(self.js, "  app[{:?}] = function {f};", e.name);
+                let _ = writeln!(self.dts, "  {}({}): {ret};", e.name, dps.join(", "));
+            }
+            Some((cls, name, kind)) => {
+                let c = js_name(&cls);
+                let (line, decl) = match kind {
+                    MemberKind::Method => (
+                        format!("  {c}.prototype[{name:?}] = function {f};"),
+                        format!("  {name}({}): {ret};", dps.join(", ")),
+                    ),
+                    MemberKind::Getter => (
+                        format!("  accessor({c}, {name:?}, \"get\", function {f});"),
+                        format!("  get {name}(): {ret};"),
+                    ),
+                    MemberKind::Setter => (
+                        format!("  accessor({c}, {name:?}, \"set\", function {f});"),
+                        format!("  set {name}({});", dps.join(", ")),
+                    ),
+                };
+                let _ = writeln!(self.js, "{line}");
+                self.members.entry(cls).or_default().push(decl);
+            }
+        }
     }
 
     /// A JavaScript value as the WasmGC module takes it.
     fn gc_to_wasm(&mut self, t: &Ty, v: &str) -> String {
         match t {
+            Ty::Nullable(inner) => {
+                let x = self.gc_to_wasm(inner, v);
+                format!("({v} == null ? null : {x})")
+            }
             Ty::Str => format!("mkStr({v})"),
             Ty::Struct(sid, ..) => {
                 self.gc_struct(*sid);
@@ -254,6 +298,10 @@ impl Gen<'_> {
     /// A WasmGC result as JavaScript sees it.
     fn gc_to_js(&mut self, t: &Ty, v: &str) -> String {
         match t {
+            Ty::Nullable(inner) => {
+                let x = self.gc_to_js(inner, "x$");
+                format!("((x$) => (x$ === null ? null : {x}))({v})")
+            }
             Ty::Str => format!("str({v})"),
             Ty::Struct(sid, ..) => {
                 self.gc_struct(*sid);
@@ -320,6 +368,10 @@ impl Gen<'_> {
                 self.class(name);
                 format!("ptrOf({v}, {})", js_name(name))
             }
+            Ty::Nullable(inner) => {
+                let x = self.js_to_wasm(inner, v);
+                format!("({v} == null ? 0 : {x})")
+            }
             _ => unreachable!("checked by lowering"),
         }
     }
@@ -335,6 +387,10 @@ impl Gen<'_> {
             Ty::Class(_, name, _) => {
                 self.class(name);
                 format!("new {}({v})", js_name(name))
+            }
+            Ty::Nullable(inner) => {
+                let x = self.wasm_to_js(inner, "x$");
+                format!("((x$) => (x$ === 0 ? null : {x}))({v})")
             }
             _ => unreachable!("checked by lowering"),
         }
@@ -365,9 +421,10 @@ impl Gen<'_> {
             Ty::Float(FloatTy::F32) => format!("view().setFloat32({at}, {val}, true);"),
             Ty::Float(_) => format!("view().setFloat64({at}, {val}, true);"),
             Ty::Bool => format!("view().setUint8({at}, {val} ? 1 : 0);"),
-            Ty::Str | Ty::Class(..) => {
+            // (The pointer first: making a string may grow the memory, detaching a view.)
+            Ty::Str | Ty::Class(..) | Ty::Nullable(_) => {
                 let p = self.js_to_wasm(t, val);
-                format!("view().setUint32({at}, {p}, true);")
+                format!("{{ const p$ = {p}; view().setUint32({at}, p$, true); }}")
             }
             Ty::Struct(sid, name, _) => {
                 self.structs_push(*sid);
@@ -402,7 +459,7 @@ impl Gen<'_> {
             Ty::Float(FloatTy::F32) => format!("view().getFloat32({at}, true)"),
             Ty::Float(_) => format!("view().getFloat64({at}, true)"),
             Ty::Bool => format!("view().getUint8({at}) !== 0"),
-            Ty::Str | Ty::Class(..) => {
+            Ty::Str | Ty::Class(..) | Ty::Nullable(_) => {
                 let p = format!("view().getUint32({at}, true)");
                 self.wasm_to_js(t, &p)
             }
@@ -466,22 +523,71 @@ impl Gen<'_> {
                 self.structs_push(*sid);
                 name.to_string()
             }
+            Ty::Class(_, name, args) if name.as_ref() == "Promise" && !args.is_empty() => {
+                format!("Promise<{}>", self.ts(&args[0]))
+            }
+            Ty::Class(_, name, args) if name.as_ref() == "Map" && args.len() == 2 => {
+                format!("Record<string, {}>", self.ts(&args[1]))
+            }
             Ty::Class(_, name, _) => {
                 self.class(name);
                 name.to_string()
             }
+            Ty::Char => "string".into(),
+            Ty::Array(e) => {
+                let s = self.ts(e);
+                if s.contains(' ') {
+                    format!("({s})[]")
+                } else {
+                    format!("{s}[]")
+                }
+            }
+            Ty::Nullable(inner) => format!("{} | null", self.ts(inner)),
+            Ty::Enum(eid, name, _) => {
+                if !self.enums.contains(eid) {
+                    self.enums.push(*eid);
+                }
+                name.to_string()
+            }
+            Ty::Lits(..) | Ty::Distinct(..) | Ty::Immutable(_) => self.ts(&t.erase()),
             _ => "unknown".into(),
         }
     }
 
     /// `app.d.ts`.
+    /// Enum `self.enums[k]`'s type as JSON writes it (spec §11.4): a unit variant is its name,
+    /// one with fields a one-key object.
+    fn enum_decl(&mut self, k: usize) -> String {
+        let layout = self.p.enum_layout(self.enums[k]).clone();
+        let mut forms = Vec::new();
+        for v in &layout.variants {
+            if v.fields.is_empty() && !v.has_parens {
+                forms.push(format!("{:?}", v.name));
+            } else {
+                let fs: Vec<String> = v
+                    .fields
+                    .iter()
+                    .map(|(f, t)| format!("{f}: {}", self.ts(t)))
+                    .collect();
+                forms.push(format!("{{ {}: {{ {} }} }}", v.name, fs.join("; ")));
+            }
+        }
+        format!("export type {} = {};\n\n", layout.name, forms.join(" | "))
+    }
+
     fn declarations(&mut self, base: &str) -> String {
         let mut out =
             format!("// Generated by pico for {base}.wasm (wasm32-browser): the exported API.\n\n");
         // Struct interfaces (their fields may name more structs).
         let mut i = 0;
+        let mut k = 0;
         let mut decls = String::new();
-        while i < self.structs.len() {
+        while i < self.structs.len() || k < self.enums.len() {
+            if i == self.structs.len() {
+                decls.push_str(&self.enum_decl(k));
+                k += 1;
+                continue;
+            }
             let sid = self.structs[i];
             let name = self.p.layout(sid).name.clone();
             let fields: Vec<String> = self
@@ -498,9 +604,14 @@ impl Gen<'_> {
         }
         out.push_str(&decls);
         for c in &self.classes {
+            let members: String = self
+                .members
+                .get(c)
+                .map(|ms| ms.iter().map(|m| format!("{m}\n")).collect())
+                .unwrap_or_default();
             let _ = writeln!(
                 out,
-                "/** A handle to a pico `{c}`: keeps it alive until freed (or collected). */\nexport declare class {c} {{\n  private constructor();\n  free(): void;\n  [Symbol.dispose](): void;\n}}\n"
+                "/** A handle to a pico `{c}`: keeps it alive until freed (or collected). */\nexport declare class {c} {{\n  private constructor();\n{members}  free(): void;\n  [Symbol.dispose](): void;\n}}\n"
             );
         }
         let _ = write!(
@@ -535,5 +646,14 @@ fn js_name(n: &str) -> String {
         "default" | "class" | "function" | "var" | "new" | "delete" | "in" | "with" | "this"
         | "out" | "temps" | "v" | "r" | "ex" | "app" | "call" | "str" => format!("{s}$"),
         _ => s,
+    }
+}
+
+/// What an async export's promise resolves with, from its value's JSON text.
+fn promise_conv(t: &Ty) -> &'static str {
+    if *t == Ty::Void {
+        "() => undefined"
+    } else {
+        "JSON.parse"
     }
 }

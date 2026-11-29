@@ -2125,7 +2125,7 @@ impl<'p> Gen<'p> {
             if e.abi != pico_sema::hir::ExportAbi::Js {
                 continue;
             }
-            let Some(&f) = self.fn_index.get(&e.func) else {
+            let Some(&f) = self.fn_index.get(&e.gc_wrapper.unwrap_or(e.func)) else {
                 continue;
             };
             out.push((format!("js_{}", e.name), f));
@@ -5119,7 +5119,7 @@ impl<'p> Gen<'p> {
                                 s.global_set(self.job_global() + 2);
                                 s.i64_const(1);
                             }
-                            150..=168 | 122..=124 => {
+                            150..=168 | 145..=147 | 122..=124 => {
                                 s.i32_const(op as i32);
                                 for a in &args[1..6] {
                                     self.operand(fx, s, a)?;

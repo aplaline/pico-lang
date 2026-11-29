@@ -110,6 +110,25 @@ pub struct Export {
     pub abi: pico_sema::hir::ExportAbi,
     pub params: Vec<(String, Ty)>,
     pub ret: Ty,
+    /// The WasmGC build's wrapper (JavaScript): structs by value.
+    pub gc_wrapper: Option<FnId>,
+    /// Which parameters cross to JavaScript as JSON text (#77), and whether the result does.
+    pub json: Vec<bool>,
+    pub json_ret: bool,
+    /// An async function's value type (`Promise<T>`'s `T`): the wrappers take the id of the
+    /// JavaScript promise first and settle it with the value as JSON.
+    pub promise: Option<Ty>,
+    /// A handle class's member (#77): the class's name, the member's, and its kind. `params`
+    /// starts with `this` then.
+    pub member: Option<(String, String, MemberKind)>,
+}
+
+/// What a handle class's member is on the JavaScript side.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MemberKind {
+    Method,
+    Getter,
+    Setter,
 }
 
 /// A class's runtime metadata: its base class and its vtable (empty for structs).

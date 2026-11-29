@@ -1,0 +1,21 @@
+started
+10 [1,4,9,16]
+0 12 10
+["Dot",{"Circle":{"r":2}},{"Rect":{"w":1,"h":3}}]
+{"name":"PEN","tags":["blue","seen"],"price":2.5}
+{"name":"CAP","tags":["seen"],"price":null}
+4 null HEY null
+none made null
+12
+caught BadInput: not positive: -3
+caught BadInput: not positive: x
+caught JsonError: element '[1]': expected i64, got "two"
+42
+rejected nope
+["n0","n1","n2"]
+[2,4]
+5 12 [5,7] 12
+bo bo: 12 bo's partner: 0 undefined
+caught BadInput: bad amount -1
+12 savings of cy: 0 true
+exit 0

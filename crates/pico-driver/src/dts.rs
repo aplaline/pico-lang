@@ -101,6 +101,8 @@ pub enum TsType {
     StrLit,
     NumLit,
     BoolLit,
+    /// `typeof name`: what a value's type is (a function's signature, for one).
+    TypeOf(String),
     /// Anything else (conditional, mapped, indexed, `keyof`, tuples, intersections…).
     Other,
 }
@@ -138,6 +140,17 @@ pub enum Member {
         params: Vec<Param>,
         ret: TsType,
     },
+    /// A class's static method (`static lex(src: string): Token[]`).
+    Static {
+        name: String,
+        params: Vec<Param>,
+        ret: TsType,
+    },
+    /// A call signature (`(a: T): R`): an object type with one is a function.
+    Call {
+        params: Vec<Param>,
+        ret: TsType,
+    },
     Other,
 }
 
@@ -155,6 +168,8 @@ pub struct Decls {
     pub vars: BTreeMap<String, TsType>,
     pub fns: BTreeMap<String, (Vec<Param>, TsType)>,
     pub aliases: HashMap<String, TsType>,
+    /// Namespaces' values (`declare namespace marked { function parse(…): string }`).
+    pub namespaces: BTreeMap<String, Vec<Member>>,
 }
 
 struct P {
@@ -374,6 +389,16 @@ impl P {
                 self.i += 1;
                 match w.as_str() {
                     "true" | "false" => return TsType::BoolLit,
+                    "typeof" if matches!(self.peek(), Some(Tok::Ident(_))) => {
+                        let mut name = self.ident().unwrap_or_default();
+                        while self.is('.') {
+                            self.i += 1;
+                            if let Some(n) = self.ident() {
+                                name = format!("{name}.{n}");
+                            }
+                        }
+                        return TsType::TypeOf(name);
+                    }
                     "keyof" | "typeof" | "unique" | "readonly" | "infer" | "asserts" => {
                         self.ty_atom();
                         return TsType::Other;
@@ -442,8 +467,17 @@ impl P {
             if rest {
                 self.i += 1;
             }
-            let name = match self.next() {
-                Some(Tok::Ident(s)) => s,
+            let name = match self.peek() {
+                Some(Tok::Ident(s)) => {
+                    let s = s.clone();
+                    self.i += 1;
+                    s
+                }
+                // A destructuring pattern (`{ text, lang }: Tokens.Code`): a named parameter.
+                Some(Tok::Punct('{' | '[')) => {
+                    self.skip_balanced();
+                    format!("arg{}", out.len())
+                }
                 _ => {
                     self.skip_member();
                     continue;
@@ -490,6 +524,7 @@ impl P {
     fn member(&mut self) -> Member {
         let start = self.i;
         let mut readonly = false;
+        let mut is_static = false;
         loop {
             if (self.is_word("readonly")
                 || self.is_word("static")
@@ -499,6 +534,7 @@ impl P {
                 && !matches!(self.peek_at(1), Some(Tok::Punct(':' | '(' | '?' | ';')))
             {
                 readonly |= self.is_word("readonly");
+                is_static |= self.is_word("static");
                 self.i += 1;
             } else {
                 break;
@@ -549,8 +585,17 @@ impl P {
         }
         if self.is('(') || self.is('<') {
             // A call signature.
+            let tp = self.type_params();
+            self.tparams.push(tp);
+            let params = self.params();
+            let ret = if self.eat(':') {
+                self.ty()
+            } else {
+                TsType::Other
+            };
+            self.tparams.pop();
             self.skip_member();
-            return Member::Other;
+            return Member::Call { params, ret };
         }
         let name = match self.next() {
             Some(Tok::Ident(s)) | Some(Tok::Str(s)) | Some(Tok::Num(s)) => s,
@@ -572,6 +617,9 @@ impl P {
             };
             self.tparams.pop();
             self.skip_member();
+            if is_static {
+                return Member::Static { name, params, ret };
+            }
             return Member::Method { name, params, ret };
         }
         let ty = if self.eat(':') {
@@ -597,11 +645,49 @@ pub fn parse(src: &str) -> Decls {
         tparams: Vec::new(),
     };
     let mut d = Decls::default();
-    while p.peek().is_some() {
+    let mut renames: Vec<(String, String)> = Vec::new();
+    statements(&mut p, &mut d, "", None, &mut renames);
+    resolve(&mut d, &renames);
+    d
+}
+
+/// Declarations up to a closing `}` (consumed) or the end. In namespace `prefix` (`"Tokens."`)
+/// types get prefixed names and values are the namespace's members (`ns`).
+fn statements(
+    p: &mut P,
+    d: &mut Decls,
+    prefix: &str,
+    mut ns: Option<&mut Vec<Member>>,
+    renames: &mut Vec<(String, String)>,
+) {
+    while let Some(t) = p.peek() {
+        if *t == Tok::Punct('}') {
+            p.i += 1;
+            return;
+        }
         // Modifiers.
         while p.eat_word("declare") || p.eat_word("export") || p.eat_word("default") {}
-        if p.eat_word("interface") || p.eat_word("class") {
+        if p.is('{') {
+            // `export { a as b, c };`: names the module exports.
+            p.i += 1;
+            while let Some(name) = p.ident() {
+                let alias = if p.eat_word("as") {
+                    p.ident().unwrap_or_else(|| name.clone())
+                } else {
+                    name.clone()
+                };
+                if prefix.is_empty() && alias != name {
+                    renames.push((name, alias));
+                }
+                if !p.eat(',') {
+                    break;
+                }
+            }
+            p.eat('}');
+            p.eat(';');
+        } else if p.eat_word("interface") || p.eat_word("class") {
             let Some(name) = p.ident() else { continue };
+            let name = format!("{prefix}{name}");
             let tp = p.type_params();
             let generic = !tp.is_empty();
             p.tparams.push(tp);
@@ -626,10 +712,21 @@ pub fn parse(src: &str) -> Decls {
             }
             e.members.extend(members);
         } else if p.eat_word("var") || p.eat_word("let") || p.eat_word("const") {
+            let readonly = p.t.get(p.i.wrapping_sub(1)) == Some(&Tok::Ident("const".into()));
             let Some(name) = p.ident() else { continue };
             let ty = if p.eat(':') { p.ty() } else { TsType::Other };
             p.skip_member();
-            d.vars.insert(name, ty);
+            match ns.as_deref_mut() {
+                Some(ms) => ms.push(Member::Prop {
+                    name,
+                    ty,
+                    readonly,
+                    optional: false,
+                }),
+                None => {
+                    d.vars.insert(name, ty);
+                }
+            }
         } else if p.eat_word("function") {
             let Some(name) = p.ident() else { continue };
             let tp = p.type_params();
@@ -638,8 +735,13 @@ pub fn parse(src: &str) -> Decls {
             let ret = if p.eat(':') { p.ty() } else { TsType::Other };
             p.tparams.pop();
             p.skip_member();
-            // (The last overload is usually the most general one.)
-            d.fns.insert(name, (params, ret));
+            match ns.as_deref_mut() {
+                Some(ms) => ms.push(Member::Method { name, params, ret }),
+                // (The last overload is usually the most general one.)
+                None => {
+                    d.fns.insert(name, (params, ret));
+                }
+            }
         } else if p.eat_word("type") {
             let Some(name) = p.ident() else { continue };
             let tp = p.type_params();
@@ -648,20 +750,151 @@ pub fn parse(src: &str) -> Decls {
             let t = p.ty();
             p.tparams.pop();
             p.skip_member();
-            d.aliases.insert(name, t);
-        } else if p.eat_word("namespace") || p.eat_word("module") || p.eat_word("enum") {
+            d.aliases.insert(format!("{prefix}{name}"), t);
+        } else if p.eat_word("namespace") || p.eat_word("module") {
+            // `declare namespace X { … }`: its types are `X.T`, its values an object's members.
+            let mut name = String::new();
+            while let Some(Tok::Ident(n)) = p.peek().cloned() {
+                p.i += 1;
+                name.push_str(&n);
+                if !p.eat('.') {
+                    break;
+                }
+                name.push('.');
+            }
+            if name.is_empty() || !p.eat('{') {
+                // (`declare module "x" { … }`, or something else.)
+                while p.peek().is_some() && !p.is('{') {
+                    p.i += 1;
+                }
+                p.skip_balanced();
+                continue;
+            }
+            let mut members = Vec::new();
+            statements(
+                p,
+                d,
+                &format!("{prefix}{name}."),
+                Some(&mut members),
+                renames,
+            );
+            if !members.is_empty() {
+                d.namespaces
+                    .entry(format!("{prefix}{name}"))
+                    .or_default()
+                    .extend(members);
+            }
+        } else if p.eat_word("enum") {
             while p.peek().is_some() && !p.is('{') {
                 p.i += 1;
             }
             p.skip_balanced();
         } else {
             p.skip_member();
-            if p.is('}') {
+            if p.is('}') && prefix.is_empty() {
                 p.i += 1;
             }
         }
     }
-    d
+}
+
+/// After parsing: the exported renames (`export { _Lexer as Lexer }`), values typed
+/// `typeof f` (functions too), props that are functions (an object type with call
+/// signatures), constructors of declared classes, and namespaces as objects.
+fn resolve(d: &mut Decls, renames: &[(String, String)]) {
+    for (from, to) in renames {
+        if let Some(i) = d.ifaces.get(from).cloned() {
+            d.ifaces.entry(to.clone()).or_insert(i);
+        }
+        if let Some(f) = d.fns.get(from).cloned() {
+            d.fns.entry(to.clone()).or_insert(f);
+        }
+        if let Some(v) = d.vars.get(from).cloned() {
+            d.vars.entry(to.clone()).or_insert(v);
+        }
+    }
+    // `typeof X.m`: a class's method, or a function.
+    let sig_of = |d: &Decls, name: &str| -> Option<(Vec<Param>, TsType)> {
+        if let Some(f) = d.fns.get(name) {
+            return Some(f.clone());
+        }
+        let (owner, m) = name.rsplit_once('.')?;
+        d.ifaces
+            .get(owner)?
+            .members
+            .iter()
+            .rev()
+            .find_map(|x| match x {
+                Member::Method { name, params, ret } if name == m => {
+                    Some((params.clone(), ret.clone()))
+                }
+                _ => None,
+            })
+    };
+    let typed: Vec<(String, (Vec<Param>, TsType))> = d
+        .vars
+        .iter()
+        .filter_map(|(n, t)| match t {
+            TsType::TypeOf(f) => sig_of(d, f).map(|s| (n.clone(), s)),
+            TsType::Object(ms) => last_call(ms).map(|s| (n.clone(), s)),
+            _ => None,
+        })
+        .collect();
+    for (n, s) in typed {
+        d.vars.remove(&n);
+        d.fns.insert(n, s);
+    }
+    // Members that are functions are methods.
+    let fix = |d: &Decls, ms: &[Member]| -> Vec<Member> {
+        ms.iter()
+            .map(|m| match m {
+                Member::Prop { name, ty, .. } => {
+                    let sig = match ty {
+                        TsType::TypeOf(f) => sig_of(d, f),
+                        TsType::Object(o) => last_call(o),
+                        _ => None,
+                    };
+                    match sig {
+                        Some((params, ret)) => Member::Method {
+                            name: name.clone(),
+                            params,
+                            ret,
+                        },
+                        None => m.clone(),
+                    }
+                }
+                m => m.clone(),
+            })
+            .collect()
+    };
+    let names: Vec<String> = d.ifaces.keys().cloned().collect();
+    for n in names {
+        let ms = fix(d, &d.ifaces[&n].members);
+        d.ifaces.get_mut(&n).expect("listed").members = ms;
+    }
+    // A namespace is an object (merged with a function or class of its name, the
+    // namespace's members are what's reachable).
+    let spaces: Vec<(String, Vec<Member>)> = d
+        .namespaces
+        .iter()
+        .map(|(n, ms)| (n.clone(), fix(d, ms)))
+        .collect();
+    for (n, ms) in spaces {
+        let key = format!("{n}.namespace");
+        d.ifaces.entry(key.clone()).or_default().members.extend(ms);
+        if !d.ifaces.contains_key(&n) {
+            d.fns.remove(&n);
+            d.vars.insert(n, TsType::Named(key, Vec::new()));
+        }
+    }
+}
+
+/// The last call signature of an object type's members (the most general overload).
+fn last_call(ms: &[Member]) -> Option<(Vec<Param>, TsType)> {
+    ms.iter().rev().find_map(|m| match m {
+        Member::Call { params, ret } => Some((params.clone(), ret.clone())),
+        _ => None,
+    })
 }
 
 // ---------------------------------------------------------------- mapping
@@ -934,13 +1167,28 @@ impl Gen<'_> {
             "export class {id} extends {} {{\n  constructor(v: JsValue) {{\n    super(v)\n  }}",
             base.as_deref().map(pico_ident).unwrap_or("JsObject".into())
         );
-        // A constructor (`declare var X: { new(…): X }`): `X.create(…)`.
-        if let Some(TsType::Object(ms)) = self.d.vars.get(name)
-            && let Some(Member::Construct { params, .. }) = ms
+        // A constructor (`declare var X: { new(…): X }`, or a declared class's
+        // `constructor(…)`): `X.create(…)`.
+        let ctor = match self.d.vars.get(name) {
+            Some(TsType::Object(ms)) => ms.iter().rev().find_map(|m| match m {
+                Member::Construct { params, .. } => Some(params.clone()),
+                _ => None,
+            }),
+            _ => None,
+        }
+        .or_else(|| {
+            self.d.ifaces[name]
+                .members
                 .iter()
                 .rev()
-                .find(|m| matches!(m, Member::Construct { .. }))
-        {
+                .find_map(|m| match m {
+                    Member::Method { name, params, .. } if name == "constructor" => {
+                        Some(params.clone())
+                    }
+                    _ => None,
+                })
+        });
+        if let Some(params) = &ctor {
             let (sig, args) = self.params(params);
             let module = self.module.clone();
             let _ = writeln!(
@@ -955,6 +1203,37 @@ impl Gen<'_> {
                 _ => None,
             })
             .collect();
+        // Static methods: called on the class object.
+        let module = self.module.clone();
+        let statics: Vec<(String, Vec<Param>, TsType)> = self.d.ifaces[name]
+            .members
+            .iter()
+            .filter_map(|m| match m {
+                Member::Static { name, params, ret } => {
+                    Some((name.clone(), params.clone(), ret.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        // (pico has one member per name: an instance member of the name wins.)
+        let mut seen_static = self.all_names(name);
+        seen_static.insert("create".into());
+        for (m, params, ret) in statics.iter().rev() {
+            if !pico_member_ok(m) || !seen_static.insert(m.clone()) {
+                continue;
+            }
+            let r = self.map(ret);
+            let (sig, args, rest) = self.params_rest(params);
+            let target = format!("js.module({module:?}).get({name:?})");
+            let call = Self::call_expr(&target, m, &args, &rest);
+            let _ = writeln!(
+                self.out,
+                "  public static {}({sig}): {} throws JsError {{\n{}  }}",
+                pico_ident(m),
+                r.pico(),
+                convert(&r, &call)
+            );
+        }
         for m in &members {
             match m {
                 Member::Prop {
