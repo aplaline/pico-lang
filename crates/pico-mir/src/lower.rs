@@ -15,6 +15,35 @@ use pico_syntax::ast;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
+/// A defaulted argument is an `Undef` of the parameter's declared type, which in a generic
+/// class's method still names the class's type parameters (`QueuingStrategy<T>`, #63): give it
+/// the type the called instance's parameter has.
+fn fix_default_arg_types(fns: &mut [mir::Function]) {
+    let param_tys: Vec<Vec<Ty>> = fns
+        .iter()
+        .map(|f| f.params.iter().map(|p| f.local_ty(*p).clone()).collect())
+        .collect();
+    for f in fns.iter_mut() {
+        for b in &mut f.blocks {
+            if let Terminator::Call {
+                callee: Callee::Fn(id),
+                args,
+                ..
+            } = &mut b.term
+                && let Some(ps) = param_tys.get(id.0 as usize)
+            {
+                for (a, p) in args.iter_mut().zip(ps) {
+                    if let Operand::Const(Const::Undef(t)) = a
+                        && t != p
+                    {
+                        *t = p.clone();
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub fn lower(
     program: &hir::Program,
     types: &Types,
@@ -201,6 +230,7 @@ pub fn lower(
             }
         }
     }
+    fix_default_arg_types(&mut fns);
     cx.build_fn_values(&mut fns);
     let itables = cx.build_itables(&mut fns);
     let globals = program
