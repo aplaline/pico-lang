@@ -8337,7 +8337,7 @@
               "code": "const b = new StringBuilder()\nfor (let i = 1; i <= 3; i++) b.append(i).append(\",\")\nprintln(b.toString())   // 1,2,3,\nprintln(b.length)       // 6"
             }
           ],
-          "source": "core/string.pi:741",
+          "source": "core/string.pi:743",
           "members": [
             {
               "name": "constructor",
@@ -8350,7 +8350,7 @@
                   "code": "println(new StringBuilder().length)   // 0"
                 }
               ],
-              "source": "core/string.pi:751",
+              "source": "core/string.pi:753",
               "members": []
             },
             {
@@ -8364,7 +8364,7 @@
                   "code": "const b = new StringBuilder()\nb.append(\"x = \").append(4.5).append(true)\nprintln(b.toString())   // x = 4.5true"
                 }
               ],
-              "source": "core/string.pi:761",
+              "source": "core/string.pi:763",
               "members": []
             },
             {
@@ -8378,7 +8378,7 @@
                   "code": "println(new StringBuilder().append(\"héllo\").length)   // 5"
                 }
               ],
-              "source": "core/string.pi:776",
+              "source": "core/string.pi:778",
               "members": []
             },
             {
@@ -8392,7 +8392,7 @@
                   "code": "const b = new StringBuilder().append(\"a\")\nb.clear()\nprintln(b.append(\"b\").toString())   // b"
                 }
               ],
-              "source": "core/string.pi:788",
+              "source": "core/string.pi:790",
               "members": []
             },
             {
@@ -8406,7 +8406,7 @@
                   "code": "println(new StringBuilder().append(\"a\").append(\"b\").toString())   // ab"
                 }
               ],
-              "source": "core/string.pi:799",
+              "source": "core/string.pi:801",
               "members": []
             }
           ]

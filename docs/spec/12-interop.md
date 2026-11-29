@@ -227,9 +227,17 @@ Exported signatures may only use FFI-compatible types. A thread calling in from 
 heap, initialized lazily.
 
 That first call runs the program's top-level code on the calling thread (its module instance).
-Exported signatures take numbers, `bool` and pointers (`ptr<S>` of a `@pod` struct puts the
-struct's definition in the header). So far libraries are built for linux-gnu; a static one is
-linked with `-lm -lpthread`. Decision 263.
+Exported signatures take numbers, `bool`, pointers (`ptr<S>` of a `@pod` struct puts the
+struct's definition in the header), strings (#76: a `const char *` parameter, copied in; a
+`char *` result, a `malloc`ed copy the caller frees with `free`; an embedded NUL ends it) and
+`@pod` structs by value (#76: through a C shim of the export's name, as for externs). Libraries are built for every native target (#76):
+linux-gnu (`libx.so`; a static one is linked with `-lm -lpthread`), linux-musl (`libx.a`, which
+static and static-pie programs link, and `libx.so`, whose libc is the loading program's musl
+`libc.so`), macOS (`libx.dylib` with install name `@rpath/libx.dylib`) and Windows (`x.dll`
+with MinGW's DLL entry, and its import library `x.lib`); `libx.a` everywhere, `--target`
+picking the format. Only the `@export("c")` functions are exported. A thread's module instance
+lives until the process ends: a library isn't unloaded (dlclose/FreeLibrary leave its threads'
+instances; by design, decision 263). Decision 263.
 
 ## 12.5 WASI
 `wasm32-wasi` uses WASI preview 2 for fs, clocks, sockets and random. The `std/*` modules are

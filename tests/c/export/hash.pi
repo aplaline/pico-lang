@@ -39,3 +39,11 @@ export function pico_stats(xs: ptr<i32>, n: usize, out: ptr<Stats>): bool {
 
 @export("c")
 export function pico_calls(): i32 { calls as i32 }
+
+// Strings both ways (#76): a `const char *` in, a `malloc`ed `char *` the caller frees out.
+@export("c")
+export function pico_greet(name: string): string { `hello, ${name} (${name.length} characters)` }
+
+// A `@pod` struct by value both ways (#76, through a C shim).
+@export("c")
+export function pico_scale(s: Stats, k: u64): Stats { Stats { count: s.count * k, sum: s.sum * k } }
