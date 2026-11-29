@@ -1271,6 +1271,1588 @@ export struct Mat4 implements Formattable {
 
 // ---- Random ----
 
+/// A 3×3 matrix (#60): 2D transforms in homogeneous coordinates (`translation`, `rotation`,
+/// `scaling`, applied to `Vec2` points and directions) and normal matrices (`normalMatrix`).
+/// Column-major, as `Mat4`; `a * b` applies `b` first.
+///
+/// @example
+/// ```ts
+/// import { Mat3, Vec2 } from "std/math"
+///
+/// const m = Mat3.translation(Vec2.of(10, 0)) * Mat3.scaling(Vec2.of(2, 2))
+/// println(`${m.transformPoint(Vec2.of(1, 1))}`)   // (12, 2)
+/// ```
+export struct Mat3 implements Formattable {
+  /// The 9 elements, column-major: the element in `row`, `col` is `m[col * 3 + row]`.
+  m: [number; 9]
+
+  /// The identity matrix.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.identity.determinant())   // 1
+  /// ```
+  static get identity(): Mat3 {
+    return Mat3 { m: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] }
+  }
+
+  /// From 9 numbers in column-major order.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.fromColumnMajor([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 4
+  /// ```
+  static fromColumnMajor(v: number[]): Mat3 {
+    if (v.length != 9) panic(`Mat3.fromColumnMajor: 9 numbers expected, got ${v.length}`)
+    let m = Mat3.identity.m
+    for (let i = 0; i < 9; i++) m[i] = v[i]
+    return Mat3 { m: m }
+  }
+
+  /// From 9 numbers row by row (as a matrix is written down).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 2
+  /// ```
+  static fromRows(v: number[]): Mat3 {
+    if (v.length != 9) panic(`Mat3.fromRows: 9 numbers expected, got ${v.length}`)
+    let m = Mat3.identity.m
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) m[c * 3 + r] = v[r * 3 + c]
+    }
+    return Mat3 { m: m }
+  }
+
+  /// A 2D translation by `v`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Vec2 } from "std/math"
+  ///
+  /// println(`${Mat3.translation(Vec2.of(1, 2)).transformPoint(Vec2.of(0, 0))}`)   // (1, 2)
+  /// ```
+  static translation(v: Vec2): Mat3 {
+    return Mat3.fromRows([1.0, 0.0, v.x, 0.0, 1.0, v.y, 0.0, 0.0, 1.0])
+  }
+
+  /// A 2D scaling by `v`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Vec2 } from "std/math"
+  ///
+  /// println(`${Mat3.scaling(Vec2.of(2, 3)).transformPoint(Vec2.of(1, 1))}`)   // (2, 3)
+  /// ```
+  static scaling(v: Vec2): Mat3 {
+    return Mat3.fromRows([v.x, 0.0, 0.0, 0.0, v.y, 0.0, 0.0, 0.0, 1.0])
+  }
+
+  /// A 2D rotation by `angle` radians, counter-clockwise.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Vec2 } from "std/math"
+  ///
+  /// const p = Mat3.rotation(Math.PI / 2).transformPoint(Vec2.of(1, 0))
+  /// println(p.approxEquals(Vec2.of(0, 1)))   // true
+  /// ```
+  static rotation(angle: number): Mat3 {
+    const c = Math.cos(angle)
+    const s = Math.sin(angle)
+    return Mat3.fromRows([c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0])
+  }
+
+  /// The upper-left 3×3 part of `m` (its rotation and scaling).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Mat4, Vec3 } from "std/math"
+  ///
+  /// println(Mat3.fromMat4(Mat4.scaling(Vec3.of(2, 3, 4))).determinant())   // 24
+  /// ```
+  static fromMat4(m: Mat4): Mat3 {
+    return Mat3.fromRows([
+      m.get(0, 0), m.get(0, 1), m.get(0, 2),
+      m.get(1, 0), m.get(1, 1), m.get(1, 2),
+      m.get(2, 0), m.get(2, 1), m.get(2, 2),
+    ])
+  }
+
+  /// The matrix that transforms normals for model matrix `m`: the inverse transpose of its
+  /// upper-left 3×3 part, or `null` if that isn't invertible.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Mat4, Vec3 } from "std/math"
+  ///
+  /// const n = Mat3.normalMatrix(Mat4.scaling(Vec3.of(2, 1, 1)))
+  /// if (n != null) println(n.get(0, 0))   // 0.5
+  /// ```
+  static normalMatrix(m: Mat4): Mat3? {
+    const inv = Mat3.fromMat4(m).invert()
+    if (inv == null) return null
+    return inv.transpose()
+  }
+
+  /// The element in `row`, `col` (0 to 2).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.identity.get(2, 2))   // 1
+  /// ```
+  get(row: int, col: int): number { return m[col * 3 + row] }
+
+  operator *(o: Mat3): Mat3 {
+    let r = Mat3.identity.m
+    for (let c = 0; c < 3; c++) {
+      for (let row = 0; row < 3; row++) {
+        let s = 0.0
+        for (let k = 0; k < 3; k++) s += m[k * 3 + row] * o.m[c * 3 + k]
+        r[c * 3 + row] = s
+      }
+    }
+    return Mat3 { m: r }
+  }
+
+  operator *(v: Vec3): Vec3 {
+    return Vec3 {
+      x: m[0] * v.x + m[3] * v.y + m[6] * v.z,
+      y: m[1] * v.x + m[4] * v.y + m[7] * v.z,
+      z: m[2] * v.x + m[5] * v.y + m[8] * v.z,
+    }
+  }
+
+  /// A 2D point transformed (with `w` = 1: translations apply).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Vec2 } from "std/math"
+  ///
+  /// println(`${Mat3.translation(Vec2.of(5, 5)).transformPoint(Vec2.of(1, 2))}`)   // (6, 7)
+  /// ```
+  transformPoint(p: Vec2): Vec2 {
+    const v = this * Vec3.of(p.x, p.y, 1.0)
+    return Vec2.of(v.x / v.z, v.y / v.z)
+  }
+
+  /// A 2D direction transformed (with `w` = 0: translations don't apply).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Vec2 } from "std/math"
+  ///
+  /// println(`${Mat3.translation(Vec2.of(5, 5)).transformDirection(Vec2.of(1, 2))}`)   // (1, 2)
+  /// ```
+  transformDirection(d: Vec2): Vec2 {
+    const v = this * Vec3.of(d.x, d.y, 0.0)
+    return Vec2.of(v.x, v.y)
+  }
+
+  /// Rows and columns swapped.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).transpose().get(0, 1))   // 4
+  /// ```
+  transpose(): Mat3 {
+    let r = Mat3.identity.m
+    for (let c = 0; c < 3; c++) {
+      for (let row = 0; row < 3; row++) r[row * 3 + c] = m[c * 3 + row]
+    }
+    return Mat3 { m: r }
+  }
+
+  /// The determinant.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24
+  /// ```
+  determinant(): number {
+    return m[0] * (m[4] * m[8] - m[7] * m[5]) - m[3] * (m[1] * m[8] - m[7] * m[2]) + m[6] * (m[1] * m[5] - m[4] * m[2])
+  }
+
+  /// The inverse, or `null` if the matrix isn't invertible.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3, Vec2 } from "std/math"
+  ///
+  /// const m = Mat3.translation(Vec2.of(3, 4))
+  /// const inv = m.invert()
+  /// if (inv != null) println((m * inv).approxEquals(Mat3.identity))   // true
+  /// println(Mat3.fromRows([1, 2, 3, 2, 4, 6, 0, 0, 1]).invert() == null)   // true
+  /// ```
+  invert(): Mat3? {
+    const d = this.determinant()
+    if (Math.abs(d) < 1e-300) return null
+    const a = m
+    const r = [
+      (a[4] * a[8] - a[7] * a[5]) / d, (a[7] * a[2] - a[1] * a[8]) / d, (a[1] * a[5] - a[4] * a[2]) / d,
+      (a[6] * a[5] - a[3] * a[8]) / d, (a[0] * a[8] - a[6] * a[2]) / d, (a[3] * a[2] - a[0] * a[5]) / d,
+      (a[3] * a[7] - a[6] * a[4]) / d, (a[6] * a[1] - a[0] * a[7]) / d, (a[0] * a[4] - a[3] * a[1]) / d,
+    ]
+    return Mat3.fromColumnMajor(r)
+  }
+
+  /// The 9 elements, column-major.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.identity.toArray().length)   // 9
+  /// ```
+  toArray(): number[] {
+    const out: number[] = []
+    for (let i = 0; i < 9; i++) out.push(m[i])
+    return out
+  }
+
+  /// Whether every element is within `eps` of `o`'s.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(Mat3.identity.approxEquals(Mat3.identity))   // true
+  /// ```
+  approxEquals(o: Mat3, eps: number = 1e-9): bool {
+    for (let i = 0; i < 9; i++) {
+      if (Math.abs(m[i] - o.m[i]) > eps) return false
+    }
+    return true
+  }
+
+  /// Row by row: `[1, 0, 0; 0, 1, 0; 0, 0, 1]`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(`${Mat3.identity}`)   // [1, 0, 0; 0, 1, 0; 0, 0, 1]
+  /// ```
+  toString(): string {
+    let s = "["
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        s = s + `${m[c * 3 + r]}` + (if (c < 2) ", " else if (r < 2) "; " else "]")
+      }
+    }
+    return s
+  }
+
+  /// Each element formatted with `spec`; an invalid spec panics.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3 } from "std/math"
+  ///
+  /// println(`${Mat3.identity:.1f}`)   // [1.0, 0.0, 0.0; 0.0, 1.0, 0.0; 0.0, 0.0, 1.0]
+  /// ```
+  format(spec: string): string {
+    let s = "["
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        s = s + formatNumber(m[c * 3 + r], spec) + (if (c < 2) ", " else if (r < 2) "; " else "]")
+      }
+    }
+    return s
+  }
+}
+
+/// A 2D vector.
+///
+/// @example
+/// ```ts
+/// import { Vec2f } from "std/math"
+///
+/// const pos = Vec2f.of(1, 2)
+/// const vel = Vec2f.of(3, 4)
+/// println(`${pos + vel * 2}`)     // (7, 10)
+/// println(vel.length())           // 5
+/// println(`${vel.normalize()}`)   // (0.6, 0.8)
+/// ```
+export struct Vec2f implements Formattable {
+  /// The x component.
+  x: f32
+  /// The y component.
+  y: f32
+
+  /// The vector `(x, y)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// const v = Vec2f.of(1.5, 2)
+  /// println(`${v}`)   // (1.5, 2)
+  /// println(v.x)      // 1.5
+  /// ```
+  static of(x: f32, y: f32): Vec2f { return Vec2f { x: x, y: y } }
+  /// `(0, 0)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(`${Vec2f.zero}`)                   // (0, 0)
+  /// println(`${Vec2f.zero + Vec2f.of(2, 3)}`)   // (2, 3)
+  /// ```
+  static get zero(): Vec2f { return Vec2f { x: 0, y: 0 } }
+  /// `(1, 1)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(`${Vec2f.one * 5}`)   // (5, 5)
+  /// ```
+  static get one(): Vec2f { return Vec2f { x: 1, y: 1 } }
+
+  operator +(o: Vec2f): Vec2f { return Vec2f { x: x + o.x, y: y + o.y } }
+  operator -(o: Vec2f): Vec2f { return Vec2f { x: x - o.x, y: y - o.y } }
+  /// By a scalar, or component by component.
+  operator *(k: f32): Vec2f { return Vec2f { x: x * k, y: y * k } }
+  operator *(o: Vec2f): Vec2f { return Vec2f { x: x * o.x, y: y * o.y } }
+  operator /(k: f32): Vec2f { return Vec2f { x: x / k, y: y / k } }
+  operator -(): Vec2f { return Vec2f { x: -x, y: -y } }
+  operator [](i: int): f32 { if (i == 0) x else if (i == 1) y else panic(`Vec2f index ${i}`) }
+
+  /// The dot product with `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(Vec2f.of(1, 2).dot(Vec2f.of(3, 4)))   // 11
+  /// println(Vec2f.of(1, 0).dot(Vec2f.of(0, 1)))   // 0
+  /// ```
+  dot(o: Vec2f): f32 { return x * o.x + y * o.y }
+  /// The z of the 3D cross product (positive when `o` is counter-clockwise from this).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(Vec2f.of(1, 0).cross(Vec2f.of(0, 1)))   // 1
+  /// println(Vec2f.of(0, 1).cross(Vec2f.of(1, 0)))   // -1
+  /// ```
+  cross(o: Vec2f): f32 { return x * o.y - y * o.x }
+  /// The squared length (cheaper than `length()`, for comparisons).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// const a = Vec2f.of(3, 4)
+  /// println(a.lengthSquared())                          // 25
+  /// println(a.lengthSquared() < Vec2f.of(6, 0).lengthSquared())   // true
+  /// ```
+  lengthSquared(): f32 { return x * x + y * y }
+  /// The Euclidean length.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(Vec2f.of(3, 4).length())   // 5
+  /// ```
+  length(): f32 { (Math.sqrt(x * x + y * y) as f32) }
+  /// This direction with length 1 (the zero vector stays zero).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(`${Vec2f.of(0, 5).normalize()}`)   // (0, 1)
+  /// println(`${Vec2f.zero.normalize()}`)       // (0, 0)
+  /// ```
+  normalize(): Vec2f {
+    const l = (Math.sqrt(x * x + y * y) as f32)
+    if (l == 0.0) Vec2f { x: 0, y: 0 } else Vec2f { x: x / l, y: y / l }
+  }
+  /// The Euclidean distance to `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(Vec2f.of(1, 1).distance(Vec2f.of(4, 5)))   // 5
+  /// ```
+  distance(o: Vec2f): f32 { (Math.sqrt((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y)) as f32) }
+  /// The point `t` of the way from this to `o` (`t` isn't clamped: outside 0..1 it extrapolates).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// const a = Vec2f.of(0, 0)
+  /// const b = Vec2f.of(10, 4)
+  /// println(`${a.lerp(b, 0.5)}`)   // (5, 2)
+  /// println(`${a.lerp(b, 2)}`)     // (20, 8)
+  /// ```
+  lerp(o: Vec2f, t: f32): Vec2f { return Vec2f { x: x + (o.x - x) * t, y: y + (o.y - y) * t } }
+  /// Rotated counter-clockwise by `angle` radians.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// const v = Vec2f.of(1, 0).rotate(Math.PI / 2)
+  /// println(`${v:.3f}`)                       // (0.000, 1.000)
+  /// println(v.approxEquals(Vec2f.of(0, 1)))    // true
+  /// ```
+  rotate(angle: f32): Vec2f {
+    const c = (Math.cos(angle) as f32)
+    const s = (Math.sin(angle) as f32)
+    return Vec2f { x: x * c - y * s, y: x * s + y * c }
+  }
+  /// The angle from the x axis, in radians (`-π..π`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(Vec2f.of(1, 0).angle())             // 0
+  /// println(`${Vec2f.of(0, 2).angle():.4f}`)    // 1.5708
+  /// ```
+  angle(): f32 { (Math.atan2(y, x) as f32) }
+  /// Each component within `eps` of `o`'s.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// const v = Vec2f.of(0.1, 0.2) + Vec2f.of(0.2, 0.1)
+  /// println(v.approxEquals(Vec2f.of(0.3, 0.3)))         // true
+  /// println(v.approxEquals(Vec2f.of(0.3, 0.31), 1e-3))  // false
+  /// ```
+  approxEquals(o: Vec2f, eps: f32 = 1e-6): bool { return (Math.abs(x - o.x) as f32) <= eps && (Math.abs(y - o.y) as f32) <= eps }
+  /// `(x, y)`, e.g. `(1.5, 2)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// println(Vec2f.of(1.5, 2).toString())   // (1.5, 2)
+  /// ```
+  toString(): string { return `(${x}, ${y})` }
+  /// Each component formatted with `spec` (`${v:.2f}` is `(1.50, 2.00)`); an invalid spec panics.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec2f } from "std/math"
+  ///
+  /// const v = Vec2f.of(1.5, 2)
+  /// println(`${v:.2f}`)          // (1.50, 2.00)
+  /// println(v.format(".1f"))     // (1.5, 2.0)
+  /// ```
+  format(spec: string): string { return `(${__fmt32(x, spec)}, ${__fmt32(y, spec)})` }
+}
+
+/// A 3D vector.
+///
+/// @example
+/// ```ts
+/// import { Vec3f } from "std/math"
+///
+/// const a = Vec3f.of(1, 2, 3)
+/// const b = Vec3f.of(4, 5, 6)
+/// println(`${a + b}`)        // (5, 7, 9)
+/// println(a.dot(b))          // 32
+/// println(`${a.cross(b)}`)   // (-3, 6, -3)
+/// ```
+export struct Vec3f implements Formattable {
+  /// The x component.
+  x: f32
+  /// The y component.
+  y: f32
+  /// The z component.
+  z: f32
+
+  /// The vector `(x, y, z)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.of(1, 2, 3)}`)   // (1, 2, 3)
+  /// ```
+  static of(x: f32, y: f32, z: f32): Vec3f { return Vec3f { x: x, y: y, z: z } }
+  /// `(0, 0, 0)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.zero}`)   // (0, 0, 0)
+  /// ```
+  static get zero(): Vec3f { return Vec3f { x: 0, y: 0, z: 0 } }
+  /// `(1, 1, 1)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.one * 2}`)   // (2, 2, 2)
+  /// ```
+  static get one(): Vec3f { return Vec3f { x: 1, y: 1, z: 1 } }
+  /// `(1, 0, 0)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.unitX}`)   // (1, 0, 0)
+  /// ```
+  static get unitX(): Vec3f { return Vec3f { x: 1, y: 0, z: 0 } }
+  /// `(0, 1, 0)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.unitY * 3}`)   // (0, 3, 0)
+  /// ```
+  static get unitY(): Vec3f { return Vec3f { x: 0, y: 1, z: 0 } }
+  /// `(0, 0, 1)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.unitX.cross(Vec3f.unitY)}`)   // (0, 0, 1)
+  /// println(`${Vec3f.unitZ}`)                     // (0, 0, 1)
+  /// ```
+  static get unitZ(): Vec3f { return Vec3f { x: 0, y: 0, z: 1 } }
+
+  operator +(o: Vec3f): Vec3f { return Vec3f { x: x + o.x, y: y + o.y, z: z + o.z } }
+  operator -(o: Vec3f): Vec3f { return Vec3f { x: x - o.x, y: y - o.y, z: z - o.z } }
+  operator *(k: f32): Vec3f { return Vec3f { x: x * k, y: y * k, z: z * k } }
+  operator *(o: Vec3f): Vec3f { return Vec3f { x: x * o.x, y: y * o.y, z: z * o.z } }
+  operator /(k: f32): Vec3f { return Vec3f { x: x / k, y: y / k, z: z / k } }
+  operator -(): Vec3f { return Vec3f { x: -x, y: -y, z: -z } }
+  operator [](i: int): f32 {
+    if (i == 0) x else if (i == 1) y else if (i == 2) z else panic(`Vec3f index ${i}`)
+  }
+
+  /// The dot product with `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(Vec3f.of(1, 2, 3).dot(Vec3f.of(4, 5, 6)))   // 32
+  /// ```
+  dot(o: Vec3f): f32 { return x * o.x + y * o.y + z * o.z }
+  /// The cross product `this × o` (right-handed: `unitX.cross(unitY)` is `unitZ`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.unitY.cross(Vec3f.unitZ)}`)       // (1, 0, 0)
+  /// println(`${Vec3f.of(1, 2, 3).cross(Vec3f.of(1, 2, 3))}`)   // (0, 0, 0)
+  /// ```
+  cross(o: Vec3f): Vec3f { return Vec3f { x: y * o.z - z * o.y, y: z * o.x - x * o.z, z: x * o.y - y * o.x } }
+  /// The squared length (cheaper than `length()`, for comparisons).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(Vec3f.of(1, 2, 2).lengthSquared())   // 9
+  /// ```
+  lengthSquared(): f32 { return x * x + y * y + z * z }
+  /// The Euclidean length.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(Vec3f.of(1, 2, 2).length())   // 3
+  /// ```
+  length(): f32 { (Math.sqrt(x * x + y * y + z * z) as f32) }
+  /// This direction with length 1 (the zero vector stays zero).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.of(0, 0, 7).normalize()}`)   // (0, 0, 1)
+  /// ```
+  normalize(): Vec3f {
+    const l = (Math.sqrt(x * x + y * y + z * z) as f32)
+    if (l == 0.0) Vec3f { x: 0, y: 0, z: 0 } else Vec3f { x: x / l, y: y / l, z: z / l }
+  }
+  /// The Euclidean distance to `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(Vec3f.of(1, 1, 1).distance(Vec3f.of(3, 3, 2)))   // 3
+  /// ```
+  distance(o: Vec3f): f32 { (this - o).length() }
+  /// The point `t` of the way from this to `o` (`t` isn't clamped: outside 0..1 it extrapolates).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(`${Vec3f.zero.lerp(Vec3f.of(2, 4, 6), 0.5)}`)   // (1, 2, 3)
+  /// ```
+  lerp(o: Vec3f, t: f32): Vec3f { return Vec3f { x: x + (o.x - x) * t, y: y + (o.y - y) * t, z: z + (o.z - z) * t } }
+  /// Each component within `eps` of `o`'s.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// const v = Vec3f.of(0.1, 0.2, 0.3) * 10
+  /// println(v.approxEquals(Vec3f.of(1, 2, 3)))   // true
+  /// ```
+  approxEquals(o: Vec3f, eps: f32 = 1e-6): bool {
+    return (Math.abs(x - o.x) as f32) <= eps && (Math.abs(y - o.y) as f32) <= eps && (Math.abs(z - o.z) as f32) <= eps
+  }
+  /// `(x, y, z)`, e.g. `(1, 2, 3)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// println(Vec3f.of(1, 2.5, 3).toString())   // (1, 2.5, 3)
+  /// ```
+  toString(): string { return `(${x}, ${y}, ${z})` }
+  /// Each component formatted with `spec` (`${v:.2f}` is `(1.00, 2.00, 3.00)`); an invalid spec
+  /// panics.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec3f } from "std/math"
+  ///
+  /// const v = Vec3f.of(1, 2, 3)
+  /// println(`${v:.2f}`)        // (1.00, 2.00, 3.00)
+  /// println(v.format("e"))     // (1e0, 2e0, 3e0)
+  /// ```
+  format(spec: string): string { return `(${__fmt32(x, spec)}, ${__fmt32(y, spec)}, ${__fmt32(z, spec)})` }
+}
+
+/// A 4D vector (homogeneous coordinates: `w` = 1 for points, 0 for directions).
+///
+/// @example
+/// ```ts
+/// import { Vec4f, Vec3f } from "std/math"
+///
+/// const p = Vec4f.point(Vec3f.of(1, 2, 3))
+/// println(`${p}`)           // (1, 2, 3, 1)
+/// println(`${p * 2}`)       // (2, 4, 6, 2)
+/// println(`${p.xyz()}`)     // (1, 2, 3)
+/// ```
+export struct Vec4f implements Formattable {
+  /// The x component.
+  x: f32
+  /// The y component.
+  y: f32
+  /// The z component.
+  z: f32
+  /// The w component (1 for a point, 0 for a direction).
+  w: f32
+
+  /// The vector `(x, y, z, w)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(`${Vec4f.of(1, 2, 3, 4)}`)   // (1, 2, 3, 4)
+  /// ```
+  static of(x: f32, y: f32, z: f32, w: f32): Vec4f { return Vec4f { x: x, y: y, z: z, w: w } }
+  /// `v` as a point: `w` = 1, so translations apply.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f, Vec3f, Mat4f } from "std/math"
+  ///
+  /// const p = Vec4f.point(Vec3f.of(1, 2, 3))
+  /// println(`${Mat4f.translation(Vec3f.of(10, 0, 0)) * p}`)   // (11, 2, 3, 1)
+  /// ```
+  static point(v: Vec3f): Vec4f { return Vec4f { x: v.x, y: v.y, z: v.z, w: 1 } }
+  /// `v` as a direction: `w` = 0, so translations don't apply.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f, Vec3f, Mat4f } from "std/math"
+  ///
+  /// const d = Vec4f.direction(Vec3f.of(1, 2, 3))
+  /// println(`${Mat4f.translation(Vec3f.of(10, 0, 0)) * d}`)   // (1, 2, 3, 0)
+  /// ```
+  static direction(v: Vec3f): Vec4f { return Vec4f { x: v.x, y: v.y, z: v.z, w: 0 } }
+  /// `(0, 0, 0, 0)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(`${Vec4f.zero}`)   // (0, 0, 0, 0)
+  /// ```
+  static get zero(): Vec4f { return Vec4f { x: 0, y: 0, z: 0, w: 0 } }
+
+  operator +(o: Vec4f): Vec4f { return Vec4f { x: x + o.x, y: y + o.y, z: z + o.z, w: w + o.w } }
+  operator -(o: Vec4f): Vec4f { return Vec4f { x: x - o.x, y: y - o.y, z: z - o.z, w: w - o.w } }
+  operator *(k: f32): Vec4f { return Vec4f { x: x * k, y: y * k, z: z * k, w: w * k } }
+  operator *(o: Vec4f): Vec4f { return Vec4f { x: x * o.x, y: y * o.y, z: z * o.z, w: w * o.w } }
+  operator /(k: f32): Vec4f { return Vec4f { x: x / k, y: y / k, z: z / k, w: w / k } }
+  operator -(): Vec4f { return Vec4f { x: -x, y: -y, z: -z, w: -w } }
+  operator [](i: int): f32 {
+    if (i == 0) x else if (i == 1) y else if (i == 2) z else if (i == 3) w else panic(`Vec4f index ${i}`)
+  }
+
+  /// The dot product with `o` (all four components).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(Vec4f.of(1, 2, 3, 4).dot(Vec4f.of(1, 1, 1, 1)))   // 10
+  /// ```
+  dot(o: Vec4f): f32 { return x * o.x + y * o.y + z * o.z + w * o.w }
+  /// The squared length over all four components.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(Vec4f.of(1, 1, 1, 1).lengthSquared())   // 4
+  /// ```
+  lengthSquared(): f32 { return x * x + y * y + z * z + w * w }
+  /// The Euclidean length over all four components.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(Vec4f.of(1, 1, 1, 1).length())   // 2
+  /// ```
+  length(): f32 { (Math.sqrt(x * x + y * y + z * z + w * w) as f32) }
+  /// This vector with length 1, `w` included (the zero vector stays zero).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(`${Vec4f.of(2, 2, 2, 2).normalize()}`)   // (0.5, 0.5, 0.5, 0.5)
+  /// ```
+  normalize(): Vec4f {
+    const l = this.length()
+    if (l == 0.0) Vec4f { x: 0, y: 0, z: 0, w: 0 } else this / l
+  }
+  /// `x, y, z` (divided by `w` when it isn't 0 or 1: the perspective divide).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(`${Vec4f.of(2, 4, 6, 2).xyz()}`)   // (1, 2, 3)
+  /// println(`${Vec4f.of(2, 4, 6, 0).xyz()}`)   // (2, 4, 6)
+  /// ```
+  xyz(): Vec3f {
+    if (w == 0.0 || w == 1.0) Vec3f { x: x, y: y, z: z } else Vec3f { x: x / w, y: y / w, z: z / w }
+  }
+  /// The point `t` of the way from this to `o` (`t` isn't clamped: outside 0..1 it extrapolates).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(`${Vec4f.zero.lerp(Vec4f.of(4, 4, 4, 4), 0.25)}`)   // (1, 1, 1, 1)
+  /// ```
+  lerp(o: Vec4f, t: f32): Vec4f { return this + (o - this) * t }
+  /// Each component within `eps` of `o`'s.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(Vec4f.of(1, 2, 3, 1).approxEquals(Vec4f.of(1, 2, 3.0000000001, 1)))   // true
+  /// ```
+  approxEquals(o: Vec4f, eps: f32 = 1e-6): bool {
+    return (Math.abs(x - o.x) as f32) <= eps && (Math.abs(y - o.y) as f32) <= eps && (Math.abs(z - o.z) as f32) <= eps && (Math.abs(w - o.w) as f32) <= eps
+  }
+  /// `(x, y, z, w)`, e.g. `(1, 2, 3, 1)`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(Vec4f.of(1, 2, 3, 1).toString())   // (1, 2, 3, 1)
+  /// ```
+  toString(): string { return `(${x}, ${y}, ${z}, ${w})` }
+  /// Each component formatted with `spec` (`${v:.1f}` is `(1.0, 2.0, 3.0, 1.0)`); an invalid spec
+  /// panics.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Vec4f } from "std/math"
+  ///
+  /// println(`${Vec4f.of(1, 2, 3, 1):.1f}`)   // (1.0, 2.0, 3.0, 1.0)
+  /// ```
+  format(spec: string): string {
+    return `(${__fmt32(x, spec)}, ${__fmt32(y, spec)}, ${__fmt32(z, spec)}, ${__fmt32(w, spec)})`
+  }
+}
+
+/// A 4×4 matrix, column-major (`m[col * 4 + row]`, as OpenGL and WebGPU upload it), acting on
+/// column vectors: `a * b` applies `b` first.
+///
+/// @example
+/// ```ts
+/// import { Mat4f, Vec3f } from "std/math"
+///
+/// // Scale, then rotate a quarter turn around z, then move: `a * b` applies `b` first.
+/// const model = Mat4f.translation(Vec3f.of(10, 0, 0)) * Mat4f.rotationZ(Math.PI / 2) * Mat4f.scaling(Vec3f.of(2, 2, 2))
+/// println(`${model.transformPoint(Vec3f.unitX):.1f}`)   // (10.0, 2.0, 0.0)
+/// ```
+export struct Mat4f implements Formattable {
+  /// The 16 elements, column-major: the element in `row`, `col` is `m[col * 4 + row]`.
+  m: [f32; 16]
+
+  /// The identity matrix.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// println(`${Mat4f.identity.transformPoint(Vec3f.of(1, 2, 3))}`)   // (1, 2, 3)
+  /// println(Mat4f.identity.determinant())                           // 1
+  /// ```
+  static get identity(): Mat4f {
+    return Mat4f { m: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] }
+  }
+
+  /// From 16 numbers in column-major order.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f } from "std/math"
+  ///
+  /// const m = Mat4f.fromColumnMajor([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1])
+  /// println(m.get(0, 3))   // 5
+  /// ```
+  static fromColumnMajor(v: f32[]): Mat4f {
+    if (v.length != 16) panic(`Mat4f.fromColumnMajor: ${v.length} numbers, not 16`)
+    let m = Mat4f.identity.m
+    for (let i = 0; i < 16; i++) m[i] = v[i]
+    return Mat4f { m: m }
+  }
+
+  /// From 16 numbers as written on paper (row by row).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f } from "std/math"
+  ///
+  /// const m = Mat4f.fromRows([
+  ///   1, 0, 0, 5,
+  ///   0, 1, 0, 6,
+  ///   0, 0, 1, 7,
+  ///   0, 0, 0, 1,
+  /// ])
+  /// println(m.get(1, 3))   // 6
+  /// ```
+  static fromRows(v: f32[]): Mat4f {
+    if (v.length != 16) panic(`Mat4f.fromRows: ${v.length} numbers, not 16`)
+    let m = Mat4f.identity.m
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) m[c * 4 + r] = v[r * 4 + c]
+    }
+    return Mat4f { m: m }
+  }
+
+  /// A translation by `v`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const t = Mat4f.translation(Vec3f.of(1, 2, 3))
+  /// println(`${t.transformPoint(Vec3f.zero)}`)          // (1, 2, 3)
+  /// println(`${t.transformDirection(Vec3f.unitX)}`)     // (1, 0, 0)
+  /// ```
+  static translation(v: Vec3f): Mat4f {
+    let m = Mat4f.identity.m
+    m[12] = v.x
+    m[13] = v.y
+    m[14] = v.z
+    return Mat4f { m: m }
+  }
+
+  /// A scaling by `v.x`, `v.y` and `v.z` along the axes.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const s = Mat4f.scaling(Vec3f.of(2, 3, 4))
+  /// println(`${s.transformPoint(Vec3f.one)}`)   // (2, 3, 4)
+  /// ```
+  static scaling(v: Vec3f): Mat4f {
+    let m = Mat4f.identity.m
+    m[0] = v.x
+    m[5] = v.y
+    m[10] = v.z
+    return Mat4f { m: m }
+  }
+
+  /// A rotation by `angle` radians around `axis`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const r = Mat4f.rotation(Vec3f.unitZ, Math.PI)
+  /// println(`${r.transformPoint(Vec3f.unitX):.3f}`)   // (-1.000, 0.000, 0.000)
+  /// ```
+  static rotation(axis: Vec3f, angle: f32): Mat4f {
+    // (Rodrigues' formula: no `Quatf`.)
+    const a = axis.normalize()
+    const c = (Math.cos(angle) as f32)
+    const s = (Math.sin(angle) as f32)
+    const t: f32 = 1.0 - c
+    return Mat4f.fromRows([
+      t * a.x * a.x + c, t * a.x * a.y - s * a.z, t * a.x * a.z + s * a.y, 0.0,
+      t * a.x * a.y + s * a.z, t * a.y * a.y + c, t * a.y * a.z - s * a.x, 0.0,
+      t * a.x * a.z - s * a.y, t * a.y * a.z + s * a.x, t * a.z * a.z + c, 0.0,
+      0.0, 0.0, 0.0, 1.0,
+    ])
+  }
+  /// A rotation by `angle` radians around the x axis (counter-clockwise when the axis points at the
+  /// viewer).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// println(`${Mat4f.rotationX(Math.PI / 2).transformPoint(Vec3f.unitY):.3f}`)   // (0.000, 0.000, 1.000)
+  /// ```
+  static rotationX(angle: f32): Mat4f { Mat4f.rotation(Vec3f.unitX, angle) }
+  /// A rotation by `angle` radians around the y axis (counter-clockwise when the axis points at the
+  /// viewer).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// println(`${Mat4f.rotationY(Math.PI / 2).transformPoint(Vec3f.unitZ):.3f}`)   // (1.000, 0.000, 0.000)
+  /// ```
+  static rotationY(angle: f32): Mat4f { Mat4f.rotation(Vec3f.unitY, angle) }
+  /// A rotation by `angle` radians around the z axis (counter-clockwise when the axis points at the
+  /// viewer).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// println(`${Mat4f.rotationZ(Math.PI / 2).transformPoint(Vec3f.unitX):.3f}`)   // (0.000, 1.000, 0.000)
+  /// ```
+  static rotationZ(angle: f32): Mat4f { Mat4f.rotation(Vec3f.unitZ, angle) }
+
+  /// A perspective projection (OpenGL clip space, z in -1..1): `fovy` radians vertically.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const proj = Mat4f.perspective(Math.PI / 2, 16.0 / 9.0, 0.1, 100)
+  /// // A point on the near plane maps to z = -1 in clip space, one on the far plane to 1.
+  /// println(`${proj.transformPoint(Vec3f.of(0, 0, -0.1)).z:.3f}`)   // -1.000
+  /// println(`${proj.transformPoint(Vec3f.of(0, 0, -100)).z:.3f}`)   // 1.000
+  /// ```
+  static perspective(fovy: f32, aspect: f32, near: f32, far: f32): Mat4f {
+    const f: f32 = 1.0 / (Math.tan(fovy / 2.0) as f32)
+    const nf: f32 = 1.0 / (near - far)
+    Mat4f.fromRows([
+      f / aspect, 0.0, 0.0, 0.0,
+      0.0, f, 0.0, 0.0,
+      0.0, 0.0, (far + near) * nf, 2.0 * far * near * nf,
+      0.0, 0.0, -1.0, 0.0,
+    ])
+  }
+
+  /// An orthographic projection (OpenGL clip space).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const proj = Mat4f.orthographic(0, 800, 0, 600, -1, 1)
+  /// println(`${proj.transformPoint(Vec3f.of(400, 300, 0))}`)   // (0, 0, 0)
+  /// println(`${proj.transformPoint(Vec3f.of(800, 600, 0))}`)   // (1, 1, 0)
+  /// ```
+  static orthographic(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32): Mat4f {
+    Mat4f.fromRows([
+      2.0 / (right - left), 0.0, 0.0, -(right + left) / (right - left),
+      0.0, 2.0 / (top - bottom), 0.0, -(top + bottom) / (top - bottom),
+      0.0, 0.0, -2.0 / (far - near), -(far + near) / (far - near),
+      0.0, 0.0, 0.0, 1.0,
+    ])
+  }
+
+  /// A view matrix: the camera at `eye` looking at `target`, `up` roughly up. Panics when `eye` is
+  /// `target`, or `up` is along the view direction (there is no side axis then).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const view = Mat4f.lookAt(Vec3f.of(0, 0, 5), Vec3f.zero, Vec3f.unitY)
+  /// // The target ends up straight ahead of the camera (down its -z axis).
+  /// println(`${view.transformPoint(Vec3f.zero)}`)   // (0, 0, -5)
+  /// ```
+  static lookAt(eye: Vec3f, target: Vec3f, up: Vec3f): Mat4f {
+    const d = target - eye
+    if (d.dot(d) == 0.0) panic("Mat4f.lookAt: eye and target are the same point")
+    const f = d.normalize()
+    const side = f.cross(up)
+    // `up` along the view direction leaves no side axis: the matrix would be degenerate (#44).
+    if (side.dot(side) < 1e-12 * up.dot(up)) panic("Mat4f.lookAt: up is parallel to the view direction")
+    const s = side.normalize()
+    const u = s.cross(f)
+    Mat4f.fromRows([
+      s.x, s.y, s.z, -s.dot(eye),
+      u.x, u.y, u.z, -u.dot(eye),
+      -f.x, -f.y, -f.z, f.dot(eye),
+      0.0, 0.0, 0.0, 1.0,
+    ])
+  }
+
+  /// The element in `row`, `col` (0-based).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const m = Mat4f.translation(Vec3f.of(7, 8, 9))
+  /// println(m.get(0, 3))   // 7
+  /// println(m.get(3, 3))   // 1
+  /// ```
+  get(row: int, col: int): f32 { return m[col * 4 + row] }
+
+  operator *(o: Mat4f): Mat4f {
+    let r = Mat4f.identity.m
+    for (let c = 0; c < 4; c++) {
+      for (let row = 0; row < 4; row++) {
+        let s: f32 = 0.0
+        for (let k = 0; k < 4; k++) s += m[k * 4 + row] * o.m[c * 4 + k]
+        r[c * 4 + row] = s
+      }
+    }
+    return Mat4f { m: r }
+  }
+
+  operator *(v: Vec4f): Vec4f {
+    return Vec4f {
+      x: m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12] * v.w,
+      y: m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13] * v.w,
+      z: m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14] * v.w,
+      w: m[3] * v.x + m[7] * v.y + m[11] * v.z + m[15] * v.w,
+    }
+  }
+
+  /// A point (w = 1) transformed, with the perspective divide.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const m = Mat4f.translation(Vec3f.of(0, 1, 0)) * Mat4f.scaling(Vec3f.of(2, 2, 2))
+  /// println(`${m.transformPoint(Vec3f.of(1, 1, 1))}`)   // (2, 3, 2)
+  /// ```
+  transformPoint(p: Vec3f): Vec3f { (this * Vec4f.point(p)).xyz() }
+  /// A direction (w = 0) transformed: no translation.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const m = Mat4f.translation(Vec3f.of(0, 1, 0)) * Mat4f.scaling(Vec3f.of(2, 2, 2))
+  /// println(`${m.transformDirection(Vec3f.of(1, 1, 1))}`)   // (2, 2, 2)
+  /// ```
+  transformDirection(d: Vec3f): Vec3f {
+    const r = this * Vec4f.direction(d)
+    return Vec3f { x: r.x, y: r.y, z: r.z }
+  }
+
+  /// Rows and columns swapped.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const t = Mat4f.translation(Vec3f.of(1, 2, 3)).transpose()
+  /// println(t.get(3, 0))   // 1
+  /// println(t.get(0, 3))   // 0
+  /// ```
+  transpose(): Mat4f {
+    let r = m
+    for (let c = 0; c < 4; c++) {
+      for (let row = 0; row < 4; row++) r[c * 4 + row] = m[row * 4 + c]
+    }
+    return Mat4f { m: r }
+  }
+
+  /// The determinant (0 for a singular matrix).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// println(Mat4f.scaling(Vec3f.of(2, 3, 4)).determinant())   // 24
+  /// println(Mat4f.scaling(Vec3f.of(1, 0, 1)).determinant())   // 0
+  /// ```
+  determinant(): f32 {
+    const c = Mat4f.__cofactors(m)
+    return m[0] * c[0] + m[1] * c[4] + m[2] * c[8] + m[3] * c[12]
+  }
+
+  /// The inverse, or `null` for a singular matrix.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const m = Mat4f.translation(Vec3f.of(1, 2, 3))
+  /// const inv = m.invert()
+  /// if (inv != null) println(`${inv.transformPoint(Vec3f.of(1, 2, 3))}`)   // (0, 0, 0)
+  /// println(Mat4f.scaling(Vec3f.zero).invert() == null)                    // true
+  /// ```
+  invert(): Mat4f? {
+    let inv = Mat4f.__cofactors(m)
+    const det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12]
+    if (det == 0.0) return null
+    for (let i = 0; i < 16; i++) inv[i] = inv[i] / det
+    return Mat4f { m: inv }
+  }
+
+  /// The adjugate (transposed cofactors) of a column-major matrix.
+  static __cofactors(m: [f32; 16]): [f32; 16] {
+    let inv = m
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10]
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10]
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9]
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9]
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10]
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10]
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9]
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9]
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6]
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6]
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5]
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5]
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6]
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6]
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
+    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
+    return inv
+  }
+
+  /// The 16 numbers in column-major order (for uploading).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const a = Mat4f.translation(Vec3f.of(5, 6, 7)).toArray()
+  /// println(a.length)                                  // 16
+  /// println(a.slice(12).join(", "))                    // 5, 6, 7, 1
+  /// ```
+  toArray(): f32[] {
+    const r: f32[] = []
+    for (let i = 0; i < 16; i++) r.push(m[i])
+    return r
+  }
+
+  /// Each element within `eps` of `o`'s.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// const m = Mat4f.rotationZ(Math.PI / 4) * Mat4f.rotationZ(-Math.PI / 4)
+  /// println(m.approxEquals(Mat4f.identity))   // true
+  /// ```
+  approxEquals(o: Mat4f, eps: f32 = 1e-6): bool {
+    for (let i = 0; i < 16; i++) {
+      if ((Math.abs(m[i] - o.m[i]) as f32) > eps) return false
+    }
+    return true
+  }
+
+  /// Row by row: `[1, 0, 0, 0; 0, 1, 0, 0; …]`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f, Vec3f } from "std/math"
+  ///
+  /// println(Mat4f.translation(Vec3f.of(1, 2, 3)).toString())
+  /// // [1, 0, 0, 1; 0, 1, 0, 2; 0, 0, 1, 3; 0, 0, 0, 1]
+  /// ```
+  toString(): string {
+    let s = "["
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        s = s + `${m[c * 4 + r]}` + (if (c < 3) ", " else if (r < 3) "; " else "]")
+      }
+    }
+    return s
+  }
+
+  /// Row by row as `toString`, each element formatted by `spec` (`${m:.2f}`; #57).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat4f } from "std/math"
+  ///
+  /// println(`${Mat4f.rotationZ(Math.PI / 4):.2f}`)
+  /// // [0.71, -0.71, 0.00, 0.00; 0.71, 0.71, 0.00, 0.00; 0.00, 0.00, 1.00, 0.00; 0.00, 0.00, 0.00, 1.00]
+  /// ```
+  format(spec: string): string {
+    let s = "["
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        s = s + __fmt32(m[c * 4 + r], spec) + (if (c < 3) ", " else if (r < 3) "; " else "]")
+      }
+    }
+    return s
+  }
+}
+
+// ---- Random ----
+
+/// A 3×3 matrix (#60): 2D transforms in homogeneous coordinates (`translation`, `rotation`,
+/// `scaling`, applied to `Vec2f` points and directions) and normal matrices (`normalMatrix`).
+/// Column-major, as `Mat4f`; `a * b` applies `b` first.
+///
+/// @example
+/// ```ts
+/// import { Mat3f, Vec2f } from "std/math"
+///
+/// const m = Mat3f.translation(Vec2f.of(10, 0)) * Mat3f.scaling(Vec2f.of(2, 2))
+/// println(`${m.transformPoint(Vec2f.of(1, 1))}`)   // (12, 2)
+/// ```
+export struct Mat3f implements Formattable {
+  /// The 9 elements, column-major: the element in `row`, `col` is `m[col * 3 + row]`.
+  m: [f32; 9]
+
+  /// The identity matrix.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.identity.determinant())   // 1
+  /// ```
+  static get identity(): Mat3f {
+    return Mat3f { m: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] }
+  }
+
+  /// From 9 numbers in column-major order.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.fromColumnMajor([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 4
+  /// ```
+  static fromColumnMajor(v: f32[]): Mat3f {
+    if (v.length != 9) panic(`Mat3f.fromColumnMajor: 9 numbers expected, got ${v.length}`)
+    let m = Mat3f.identity.m
+    for (let i = 0; i < 9; i++) m[i] = v[i]
+    return Mat3f { m: m }
+  }
+
+  /// From 9 numbers row by row (as a matrix is written down).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 2
+  /// ```
+  static fromRows(v: f32[]): Mat3f {
+    if (v.length != 9) panic(`Mat3f.fromRows: 9 numbers expected, got ${v.length}`)
+    let m = Mat3f.identity.m
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) m[c * 3 + r] = v[r * 3 + c]
+    }
+    return Mat3f { m: m }
+  }
+
+  /// A 2D translation by `v`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Vec2f } from "std/math"
+  ///
+  /// println(`${Mat3f.translation(Vec2f.of(1, 2)).transformPoint(Vec2f.of(0, 0))}`)   // (1, 2)
+  /// ```
+  static translation(v: Vec2f): Mat3f {
+    return Mat3f.fromRows([1.0, 0.0, v.x, 0.0, 1.0, v.y, 0.0, 0.0, 1.0])
+  }
+
+  /// A 2D scaling by `v`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Vec2f } from "std/math"
+  ///
+  /// println(`${Mat3f.scaling(Vec2f.of(2, 3)).transformPoint(Vec2f.of(1, 1))}`)   // (2, 3)
+  /// ```
+  static scaling(v: Vec2f): Mat3f {
+    return Mat3f.fromRows([v.x, 0.0, 0.0, 0.0, v.y, 0.0, 0.0, 0.0, 1.0])
+  }
+
+  /// A 2D rotation by `angle` radians, counter-clockwise.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Vec2f } from "std/math"
+  ///
+  /// const p = Mat3f.rotation(Math.PI / 2).transformPoint(Vec2f.of(1, 0))
+  /// println(p.approxEquals(Vec2f.of(0, 1)))   // true
+  /// ```
+  static rotation(angle: f32): Mat3f {
+    const c = (Math.cos(angle) as f32)
+    const s = (Math.sin(angle) as f32)
+    return Mat3f.fromRows([c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0])
+  }
+
+  /// The upper-left 3×3 part of `m` (its rotation and scaling).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Mat4f, Vec3f } from "std/math"
+  ///
+  /// println(Mat3f.fromMat4(Mat4f.scaling(Vec3f.of(2, 3, 4))).determinant())   // 24
+  /// ```
+  static fromMat4(m: Mat4f): Mat3f {
+    return Mat3f.fromRows([
+      m.get(0, 0), m.get(0, 1), m.get(0, 2),
+      m.get(1, 0), m.get(1, 1), m.get(1, 2),
+      m.get(2, 0), m.get(2, 1), m.get(2, 2),
+    ])
+  }
+
+  /// The matrix that transforms normals for model matrix `m`: the inverse transpose of its
+  /// upper-left 3×3 part, or `null` if that isn't invertible.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Mat4f, Vec3f } from "std/math"
+  ///
+  /// const n = Mat3f.normalMatrix(Mat4f.scaling(Vec3f.of(2, 1, 1)))
+  /// if (n != null) println(n.get(0, 0))   // 0.5
+  /// ```
+  static normalMatrix(m: Mat4f): Mat3f? {
+    const inv = Mat3f.fromMat4(m).invert()
+    if (inv == null) return null
+    return inv.transpose()
+  }
+
+  /// The element in `row`, `col` (0 to 2).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.identity.get(2, 2))   // 1
+  /// ```
+  get(row: int, col: int): f32 { return m[col * 3 + row] }
+
+  operator *(o: Mat3f): Mat3f {
+    let r = Mat3f.identity.m
+    for (let c = 0; c < 3; c++) {
+      for (let row = 0; row < 3; row++) {
+        let s: f32 = 0.0
+        for (let k = 0; k < 3; k++) s += m[k * 3 + row] * o.m[c * 3 + k]
+        r[c * 3 + row] = s
+      }
+    }
+    return Mat3f { m: r }
+  }
+
+  operator *(v: Vec3f): Vec3f {
+    return Vec3f {
+      x: m[0] * v.x + m[3] * v.y + m[6] * v.z,
+      y: m[1] * v.x + m[4] * v.y + m[7] * v.z,
+      z: m[2] * v.x + m[5] * v.y + m[8] * v.z,
+    }
+  }
+
+  /// A 2D point transformed (with `w` = 1: translations apply).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Vec2f } from "std/math"
+  ///
+  /// println(`${Mat3f.translation(Vec2f.of(5, 5)).transformPoint(Vec2f.of(1, 2))}`)   // (6, 7)
+  /// ```
+  transformPoint(p: Vec2f): Vec2f {
+    const v = this * Vec3f.of(p.x, p.y, 1.0)
+    return Vec2f.of(v.x / v.z, v.y / v.z)
+  }
+
+  /// A 2D direction transformed (with `w` = 0: translations don't apply).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Vec2f } from "std/math"
+  ///
+  /// println(`${Mat3f.translation(Vec2f.of(5, 5)).transformDirection(Vec2f.of(1, 2))}`)   // (1, 2)
+  /// ```
+  transformDirection(d: Vec2f): Vec2f {
+    const v = this * Vec3f.of(d.x, d.y, 0.0)
+    return Vec2f.of(v.x, v.y)
+  }
+
+  /// Rows and columns swapped.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).transpose().get(0, 1))   // 4
+  /// ```
+  transpose(): Mat3f {
+    let r = Mat3f.identity.m
+    for (let c = 0; c < 3; c++) {
+      for (let row = 0; row < 3; row++) r[row * 3 + c] = m[c * 3 + row]
+    }
+    return Mat3f { m: r }
+  }
+
+  /// The determinant.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24
+  /// ```
+  determinant(): f32 {
+    return m[0] * (m[4] * m[8] - m[7] * m[5]) - m[3] * (m[1] * m[8] - m[7] * m[2]) + m[6] * (m[1] * m[5] - m[4] * m[2])
+  }
+
+  /// The inverse, or `null` if the matrix isn't invertible.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f, Vec2f } from "std/math"
+  ///
+  /// const m = Mat3f.translation(Vec2f.of(3, 4))
+  /// const inv = m.invert()
+  /// if (inv != null) println((m * inv).approxEquals(Mat3f.identity))   // true
+  /// println(Mat3f.fromRows([1, 2, 3, 2, 4, 6, 0, 0, 1]).invert() == null)   // true
+  /// ```
+  invert(): Mat3f? {
+    const d = this.determinant()
+    if ((Math.abs(d) as f32) < 1e-30) return null
+    const a = m
+    const r = [
+      (a[4] * a[8] - a[7] * a[5]) / d, (a[7] * a[2] - a[1] * a[8]) / d, (a[1] * a[5] - a[4] * a[2]) / d,
+      (a[6] * a[5] - a[3] * a[8]) / d, (a[0] * a[8] - a[6] * a[2]) / d, (a[3] * a[2] - a[0] * a[5]) / d,
+      (a[3] * a[7] - a[6] * a[4]) / d, (a[6] * a[1] - a[0] * a[7]) / d, (a[0] * a[4] - a[3] * a[1]) / d,
+    ]
+    return Mat3f.fromColumnMajor(r)
+  }
+
+  /// The 9 elements, column-major.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.identity.toArray().length)   // 9
+  /// ```
+  toArray(): f32[] {
+    const out: f32[] = []
+    for (let i = 0; i < 9; i++) out.push(m[i])
+    return out
+  }
+
+  /// Whether every element is within `eps` of `o`'s.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(Mat3f.identity.approxEquals(Mat3f.identity))   // true
+  /// ```
+  approxEquals(o: Mat3f, eps: f32 = 1e-6): bool {
+    for (let i = 0; i < 9; i++) {
+      if ((Math.abs(m[i] - o.m[i]) as f32) > eps) return false
+    }
+    return true
+  }
+
+  /// Row by row: `[1, 0, 0; 0, 1, 0; 0, 0, 1]`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(`${Mat3f.identity}`)   // [1, 0, 0; 0, 1, 0; 0, 0, 1]
+  /// ```
+  toString(): string {
+    let s = "["
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        s = s + `${m[c * 3 + r]}` + (if (c < 2) ", " else if (r < 2) "; " else "]")
+      }
+    }
+    return s
+  }
+
+  /// Each element formatted with `spec`; an invalid spec panics.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Mat3f } from "std/math"
+  ///
+  /// println(`${Mat3f.identity:.1f}`)   // [1.0, 0.0, 0.0; 0.0, 1.0, 0.0; 0.0, 0.0, 1.0]
+  /// ```
+  format(spec: string): string {
+    let s = "["
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        s = s + __fmt32(m[c * 3 + r], spec) + (if (c < 2) ", " else if (r < 2) "; " else "]")
+      }
+    }
+    return s
+  }
+}
+
+/// An `f32` formatted with `spec` (the f32 vectors' `format`): with no spec, the `f32`'s own
+/// shortest round-trip form, not its widened `f64`'s (#60).
+function __fmt32(x: f32, spec: string): string {
+  if (spec == "") return `${x}`
+  return formatNumber(x, spec)
+}
+
 /// A seedable pseudo-random generator (xoshiro128**): the same seed gives the same sequence
 /// on every target. Not for cryptography (use `crypto`).
 ///
@@ -1741,30 +3323,99 @@ export class BigInt implements Formattable {
     }
   }
 
-  /// `[quotient, remainder]` of the magnitudes (`b` not zero): schoolbook long division,
-  /// each quotient limb found by binary search.
-  static __divMag(a: int[], b: int[]): BigInt[] {
-    const bb = BigInt.__make(1, b)
-    let rem = new BigInt(0)
-    const q: int[] = []
-    for (let i = 0; i < a.length; i++) q.push(0)
-    let i = a.length - 1
-    while (i >= 0) {
-      // rem = rem * BASE + a[i]
-      const shifted: int[] = [a[i]]
-      for (const l of rem.limbs) shifted.push(l)
-      rem = BigInt.__make(1, shifted)
-      let lo = 0
-      let hi = __BASE - 1
-      while (lo < hi) {
-        const mid = (lo + hi + 1) / 2
-        if (BigInt.__cmpMag(bb.__mulSmall(mid).limbs, rem.limbs) <= 0) lo = mid else hi = mid - 1
+  /// `[quotient, remainder]` of the magnitudes (`b` not zero): Knuth's algorithm D (TAOCP
+  /// 4.3.1), O(n·m) limb operations: each quotient limb is estimated from the top two limbs
+  /// and corrected at most twice (#60; it was a binary search per limb). A one-limb divisor is
+  /// a short division.
+  static __divMag(a: int[], b0: int[]): BigInt[] {
+    const b = BigInt.__trim(b0)
+    if (BigInt.__cmpMag(a, b) < 0) return [new BigInt(0), BigInt.__make(1, a.slice(0))]
+    const n = b.length
+    if (n == 1) {
+      const d = b[0]
+      const q: int[] = []
+      for (let i = 0; i < a.length; i++) q.push(0)
+      let r = 0
+      for (let i = a.length - 1; i >= 0; i--) {
+        const cur = r * __BASE + a[i]
+        q[i] = cur / d
+        r = cur % d
       }
-      if (lo > 0) rem = BigInt.__make(1, BigInt.__subMag(rem.limbs, bb.__mulSmall(lo).limbs))
-      q[i] = lo
-      i -= 1
+      return [BigInt.__make(1, BigInt.__trim(q)), new BigInt(r)]
     }
-    return [BigInt.__make(1, q), rem]
+    // Normalize: scale both so the divisor's top limb is at least BASE / 2.
+    const f = __BASE / (b[n - 1] + 1)
+    const u = BigInt.__mulLimb(a, f)
+    if (u.length == a.length) u.push(0)
+    const v = BigInt.__mulLimb(b, f)
+    const m = u.length - n - 1
+    const q: int[] = []
+    for (let i = 0; i <= m; i++) q.push(0)
+    const vTop = v[n - 1]
+    const vNext = v[n - 2]
+    for (let j = m; j >= 0; j--) {
+      const num = u[j + n] * __BASE + u[j + n - 1]
+      let qhat = num / vTop
+      let rhat = num % vTop
+      while (qhat >= __BASE || qhat * vNext > rhat * __BASE + u[j + n - 2]) {
+        qhat -= 1
+        rhat += vTop
+        if (rhat >= __BASE) break
+      }
+      // u[j .. j + n] -= qhat · v
+      let borrow = 0
+      let carry = 0
+      for (let i = 0; i < n; i++) {
+        const p = qhat * v[i] + carry
+        carry = p / __BASE
+        let t = u[j + i] - p % __BASE - borrow
+        borrow = 0
+        if (t < 0) {
+          t += __BASE
+          borrow = 1
+        }
+        u[j + i] = t
+      }
+      let t = u[j + n] - carry - borrow
+      if (t < 0) {
+        // (qhat was one too large: add v back.)
+        u[j + n] = t + __BASE
+        qhat -= 1
+        let c = 0
+        for (let i = 0; i < n; i++) {
+          const s = u[j + i] + v[i] + c
+          u[j + i] = s % __BASE
+          c = s / __BASE
+        }
+        u[j + n] = (u[j + n] + c) % __BASE
+      } else {
+        u[j + n] = t
+      }
+      q[j] = qhat
+    }
+    // The remainder: u's low n limbs, scaled back.
+    const r: int[] = []
+    let rem = 0
+    for (let i = n - 1; i >= 0; i--) {
+      const cur = rem * __BASE + u[i]
+      r.push(cur / f)
+      rem = cur % f
+    }
+    r.reverse()
+    return [BigInt.__make(1, BigInt.__trim(q)), BigInt.__make(1, BigInt.__trim(r))]
+  }
+
+  /// A magnitude times one limb (`0 ≤ k < BASE`).
+  static __mulLimb(x: int[], k: int): int[] {
+    const r: int[] = []
+    let carry = 0
+    for (const l of x) {
+      const p = l * k + carry
+      r.push(p % __BASE)
+      carry = p / __BASE
+    }
+    if (carry > 0) r.push(carry)
+    return r
   }
 
   /// Truncating division (panics on division by zero).

@@ -1,0 +1,36 @@
+// std/math (#60): bigint literals (any size and radix), BigInt division (Knuth D), f32 vectors
+// (shown as f32), Mat3 (2D transforms, inverse, normal matrix) and Mat3f/Mat4f.
+// expect: 370370367037037036703703703670 255 15 11 -5 true
+// expect: 1606938033010424044468993781058206135114760047979472 499445079
+// expect: 1 0 0 5 142857142857142857142857142857
+// expect: (0.1, 0.2, 0.3) 0.37416577 (0.267, 0.535, 0.802)
+// expect: 5 10
+// expect: true
+// expect: (10.000, 2.000) (0.000, 2.000)
+// expect: true
+// expect: true
+// expect: [0.5, 0, 0; 0, 0.25, 0; 0, 0, 1]
+// expect: [0.5, 0, 0; 0, 0.25, 0; 0, 0, 1]
+import { BigInt, Mat3, Mat3f, Mat4, Mat4f, Vec2, Vec2f, Vec3, Vec3f, Vec4f } from "std/math"
+
+// bigint literals, any size and radix
+const big = 123456789012345678901234567890n
+println(`${big * 3n} ${0xffn} ${0o17n} ${0b1011n} ${-5n} ${big > 10n}`)
+// Division: long division, one-limb and equal divisors, remainders
+const n = 2n.pow(200) + 7n
+println(`${n / 1000000007n} ${n % 1000000007n}`)
+println(`${n / n} ${n % n} ${5n / 10n} ${5n % 10n} ${10n.pow(30) / 7n}`)
+// f32 vectors print as f32
+const v = Vec3f.of(0.1, 0.2, 0.3)
+println(`${v} ${v.length()} ${v.normalize():.3f}`)
+println(`${Vec2f.of(3, 4).length()} ${Vec4f.of(1, 2, 3, 4).dot(Vec4f.of(1, 1, 1, 1))}`)
+println(Mat4f.rotationZ(1.0).transformPoint(Vec3f.of(1, 0, 0)).approxEquals(Vec3f.of(0.5403023, 0.84147096, 0)))
+// Mat3: 2D transforms, inverse, normal matrices
+const m = Mat3.translation(Vec2.of(10, 0)) * Mat3.rotation(Math.PI / 2) * Mat3.scaling(Vec2.of(2, 2))
+println(`${m.transformPoint(Vec2.of(1, 0)):.3f} ${m.transformDirection(Vec2.of(1, 0)):.3f}`)
+const inv = m.invert()
+if (inv != null) println((m * inv).approxEquals(Mat3.identity))
+println(Mat3.fromRows([1, 2, 3, 2, 4, 6, 0, 0, 1]).invert() == null)
+const nm = Mat3.normalMatrix(Mat4.scaling(Vec3.of(2, 4, 1)))
+if (nm != null) println(`${nm}`)
+println(`${Mat3f.scaling(Vec2f.of(0.5, 0.25)) * Mat3f.identity}`)
