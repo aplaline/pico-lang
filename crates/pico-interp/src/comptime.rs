@@ -182,6 +182,8 @@ const CORE_DATA: &[(&str, &str)] = &[
     (
         "data/encodings.txt",
         include_str!("../../../stdlib/core/data/encodings.txt"),
+    ),
+    (
         "data/intl.txt",
         include_str!("../../../stdlib/core/data/intl.txt"),
     ),
