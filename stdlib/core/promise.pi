@@ -126,7 +126,9 @@ class Promise<T, E extends Throwable = never> {
   }
 
   /// A fulfilled promise's value, for the glue (#77).
-  public __jsValue(): T { this.values[0] }
+  public __jsValue(): T {
+    return this.values[0]
+  }
 
   /// Runs `k` (as a microtask) once settled.
   public __onSettle(k: () => void): void {
