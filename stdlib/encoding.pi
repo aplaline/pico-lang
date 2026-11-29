@@ -1,5 +1,6 @@
 // `std/encoding`: bytes as text (spec §13.5): `base64` (RFC 4648, also the URL-safe alphabet)
-// and `hex`; and `csv` (RFC 4180). The classes are in the core library (`<core>/encoding.pi`).
+// and `hex`; `csv` (RFC 4180) and `toml` (v1.0). Base64 and Hex are in the core library
+// (`<core>/encoding.pi`).
 
 export { Base64, Hex }
 
@@ -165,7 +166,11 @@ export class Csv {
     for (const row of rows) {
       const fields: string[] = []
       for (const f of row) {
-        const quote = f.includes(sep) || f.includes("\"") || f.includes("\n") || f.includes("\r") || (f.length > 0 && (f.startsWith(" ") || f.endsWith(" ")))
+        const quote = f.includes(sep) || f.includes("\"") || f.includes("\n") || f.includes(
+          "\r"
+        ) || (
+          f.length > 0 && (f.startsWith(" ") || f.endsWith(" "))
+        )
         fields.push(if (quote) `"${f.replaceAll("\"", "\"\"")}"` else f)
       }
       out.push(fields.join(sep) + end)
@@ -176,3 +181,826 @@ export class Csv {
 
 /// CSV (RFC 4180): `csv.parse(text)` and `csv.stringify(rows)`.
 export const csv = new Csv()
+
+/// A TOML value (#63): what `toml.parseValue` gives and `toml.stringify` writes. A date or
+/// time is its RFC 3339 text (`1979-05-27T07:32:00Z`, `07:32:00`).
+///
+/// @example
+/// ```ts
+/// import { toml, TomlValue } from "std/encoding"
+///
+/// const v = try! toml.parseValue("n = 1")
+/// match (v) {
+///   Table(entries) => println(entries.size)   // 1
+///   _ => println("not a table")
+/// }
+/// ```
+export enum TomlValue {
+  Str(value: string),
+  Int(value: int),
+  Float(value: number),
+  Bool(value: bool),
+  DateTime(value: string),
+  Array(items: TomlValue[]),
+  Table(entries: Map<string, TomlValue>),
+}
+
+/// TOML (v1.0; #63): `toml.parseValue(text)` into a `TomlValue` tree, `toml.parse<T>(text)`
+/// into a struct (through the JSON machinery: field names as keys, `@json.name` included;
+/// dates as strings), and `toml.stringify(value)` of a tree, a struct or a map.
+///
+/// @example
+/// ```ts
+/// import { toml } from "std/encoding"
+///
+/// struct Server {
+///   host: string
+///   port: int
+/// }
+/// struct Config {
+///   title: string
+///   server: Server
+/// }
+///
+/// const c = try! toml.parse<Config>("title = \"demo\"\n[server]\nhost = \"localhost\"\nport = 8080\n")
+/// println(`${c.title} ${c.server.host}:${c.server.port}`)   // demo localhost:8080
+/// print(toml.stringify(c))                                   // title = "demo", then [server] …
+/// ```
+export class Toml {
+  /// A TOML codec (`std/encoding` exports one as `toml`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Toml } from "std/encoding"
+  ///
+  /// println(new Toml().stringify(try! new Toml().parseValue("a = 1")))   // a = 1
+  /// ```
+  constructor() {}
+
+  /// `text` as a tree: the root table. Throws a `SyntaxError` (with the line) for text that
+  /// isn't TOML, and for a key or table defined twice.
+  ///
+  /// @example
+  /// ```ts
+  /// import { toml } from "std/encoding"
+  ///
+  /// try {
+  ///   toml.parseValue("a = 1\na = 2")
+  /// } catch (e: SyntaxError) {
+  ///   println(e.message)   // TOML: `a` is defined twice (line 2)
+  /// }
+  /// ```
+  public parseValue(text: string): TomlValue throws SyntaxError {
+    return new __TomlParser(text).document()
+  }
+
+  /// `text` parsed into a `T` (as `JSON.parse<T>` would read the same data as JSON).
+  ///
+  /// @example
+  /// ```ts
+  /// import { toml } from "std/encoding"
+  ///
+  /// struct P {
+  ///   x: int
+  ///   tags: string[]
+  /// }
+  /// const p = try! toml.parse<P>("x = 3\ntags = [\"a\", \"b\"]")
+  /// println(`${p.x} ${p.tags.length}`)   // 3 2
+  /// ```
+  public parse<T>(text: string): T throws SyntaxError {
+    const v = this.parseValue(text)
+    try {
+      return JSON.parse<T>(__tomlJson(v))
+    } catch (e: JsonError) {
+      throw new SyntaxError(`TOML: ${e.message}`)
+    }
+  }
+
+  /// A tree as TOML text: the root's plain keys first, then its tables (`[a]`) and arrays of
+  /// tables (`[[a]]`), nested ones with dotted headers.
+  ///
+  /// @example
+  /// ```ts
+  /// import { toml } from "std/encoding"
+  ///
+  /// print(toml.stringify(try! toml.parseValue("b = [1, 2]\n[t]\nx = \"y\"")))   // b = [1, 2] / [t] / x = "y"
+  /// ```
+  public stringify(value: TomlValue): string {
+    const out: string[] = []
+    match (value) {
+      Table(entries) => __tomlTable(entries, [], out),
+      _ => out.push(`value = ${__tomlInline(value)}\n`),
+    }
+    return out.join("")
+  }
+
+  /// A struct, map or other JSON-able value as TOML (through `JSON.stringify`; it must be
+  /// an object at the top: TOML's root is a table). Nulls are left out (TOML has none).
+  ///
+  /// @example
+  /// ```ts
+  /// import { toml } from "std/encoding"
+  ///
+  /// struct P {
+  ///   name: string
+  ///   n: int
+  /// }
+  /// print(toml.stringify(P { name: "a", n: 1 }))   // name = "a" / n = 1
+  /// ```
+  public stringify<T>(value: T): string {
+    return this.stringify(__jsonToToml(JSON.stringify(value)))
+  }
+}
+
+/// The TOML codec.
+export const toml = new Toml()
+
+/// A TOML document's parser.
+class __TomlParser {
+  public cs: string[] = []
+  public i: int = 0
+  public line: int = 1
+  public root: Map<string, TomlValue> = new Map<string, TomlValue>()
+  // Tables defined by a header (`[a.b]`), and arrays of tables, by their dotted path.
+  public defined: Set<string> = new Set<string>()
+  public arrays: Set<string> = new Set<string>()
+  // Inline tables and static arrays: closed to later additions.
+  public frozen: Set<string> = new Set<string>()
+
+  constructor(text: string) {
+    for (const c of text) this.cs.push(`${c}`)
+  }
+
+  public fail(what: string): SyntaxError {
+    return new SyntaxError(`TOML: ${what} (line ${this.line})`)
+  }
+
+  public peek(k: int = 0): string {
+    return if (this.i + k < this.cs.length) this.cs[this.i + k] else ""
+  }
+
+  public bump(): string {
+    const c = this.peek()
+    this.i += 1
+    if (c == "\n") this.line += 1
+    return c
+  }
+
+  public ws(): void {
+    while (this.peek() == " " || this.peek() == "\t") this.bump()
+  }
+
+  // Spaces, comments and line ends (between array elements, between statements).
+  public blank(): void {
+    loop {
+      const c = this.peek()
+      if (c == " " || c == "\t" || c == "\n" || c == "\r") {
+        this.bump();
+      } else if (c == "#") {
+        while (this.peek() != "" && this.peek() != "\n") this.bump()
+      } else {
+        return
+      }
+    }
+  }
+
+  // The end of a statement: spaces, a comment, then a line end or the end.
+  public endOfLine(): void throws SyntaxError {
+    this.ws()
+    if (this.peek() == "#") {
+      while (this.peek() != "" && this.peek() != "\n") this.bump()
+    }
+    if (this.peek() == "\r" && this.peek(1) == "\n") this.bump()
+    if (this.peek() == "") return
+    if (this.peek() != "\n") throw this.fail(`unexpected ${this.peek():?} at the end of a line`)
+    this.bump()
+  }
+
+  public document(): TomlValue throws SyntaxError {
+    let current: string[] = []
+    while (true) {
+      this.blank()
+      if (this.peek() == "") break
+      if (this.peek() == "[") {
+        const arr = this.peek(1) == "["
+        this.bump()
+        if (arr) this.bump()
+        this.ws()
+        const path = this.key()
+        this.ws()
+        if (this.bump() != "]" || (arr && this.bump() != "]")) throw this.fail(
+          "a table header isn't closed"
+        )
+        this.endOfLine()
+        const name = path.join(".")
+        if (arr) {
+          if (this.defined.has(name) && !this.arrays.has(name)) throw this.fail(`\`${name}\` is a table, not an array of tables`)
+          this.arrays.add(name)
+          const parent = this.tableAt(path.slice(0, path.length - 1), true)
+          const last = path[path.length - 1]
+          const existing = parent.get(last)
+          const t = new Map<string, TomlValue>()
+          match (existing) {
+            Array(items) => {
+              items.push(TomlValue.Table(t));
+            }
+            null => {
+              parent.set(last, TomlValue.Array([TomlValue.Table(t)]));
+            }
+            _ => throw this.fail(`\`${name}\` is defined twice`),
+          }
+          // (Its sub-tables start afresh for each element.)
+          for (const d of this.defined.values()) {
+            if (d.startsWith(`${name}.`)) this.defined.delete(d)
+          }
+        } else {
+          if (this.defined.has(name) || this.arrays.has(name)) throw this.fail(`the table \`${name}\` is defined twice`)
+          this.defined.add(name)
+          this.tableAt(path, true);
+        }
+        current = path
+        continue
+      }
+      const path = this.key()
+      this.ws()
+      if (this.bump() != "=") throw this.fail("a key needs `=` and a value")
+      this.ws()
+      const v = this.value()
+      this.put(current, path, v)
+      this.endOfLine()
+    }
+    return TomlValue.Table(this.root)
+  }
+
+  // The table at `path` from the root, made as needed (through the last element of arrays of
+  // tables); `header`: made by a `[header]` (not closed to it if made implicitly).
+  public tableAt(path: string[], header: bool): Map<string, TomlValue> throws SyntaxError {
+    let t = this.root
+    let walked: string[] = []
+    for (const k of path) {
+      walked.push(k)
+      const name = walked.join(".")
+      if (this.frozen.has(name)) throw this.fail(`\`${name}\` can't be extended`)
+      const next = t.get(k)
+      match (next) {
+        Table(entries) => t = entries,
+        Array(items) => {
+          if (!this.arrays.has(name) || items.length == 0) throw this.fail(`\`${name}\` is an array, not a table`)
+          match (items[items.length - 1]) {
+            Table(entries) => t = entries,
+            _ => throw this.fail(`\`${name}\` is an array, not a table`),
+          }
+        },
+        null => {
+          const fresh = new Map<string, TomlValue>()
+          t.set(k, TomlValue.Table(fresh))
+          t = fresh
+        },
+        _ => throw this.fail(`\`${name}\` is already a value`),
+      }
+    }
+    return t
+  }
+
+  // `current.path = v` (dotted keys make tables on the way).
+  public put(current: string[], path: string[], v: TomlValue): void throws SyntaxError {
+    const full = current.concat(path)
+    const t = this.tableAt(full.slice(0, full.length - 1), false)
+    const last = full[full.length - 1]
+    if (t.has(last)) throw this.fail(`\`${full.join(".")}\` is defined twice`)
+    t.set(last, v)
+    match (v) {
+      Table(_) => {
+        this.frozen.add(full.join("."));
+      }
+      Array(_) => {
+        this.frozen.add(full.join("."));
+      }
+      _ => {},
+    }
+  }
+
+  // A key: bare, quoted, or dotted parts of them.
+  public key(): string[] throws SyntaxError {
+    const parts: string[] = []
+    loop {
+      this.ws()
+      const c = this.peek()
+      if (c == "\"") {
+        parts.push(this.basicString())
+      } else if (c == "'") {
+        parts.push(this.literalString())
+      } else {
+        const b: string[] = []
+        while (__tomlBare(this.peek())) b.push(this.bump())
+        if (b.length == 0) throw this.fail(if (c == "") "a key is missing" else `unexpected ${c:?} in a key`)
+        parts.push(b.join(""))
+      }
+      this.ws()
+      if (this.peek() != ".") return parts
+      this.bump()
+    }
+  }
+
+  public value(): TomlValue throws SyntaxError {
+    const c = this.peek()
+    if (c == "\"") {
+      if (this.peek(1) == "\"" && this.peek(2) == "\"") return TomlValue.Str(this.multilineBasic())
+      return TomlValue.Str(this.basicString())
+    }
+    if (c == "'") {
+      if (this.peek(1) == "'" && this.peek(2) == "'") return TomlValue.Str(this.multilineLiteral())
+      return TomlValue.Str(this.literalString())
+    }
+    if (c == "[") return this.array()
+    if (c == "{") return this.inlineTable()
+    // A bare value: up to a separator.
+    const b: string[] = []
+    while (true) {
+      const d = this.peek()
+      if (d == "" || d == "," || d == "]" || d == "}" || d == "\n" || d == "\r" || d == "#") break
+      // (A date and a time may be separated by one space: `1979-05-27 07:32:00`.)
+      if (d == " " || d == "\t") {
+        const joined = b.join("")
+        if (d == " " && joined.length == 10 && joined[4] == '-' && __tomlDigit(this.peek(1))) {
+          b.push("T")
+          this.bump()
+          continue
+        }
+        break
+      }
+      b.push(this.bump())
+    }
+    return this.scalar(b.join(""))
+  }
+
+  public scalar(t: string): TomlValue throws SyntaxError {
+    if (t == "true") return TomlValue.Bool(true)
+    if (t == "false") return TomlValue.Bool(false)
+    if (t == "inf" || t == "+inf") return TomlValue.Float(1.0 / 0.0)
+    if (t == "-inf") return TomlValue.Float(-1.0 / 0.0)
+    if (t == "nan" || t == "+nan" || t == "-nan") return TomlValue.Float(0.0 / 0.0)
+    if (t == "") throw this.fail("a value is missing")
+    // Dates and times: kept as their text.
+    if (t.length >= 8 && (t[2] == ':' || (t.length >= 10 && t[4] == '-' && t[7] == '-'))) {
+      return TomlValue.DateTime(t)
+    }
+    if (t.includes("__") || t.startsWith("_") || t.endsWith("_")) throw this.fail(`bad number ${t:?}`)
+    const s = t.replaceAll("_", "")
+    if (s.startsWith("0x") || s.startsWith("0o") || s.startsWith("0b")) {
+      const radix = if (s.startsWith("0x")) 16 else if (s.startsWith("0o")) 8 else 2
+      const v = int.parse(s.slice(2), radix)
+      if (v == null) throw this.fail(`bad number ${t:?}`)
+      return TomlValue.Int(v ?? 0)
+    }
+    const isFloat = s.includes(".") || ((s.includes("e") || s.includes("E")) && !s.startsWith("0x"))
+    if (isFloat) {
+      const f = number.parse(s)
+      if (f == null) throw this.fail(`bad number ${t:?}`)
+      return TomlValue.Float(f ?? 0.0)
+    }
+    const body = if (s.startsWith("+") || s.startsWith("-")) s.slice(1) else s
+    if (body.length > 1 && body.startsWith("0")) throw this.fail(`a number can't have leading zeros (${t:?})`)
+    const v = int.parse(s)
+    if (v == null) throw this.fail(`not a value: ${t:?}`)
+    return TomlValue.Int(v ?? 0)
+  }
+
+  public array(): TomlValue throws SyntaxError {
+    this.bump()
+    const items: TomlValue[] = []
+    loop {
+      this.blank()
+      if (this.peek() == "]") {
+        this.bump()
+        return TomlValue.Array(items)
+      }
+      items.push(this.value())
+      this.blank()
+      if (this.peek() == ",") {
+        this.bump();
+      } else if (this.peek() != "]") {
+        throw this.fail("array elements need `,` between them")
+      }
+    }
+  }
+
+  public inlineTable(): TomlValue throws SyntaxError {
+    this.bump()
+    const sub = new __TomlParser("")
+    sub.line = this.line
+    this.ws()
+    if (this.peek() == "}") {
+      this.bump()
+      return TomlValue.Table(sub.root)
+    }
+    loop {
+      this.ws()
+      const path = this.key()
+      this.ws()
+      if (this.bump() != "=") throw this.fail("an inline table's key needs `=` and a value")
+      this.ws()
+      const v = this.value()
+      sub.line = this.line
+      sub.put([], path, v)
+      this.ws()
+      const c = this.bump()
+      if (c == "}") return TomlValue.Table(sub.root)
+      if (c != ",") throw this.fail("an inline table's entries need `,` between them, on one line")
+    }
+  }
+
+  public basicString(): string throws SyntaxError {
+    this.bump()
+    const b: string[] = []
+    loop {
+      const c = this.bump()
+      if (c == "" || c == "\n") throw this.fail("a string isn't closed")
+      if (c == "\"") return b.join("")
+      if (c == "\\") {
+        b.push(this.escape())
+      } else {
+        b.push(c)
+      }
+    }
+  }
+
+  public escape(): string throws SyntaxError {
+    const e = this.bump()
+    if (e == "b") return "\b"
+    if (e == "t") return "\t"
+    if (e == "n") return "\n"
+    if (e == "f") return "\f"
+    if (e == "r") return "\r"
+    if (e == "\"") return "\""
+    if (e == "\\") return "\\"
+    if (e == "e") return "\u001b"
+    if (e == "u" || e == "U") {
+      const n = if (e == "u") 4 else 8
+      const h: string[] = []
+      for (let k = 0; k < n; k++) h.push(this.bump())
+      const code = int.parse(h.join(""), 16)
+      if (code == null) throw this.fail("a bad unicode escape")
+      const n2 = code ?? 0
+      if (n2 > 0x10FFFF || (n2 >= 0xD800 && n2 <= 0xDFFF)) throw this.fail(
+        "a unicode escape that isn't a character"
+      )
+      return `${(n2 as u32) as char}`
+    }
+    throw this.fail(`an unknown escape \\${e}`)
+  }
+
+  public multilineBasic(): string throws SyntaxError {
+    this.bump()
+    this.bump()
+    this.bump()
+    if (this.peek() == "\n") this.bump() else if (this.peek() == "\r" && this.peek(1) == "\n") {
+      this.bump()
+      this.bump()
+    }
+    const b: string[] = []
+    loop {
+      const c = this.peek()
+      if (c == "") throw this.fail("a multi-line string isn't closed")
+      if (c == "\"" && this.peek(1) == "\"" && this.peek(2) == "\"") {
+        // (Up to two more quotes belong to the string.)
+        let extra = 0
+        while (extra < 2 && this.peek(3 + extra) == "\"") extra += 1
+        for (let k = 0; k < extra; k++) b.push("\"")
+        for (let k = 0; k < 3 + extra; k++) this.bump()
+        return b.join("")
+      }
+      this.bump()
+      if (c == "\\") {
+        // A line-ending backslash trims the line break and the white space after it.
+        let k = 0
+        while (this.peek(k) == " " || this.peek(k) == "\t") k += 1
+        if (this.peek(k) == "\n" || (this.peek(k) == "\r" && this.peek(k + 1) == "\n")) {
+          while (this.peek() == " " || this.peek() == "\t" || this.peek() == "\n" || this.peek() == "\r") this.bump()
+          continue
+        }
+        b.push(this.escape())
+        continue
+      }
+      b.push(c)
+    }
+  }
+
+  public literalString(): string throws SyntaxError {
+    this.bump()
+    const b: string[] = []
+    loop {
+      const c = this.bump()
+      if (c == "" || c == "\n") throw this.fail("a string isn't closed")
+      if (c == "'") return b.join("")
+      b.push(c)
+    }
+  }
+
+  public multilineLiteral(): string throws SyntaxError {
+    this.bump()
+    this.bump()
+    this.bump()
+    if (this.peek() == "\n") this.bump() else if (this.peek() == "\r" && this.peek(1) == "\n") {
+      this.bump()
+      this.bump()
+    }
+    const b: string[] = []
+    loop {
+      const c = this.peek()
+      if (c == "") throw this.fail("a multi-line string isn't closed")
+      if (c == "'" && this.peek(1) == "'" && this.peek(2) == "'") {
+        let extra = 0
+        while (extra < 2 && this.peek(3 + extra) == "'") extra += 1
+        for (let k = 0; k < extra; k++) b.push("'")
+        for (let k = 0; k < 3 + extra; k++) this.bump()
+        return b.join("")
+      }
+      b.push(this.bump())
+    }
+  }
+}
+
+function __tomlBare(c: string): bool {
+  if (c.length != 1) return false
+  const ch = c[0]
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (
+    ch >= '0' && ch <= '9'
+  ) || ch == '_' || ch == '-'
+}
+
+function __tomlDigit(c: string): bool {
+  return c.length == 1 && c[0] >= '0' && c[0] <= '9'
+}
+
+/// A key as TOML writes it: bare when it can be, else quoted.
+function __tomlKey(k: string): string {
+  if (k.length == 0) return "\"\""
+  for (const c of k) {
+    if (!__tomlBare(`${c}`)) return JSON.stringify(k)
+  }
+  return k
+}
+
+/// A value on one line (strings JSON-quoted, which TOML's basic strings accept).
+function __tomlInline(v: TomlValue): string {
+  match (v) {
+    Str(s) => JSON.stringify(s)
+    Int(n) => `${n}`
+    Float(f) => {
+      if (f != f) return "nan"
+      if (f == 1.0 / 0.0) return "inf"
+      if (f == -1.0 / 0.0) return "-inf"
+      const t = `${f}`
+      return if (t.includes(".") || t.includes("e")) t else `${t}.0`
+    }
+    Bool(b) => `${b}`
+    DateTime(t) => t
+    Array(items) => `[${items.map((x: TomlValue) => __tomlInline(x)).join(", ")}]`
+    Table(entries) => {
+      const parts: string[] = []
+      for (const [k, x] of entries) parts.push(`${__tomlKey(k)} = ${__tomlInline(x)}`)
+      return if (parts.length == 0) "{}" else `{ ${parts.join(", ")} }`
+    }
+  }
+}
+
+/// Whether `v` is an array of tables (written as `[[a]]` sections).
+function __tomlTables(v: TomlValue): bool {
+  match (v) {
+    Array(items) => items.length > 0 && items.every((x: TomlValue) => match (x) {
+      Table(_) => true
+      _ => false
+    })
+    _ => false
+  }
+}
+
+/// A table's entries as TOML lines: plain keys, then sub-tables and arrays of tables.
+function __tomlTable(entries: Map<string, TomlValue>, path: string[], out: string[]): void {
+  for (const [k, v] of entries) {
+    match (v) {
+      Table(_) => {},
+      _ => if (!__tomlTables(v)) out.push(`${__tomlKey(k)} = ${__tomlInline(v)}\n`),
+    }
+  }
+  for (const [k, v] of entries) {
+    const sub = path.concat([__tomlKey(k)])
+    match (v) {
+      Table(inner) => {
+        if (out.length > 0) out.push("\n")
+        out.push(`[${sub.join(".")}]\n`)
+        __tomlTable(inner, sub, out)
+      },
+      Array(items) => {
+        if (__tomlTables(v)) {
+          for (const item of items) {
+            match (item) {
+              Table(inner) => {
+                if (out.length > 0) out.push("\n")
+                out.push(`[[${sub.join(".")}]]\n`)
+                __tomlTable(inner, sub, out)
+              },
+              _ => {},
+            }
+          }
+        }
+      },
+      _ => {},
+    }
+  }
+}
+
+/// A tree as JSON text (for `toml.parse<T>`): dates and times as strings.
+function __tomlJson(v: TomlValue): string {
+  match (v) {
+    Str(s) => JSON.stringify(s)
+    Int(n) => `${n}`
+    Float(f) => if (f != f || f == 1.0 / 0.0 || f == -1.0 / 0.0) "null" else `${f}`
+    Bool(b) => `${b}`
+    DateTime(t) => JSON.stringify(t)
+    Array(items) => `[${items.map((x: TomlValue) => __tomlJson(x)).join(",")}]`
+    Table(entries) => {
+      const parts: string[] = []
+      for (const [k, x] of entries) parts.push(`${JSON.stringify(k)}:${__tomlJson(x)}`)
+      return `{${parts.join(",")}}`
+    }
+  }
+}
+
+/// JSON text (from `JSON.stringify`) as a tree: objects are tables, nulls are left out.
+function __jsonToToml(text: string): TomlValue {
+  const cs: string[] = []
+  for (const c of text) cs.push(`${c}`)
+  const at: int[] = [0]
+  return __jsonValue(cs, at) ?? TomlValue.Table(new Map<string, TomlValue>())
+}
+
+function __jsonValue(cs: string[], at: int[]): TomlValue? {
+  while (at[0] < cs.length && (cs[at[0]] == " " || cs[at[0]] == "\n")) at[0] += 1
+  const c = cs[at[0]]
+  if (c == "{") {
+    at[0] += 1
+    const m = new Map<string, TomlValue>()
+    while (cs[at[0]] != "}") {
+      const k = __jsonString(cs, at)
+      at[0] += 1 // (`:`)
+      const v = __jsonValue(cs, at)
+      if (v != null) m.set(k, v)
+      if (cs[at[0]] == ",") at[0] += 1
+    }
+    at[0] += 1
+    return TomlValue.Table(m)
+  }
+  if (c == "[") {
+    at[0] += 1
+    const items: TomlValue[] = []
+    while (cs[at[0]] != "]") {
+      const v = __jsonValue(cs, at)
+      if (v != null) items.push(v)
+      if (cs[at[0]] == ",") at[0] += 1
+    }
+    at[0] += 1
+    return TomlValue.Array(items)
+  }
+  if (c == "\"") return TomlValue.Str(__jsonString(cs, at))
+  const b: string[] = []
+  while (at[0] < cs.length && cs[at[0]] != "," && cs[at[0]] != "}" && cs[at[0]] != "]") {
+    b.push(cs[at[0]])
+    at[0] += 1
+  }
+  const t = b.join("")
+  if (t == "null") return null
+  if (t == "true") return TomlValue.Bool(true)
+  if (t == "false") return TomlValue.Bool(false)
+  if (t.includes(".") || t.includes("e") || t.includes("E")) return TomlValue.Float(
+    number.parse(t) ?? 0.0
+  )
+  return TomlValue.Int(int.parse(t) ?? 0)
+}
+
+function __jsonString(cs: string[], at: int[]): string {
+  // (From `JSON.stringify`: well formed.)
+  const start = at[0]
+  at[0] += 1
+  while (cs[at[0]] != "\"") {
+    if (cs[at[0]] == "\\") at[0] += 1
+    at[0] += 1
+  }
+  at[0] += 1
+  return try! JSON.parse<string>(cs.slice(start, at[0]).join(""))
+}
+
+/// `utf16.encode` options: the byte order (little-endian unless `littleEndian` is `false`) and
+/// whether a byte order mark (U+FEFF) comes first.
+///
+/// @example
+/// ```ts
+/// import { utf16 } from "std/encoding"
+///
+/// println(utf16.encode("a", { littleEndian: false, bom: true }).length)   // 4
+/// ```
+export struct Utf16Options {
+  littleEndian?: bool
+  bom?: bool
+}
+
+/// UTF-16 (#63): `utf16.encode(text)` into bytes, `utf16.decode(bytes)` back (a byte order
+/// mark picks the order; little-endian otherwise; unpaired surrogates decode as U+FFFD).
+///
+/// @example
+/// ```ts
+/// import { utf16 } from "std/encoding"
+///
+/// const b = utf16.encode("hé😀")
+/// println(b.length)            // 8
+/// println(utf16.decode(b))     // hé😀
+/// ```
+export class Utf16 {
+  /// A UTF-16 codec (`std/encoding` exports one as `utf16`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Utf16 } from "std/encoding"
+  ///
+  /// println(new Utf16().decode(new Utf16().encode("x")))   // x
+  /// ```
+  constructor() {}
+
+  /// `text` as UTF-16 code units (characters past U+FFFF as surrogate pairs).
+  ///
+  /// @example
+  /// ```ts
+  /// import { utf16 } from "std/encoding"
+  ///
+  /// println(new Hex().encode(utf16.encode("A", { littleEndian: false })))   // 0041
+  /// ```
+  public encode(text: string, options: Utf16Options = {}): Uint8Array {
+    const le = options.littleEndian ?? true
+    const units: int[] = []
+    if (options.bom ?? false) units.push(0xFEFF)
+    for (const c of text) {
+      const cp = (c as u32) as int
+      if (cp >= 0x10000) {
+        const v = cp - 0x10000
+        units.push(0xD800 + (v >> 10))
+        units.push(0xDC00 + (v & 0x3FF))
+      } else {
+        units.push(cp)
+      }
+    }
+    const out = new Uint8Array(units.length * 2)
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i]
+      out.set(i * 2, if (le) u & 0xFF else u >> 8)
+      out.set(i * 2 + 1, if (le) u >> 8 else u & 0xFF)
+    }
+    return out
+  }
+
+  /// UTF-16 bytes as text: a leading byte order mark sets the order (and is dropped), else
+  /// `littleEndian` does (`true` unless given); an odd last byte and unpaired surrogates
+  /// become U+FFFD.
+  ///
+  /// @example
+  /// ```ts
+  /// import { utf16 } from "std/encoding"
+  ///
+  /// println(utf16.decode(Uint8Array.from([0xFE, 0xFF, 0x00, 0x41])))   // A
+  /// ```
+  public decode(bytes: Uint8Array, littleEndian: bool = true): string {
+    let le = littleEndian
+    let i = 0
+    if (bytes.length >= 2) {
+      if (bytes.get(0) == 0xFF && bytes.get(1) == 0xFE) {
+        le = true
+        i = 2
+      } else if (bytes.get(0) == 0xFE && bytes.get(1) == 0xFF) {
+        le = false
+        i = 2
+      }
+    }
+    const out: string[] = []
+    const unit = (k: int): int => if (le) bytes.get(k) | (
+      bytes.get(k + 1) << 8
+    ) else (bytes.get(k) << 8) | bytes.get(k + 1)
+    while (i + 1 < bytes.length) {
+      const u = unit(i)
+      i += 2
+      if (u >= 0xD800 && u <= 0xDBFF && i + 1 < bytes.length) {
+        const lo = unit(i)
+        if (lo >= 0xDC00 && lo <= 0xDFFF) {
+          i += 2
+          out.push(`${((0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00)) as u32) as char}`)
+          continue
+        }
+      }
+      out.push(if (u >= 0xD800 && u <= 0xDFFF) "�" else `${(u as u32) as char}`)
+    }
+    if (i < bytes.length) out.push("�")
+    return out.join("")
+  }
+}
+
+/// The UTF-16 codec.
+export const utf16 = new Utf16()
