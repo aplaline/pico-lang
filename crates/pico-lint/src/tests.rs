@@ -751,7 +751,7 @@ stop.dispose()
 fn signature_errors_without_lowering() {
     let d = dir("signatures");
     let path = d.join("main.pi");
-    let text = "extern \"C\" {\n  function getenv(name: string): string\n}\n\n@export(\"c\")\nexport function twice(n: int): string {\n  return `${n}`\n}\n";
+    let text = "extern \"C\" {\n  function getenv(name: string): string\n}\n\n@export(\"c\")\nexport function twice(n: int): string[] {\n  return [`${n}`]\n}\n";
     std::fs::write(&path, text).unwrap();
     let (checked, _) = lint_file(&path, text, &Config::default());
     assert!(checked.mir.is_none());

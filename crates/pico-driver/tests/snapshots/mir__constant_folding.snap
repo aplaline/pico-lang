@@ -14,32 +14,34 @@ global @g8: bool // __asyncPanicsReject
 global @g9: FinalizationRegistry<i64>? // __buffers
 global @g10: i64 // __reclaimedAtCycle
 global @g11: i64 // __bytesSinceReclaim
-global @g12: __ConnPool? // __pool
-global @g13: Map<string, __RCompiled>? // __rCompiledCache
-global @g14: Map<string, __RClass>? // __uniClasses
-global @g15: Map<i64, i64>? // __uniFolds
-global @g16: Map<i64, i64[]>? // __uniOrbits
-global @g17: __UniData? // __uniData
-global @g18: Map<string, __Zone>? // __zoneCache
-global @g19: Performance // performance
-global @g20: __IntlData? // __intlCache
-global @g21: __Xoshiro128? // __mathRng
-global @g22: string // __ED25519_SPKI
-global @g23: string // __ED25519_PKCS8
-global @g24: string // __X25519_SPKI
-global @g25: string // __X25519_PKCS8
-global @g26: string // __P256_SPKI
-global @g27: string // __P384_SPKI
-global @g28: Crypto // crypto
-global @g29: i64 // KB
-global @g30: i64 // MB
-global @g31: f64 // ratio
-global @g32: bool // big
-global @g33: i64 // Uint8Array.BYTES_PER_ELEMENT
-global @g34: i64 // Int32Array.BYTES_PER_ELEMENT
-global @g35: i64 // Uint32Array.BYTES_PER_ELEMENT
-global @g36: i64 // Float32Array.BYTES_PER_ELEMENT
-global @g37: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g12: __EncData? // __encCache
+global @g13: FinalizationRegistry<__BodyState>? // __bodies
+global @g14: __ConnPool? // __pool
+global @g15: Map<string, __RCompiled>? // __rCompiledCache
+global @g16: Map<string, __RClass>? // __uniClasses
+global @g17: Map<i64, i64>? // __uniFolds
+global @g18: Map<i64, i64[]>? // __uniOrbits
+global @g19: __UniData? // __uniData
+global @g20: Map<string, __Zone>? // __zoneCache
+global @g21: Performance // performance
+global @g22: __IntlData? // __intlCache
+global @g23: __Xoshiro128? // __mathRng
+global @g24: string // __ED25519_SPKI
+global @g25: string // __ED25519_PKCS8
+global @g26: string // __X25519_SPKI
+global @g27: string // __X25519_PKCS8
+global @g28: string // __P256_SPKI
+global @g29: string // __P384_SPKI
+global @g30: Crypto // crypto
+global @g31: i64 // KB
+global @g32: i64 // MB
+global @g33: f64 // ratio
+global @g34: bool // big
+global @g35: i64 // Uint8Array.BYTES_PER_ELEMENT
+global @g36: i64 // Int32Array.BYTES_PER_ELEMENT
+global @g37: i64 // Uint32Array.BYTES_PER_ELEMENT
+global @g38: i64 // Float32Array.BYTES_PER_ELEMENT
+global @g39: i64 // Float64Array.BYTES_PER_ELEMENT
 
 fn scaled(_0: i64) -> i64 {
     let _1: i64
@@ -61,31 +63,31 @@ fn narrow() -> u8 {
 
 fn Uint8Array.<static>() -> void {
   bb0:
-    @g33 = const 1_i64
+    @g35 = const 1_i64
     return
 }
 
 fn Int32Array.<static>() -> void {
   bb0:
-    @g34 = const 4_i64
+    @g36 = const 4_i64
     return
 }
 
 fn Uint32Array.<static>() -> void {
   bb0:
-    @g35 = const 4_i64
+    @g37 = const 4_i64
     return
 }
 
 fn Float32Array.<static>() -> void {
   bb0:
-    @g36 = const 4_i64
+    @g38 = const 4_i64
     return
 }
 
 fn Float64Array.<static>() -> void {
   bb0:
-    @g37 = const 8_i64
+    @g39 = const 8_i64
     return
 }
 
@@ -131,36 +133,38 @@ fn <main>() -> void {
     @g9 = const null<FinalizationRegistry<i64>?>
     @g10 = const -1_i64
     @g11 = const 0_i64
-    @g12 = const null<__ConnPool?>
-    @g13 = const null<Map<string, __RCompiled>?>
-    @g14 = const null<Map<string, __RClass>?>
-    @g15 = const null<Map<i64, i64>?>
-    @g16 = const null<Map<i64, i64[]>?>
-    @g17 = const null<__UniData?>
-    @g18 = const null<Map<string, __Zone>?>
-    _0 = struct#144{}
-    @g19 = _0
-    @g20 = const null<__IntlData?>
-    @g21 = const null<__Xoshiro128?>
-    @g22 = const "302a300506032b6570032100"
-    @g23 = const "302e020100300506032b657004220420"
-    @g24 = const "302a300506032b656e032100"
-    @g25 = const "302e020100300506032b656e04220420"
-    @g26 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
-    @g27 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _1 = struct#159{}
-    _2 = struct#160{_1}
-    @g28 = _2
-    @g29 = const 1024_i64
-    @g30 = const 1048576_i64
-    @g31 = const 3.0_f64
+    @g12 = const null<__EncData?>
+    @g13 = const null<FinalizationRegistry<__BodyState>?>
+    @g14 = const null<__ConnPool?>
+    @g15 = const null<Map<string, __RCompiled>?>
+    @g16 = const null<Map<string, __RClass>?>
+    @g17 = const null<Map<i64, i64>?>
+    @g18 = const null<Map<i64, i64[]>?>
+    @g19 = const null<__UniData?>
+    @g20 = const null<Map<string, __Zone>?>
+    _0 = struct#158{}
+    @g21 = _0
+    @g22 = const null<__IntlData?>
+    @g23 = const null<__Xoshiro128?>
+    @g24 = const "302a300506032b6570032100"
+    @g25 = const "302e020100300506032b657004220420"
+    @g26 = const "302a300506032b656e032100"
+    @g27 = const "302e020100300506032b656e04220420"
+    @g28 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
+    @g29 = const "3076301006072a8648ce3d020106052b81040022036200"
+    _1 = struct#173{}
+    _2 = struct#174{_1}
+    @g30 = _2
+    @g31 = const 1024_i64
+    @g32 = const 1048576_i64
+    @g33 = const 3.0_f64
     goto bb6
   bb6:
     goto bb8
   bb7:
     unreachable
   bb8:
-    @g32 = const true
+    @g34 = const true
     _9 = call scaled(const 1_i64) -> bb9
   bb9:
     _10 = Add(const 1048576_i64, _9)

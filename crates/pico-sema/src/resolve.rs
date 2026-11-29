@@ -652,11 +652,13 @@ impl Resolver {
                     "write `export function`",
                 );
             }
-            if !f.generics.is_empty() || f.flags.is_async || f.flags.generator {
+            // (An async function goes to JavaScript as one returning a promise, #77.)
+            let is_async = f.flags.is_async && abi == ExportAbi::C;
+            if !f.generics.is_empty() || is_async || f.flags.generator {
                 self.error(
                     codes::EXPORT_TYPE,
                     dec.span,
-                    "generic, async and generator functions can't be `@export`ed yet",
+                    "generic and generator functions (and, to C, async ones) can't be `@export`ed",
                     "export a plain function",
                 );
             }
@@ -8721,8 +8723,12 @@ impl Resolver {
     }
 
     /// `for await (pat of iter) body` →
-    /// `{ const it = iter.asyncIterator(); loop { const n = await it.next(); if (n == null) break;
-    /// const pat = n; body } }`.
+    /// `{ const it = iter.asyncIterator(); let done = false; try { loop { done = true;
+    /// const n = await it.next(); done = false; if (n == null) { done = true; break }
+    /// const pat = n; body } } finally { if (!done) it.__return() } }`: a loop that leaves
+    /// early (`break`, `return`, a throw from the body) tells the iterator (#63: a stream's
+    /// iterator then releases its reader lock and cancels it, as JavaScript's `return()`). A
+    /// failing `next()` doesn't: the iteration is over.
     fn for_await(
         &mut self,
         kind: ast::BindingKind,
@@ -8734,6 +8740,17 @@ impl Resolver {
         self.awaits += 1;
         let it = format!("__forAwait{}", self.awaits);
         let n = format!("__next{}", self.awaits);
+        let done = format!("__forAwaitDone{}", self.awaits);
+        let set_done = |v: bool| {
+            build::stmt(build::e(
+                ast::ExprKind::Assign {
+                    op: None,
+                    target: Box::new(build::ident(&done, span)),
+                    value: Box::new(build::e(ast::ExprKind::Lit(ast::Lit::Bool(v)), span)),
+                },
+                span,
+            ))
+        };
         let next = build::e(
             ast::ExprKind::Await(Box::new(build::call(
                 build::member(build::ident(&it, span), "next", span),
@@ -8753,7 +8770,13 @@ impl Resolver {
         let stop = build::e(
             ast::ExprKind::If {
                 cond: Box::new(is_null),
-                then: Box::new(build::e(ast::ExprKind::Break(None), span)),
+                then: Box::new(build::block(
+                    vec![
+                        set_done(true),
+                        build::stmt(build::e(ast::ExprKind::Break(None), span)),
+                    ],
+                    span,
+                )),
                 else_: None,
             },
             span,
@@ -8771,7 +8794,9 @@ impl Resolver {
         let lp = build::e(
             ast::ExprKind::Loop(ast::Block {
                 stmts: vec![
+                    set_done(true),
                     build::const_(&n, next),
+                    set_done(false),
                     build::stmt(stop),
                     bind,
                     build::stmt(body.clone()),
@@ -8785,7 +8810,58 @@ impl Resolver {
             Vec::new(),
             span,
         );
-        let b = build::block(vec![build::const_(&it, source), build::stmt(lp)], span);
+        let leave = build::e(
+            ast::ExprKind::If {
+                cond: Box::new(build::e(
+                    ast::ExprKind::Unary {
+                        op: ast::UnOp::Not,
+                        expr: Box::new(build::ident(&done, span)),
+                    },
+                    span,
+                )),
+                then: Box::new(build::block(
+                    vec![build::stmt(build::call(
+                        build::member(build::ident(&it, span), "__return", span),
+                        Vec::new(),
+                        span,
+                    ))],
+                    span,
+                )),
+                else_: None,
+            },
+            span,
+        );
+        let guarded = build::e(
+            ast::ExprKind::Try {
+                body: Box::new(build::block(vec![build::stmt(lp)], span)),
+                catches: Vec::new(),
+                finally: Some(ast::Block {
+                    stmts: vec![build::stmt(leave)],
+                    span,
+                }),
+            },
+            span,
+        );
+        let done_decl = ast::Stmt {
+            kind: ast::StmtKind::Let {
+                kind: ast::BindingKind::Let,
+                pat: ast::Pattern {
+                    kind: ast::PatternKind::Ident(ast::Ident {
+                        name: done.clone(),
+                        span,
+                    }),
+                    span,
+                },
+                ty: None,
+                init: Some(build::e(ast::ExprKind::Lit(ast::Lit::Bool(false)), span)),
+                comptime: false,
+            },
+            span,
+        };
+        let b = build::block(
+            vec![build::const_(&it, source), done_decl, build::stmt(guarded)],
+            span,
+        );
         self.lower_expr(&b)
     }
 

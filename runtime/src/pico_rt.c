@@ -266,6 +266,14 @@ char *pico_cstr_new(const PicoStr *s) {
 void pico_cstr_free(char *c) { free(c); }
 
 PicoStr *pico_str_from_c(const char *p) { return pico_str_new(p ? p : "", p ? (int64_t)strlen(p) : 0); }
+/* A string an exported function returns to C (#76): a `malloc`ed copy the caller frees. */
+char *pico_str_dup(const char *s) {
+    size_t n = strlen(s ? s : "");
+    char *out = malloc(n + 1);
+    if (!out) abort();
+    memcpy(out, s ? s : "", n + 1);
+    return out;
+}
 
 PicoStr *pico_str_concat(const PicoStr *a, const PicoStr *b) {
     PicoStr *s = str_alloc(a->byte_len + b->byte_len);

@@ -1,0 +1,158 @@
+// Streams (#63): size() strategies (CountQueuingStrategy, ByteLengthQueuingStrategy), for await
+// holding the reader lock (an early exit releases it and cancels), byte streams with BYOB readers,
+// byobRequest and autoAllocateChunkSize.
+// expect: pulls 3
+// expect: desired 5
+// expect: desired 3
+// expect: false
+// expect: writer desired 2
+// expect: 1
+// expect: locked true
+// expect: locked true
+// expect: cancelled
+// expect: sum 3 locked false
+// expect: 2
+// expect: a
+// expect: b
+// expect: after the end false
+// expect: 7 false
+// expect: read 4
+// expect: read 4
+// expect: read 4
+// expect: hello, world
+// expect: 1,1,2,2
+// expect: 3,3
+// expect: true
+// expect: 65
+// expect: true
+// expect: broken
+// expect: false
+import { delay } from "std/timers"
+
+function j(b: Uint8Array?): string {
+  if (b == null) return "null"
+  const parts: string[] = []
+  for (let i = 0; i < b.length; i++) parts.push(`${b.get(i)}`)
+  return parts.join(",")
+}
+
+// size() strategies: a byte-length strategy fills to its mark in bytes
+let pulls = 0
+const bytes = new ReadableStream<Uint8Array>({
+  pull: (c) => {
+    pulls += 1
+    c.enqueue(new Uint8Array(400))
+  },
+}, new ByteLengthQueuingStrategy({ highWaterMark: 1000 }))
+await delay(10)
+println(`pulls ${pulls}`)
+const words = new ReadableStream<string>({
+  start: (c) => {
+    c.enqueue("hello")
+    println(`desired ${c.desiredSize}`)
+    c.enqueue("hi")
+    println(`desired ${c.desiredSize}`)
+  },
+}, { highWaterMark: 10, size: (s: string) => s.length })
+println(words.locked)
+const ws = new WritableStream<string>(
+  { write: (_s, _c) => {} },
+  { highWaterMark: 8, size: (s: string) => s.length }
+)
+const w = ws.getWriter()
+w.write("abcdef")
+println(`writer desired ${w.desiredSize}`)
+await w.close()
+println(new CountQueuingStrategy({ highWaterMark: 3 }).size(42))
+
+// for await holds the lock; leaving early releases it and cancels
+const s1 = new ReadableStream<int>({
+  start: (c) => {
+    for (const n of [1, 2, 3, 4]) c.enqueue(n)
+  },
+  cancel: (_r) => println("cancelled"),
+})
+let sum = 0
+for await (const n of s1) {
+  println(`locked ${s1.locked}`)
+  sum += n
+  if (n == 2) break
+}
+println(`sum ${sum} locked ${s1.locked}`)
+const s2 = ReadableStream.from([1, 2, 3])
+for await (const n of s2.values({ preventCancel: true })) {
+  if (n == 1) break
+}
+println((await s2.getReader().read()).value)
+const s3 = ReadableStream.from(["a", "b"])
+for await (const v of s3) println(v)
+println(`after the end ${s3.locked}`)
+async function firstOf(s: ReadableStream<int>): Promise<int> throws Error {
+  for await (const n of s) return n
+  return -1
+}
+const s4 = ReadableStream.from([7, 8])
+println(`${await firstOf(s4)} ${s4.locked}`)
+
+// Byte streams: BYOB reads into the caller's buffer, byobRequest, autoAllocateChunkSize
+const src = new ReadableStream<Uint8Array>({
+  type: "bytes",
+  start: (c) => {
+    c.enqueue(new TextEncoder().encode("hello, "))
+    c.enqueue(new TextEncoder().encode("world"))
+    c.close()
+  },
+})
+const r = src.getReader({ mode: "byob" })
+const buf = new Uint8Array(4)
+let text = ""
+loop {
+  const got = await r.read(buf)
+  if (got.done) break
+  const v = got.value ?? buf
+  text = text + new TextDecoder().decode(v)
+  println(`read ${v.length}`)
+}
+println(text)
+let counter = 0
+const gen = new ReadableStream<Uint8Array>({
+  type: "bytes",
+  pull: (c) => {
+    counter += 1
+    const req = c.byobRequest
+    if (req != null) {
+      req.view.fill(counter)
+      req.respond(if (req.view.length > 2) 2 else req.view.length)
+    }
+    if (counter == 3) c.close()
+  },
+})
+const gr = gen.getReader({ mode: "byob" })
+println(j((await gr.read(new Uint8Array(6), { min: 4 })).value))
+println(j((await gr.read(new Uint8Array(6))).value))
+println((await gr.read(new Uint8Array(6))).done)
+const auto = new ReadableStream<Uint8Array>({
+  type: "bytes",
+  autoAllocateChunkSize: 3,
+  pull: (c) => {
+    const req = c.byobRequest
+    if (req != null) {
+      req.view.set(0, 65)
+      req.respond(1)
+    }
+    c.close()
+  },
+})
+const ar = auto.getReader()
+println(j((await ar.read()).value))
+println((await ar.read()).done)
+const failing = new ReadableStream<Uint8Array>(
+  { type: "bytes", pull: (c) => c.error(new Error("broken")) }
+)
+try {
+  await failing.getReader({ mode: "byob" }).read(new Uint8Array(2))
+} catch (e) {
+  println(e.message)
+}
+const plain = ReadableStream.from([1])
+println(plain.locked)

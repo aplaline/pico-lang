@@ -1,0 +1,80 @@
+// TextDecoder's legacy encodings (#63): one valid and one broken byte string per multi-byte
+// encoding and samples of the single-byte ones (replacement and fatal). Checked against Node: equal
+// except where ICU departs from the Encoding Standard (Big5 private-use code points, an EUC-JP C1
+// byte, EUC-KR's 0xA2E6 €), which follow the standard here.
+// expect: gbk еóр1文中字1ó字a ok
+// expect: gbk +�\u{1b}'}Y TypeError
+// expect: gb18030 cś άżм€ ok
+// expect: gb18030 (� TypeError
+// expect: big5  漢cポ ok
+// expect: big5 \u{1b}�0�B#$$� TypeError
+// expect: euc-jp aΕΕ ok
+// expect: euc-jp $�F$(�$�D((B TypeError
+// expect: iso-2022-jp スのテтl2 l  ok
+// expect: iso-2022-jp B�����^$B TypeError
+// expect: shift_jis  е繁本тιи ok
+// expect: shift_jis �\u{1b}\u{1b}B$ｮ$\u{16}(\u{1b}\u{1b} TypeError
+// expect: euc-kr j트f ok
+// expect: euc-kr łb①€т ałスП文 ok
+// expect: windows-1252 é  a ok
+// expect: windows-1251 2l ok
+// expect: iso-8859-2 b a1  1ęńćcaą ok
+// expect: koi8-r 2 р ok
+// expect: ibm866  тZв  ok
+// expect: macintosh a ok
+// expect: windows-874 cjj ok
+// expect: iso-8859-7 fι ok
+// expect: x-mac-cyrillic € Zaт  ok
+// expect: x-user-defined ( ok
+// expect: windows-1258 a3c 3 ok
+function show(s: string): string {
+  let o = ""
+  for (const c of s) {
+    const n = (c as u32) as int
+    o = o + (if (n < 0x20 || n == 0x7F) `\\u{${n:x}}` else `${c}`)
+  }
+  return o
+}
+const cases: string[][] = [
+  ["gbk", "a7d6a8aea7e231cec4d6d0d7d631a8aed7d661"],
+  ["gbk", "2bcc1b277d59"],
+  ["gb18030", "6381309432208130cb3481309734a7dea2e3"],
+  ["gb18030", "28e2"],
+  ["big5", "20ba7e63c7d9"],
+  ["big5", "1b96308a422324249e"],
+  ["euc-jp", "61a6a5a6a5"],
+  ["euc-jp", "24c34624288824b844282842"],
+  ["iso-2022-jp", "1b24422539244e254627641b28426c32206c20"],
+  ["iso-2022-jp", "421b1bc11b1b5e2442"],
+  ["shift_jis", "20847594c9967b848483c78479"],
+  ["shift_jis", "f41b1b4224ae2416281b1b"],
+  ["euc-kr", "6ac6ae66"],
+  ["euc-kr", "a9a962a8e7a2e6ace42061a9a9abb9acb1d9fe"],
+  ["windows-1252", "e9202061"],
+  ["windows-1251", "326c"],
+  ["iso-8859-2", "62206131202031eaf1e66361b1"],
+  ["koi8-r", "3220d2"],
+  ["ibm866", "20e25aa220"],
+  ["macintosh", "61"],
+  ["windows-874", "636a6a"],
+  ["iso-8859-7", "66e9"],
+  ["x-mac-cyrillic", "ff205a61f220"],
+  ["x-user-defined", "28"],
+  ["windows-1258", "6133632033"],
+]
+function bytesOf(h: string): Uint8Array {
+  const out = new Uint8Array(h.length / 2)
+  for (let i = 0; i < h.length / 2; i++) out.set(i, int.parse(h.slice(i * 2, i * 2 + 2), 16) ?? 0)
+  return out
+}
+for (const c of cases) {
+  const b = bytesOf(c[1])
+  const d = try! new TextDecoder(c[0])
+  let fatal = "ok"
+  try {
+    new TextDecoder(c[0], { fatal: true }).decode(b)
+  } catch (e: TypeError) {
+    fatal = "TypeError"
+  } catch (e: RangeError) {}
+  println(`${d.encoding} ${show(try! d.decode(b))} ${fatal}`)
+}

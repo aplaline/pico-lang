@@ -23,14 +23,15 @@ struct ReadResult<T> {
   value: T?
 }
 
-/// How many chunks a stream queues before it asks its source to wait (`highWaterMark`).
+/// How much a stream queues before it asks its source to wait (`highWaterMark`), counting
+/// each chunk as `size(chunk)` (1 by default; #63).
 ///
 /// @example
 /// ```ts
 /// import { delay } from "std/timers"
 ///
 /// let pulls = 0
-/// const strategy: QueuingStrategy = { highWaterMark: 3 }
+/// const strategy: QueuingStrategy<int> = { highWaterMark: 3 }
 /// const s = new ReadableStream<int>({
 ///   pull: (c) => {
 ///     pulls += 1
@@ -40,9 +41,124 @@ struct ReadResult<T> {
 /// await delay(10)
 /// println(pulls)   // 3 (it filled its queue up to the high-water mark)
 /// ```
-struct QueuingStrategy {
-  /// The number of chunks (default 1; a `TransformStream`'s readable side defaults to 0).
+struct QueuingStrategy<T> {
+  /// The total size (default 1; a `TransformStream`'s readable side defaults to 0).
   highWaterMark?: int
+  /// A chunk's size (1 when not given; #63).
+  size?: (chunk: T) => int
+}
+
+/// A strategy counting chunks (JavaScript's `CountQueuingStrategy`, #63).
+///
+/// @example
+/// ```ts
+/// const s = new ReadableStream<string>({
+///   start: (c) => println(c.desiredSize),   // 4
+/// }, new CountQueuingStrategy({ highWaterMark: 4 }))
+/// println(s.locked)   // false
+/// ```
+class CountQueuingStrategy {
+  /// The number of chunks to queue.
+  public readonly highWaterMark: int
+
+  /// A strategy queuing `init.highWaterMark` chunks.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new CountQueuingStrategy({ highWaterMark: 2 }).highWaterMark)   // 2
+  /// ```
+  constructor(init: QueuingStrategyInit) {
+    this.highWaterMark = init.highWaterMark
+  }
+
+  /// Always 1.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new CountQueuingStrategy({ highWaterMark: 2 }).size("x"))   // 1
+  /// ```
+  public size<T>(_chunk: T): int { return 1 }
+}
+
+/// A strategy counting bytes (JavaScript's `ByteLengthQueuingStrategy`, #63): a chunk's size
+/// is its byte length (a `Uint8Array`, `ArrayBuffer`, `DataView`, or a string's UTF-8 bytes;
+/// another chunk panics).
+///
+/// @example
+/// ```ts
+/// import { delay } from "std/timers"
+///
+/// let pulls = 0
+/// const s = new ReadableStream<Uint8Array>({
+///   pull: (c) => {
+///     pulls += 1
+///     c.enqueue(new Uint8Array(400))
+///   },
+/// }, new ByteLengthQueuingStrategy({ highWaterMark: 1000 }))
+/// await delay(10)
+/// println(pulls)   // 3 (1200 bytes queued: over the mark)
+/// ```
+class ByteLengthQueuingStrategy {
+  /// The number of bytes to queue.
+  public readonly highWaterMark: int
+
+  /// A strategy queuing `init.highWaterMark` bytes.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new ByteLengthQueuingStrategy({ highWaterMark: 64 }).highWaterMark)   // 64
+  /// ```
+  constructor(init: QueuingStrategyInit) {
+    this.highWaterMark = init.highWaterMark
+  }
+
+  /// `chunk`'s byte length.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new ByteLengthQueuingStrategy({ highWaterMark: 64 }).size(new Uint8Array(5)))   // 5
+  /// ```
+  public size<T>(chunk: T): int { return __byteLengthOf(chunk) }
+}
+
+/// `CountQueuingStrategy`'s and `ByteLengthQueuingStrategy`'s argument.
+///
+/// @example
+/// ```ts
+/// const init: QueuingStrategyInit = { highWaterMark: 16 }
+/// println(new ByteLengthQueuingStrategy(init).highWaterMark)   // 16
+/// ```
+struct QueuingStrategyInit {
+  /// What the strategy's `highWaterMark` is.
+  highWaterMark: int
+}
+
+/// A chunk's byte length (`ByteLengthQueuingStrategy`).
+function __byteLengthOf<T>(chunk: T): int {
+  const u: unknown = chunk
+  match (u) {
+    b: Uint8Array => b.length,
+    a: ArrayBuffer => a.byteLength,
+    v: DataView => v.byteLength,
+    s: string => new TextEncoder().encode(s).length,
+    _ => panic("ByteLengthQueuingStrategy: the chunk has no byte length"),
+  }
+}
+
+/// How `ReadableStream.values` iterates (#63).
+///
+/// @example
+/// ```ts
+/// const s = ReadableStream.from([1, 2])
+/// const options: StreamIteratorOptions = { preventCancel: true }
+/// for await (const n of s.values(options)) {
+///   if (n == 1) break
+/// }
+/// println((await s.getReader().read()).value)   // 2
+/// ```
+struct StreamIteratorOptions {
+  /// Whether to leave the stream open when a `for await` leaves early.
+  preventCancel?: bool
 }
 
 /// `pipeTo`'s options: by default the destination is closed at the end of the source, aborted
@@ -84,6 +200,476 @@ async function __pullFrom<U, F extends Error>(
   } else {
     c.close()
   }
+}
+
+/// A byte stream's source (#63): `type: "bytes"` and callbacks taking a
+/// `ReadableByteStreamController`; `autoAllocateChunkSize` gives default reads a buffer to fill
+/// through `byobRequest` too.
+///
+/// @example
+/// ```ts
+/// const source: UnderlyingByteSource = {
+///   type: "bytes",
+///   start: (c) => {
+///     c.enqueue(new TextEncoder().encode("ok"))
+///     c.close()
+///   },
+/// }
+/// const s = new ReadableStream<Uint8Array>(source)
+/// println((await s.getReader().read()).value?.length)   // 2
+/// ```
+struct UnderlyingByteSource {
+  /// What makes it a byte source.
+  type: "bytes"
+  /// Runs at once.
+  start?: (c: ReadableByteStreamController) => void
+  /// Asked for more (bytes for a waiting read, or to fill the queue).
+  pull?: (c: ReadableByteStreamController) => void
+  /// As `pull`, finishing later.
+  pullAsync?: (c: ReadableByteStreamController) => Promise<void, Error>
+  /// The stream was cancelled.
+  cancel?: (reason: Error?) => void
+  /// A buffer size for default reads to be filled through `byobRequest`.
+  autoAllocateChunkSize?: int
+}
+
+/// `getReader({ mode: "byob" })` (#63).
+///
+/// @example
+/// ```ts
+/// const s = new ReadableStream<Uint8Array>({ type: "bytes" })
+/// const options: ReadableStreamGetReaderOptions = { mode: "byob" }
+/// const r = s.getReader(options)
+/// println(s.locked)   // true
+/// r.releaseLock()
+/// ```
+struct ReadableStreamGetReaderOptions {
+  /// Always `"byob"`.
+  mode: "byob"
+}
+
+/// A BYOB read's options (#63): fill at least `min` bytes (default 1) before it finishes.
+///
+/// @example
+/// ```ts
+/// const s = new ReadableStream<Uint8Array>({
+///   type: "bytes",
+///   start: (c) => {
+///     c.enqueue(Uint8Array.from([1, 2]))
+///     c.enqueue(Uint8Array.from([3]))
+///   },
+/// })
+/// const options: ReadableStreamBYOBReaderReadOptions = { min: 3 }
+/// println((await s.getReader({ mode: "byob" }).read(new Uint8Array(3), options)).value)   // 1,2,3
+/// ```
+struct ReadableStreamBYOBReaderReadOptions {
+  /// The bytes a read waits for (unless the stream ends first).
+  min?: int
+}
+
+/// A BYOB read waiting for bytes.
+class __PullInto {
+  public view: Uint8Array
+  public filled: int
+  public min: int
+  public p: Promise<ReadResult<Uint8Array>, Error>
+
+  constructor(view: Uint8Array, filled: int, min: int, p: Promise<ReadResult<Uint8Array>, Error>) {
+    this.view = view
+    this.filled = filled
+    this.min = min
+    this.p = p
+  }
+}
+
+/// A byte stream's controller (#63): `enqueue` bytes, or fill `byobRequest`'s view in place.
+///
+/// @example
+/// ```ts
+/// const s = new ReadableStream<Uint8Array>({
+///   type: "bytes",
+///   start: (c) => {
+///     println(c.desiredSize)   // 0
+///     c.enqueue(new TextEncoder().encode("hi"))
+///     c.close()
+///   },
+/// })
+/// const r = s.getReader()
+/// println((await r.read()).value?.length)   // 2
+/// ```
+class ReadableByteStreamController {
+  public __s: ReadableStream<Uint8Array>
+  auto: int
+  pending: __PullInto[] = []
+  req: ReadableStreamBYOBRequest? = null
+
+  /// The controller of byte stream `s` (made by the stream: a source gets it in `start` and
+  /// `pull`), giving default reads `auto`-byte buffers through `byobRequest` (0: none).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   start: (c) => {
+  ///     c.enqueue(Uint8Array.from([1]))
+  ///     c.close()
+  ///   },
+  /// })
+  /// println((await s.getReader().read()).value)   // 1
+  /// ```
+  constructor(s: ReadableStream<Uint8Array>, auto: int) {
+    this.__s = s
+    this.auto = auto
+  }
+
+  /// How many more bytes the stream would queue (negative when over).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   start: (c) => println(c.desiredSize),   // 16
+  /// }, { highWaterMark: 16 })
+  /// println(s.locked)   // false
+  /// ```
+  public get desiredSize(): int { this.__s.__desired() }
+
+  /// Hands `chunk` to waiting BYOB reads (copied into their views), the rest to the queue.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   start: (c) => c.enqueue(Uint8Array.from([7, 8])),
+  /// })
+  /// println((await s.getReader().read()).value?.join(","))   // 7,8
+  /// ```
+  public enqueue(chunk: Uint8Array): void {
+    if (this.__s.__state != 0) panic("enqueue on a closed stream")
+    this.req = null
+    let off = 0
+    while (off < chunk.length && this.pending.length > 0) {
+      const p = this.pending[0]
+      const room = p.view.length - p.filled
+      const n = if (chunk.length - off < room) chunk.length - off else room
+      p.view.setAll(chunk.subarray(off, off + n), p.filled)
+      p.filled += n
+      off += n
+      if (p.filled >= p.min) this.finishFirst(false)
+    }
+    if (off < chunk.length) {
+      this.__s.__enqueue(if (off == 0) chunk else chunk.subarray(off))
+    } else {
+      this.__s.__pull()
+    }
+  }
+
+  /// Ends the stream once what's queued is read; waiting BYOB reads get what they have.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({ type: "bytes", start: (c) => c.close() })
+  /// println((await s.getReader().read()).done)   // true
+  /// ```
+  public close(): void {
+    this.req = null
+    this.__s.__close()
+    while (this.pending.length > 0) this.finishFirst(true)
+  }
+
+  /// Fails the stream: reads reject with `e`.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({ type: "bytes", start: (c) => c.error(new Error("disk")) })
+  /// try {
+  ///   await s.getReader().read()
+  /// } catch (e) {
+  ///   println(e.message)   // disk
+  /// }
+  /// ```
+  public error(e: Error): void { this.__s.__error(e) }
+
+  /// The view a waiting read wants filled (a BYOB read's free part, or with
+  /// `autoAllocateChunkSize` a new buffer for a default read), or null.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   autoAllocateChunkSize: 4,
+  ///   pull: (c) => {
+  ///     const req = c.byobRequest
+  ///     if (req != null) {
+  ///       req.view.set(0, 42)
+  ///       req.respond(1)
+  ///     }
+  ///   },
+  /// })
+  /// println((await s.getReader().read()).value?.join(","))   // 42
+  /// ```
+  public get byobRequest(): ReadableStreamBYOBRequest? {
+    const r = this.req
+    if (r != null) return r
+    if (this.pending.length > 0) {
+      const p = this.pending[0]
+      const q = new ReadableStreamBYOBRequest(this, p.view.subarray(p.filled), true)
+      this.req = q
+      return q
+    }
+    if (this.auto > 0 && this.__s.__waiting() > 0) {
+      const q = new ReadableStreamBYOBRequest(this, new Uint8Array(this.auto), false)
+      this.req = q
+      return q
+    }
+    return null
+  }
+
+  /// `n` bytes were written into request `view` (a BYOB read's, or a fresh buffer).
+  public __respond(view: Uint8Array, n: int, intoRead: bool, replaced: bool): void {
+    this.req = null
+    if (n < 0 || n > view.length) panic("respond: more bytes than the view has")
+    if (intoRead && this.pending.length > 0) {
+      const p = this.pending[0]
+      if (replaced) p.view.setAll(view.subarray(0, n), p.filled)
+      p.filled += n
+      if (p.filled >= p.min || (n == 0 && this.__s.__state != 0)) this.finishFirst(
+        this.__s.__state != 0
+      )
+      this.__s.__pull()
+    } else if (n > 0) {
+      this.enqueue(view.subarray(0, n))
+    }
+  }
+
+  /// A BYOB read of `view` (at least `min` bytes).
+  public __read(view: Uint8Array, min: int): Promise<ReadResult<Uint8Array>, Error> {
+    const p = new Promise<ReadResult<Uint8Array>, Error>()
+    const s = this.__s
+    if (s.__state == 2) {
+      p.__reject(s.__err ?? new Error("the stream errored"))
+      return p
+    }
+    let filled = 0
+    // (Waiting reads first: bytes go to them in order.)
+    if (this.pending.length == 0) {
+      while (filled < view.length) {
+        const c = s.__peek()
+        if (c == null) break
+        const n = if (c.length < view.length - filled) c.length else view.length - filled
+        view.setAll(c.subarray(0, n), filled)
+        filled += n
+        if (n == c.length) s.__dropHead() else s.__setHead(c.subarray(n))
+      }
+    }
+    if (filled >= min || s.__state == 1) {
+      p.__resolve({ done: filled == 0 && s.__state == 1, value: view.subarray(0, filled) })
+      return p
+    }
+    this.pending.push(new __PullInto(view, filled, min, p))
+    s.__pull()
+    return p
+  }
+
+  /// Whether BYOB reads are waiting (the stream should pull).
+  public __wanted(): bool { return this.pending.length > 0 }
+
+  /// The stream ended: waiting reads get what they have (closed) or the error.
+  public __ended(e: Error?): void {
+    this.req = null
+    const ps = this.pending
+    this.pending = []
+    for (const p of ps) {
+      if (e != null) {
+        p.p.__reject(e)
+      } else {
+        p.p.__resolve({ done: true, value: p.view.subarray(0, p.filled) })
+      }
+    }
+  }
+
+  finishFirst(done: bool): void {
+    const p = this.pending[0]
+    this.pending = this.pending.slice(1)
+    p.p.__resolve({ done: done && p.filled == 0, value: p.view.subarray(0, p.filled) })
+  }
+}
+
+/// The view a byte source fills for a waiting read (`controller.byobRequest`, #63).
+///
+/// @example
+/// ```ts
+/// const s = new ReadableStream<Uint8Array>({
+///   type: "bytes",
+///   pull: (c) => {
+///     const req = c.byobRequest
+///     if (req != null) {
+///       println(req.view.length)   // 4
+///       req.respond(0)
+///       c.close()
+///     }
+///   },
+/// })
+/// println((await s.getReader({ mode: "byob" }).read(new Uint8Array(4))).done)   // true
+/// ```
+class ReadableStreamBYOBRequest {
+  c: ReadableByteStreamController
+  /// Where to write.
+  public readonly view: Uint8Array
+  intoRead: bool
+  used: bool = false
+
+  /// A request for `view` (made by the controller's `byobRequest`; `intoRead`: a BYOB read's
+  /// buffer, else a fresh one for a default read).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   pull: (c) => {
+  ///     const req = c.byobRequest
+  ///     if (req != null) req.respondWithNewView(Uint8Array.from([4]))
+  ///   },
+  /// })
+  /// println((await s.getReader({ mode: "byob" }).read(new Uint8Array(2))).value)   // 4
+  /// ```
+  constructor(c: ReadableByteStreamController, view: Uint8Array, intoRead: bool) {
+    this.c = c
+    this.view = view
+    this.intoRead = intoRead
+  }
+
+  /// `bytesWritten` bytes of `view` are filled.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   pull: (c) => {
+  ///     const req = c.byobRequest
+  ///     if (req != null) {
+  ///       req.view.set(0, 9)
+  ///       req.respond(1)
+  ///     }
+  ///   },
+  /// })
+  /// println((await s.getReader({ mode: "byob" }).read(new Uint8Array(4))).value?.join(","))   // 9
+  /// ```
+  public respond(bytesWritten: int): void {
+    if (this.used) panic("respond: the request was already answered")
+    this.used = true
+    this.c.__respond(this.view, bytesWritten, this.intoRead, false)
+  }
+
+  /// Answers with another view holding the bytes (its length is how many).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   pull: (c) => c.byobRequest?.respondWithNewView(Uint8Array.from([5, 6])),
+  /// })
+  /// println((await s.getReader({ mode: "byob" }).read(new Uint8Array(4))).value?.join(","))   // 5,6
+  /// ```
+  public respondWithNewView(view: Uint8Array): void {
+    if (this.used) panic("respond: the request was already answered")
+    if (view.length > this.view.length) panic("respondWithNewView: a bigger view than requested")
+    this.used = true
+    this.c.__respond(view, view.length, this.intoRead, true)
+  }
+}
+
+/// Reads a byte stream into buffers the caller gives (`getReader({ mode: "byob" })`, #63).
+///
+/// @example
+/// ```ts
+/// const s = new ReadableStream<Uint8Array>({
+///   type: "bytes",
+///   start: (c) => {
+///     c.enqueue(new TextEncoder().encode("hello world"))
+///     c.close()
+///   },
+/// })
+/// const r = s.getReader({ mode: "byob" })
+/// const buf = new Uint8Array(5)
+/// const first = await r.read(buf)
+/// println(new TextDecoder().decode(first.value ?? buf))   // hello
+/// ```
+class ReadableStreamBYOBReader {
+  c: ReadableByteStreamController
+  released: bool = false
+
+  /// A reader over `c`'s stream (`getReader({ mode: "byob" })` makes one and locks the stream).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({ type: "bytes", start: (c) => c.close() })
+  /// const r = s.getReader({ mode: "byob" })
+  /// println((await r.read(new Uint8Array(1))).done)   // true
+  /// ```
+  constructor(c: ReadableByteStreamController) {
+    this.c = c
+  }
+
+  /// Fills `view` (at least `options.min` bytes, default 1, unless the stream ends): the
+  /// result's `value` is the filled part, `done` once the stream has ended.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   start: (c) => {
+  ///     c.enqueue(Uint8Array.from([1]))
+  ///     c.enqueue(Uint8Array.from([2, 3]))
+  ///     c.close()
+  ///   },
+  /// })
+  /// const r = s.getReader({ mode: "byob" })
+  /// println((await r.read(new Uint8Array(4), { min: 3 })).value?.join(","))   // 1,2,3
+  /// ```
+  public read(
+    view: Uint8Array,
+    options: ReadableStreamBYOBReaderReadOptions = {}
+  ): Promise<ReadResult<Uint8Array>, Error> {
+    if (this.released) panic("the reader was released")
+    if (view.length == 0) panic("read: an empty view")
+    const min = options.min ?? 1
+    if (min < 1 || min > view.length) panic("read: min must be between 1 and the view's length")
+    this.c.__read(view, min)
+  }
+
+  /// Lets go of the stream (another reader can take it).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({ type: "bytes" })
+  /// s.getReader({ mode: "byob" }).releaseLock()
+  /// println(s.locked)   // false
+  /// ```
+  public releaseLock(): void {
+    if (this.released) return
+    this.released = true
+    this.c.__s.__locked = false
+  }
+
+  /// Fulfilled when the stream closes (rejected if it fails).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({ type: "bytes", start: (c) => c.close() })
+  /// await s.getReader({ mode: "byob" }).closed
+  /// println("closed")   // closed
+  /// ```
+  public get closed(): Promise<void, Error> { this.c.__s.__closed() }
+
+  /// Cancels the stream.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({ type: "bytes", cancel: (_r) => println("cancelled") })
+  /// await s.getReader({ mode: "byob" }).cancel()   // cancelled
+  /// ```
+  public cancel(reason: Error? = null): Promise<void, Error> { this.c.__s.cancel(reason) }
 }
 
 /// The source behind a `ReadableStream`: `start` runs at once, `pull` (or `pullAsync`) when
@@ -268,6 +854,18 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   closedP: Promise<void, Error>? = null
   public __locked: bool = false
   ctl: ReadableStreamDefaultController<T>? = null
+  /// The chunks' sizes (`strategy.size`, #63), parallel to `queue`, and their total.
+  sizeOf: ((chunk: T) => int)? = null
+  sizes: int[] = []
+  total: int = 0
+  /// Whether `cancel` ended it (a source's late chunks are then dropped).
+  cancelled: bool = false
+  /// A byte stream's controller (#63; then `T` is `Uint8Array`).
+  public __byob: ReadableByteStreamController? = null
+  /// More demand than readers waiting for chunks (a byte stream's BYOB reads).
+  public __demand: (() => bool)? = null
+  /// Told when the stream ends: closes (null) or fails.
+  public __onEnd: ((e: Error?) => void)? = null
 
   /// A stream fed by `source` (its `start` runs right away), queuing up to `strategy.highWaterMark`
   /// chunks (default 1).
@@ -288,10 +886,10 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// // 20
   /// // 30
   /// ```
-  constructor(source: UnderlyingSource<T> = {}, strategy: QueuingStrategy = {}) {
+  constructor(source: UnderlyingSource<T> = {}, strategy: QueuingStrategy<T> = {}) {
     this.source = source
-    const h = strategy.highWaterMark
-    this.hwm = if (h != null) h else 1
+    this.hwm = strategy.highWaterMark ?? 1
+    this.sizeOf = strategy.size
     const c = new ReadableStreamDefaultController<T>(this)
     this.ctl = c
     const st = source.start
@@ -301,6 +899,106 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     queueMicrotask(() => {
       this.started = true
       this.pullIfNeeded()
+    })
+  }
+
+  /// A stream counting chunks (`new CountQueuingStrategy({ highWaterMark })`, #63).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 2 }))
+  /// println(s.locked)   // false
+  /// ```
+  constructor(source: UnderlyingSource<T>, strategy: CountQueuingStrategy) {
+    this(source, QueuingStrategy<T> { highWaterMark: strategy.highWaterMark })
+  }
+
+  /// A stream counting bytes (`new ByteLengthQueuingStrategy({ highWaterMark })`, #63).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 64 }))
+  /// println(s.locked)   // false
+  /// ```
+  constructor(source: UnderlyingSource<T>, strategy: ByteLengthQueuingStrategy) {
+    this(
+      source,
+      QueuingStrategy<T> {
+        highWaterMark: strategy.highWaterMark,
+        size: (c: T) => __byteLengthOf(c)
+      }
+    )
+  }
+
+  /// A byte stream (#63): `{ type: "bytes", pull, … }` with a `ReadableByteStreamController`,
+  /// read by default readers (`Uint8Array` chunks) or by BYOB readers
+  /// (`getReader({ mode: "byob" })`) into buffers of their own. Only a
+  /// `ReadableStream<Uint8Array>` takes it (another panics); the strategy counts bytes (a
+  /// high-water mark of 0 by default, as on the Web).
+  ///
+  /// @example
+  /// ```ts
+  /// let n = 0
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   pull: (c) => {
+  ///     n += 1
+  ///     const req = c.byobRequest
+  ///     if (req != null) {
+  ///       req.view.fill(n)   // straight into the reader's buffer
+  ///       req.respond(req.view.length)
+  ///     } else {
+  ///       c.enqueue(Uint8Array.from([n]))
+  ///     }
+  ///     if (n == 2) c.close()
+  ///   },
+  /// })
+  /// const r = s.getReader({ mode: "byob" })
+  /// const got = await r.read(new Uint8Array(3))
+  /// println(got.value?.join(","))   // 1,1,1
+  /// ```
+  constructor(source: UnderlyingByteSource, strategy: QueuingStrategy<Uint8Array> = {}) {
+    this.source = {}
+    this.hwm = strategy.highWaterMark ?? 0
+    const u: unknown = this
+    match (u) {
+      b: ReadableStream<Uint8Array> => ReadableStream.__bytes(b, source, strategy),
+      _ => panic("a byte source ({ type: \"bytes\" }) makes a ReadableStream<Uint8Array>"),
+    }
+  }
+
+  /// Makes `s` a byte stream fed by `src` (#63).
+  static __bytes(
+    s: ReadableStream<Uint8Array>,
+    src: UnderlyingByteSource,
+    strategy: QueuingStrategy<Uint8Array>
+  ): void {
+    const bc = new ReadableByteStreamController(s, src.autoAllocateChunkSize ?? 0)
+    s.__byob = bc
+    s.sizeOf = strategy.size ?? ((c: Uint8Array) => c.length)
+    s.__demand = () => bc.__wanted()
+    s.__onEnd = (e: Error?) => bc.__ended(e)
+    const pull = src.pull
+    const pullAsync = src.pullAsync
+    const cancel = src.cancel
+    s.source = {
+      pull: if (pull != null) (
+        _c: ReadableStreamDefaultController<Uint8Array>
+      ) => pull(bc) else null,
+      pullAsync: if (pullAsync != null) (
+        _c: ReadableStreamDefaultController<Uint8Array>
+      ) => pullAsync(bc) else null,
+      cancel: if (cancel != null) (reason: Error?) => cancel(reason) else null,
+    }
+    const c = new ReadableStreamDefaultController<Uint8Array>(s)
+    s.ctl = c
+    const st = src.start
+    if (st != null) {
+      st(bc)
+    }
+    queueMicrotask(() => {
+      s.started = true
+      s.pullIfNeeded()
     })
   }
 
@@ -456,6 +1154,36 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     return this.__locked
   }
 
+  /// A BYOB ("bring your own buffer") reader of a byte stream (#63): `read(view)` fills
+  /// `view`. Panics on a stream that isn't a byte stream, or a locked one.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new ReadableStream<Uint8Array>({
+  ///   type: "bytes",
+  ///   start: (c) => {
+  ///     c.enqueue(Uint8Array.from([1, 2, 3, 4, 5]))
+  ///     c.close()
+  ///   },
+  /// })
+  /// const r = s.getReader({ mode: "byob" })
+  /// const a = await r.read(new Uint8Array(2))
+  /// const b = await r.read(new Uint8Array(8))
+  /// const c = await r.read(new Uint8Array(8))
+  /// println(`${a.value?.join(",")} ${b.value?.join(",")} ${c.done}`)   // 1,2 3,4,5 true
+  /// ```
+  public getReader(_options: ReadableStreamGetReaderOptions): ReadableStreamBYOBReader {
+    const c = this.__byob
+    if (c == null) {
+      panic("a BYOB reader needs a byte stream ({ type: \"bytes\" })")
+    }
+    if (this.__locked) {
+      panic("the stream is locked to a reader")
+    }
+    this.__locked = true
+    return new ReadableStreamBYOBReader(c ?? panic("unreachable"))
+  }
+
   /// A reader for the stream (only one at a time).
   ///
   /// @example
@@ -489,19 +1217,49 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     this.__read()
   }
 
-  /// An async iterator over the chunks (each `next()`), so a stream is an `AsyncIterable`:
-  /// `for await` walks it.
+  /// An async iterator over the chunks, so a stream is an `AsyncIterable`: `for await` walks
+  /// it. As in JavaScript (#63) it holds the stream's lock (a locked stream panics) until the
+  /// end; a loop that leaves early releases it and cancels the stream.
   ///
   /// @example
   /// ```ts
   /// let total = 0
-  /// for await (const n of ReadableStream.from([1, 2, 3])) {
+  /// const s = ReadableStream.from([1, 2, 3, 4])
+  /// for await (const n of s) {
   ///   total += n
+  ///   if (n == 3) break
   /// }
-  /// println(total)   // 6
+  /// println(`${total} ${s.locked}`)   // 6 false
   /// ```
-  public asyncIterator(): AsyncIterator<T, Error> {
-    __asyncOf(() => this.next())
+  public asyncIterator(): AsyncIterator<T, Error> { this.values() }
+
+  /// An async iterator over the chunks (as `asyncIterator()`), leaving the stream open after
+  /// an early exit with `preventCancel` (#63).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = ReadableStream.from([1, 2, 3])
+  /// for await (const n of s.values({ preventCancel: true })) {
+  ///   if (n == 1) break
+  /// }
+  /// println((await s.getReader().read()).value)   // 2
+  /// ```
+  public values(options: StreamIteratorOptions = {}): AsyncIterator<T, Error> {
+    if (this.__locked) {
+      panic("the stream is locked to a reader")
+    }
+    this.__locked = true
+    const it = __asyncOf(() => this.__read().then((v: T?): T? => {
+      if (v == null) this.__locked = false
+      return v
+    }))
+    it.__onReturn = () => {
+      this.__locked = false
+      if (options.preventCancel != true) {
+        this.cancel().catch((_e: Error) => {})
+      }
+    }
+    return it
   }
 
   /// Gives up on the stream: queued chunks are dropped, waiting reads get the end, and the
@@ -518,7 +1276,10 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// ```
   public cancel(reason: Error? = null): Promise<void, Error> {
     if (this.state == 0) {
+      this.cancelled = true
       this.queue = []
+      this.sizes = []
+      this.total = 0
       this.head = 0
       this.finishClose()
       const f = this.source.cancel
@@ -621,17 +1382,57 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     return t.readable
   }
 
+  /// The first queued chunk (a byte stream's BYOB reads take from it, #63).
+  public __peek(): T? { if (this.head < this.queue.length) this.queue[this.head] else null }
+
+  /// Drops the first queued chunk.
+  public __dropHead(): void {
+    this.total -= this.sizes[this.head]
+    this.head += 1
+    if (this.head == this.queue.length) {
+      this.queue = []
+      this.sizes = []
+      this.head = 0
+    }
+    if (this.closeRequested && this.queue.length == 0) {
+      this.finishClose()
+    } else {
+      this.pullIfNeeded()
+    }
+  }
+
+  /// Replaces the first queued chunk (what a BYOB read left of it).
+  public __setHead(x: T): void {
+    const f = this.sizeOf
+    const n = if (f != null) f(x) else 1
+    this.total += n - this.sizes[this.head]
+    this.sizes[this.head] = n
+    this.queue[this.head] = x
+  }
+
+  /// Default reads waiting for a chunk.
+  public __waiting(): int { return this.reads.length - this.rhead }
+
+  /// Whether the stream is readable (0), closed (1) or errored (2), and its error.
+  public get __state(): int { return this.state }
+  public get __err(): Error? { return this.err }
+
+  /// Asks the source for more if the stream wants it.
+  public __pull(): void { this.pullIfNeeded() }
+
   public __desired(): int {
-    if (this.state != 0) 0 else this.hwm - (this.queue.length - this.head)
+    if (this.state != 0) 0 else this.hwm - this.total
   }
 
   public __read(): Promise<T?, Error> {
     const p = new Promise<T?, Error>()
     if (this.head < this.queue.length) {
       const x = this.queue[this.head]
+      this.total -= this.sizes[this.head]
       this.head += 1
       if (this.head == this.queue.length) {
         this.queue = []
+        this.sizes = []
         this.head = 0
       }
       p.__resolve(x)
@@ -655,6 +1456,9 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   }
 
   public __enqueue(chunk: T): void {
+    // (A source still working when the stream was cancelled, as a `for await` that left early
+    // does (#63): its chunk is dropped, where JavaScript throws into the finished pull.)
+    if (this.cancelled) return
     if (this.state != 0 || this.closeRequested) {
       panic("enqueue on a closed stream")
     }
@@ -667,12 +1471,17 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
       }
       r.__resolve(chunk)
     } else {
+      const f = this.sizeOf
+      const n = if (f != null) f(chunk) else 1
       this.queue.push(chunk)
+      this.sizes.push(n)
+      this.total += n
     }
     this.pullIfNeeded()
   }
 
   public __close(): void {
+    if (this.cancelled) return
     if (this.state != 0 || this.closeRequested) {
       panic("close on a closed stream")
     }
@@ -684,6 +1493,8 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
 
   finishClose(): void {
     this.state = 1
+    const end = this.__onEnd
+    if (end != null) end(null)
     const rs = this.reads
     const from = this.rhead
     this.reads = []
@@ -704,7 +1515,11 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     this.state = 2
     this.err = e
     this.queue = []
+    this.sizes = []
+    this.total = 0
     this.head = 0
+    const end = this.__onEnd
+    if (end != null) end(e)
     const rs = this.reads
     const from = this.rhead
     this.reads = []
@@ -745,7 +1560,8 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
       this.pullAgain = true
       return
     }
-    if (this.rhead >= this.reads.length && this.__desired() <= 0) {
+    const more = this.__demand
+    if (this.rhead >= this.reads.length && this.__desired() <= 0 && (more == null || !more())) {
       return
     }
     const c = this.ctl
@@ -986,6 +1802,8 @@ struct UnderlyingSink<T> {
 struct __Chunk<T> {
   chunk: T
   p: Promise<void, Error>
+  /// Its size by the strategy (#63).
+  size: int
 }
 
 /// A destination for chunks: through a writer (`getWriter()`), or as a pipe's end.
@@ -1012,6 +1830,10 @@ class WritableStream<T> {
   err: Error? = null
   busy: bool = false
   started: bool = false
+  /// The strategy's size (#63), the queued chunks' total and the one being written's.
+  sizeOf: ((chunk: T) => int)? = null
+  total: int = 0
+  busySize: int = 0
   closeP: Promise<void, Error>? = null
   readyP: Promise<void, Error>? = null
   closedP: Promise<void, Error>? = null
@@ -1035,10 +1857,10 @@ class WritableStream<T> {
   /// await writer.close()
   /// println(bytes)   // 10
   /// ```
-  constructor(sink: UnderlyingSink<T> = {}, strategy: QueuingStrategy = {}) {
+  constructor(sink: UnderlyingSink<T> = {}, strategy: QueuingStrategy<T> = {}) {
     this.sink = sink
-    const h = strategy.highWaterMark
-    this.hwm = if (h != null) h else 1
+    this.hwm = strategy.highWaterMark ?? 1
+    this.sizeOf = strategy.size
     const c = new WritableStreamDefaultController((e: Error) => this.__error(e))
     this.ctl = c
     const st = sink.start
@@ -1049,6 +1871,36 @@ class WritableStream<T> {
       this.started = true
       this.advance()
     })
+  }
+
+  /// A stream counting chunks (#63).
+  ///
+  /// @example
+  /// ```ts
+  /// const ws = new WritableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 3 }))
+  /// println(ws.getWriter().desiredSize)   // 3
+  /// ```
+  constructor(sink: UnderlyingSink<T>, strategy: CountQueuingStrategy) {
+    this(sink, QueuingStrategy<T> { highWaterMark: strategy.highWaterMark })
+  }
+
+  /// A stream counting bytes (#63).
+  ///
+  /// @example
+  /// ```ts
+  /// const ws = new WritableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 10 }))
+  /// const w = ws.getWriter()
+  /// w.write(new Uint8Array(4))
+  /// println(w.desiredSize)   // 10
+  /// ```
+  constructor(sink: UnderlyingSink<T>, strategy: ByteLengthQueuingStrategy) {
+    this(
+      sink,
+      QueuingStrategy<T> {
+        highWaterMark: strategy.highWaterMark,
+        size: (c: T) => __byteLengthOf(c)
+      }
+    )
   }
 
   /// Whether a writer (or a pipe) holds the stream.
@@ -1117,9 +1969,7 @@ class WritableStream<T> {
   }
 
   public __desired(): int {
-    if (this.state != 0) 0 else this.hwm - (
-      this.queue.length - this.head
-    ) - (if (this.busy) 1 else 0)
+    if (this.state != 0) 0 else this.hwm - this.total - (if (this.busy) this.busySize else 0)
   }
 
   public __write(chunk: T): Promise<void, Error> {
@@ -1132,7 +1982,10 @@ class WritableStream<T> {
     if (this.state != 0 || this.closeP != null) {
       panic("write to a closed stream")
     }
-    this.queue.push({ chunk, p })
+    const f = this.sizeOf
+    const n = if (f != null) f(chunk) else 1
+    this.queue.push({ chunk, p, size: n })
+    this.total += n
     this.advance()
     return p
   }
@@ -1200,6 +2053,7 @@ class WritableStream<T> {
     const q = this.queue
     const from = this.head
     this.queue = []
+    this.total = 0
     this.head = 0
     for (let i = from; i < q.length; i++) {
       q[i].p.__reject(e)
@@ -1234,6 +2088,8 @@ class WritableStream<T> {
         this.queue = []
         this.head = 0
       }
+      this.total -= w.size
+      this.busySize = w.size
       this.busy = true
       const g = this.sink.writeAsync
       const f = this.sink.write
@@ -1769,8 +2625,8 @@ class TransformStream<I, O> {
   /// // 4
   /// // 6
   /// ```
-  constructor(transformer: Transformer<I, O>, writableStrategy: QueuingStrategy = {},
-    readableStrategy: QueuingStrategy = { highWaterMark: 0 }) {
+  constructor(transformer: Transformer<I, O>, writableStrategy: QueuingStrategy<I> = {},
+    readableStrategy: QueuingStrategy<O> = { highWaterMark: 0 }) {
     if (transformer.transform == null && transformer.transformAsync == null) {
       panic("a TransformStream needs transform or transformAsync")
     }

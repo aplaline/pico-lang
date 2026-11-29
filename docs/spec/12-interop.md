@@ -188,7 +188,11 @@ value alive until it's collected.
 `js:dom` is typed from TypeScript's `lib.dom.d.ts`, `js:npm/<package>` from the package's own
 declarations. Only named imports work (`import { document } from "js:dom"`): the compiler
 generates classes for the imported names, the interfaces they use directly and their bases;
-types further away are `JsValue`. Interfaces with type parameters, `Promise<T>` and object shapes
+types further away are `JsValue`. What a real package's declarations use is read (#77, tested
+with marked): `declare class` constructors (`X.create(…)`) and static methods (an instance
+member of the same name wins), `export { _Lexer as Lexer }`, namespaces (a function's merged
+namespace is an object with its members: `marked.parse(…)`), `typeof f` values (functions),
+call signatures in object types (methods) and destructured parameters. Interfaces with type parameters, `Promise<T>` and object shapes
 are `JsValue` for now, and function-typed parameters take a `JsValue` (`JsValue.fn(…)`).
 Decision 259.
 
@@ -211,9 +215,25 @@ await app.done                         // the exit code, once nothing is pending
 
 By default (the WasmGC backend is opt-in with `PICO_BACKEND=wasmgc` until it's optimised: decisions 269 and 270; it passes class instances as GC references), the module uses linear memory with the pico GC: handles keep
 their object alive until `free()` (or `[Symbol.dispose]`, or until the handle is collected).
-Numbers, `bool`, `string`, structs and classes cross so far (64-bit integers as JS numbers);
-arrays, enums, nullable types and throwing, generic or async functions can't be exported yet
-(E0355). The event loop runs on browser timers: the program's top level returns to JavaScript,
+Numbers, `bool`, `string`, structs of those and classes cross as they are (64-bit integers as
+JS numbers; a `string?`, class `C?` or array `T[]?` is `null` or the value). **Arrays are
+shared, as in TypeScript** (#77): a pico array reaches JavaScript as a live array (a `Proxy`
+whose target is an array, so `Array.isArray`, indexing, `length`, `push`, iteration and the
+other `Array.prototype` methods work), the same one each time it crosses, and changes on either
+side are seen by the other; passing it back passes the same pico array. A plain JavaScript array
+passed in is copied into a new pico array and its contents written back when the call returns
+(so what the function did to it is seen; a later change by pico code that kept it isn't). A pico
+array has no holes: setting an index past the end, or growing `length`, throws a `RangeError`.
+Nothing crosses as JSON text: an enum is a unit variant's name or a one-key object
+(`{ Circle: { r: 1 } }`, the forms of §11.4), a `char` a one-character string, and a `T?` of
+any of these `null` or the value; structs and enums are copies (they're values in pico too),
+while what's in them keeps its own semantics (an array in an enum is live, a class a handle). A function that throws throws a JavaScript `Error`
+whose `name` is the pico error's type (a bad argument is a `TypeError`); an async function
+returns a `Promise` that resolves with its value, converted as a result is (a live array too),
+or rejects with its error. A class JavaScript
+gets handles to has its public methods, getters and setters on the handle class (methods
+dispatch on the instance's class; members whose types can't cross are left out). Generic and
+generator functions can't be exported (E0355). The event loop runs on browser timers: the program's top level returns to JavaScript,
 and the glue resumes the loop when its next timer is due. Under Node.js, `node app.js args…`
 runs the program like an executable. Decision 258.
 
@@ -227,9 +247,17 @@ Exported signatures may only use FFI-compatible types. A thread calling in from 
 heap, initialized lazily.
 
 That first call runs the program's top-level code on the calling thread (its module instance).
-Exported signatures take numbers, `bool` and pointers (`ptr<S>` of a `@pod` struct puts the
-struct's definition in the header). So far libraries are built for linux-gnu; a static one is
-linked with `-lm -lpthread`. Decision 263.
+Exported signatures take numbers, `bool`, pointers (`ptr<S>` of a `@pod` struct puts the
+struct's definition in the header), strings (#76: a `const char *` parameter, copied in; a
+`char *` result, a `malloc`ed copy the caller frees with `free`; an embedded NUL ends it) and
+`@pod` structs by value (#76: through a C shim of the export's name, as for externs). Libraries are built for every native target (#76):
+linux-gnu (`libx.so`; a static one is linked with `-lm -lpthread`), linux-musl (`libx.a`, which
+static and static-pie programs link, and `libx.so`, whose libc is the loading program's musl
+`libc.so`), macOS (`libx.dylib` with install name `@rpath/libx.dylib`) and Windows (`x.dll`
+with MinGW's DLL entry, and its import library `x.lib`); `libx.a` everywhere, `--target`
+picking the format. Only the `@export("c")` functions are exported. A thread's module instance
+lives until the process ends: a library isn't unloaded (dlclose/FreeLibrary leave its threads'
+instances; by design, decision 263). Decision 263.
 
 ## 12.5 WASI
 `wasm32-wasi` uses WASI preview 2 for fs, clocks, sockets and random. The `std/*` modules are

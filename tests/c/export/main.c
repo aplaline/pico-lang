@@ -1,5 +1,6 @@
 #include <pthread.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "libhash.h"
 
@@ -21,5 +22,10 @@ int main(void) {
     pthread_create(&t, NULL, worker, NULL);
     pthread_join(t, NULL);
     printf("main calls %d\n", pico_calls());
+    Stats sc = pico_scale(st, 3);
+    printf("scaled %llu %llu\n", (unsigned long long)sc.count, (unsigned long long)sc.sum);
+    char *g = pico_greet("Zoë");
+    printf("%s\n", g);
+    free(g);
     return 0;
 }

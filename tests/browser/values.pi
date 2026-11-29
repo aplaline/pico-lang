@@ -1,0 +1,199 @@
+// Built for wasm32-browser and driven from JavaScript by values.mjs: arrays, enums,
+// nullables, exceptions and async functions at the `@export("js")` boundary (#77).
+enum Shape {
+  Dot
+  Circle(r: f64)
+  Rect(w: f64, h: f64)
+}
+
+struct Item { name: string; tags: string[]; price: f64? }
+
+class Box {
+  public label: string
+  constructor(label: string) { this.label = label }
+}
+
+// A handle class's public methods, getters and setters are the JavaScript object's (#77).
+class Account {
+  owner: string
+  cents: int = 0
+  history: int[] = []
+  constructor(owner: string) { this.owner = owner }
+  public deposit(n: int): int throws BadInput {
+    if (n <= 0) throw new BadInput(`bad amount ${n}`)
+    this.cents += n
+    this.history.push(n)
+    this.cents
+  }
+  public moves(): int[] { this.history }
+  public get balance(): int { this.cents }
+  public get name(): string { this.owner }
+  public set name(v: string) { this.owner = v }
+  public virtual describe(): string { `${this.owner}: ${this.cents}` }
+  public partner(): Account { new Account(`${this.owner}'s partner`) }
+  public async later(): Promise<int> {
+    await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+    this.cents
+  }
+  secret(): int { 42 }
+}
+
+class Savings extends Account {
+  constructor(owner: string) { super(owner) }
+  public override describe(): string { `savings of ${super.describe()}` }
+}
+
+@export("js")
+export function open(owner: string, savings: bool): Account {
+  if (savings) new Savings(owner) else new Account(owner)
+}
+
+class BadInput extends Error {
+  constructor(message: string) { super(message) }
+}
+
+@export("js")
+export function total(xs: int[]): int {
+  let s = 0
+  for (const x of xs) s += x
+  s
+}
+
+@export("js")
+export function squares(n: int): f64[] {
+  const out: f64[] = []
+  for (let i = 1; i <= n; i++) out.push((i * i) as f64)
+  out
+}
+
+@export("js")
+export function area(s: Shape): f64 {
+  match (s) {
+    Shape.Dot => 0.0
+    Shape.Circle(r) => 3.0 * r * r
+    Shape.Rect(w, h) => w * h
+  }
+}
+
+@export("js")
+export function shapes(): Shape[] { [Shape.Dot, Shape.Circle(2.0), Shape.Rect(1.0, 3.0)] }
+
+@export("js")
+export function tagged(it: Item): Item {
+  const p = it.price
+  Item {
+    name: it.name.toUpperCase(),
+    tags: [...it.tags, "seen"],
+    price: if (p == null) null else p * 2.0
+  }
+}
+
+@export("js")
+export function half(n: int?): int? { if (n == null) null else n / 2 }
+
+@export("js")
+export function shout(s: string?): string? { s?.toUpperCase() }
+
+@export("js")
+export function label(b: Box?): string { b?.label ?? "none" }
+
+@export("js")
+export function maybeBox(make: bool): Box? { if (make) new Box("made") else null }
+
+@export("js")
+export function parsePositive(text: string): int throws BadInput {
+  const n = int.parse(text) ?? 0
+  if (n <= 0) throw new BadInput(`not positive: ${text}`)
+  n
+}
+
+@export("js")
+export async function slowDouble(n: int): Promise<int> {
+  await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+  n * 2
+}
+
+@export("js")
+export async function slowFail(msg: string): Promise<void> throws Error {
+  await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+  throw new Error(msg)
+}
+
+@export("js")
+export async function names(n: int): Promise<string[]> {
+  const out: string[] = []
+  for (let i = 0; i < n; i++) out.push(`n${i}`)
+  out
+}
+
+println("started")
+
+// Arrays are shared, as in TypeScript (#77): JavaScript gets a live proxy of a pico array.
+const kept: int[] = [1, 2]
+
+@export("js")
+export function bag(): int[] { kept }
+
+@export("js")
+export function bagSum(): int {
+  let s = 0
+  for (const x of kept) s += x
+  s
+}
+
+@export("js")
+export function bagAdd(n: int): void {
+  kept.push(n);
+}
+
+@export("js")
+export function addTo(xs: int[], n: int): void {
+  xs.push(n);
+}
+
+@export("js")
+export function doubleAll(xs: f64[]): void {
+  for (let i = 0; i < xs.length; i++) xs[i] = xs[i] * 2.0
+  xs.push(0.0);
+}
+
+const grid: int[][] = [[1, 2], [3]]
+
+@export("js")
+export function theGrid(): int[][] { grid }
+
+@export("js")
+export function gridText(): string { grid.map((r) => r.join(",")).join(";") }
+
+@export("js")
+export function boxes(): Box[] { [new Box("a"), new Box("b")] }
+
+// Nothing crosses as JSON (#77): async values, enums and nullables are converted directly,
+// arrays in them stay shared, and `NaN` stays `NaN`.
+@export("js")
+export async function laterBag(): Promise<int[]> {
+  await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+  kept
+}
+
+@export("js")
+export function maybeNaN(x: f64?): f64? { if (x == null) null else x / 0.0 * 0.0 }
+
+enum Held {
+  Nothing
+  Some(items: int[], box: Box)
+}
+
+@export("js")
+export function held(): Held { Held.Some(kept, new Box("held")) }
+
+@export("js")
+export function heldCount(h: Held): int {
+  match (h) {
+    Held.Nothing => 0
+    Held.Some(items, box) => items.length
+  }
+}
+
+@export("js")
+export function nextChar(c: char): char { ((c as u32) + 1) as char }

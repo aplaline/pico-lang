@@ -15,6 +15,35 @@ use pico_syntax::ast;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
+/// A defaulted argument is an `Undef` of the parameter's declared type, which in a generic
+/// class's method still names the class's type parameters (`QueuingStrategy<T>`, #63): give it
+/// the type the called instance's parameter has.
+fn fix_default_arg_types(fns: &mut [mir::Function]) {
+    let param_tys: Vec<Vec<Ty>> = fns
+        .iter()
+        .map(|f| f.params.iter().map(|p| f.local_ty(*p).clone()).collect())
+        .collect();
+    for f in fns.iter_mut() {
+        for b in &mut f.blocks {
+            if let Terminator::Call {
+                callee: Callee::Fn(id),
+                args,
+                ..
+            } = &mut b.term
+                && let Some(ps) = param_tys.get(id.0 as usize)
+            {
+                for (a, p) in args.iter_mut().zip(ps) {
+                    if let Operand::Const(Const::Undef(t)) = a
+                        && t != p
+                    {
+                        *t = p.clone();
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub fn lower(
     program: &hir::Program,
     types: &Types,
@@ -42,6 +71,7 @@ pub fn lower(
         synths: Vec::new(),
         synth_globals: Vec::new(),
         unknown_tags: Vec::new(),
+        export_items: Vec::new(),
     };
     // Generic functions get a placeholder; their instances are lowered on demand.
     let mut fns: Vec<mir::Function> = (0..program.fns.len())
@@ -99,6 +129,8 @@ pub fn lower(
     cx.skip_files.clear();
     // Monomorphization: each instance is the generic body seen through substituted types.
     // Show functions may need more instances and the other way round.
+    // The `@export` wrappers (synthesized, so what they convert with gets instantiated).
+    let pending_exports = register_exports(&mut cx);
     let mut next = 0;
     let mut synth_fns: Vec<mir::Function> = Vec::new();
     // `unknown` tests list the types that went into `unknown` (#53): they're built again once
@@ -198,6 +230,7 @@ pub fn lower(
             }
         }
     }
+    fix_default_arg_types(&mut fns);
     cx.build_fn_values(&mut fns);
     let itables = cx.build_itables(&mut fns);
     let globals = program
@@ -259,7 +292,7 @@ pub fn lower(
                 .collect(),
         })
         .collect();
-    let exports = export_wrappers(&mut cx, &mut fns);
+    let exports = exports_of(&cx, pending_exports, first_synth);
     check_externs(program, types, file_id, &mut cx.diags);
     // C variadic externs and the wrappers of their calls (`Synth::CVariadic`, which come
     // last: `first_synth` on).
@@ -316,25 +349,6 @@ pub fn lower(
 /// those (copied as plain objects) and classes (handles) can.
 /// Decorators kept for reflection: each one's name and its arguments' source text.
 type Decorators = Vec<(String, Vec<String>)>;
-
-fn js_problem(p: &hir::Program, t: &Ty, seen: &mut Vec<StructId>) -> Option<String> {
-    match t {
-        Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Str => None,
-        Ty::Class(_, _, args) if args.is_empty() => None,
-        Ty::Struct(sid, name, args) if args.is_empty() => {
-            if seen.contains(sid) {
-                return None;
-            }
-            seen.push(*sid);
-            p.struct_def(*sid).fields.iter().find_map(|f| {
-                js_problem(p, &f.ty, seen).map(|why| format!("field `{name}.{}`: {why}", f.name))
-            })
-        }
-        _ => Some(format!(
-            "`{t}` can't cross to JavaScript (numbers, `bool`, `string`, structs of those and classes can)"
-        )),
-    }
-}
 
 /// The errors lowering finds in the signatures of `extern "C"` and `@export` functions,
 /// without lowering anything: for front ends that stop before MIR (the linter).
@@ -420,13 +434,28 @@ fn check_externs(
 fn export_problem(p: &hir::Program, e: &hir::Export, sig: &FnSig) -> Option<Diagnostic> {
     let f = p.func(e.func);
     let mut bad = Vec::new();
-    if !f.throws.is_empty() {
-        bad.push("it throws: an exported function has to catch its errors".to_string());
+    // (JavaScript gets an exception as one, #77.)
+    if !f.throws.is_empty() && e.abi == hir::ExportAbi::C {
+        bad.push("it throws: a function exported to C has to catch its errors".to_string());
     }
     if e.abi == hir::ExportAbi::C {
-        // C (spec §12.4): numbers, `bool` and pointers (structs by pointer for now).
+        // C (spec §12.4): numbers, `bool`, pointers, strings (`const char *` in, a `char *` the
+        // caller frees out) and `@pod` structs by value (through a C shim); #76.
+        let pod = |t: &Ty| match t {
+            Ty::Struct(sid, _, args) => {
+                args.is_empty()
+                    && p.struct_def(*sid)
+                        .decorators
+                        .iter()
+                        .any(|(d, _)| d == "pod")
+            }
+            _ => false,
+        };
         for t in sig.params.iter().chain(std::iter::once(&sig.ret)) {
-            let ok = matches!(t, Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Ref(_))
+            let ok = matches!(
+                t,
+                Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Ref(_) | Ty::Str
+            ) || pod(t)
                 || matches!(t, Ty::Nullable(p) if matches!(**p, Ty::Ref(_)))
                 || (*t == Ty::Void && std::ptr::eq(t, &sig.ret));
             if !ok {
@@ -437,12 +466,25 @@ fn export_problem(p: &hir::Program, e: &hir::Export, sig: &FnSig) -> Option<Diag
         }
     }
     if e.abi == hir::ExportAbi::Js {
-        for t in sig
-            .params
-            .iter()
-            .chain(std::iter::once(&sig.ret).filter(|t| !matches!(t, Ty::Void)))
-        {
-            bad.extend(js_problem(p, t, &mut Vec::new()));
+        for t in &sig.params {
+            if let Err(why) = js_cross(p, t) {
+                bad.push(why);
+            }
+        }
+        // (An async function's value resolves its JavaScript promise, #77.)
+        match promise_args(p, &sig.ret) {
+            Some((t, _)) if t != Ty::Void => {
+                if let Err(why) = js_cross(p, &t) {
+                    bad.push(format!("its promise's value: {why}"));
+                }
+            }
+            Some(_) => {}
+            None if sig.ret != Ty::Void => {
+                if let Err(why) = js_cross(p, &sig.ret) {
+                    bad.push(why);
+                }
+            }
+            None => {}
         }
     }
     if f.rest || f.defaults.iter().any(Option::is_some) {
@@ -458,119 +500,531 @@ fn export_problem(p: &hir::Program, e: &hir::Export, sig: &FnSig) -> Option<Diag
     )
 }
 
-/// The wrappers of `@export` functions (decision 258): `(out?, params…)`, where struct
-/// parameters come as pointers to a copy and a struct result is stored through `out`.
-fn export_wrappers(cx: &mut Cx, fns: &mut Vec<mir::Function>) -> Vec<mir::Export> {
+/// The `@export` functions that can cross (the others get their errors), and the members of
+/// the classes JavaScript gets handles to: their wrappers, for linear memory and (JavaScript)
+/// for WasmGC, as synthesized functions. Returns, per item, the two wrappers' ids.
+fn register_exports(cx: &mut Cx) -> Vec<(FnId, Option<FnId>)> {
     let p = cx.program;
-    let mut out = Vec::new();
     for e in &p.exports {
-        let f = p.func(e.func);
         let sig = cx.types.sigs[e.func.0 as usize].clone();
         if let Some(d) = export_problem(p, e, &sig) {
             cx.diags.push(d);
             continue;
         }
-        let js = e.abi == hir::ExportAbi::Js;
-        let by_ptr = |t: &Ty| js && matches!(t, Ty::Struct(..));
-        let mut locals = Vec::new();
-        let out_param = by_ptr(&sig.ret).then(|| {
-            locals.push(LocalDecl {
-                ty: Ty::Ref(Box::new(sig.ret.clone())),
-                name: Some("out".into()),
-            });
-            Local(0)
-        });
-        let mut args = Vec::new();
-        for (i, t) in sig.params.iter().enumerate() {
-            let l = Local(locals.len() as u32);
-            let name = f
-                .params
-                .get(i)
-                .map(|pl| f.local(*pl).name.clone())
-                .unwrap_or_default();
-            if by_ptr(t) {
-                locals.push(LocalDecl {
-                    ty: Ty::Ref(Box::new(t.clone())),
-                    name: Some(name),
-                });
-                args.push(Operand::Copy(Place::deref(l)));
-            } else {
-                locals.push(LocalDecl {
-                    ty: t.clone(),
-                    name: Some(name),
-                });
-                args.push(Operand::Copy(Place::local(l)));
-            }
-        }
-        let params: Vec<Local> = (0..locals.len() as u32).map(Local).collect();
-        let result = has_value(&sig.ret).then(|| {
-            locals.push(LocalDecl {
-                ty: sig.ret.clone(),
-                name: None,
-            });
-            Local(locals.len() as u32 - 1)
-        });
-        let (ret, last) = match (out_param, result) {
-            (Some(o), Some(r)) => (
-                Ty::Void,
-                mir::BasicBlock {
-                    term_loc: Default::default(),
-                    stmts: vec![mir::Statement {
-                        place: Place::deref(o),
-                        rvalue: Rvalue::Use(Operand::Copy(Place::local(r))),
-                        loc: Loc::default(),
-                    }],
-                    term: Terminator::Return(None),
-                },
-            ),
-            _ => (
-                sig.ret.clone(),
-                mir::BasicBlock {
-                    term_loc: Default::default(),
-                    stmts: Vec::new(),
-                    term: Terminator::Return(result.map(|r| Operand::Copy(Place::local(r)))),
-                },
-            ),
-        };
-        let blocks = vec![
-            mir::BasicBlock {
-                term_loc: Default::default(),
-                stmts: Vec::new(),
-                term: Terminator::Call {
-                    callee: Callee::Fn(e.func),
-                    args,
-                    dest: result.map(Place::local),
-                    next: BlockId(1),
-                    loc: Loc::default(),
-                },
-            },
-            last,
-        ];
-        let wrapper = FnId(fns.len() as u32);
-        fns.push(mir::Function {
-            library: false,
-            track_caller: false,
-            name: format!("{}<export>", e.name),
-            params,
-            ret,
-            locals,
-            blocks,
-        });
-        out.push(mir::Export {
-            wrapper,
+        cx.export_items.push(ExportItem {
             func: e.func,
-            name: e.name.clone(),
             abi: e.abi,
-            params: f
-                .params
-                .iter()
-                .zip(&sig.params)
-                .map(|(l, t)| (f.local(*l).name.clone(), t.clone()))
-                .collect(),
-            ret: sig.ret.clone(),
+            name: e.name.clone(),
+            span: e.span,
+            member: None,
+            array: None,
+            promise_value: None,
+            promise_key: None,
         });
     }
-    out
+    // Handle classes (#77): what the JavaScript side reaches from the exports, members' types
+    // included.
+    let mut classes: Vec<StructId> = Vec::new();
+    let mut k = 0;
+    // (Through arrays, nullables and structs: they cross with handles in them.)
+    fn note(p: &hir::Program, t: &Ty, classes: &mut Vec<StructId>, seen: &mut Vec<StructId>) {
+        match t {
+            Ty::Nullable(i) | Ty::Array(i) => note(p, i, classes, seen),
+            Ty::Class(sid, _, args)
+                if args.is_empty() && !classes.contains(sid) && promise_args(p, t).is_none() =>
+            {
+                classes.push(*sid);
+            }
+            Ty::Struct(sid, _, args) if args.is_empty() && !seen.contains(sid) => {
+                seen.push(*sid);
+                for f in &p.struct_def(*sid).fields {
+                    note(p, &f.ty, classes, seen);
+                }
+            }
+            Ty::Enum(eid, _, args) if args.is_empty() => {
+                for v in &p.enum_def(*eid).variants {
+                    for f in &v.fields {
+                        note(p, &f.ty, classes, seen);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let note = |t: &Ty, classes: &mut Vec<StructId>| note(p, t, classes, &mut Vec::new());
+    for it in &cx.export_items {
+        if it.abi == hir::ExportAbi::Js {
+            let sig = &cx.types.sigs[it.func.0 as usize];
+            for t in sig.params.iter().chain([&sig.ret]) {
+                note(t, &mut classes);
+            }
+        }
+    }
+    while k < classes.len() {
+        let sid = classes[k];
+        k += 1;
+        let d = p.struct_def(sid);
+        let this = p.struct_ty(sid);
+        let members = d
+            .methods
+            .iter()
+            .map(|(n, f)| (n, f, mir::MemberKind::Method))
+            .chain(
+                d.getters
+                    .iter()
+                    .map(|(n, f)| (n, f, mir::MemberKind::Getter)),
+            )
+            .chain(
+                d.setters
+                    .iter()
+                    .map(|(n, f)| (n, f, mir::MemberKind::Setter)),
+            );
+        for (name, f, kind) in members {
+            let hf = p.func(*f);
+            let hidden = name.starts_with("__")
+                || name == "constructor"
+                || d.private.contains(name)
+                || d.protected.contains(name)
+                || !hf.generics.is_empty()
+                || hf.generator
+                || hf.rest
+                || hf.defaults.iter().any(Option::is_some);
+            if hidden {
+                continue;
+            }
+            let sig = &cx.types.sigs[f.0 as usize];
+            let crosses = sig.params.iter().all(|t| js_cross(p, t).is_ok())
+                && match promise_args(p, &sig.ret) {
+                    Some((t, _)) => t == Ty::Void || js_cross(p, &t).is_ok(),
+                    None => sig.ret == Ty::Void || js_cross(p, &sig.ret).is_ok(),
+                };
+            if !crosses {
+                continue;
+            }
+            for t in sig.params.iter().chain([&sig.ret]) {
+                note(t, &mut classes);
+            }
+            let slot = if kind == mir::MemberKind::Method {
+                d.virtual_slots
+                    .iter()
+                    .find(|(n, _)| n == name)
+                    .map(|(_, s)| *s)
+            } else {
+                None
+            };
+            let tag = match kind {
+                mir::MemberKind::Method => "",
+                mir::MemberKind::Getter => "get$",
+                mir::MemberKind::Setter => "set$",
+            };
+            cx.export_items.push(ExportItem {
+                func: *f,
+                abi: hir::ExportAbi::Js,
+                name: format!("{}${tag}{name}", d.name),
+                span: d.name_span,
+                member: Some((this.clone(), name.clone(), kind, slot)),
+                array: None,
+                promise_value: None,
+                promise_key: None,
+            });
+        }
+    }
+    // Arrays shared with JavaScript (#77): each element type that crosses gets the operations
+    // the glue's proxies call.
+    fn arrays_in(p: &hir::Program, t: &Ty, out: &mut Vec<Ty>, seen: &mut Vec<StructId>) {
+        match t {
+            Ty::Array(e) => {
+                if !out.contains(e) {
+                    out.push((**e).clone());
+                }
+                arrays_in(p, e, out, seen);
+            }
+            Ty::Nullable(i) => arrays_in(p, i, out, seen),
+            Ty::Struct(sid, _, args) if args.is_empty() && !seen.contains(sid) => {
+                seen.push(*sid);
+                for f in &p.struct_def(*sid).fields {
+                    arrays_in(p, &f.ty, out, seen);
+                }
+            }
+            Ty::Enum(eid, _, args) if args.is_empty() => {
+                for v in &p.enum_def(*eid).variants {
+                    for f in &v.fields {
+                        arrays_in(p, &f.ty, out, seen);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut elems: Vec<Ty> = Vec::new();
+    let mut k = 0;
+    while k < cx.export_items.len() {
+        let it = &cx.export_items[k];
+        k += 1;
+        if it.abi != hir::ExportAbi::Js || it.array.is_some() {
+            continue;
+        }
+        let sig = it.sig(cx);
+        let value = promise_args(p, &sig.ret).map(|(t, _)| t);
+        for t in sig
+            .params
+            .iter()
+            .chain([value.as_ref().unwrap_or(&sig.ret)])
+        {
+            arrays_in(p, t, &mut elems, &mut Vec::new());
+        }
+    }
+    for (key, elem) in elems.iter().enumerate() {
+        use mir::ArrayOp::*;
+        for (op, f) in [
+            (New, "__jsArrNew"),
+            (Len, "__jsArrLen"),
+            (Get, "__jsArrGet"),
+            (Set, "__jsArrSet"),
+            (Push, "__jsArrPush"),
+            (Truncate, "__jsArrTruncate"),
+        ] {
+            cx.export_items.push(ExportItem {
+                func: cx.core_fn(f),
+                abi: hir::ExportAbi::Js,
+                name: format!(
+                    "__arr{key}${}",
+                    f.trim_start_matches("__jsArr").to_lowercase()
+                ),
+                span: p.func(p.entry).span,
+                member: None,
+                array: Some((key, elem.clone(), op)),
+                promise_value: None,
+                promise_key: None,
+            });
+        }
+    }
+    // Async exports' promises (#77): their values are read once they settle.
+    let mut promises: Vec<Ty> = Vec::new();
+    for i in 0..cx.export_items.len() {
+        let it = &cx.export_items[i];
+        if it.abi != hir::ExportAbi::Js || it.array.is_some() {
+            continue;
+        }
+        let ret = it.sig(cx).ret;
+        if !matches!(promise_args(p, &ret), Some((t, _)) if t != Ty::Void) {
+            continue;
+        }
+        let key = match promises.iter().position(|t| *t == ret) {
+            Some(k) => k,
+            None => {
+                promises.push(ret.clone());
+                let Ty::Class(sid, ..) = &ret else {
+                    unreachable!("a promise")
+                };
+                let m = p.struct_def(*sid).method("__jsValue").expect("core method");
+                cx.export_items.push(ExportItem {
+                    func: m,
+                    abi: hir::ExportAbi::Js,
+                    name: format!("__prom{}$value", promises.len() - 1),
+                    span: p.func(p.entry).span,
+                    member: None,
+                    array: None,
+                    promise_value: Some((promises.len() - 1, ret.clone())),
+                    promise_key: None,
+                });
+                promises.len() - 1
+            }
+        };
+        cx.export_items[i].promise_key = Some(key);
+    }
+    (0..cx.export_items.len())
+        .map(|i| {
+            let wrapper = cx.synth(Synth::Export(i, false));
+            let gc = (cx.export_items[i].abi == hir::ExportAbi::Js)
+                .then(|| cx.synth(Synth::Export(i, true)));
+            (wrapper, gc)
+        })
+        .collect()
+}
+
+/// The program's exports, once the synthesized functions have their ids (`first_synth` on).
+fn exports_of(cx: &Cx, pending: Vec<(FnId, Option<FnId>)>, first_synth: u32) -> Vec<mir::Export> {
+    let p = cx.program;
+    let fix = |f: FnId| FnId(first_synth + f.0 - SYNTH_BASE);
+    pending
+        .into_iter()
+        .zip(&cx.export_items)
+        .map(|((wrapper, gc), e)| {
+            let f = p.func(e.func);
+            let sig = &e.sig(cx);
+            let js = e.abi == hir::ExportAbi::Js;
+            let promise = if js && e.promise_value.is_none() {
+                promise_args(p, &sig.ret)
+            } else {
+                None
+            };
+            let mut params: Vec<(String, Ty)> = Vec::new();
+            if let Some(this) = e.this_ty() {
+                params.push(("this".into(), this.clone()));
+            }
+            for (l, t) in f.params.iter().zip(&sig.params) {
+                params.push((f.local(*l).name.clone(), t.clone()));
+            }
+            mir::Export {
+                wrapper: fix(wrapper),
+                gc_wrapper: gc.map(fix),
+                func: e.func,
+                name: e.name.clone(),
+                abi: e.abi,
+                params,
+                ret: sig.ret.clone(),
+                promise: promise.map(|(t, _)| t),
+                promise_key: e.promise_key,
+                promise_value: e.promise_value.as_ref().map(|(k, _)| *k),
+                member: e
+                    .member
+                    .as_ref()
+                    .map(|(t, name, kind, _)| (t.to_string(), name.clone(), *kind)),
+                array: e.array.as_ref().map(|(k, _, op)| (*k, *op)),
+            }
+        })
+        .collect()
+}
+
+/// `T` and `E` of `Promise<T, E>` (an async function's result).
+fn promise_args(p: &hir::Program, t: &Ty) -> Option<(Ty, Ty)> {
+    match t {
+        Ty::Class(sid, _, args)
+            if args.len() == 2
+                && p.struct_def(*sid).name == "Promise"
+                && p.prelude_files.contains(&p.struct_def(*sid).name_span.file) =>
+        {
+            Some((args[0].clone(), args[1].clone()))
+        }
+        _ => None,
+    }
+}
+
+/// Why a value of type `t` can't cross to JavaScript, if it can't (spec §12.3, #77). What
+/// crosses is converted to its JavaScript form, nothing as JSON text: numbers, `bool`,
+/// strings (a `char` is a one-character string), class instances (handles), arrays (shared: the
+/// glue's live proxies), structs (objects), enums (a unit variant's name, `{ Name: { … } }`
+/// for one with fields) and nullables of those (`null`).
+pub fn js_cross(p: &hir::Program, t: &Ty) -> Result<(), String> {
+    match js_problem(p, t, &mut Vec::new()) {
+        None => Ok(()),
+        Some(why) => Err(why),
+    }
+}
+
+fn js_problem(p: &hir::Program, t: &Ty, seen: &mut Vec<StructId>) -> Option<String> {
+    match t {
+        Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Str | Ty::Char => None,
+        Ty::Class(_, _, args) if args.is_empty() => None,
+        Ty::Array(e) if has_value(e) => js_problem(p, e, seen),
+        Ty::Nullable(e) if has_value(e) => js_problem(p, e, seen),
+        Ty::Lits(..) | Ty::Distinct(..) | Ty::Immutable(_) => js_problem(p, &t.erase(), seen),
+        Ty::Struct(sid, name, args) if args.is_empty() => {
+            if seen.contains(sid) {
+                return None;
+            }
+            seen.push(*sid);
+            p.struct_def(*sid).fields.iter().find_map(|f| {
+                js_problem(p, &f.ty, seen).map(|why| format!("field `{name}.{}`: {why}", f.name))
+            })
+        }
+        Ty::Enum(eid, name, args) if args.is_empty() => {
+            p.enum_def(*eid).variants.iter().find_map(|v| {
+                v.fields.iter().find_map(|f| {
+                    js_problem(p, &f.ty, seen)
+                        .map(|why| format!("variant `{name}.{}`: {why}", v.name))
+                })
+            })
+        }
+        _ => Some(format!(
+            "`{t}` can't cross to JavaScript (numbers, `bool`, strings, classes, and structs, arrays, enums and nullables of those can)"
+        )),
+    }
+}
+
+/// Whether a JavaScript export takes or gives `t` through a buffer on linear memory: a value
+/// aggregate (a struct, an enum, a nullable of a value type).
+fn js_by_ptr(t: &Ty) -> bool {
+    match t {
+        Ty::Struct(..) | Ty::Enum(..) => true,
+        Ty::Nullable(inner) => !inner.is_ref(),
+        Ty::Lits(..) | Ty::Distinct(..) | Ty::Immutable(_) => js_by_ptr(&t.erase()),
+        _ => false,
+    }
+}
+
+impl FnBuilder<'_, '_> {
+    /// The body of `Synth::Export(i, gc)` (spec §12.4): converts the arguments, calls the
+    /// exported function and converts its result.
+    ///
+    /// - C: a `@pod` struct comes through a pointer (a C shim passes it by value, #76), a
+    ///   string as a `const char *` and goes back as a `malloc`ed copy.
+    /// - JavaScript: structs of direct values come through pointers on linear memory; values
+    ///   with arrays, enums or nullables in them as JSON text (#77). An async function takes
+    ///   the id of the JavaScript promise it settles (with its value as JSON) instead of
+    ///   returning. An exception (also a bad JSON argument) is thrown in JavaScript.
+    fn export_body(&mut self, i: usize, gc: bool) -> (String, Vec<Local>, Ty) {
+        let p = self.cx.program;
+        let e = self.cx.export_items[i].clone();
+        let span = e.span;
+        let f = p.func(e.func);
+        let sig = e.sig(self.cx);
+        let js = e.abi == hir::ExportAbi::Js;
+        // (Value aggregates through buffers on linear memory; C's `@pod` structs too, #76.)
+        let by_ptr = |t: &Ty| {
+            !gc && if js {
+                js_by_ptr(t)
+            } else {
+                matches!(t, Ty::Struct(..))
+            }
+        };
+        let c_str = |t: &Ty| !js && *t == Ty::Str;
+        let c_ptr = Ty::Ref(Box::new(Ty::Int(IntTy::U8)));
+        let promise = if js && e.promise_value.is_none() {
+            promise_args(p, &sig.ret)
+        } else {
+            None
+        };
+        let named = |b: &mut Self, ty: Ty, name: &str| {
+            let l = b.temp(ty);
+            b.locals[l.0 as usize].name = Some(name.to_string());
+            l
+        };
+        let mut params = Vec::new();
+        let out = (promise.is_none() && by_ptr(&sig.ret)).then(|| {
+            let l = named(self, Ty::Ref(Box::new(sig.ret.clone())), "out");
+            params.push(l);
+            l
+        });
+        let promise_id = promise.as_ref().map(|_| {
+            let l = named(self, Ty::INT, "promise");
+            params.push(l);
+            l
+        });
+        // A handle class's member, or a promise whose value is read: the instance (#77).
+        let this = e.this_ty().map(|t| {
+            let l = named(self, t.clone(), "this");
+            params.push(l);
+            l
+        });
+        // The parameters as they arrive, then what each becomes.
+        let mut arrived = Vec::new();
+        for (k, t) in sig.params.iter().enumerate() {
+            let name = f
+                .params
+                .get(k)
+                .map(|pl| f.local(*pl).name.clone())
+                .unwrap_or_default();
+            let abi = if by_ptr(t) {
+                Ty::Ref(Box::new(t.clone()))
+            } else if c_str(t) {
+                c_ptr.clone()
+            } else {
+                t.clone()
+            };
+            let l = named(self, abi, &name);
+            params.push(l);
+            arrived.push((l, t.clone()));
+        }
+        // (An async export returns its promise: the glue reads the value once it settles.)
+        let abi_ret = if out.is_some() {
+            Ty::Void
+        } else if c_str(&sig.ret) {
+            c_ptr.clone()
+        } else {
+            sig.ret.clone()
+        };
+        // An exception anywhere below goes to JavaScript.
+        let handler = js.then(|| {
+            let h = self.new_block();
+            self.handlers.push(h);
+            h
+        });
+        let mut args: Vec<Operand> = this
+            .into_iter()
+            .map(|l| Operand::Copy(Place::local(l)))
+            .collect();
+        for (l, t) in &arrived {
+            let v = Operand::Copy(Place::local(*l));
+            args.push(if by_ptr(t) {
+                Operand::Copy(Place::deref(*l))
+            } else if c_str(t) {
+                let id = self.cx.core_fn("pico_str_from_c");
+                self.call_fn_value(id, vec![v], Ty::Str, span)
+            } else {
+                v
+            });
+        }
+        let r = match &e.member {
+            // (Overridden in a subclass: the instance's own method.)
+            Some((.., Some(slot))) => {
+                let loc = self.loc(span);
+                let dest = has_value(&sig.ret).then(|| Place::local(self.temp(sig.ret.clone())));
+                let next = self.new_block();
+                self.terminate(Terminator::Call {
+                    callee: Callee::Virtual {
+                        slot: *slot,
+                        decl: e.func,
+                    },
+                    args,
+                    dest: dest.clone(),
+                    next,
+                    loc,
+                });
+                self.switch_to(next);
+                dest.map_or(Operand::Const(Const::Void), Operand::Copy)
+            }
+            _ => {
+                // (An array operation, a promise's value: the core function's instance.)
+                let subst = e.subst();
+                let callee = if subst.is_empty() {
+                    e.func
+                } else {
+                    self.cx.instance(e.func, subst)
+                };
+                self.call_fn_value(callee, args, sig.ret.clone(), span)
+            }
+        };
+        let value = if let (Some((t, err)), Some(id)) = (&promise, promise_id) {
+            let pid = Operand::Copy(Place::local(id));
+            let Ty::Class(sid, ..) = &sig.ret else {
+                unreachable!("a promise")
+            };
+            let m = p
+                .struct_def(*sid)
+                .method("__jsSettle")
+                .expect("core method");
+            let f = self.cx.instance(
+                m,
+                vec![(Ty::type_owner(*sid), vec![t.clone(), err.clone()])],
+            );
+            let held = self.rvalue_to_temp(Rvalue::Use(r), sig.ret.clone(), span);
+            self.call_fn_value(f, vec![held.clone(), pid], Ty::Void, span);
+            Some(held)
+        } else if let Some(o) = out {
+            self.assign(Place::deref(o), Rvalue::Use(r), span);
+            None
+        } else if c_str(&sig.ret) {
+            let id = self.cx.core_fn("pico_str_dup");
+            Some(self.call_fn_value(id, vec![r], c_ptr.clone(), span))
+        } else {
+            has_value(&sig.ret).then_some(r)
+        };
+        self.terminate(Terminator::Return(value));
+        if let Some(h) = handler {
+            self.handlers.pop();
+            self.switch_to(h);
+            let (raw, tag) = self.take_exception(span);
+            let (class, msg) = self.exception_text(&raw, &tag, span);
+            let throw = self.cx.core_fn("__jsThrow");
+            self.call_fn_value(throw, vec![class, msg], Ty::Void, span);
+            let undef = has_value(&abi_ret).then(|| Operand::Const(Const::Undef(abi_ret.clone())));
+            self.terminate(Terminator::Return(undef));
+        }
+        let kind = if gc { "export gc" } else { "export" };
+        (format!("{}<{kind}>", e.name), params, abi_ret)
+    }
 }
 
 /// Without timers, microtasks or a `FinalizationRegistry` there's no loop to run at exit: the
@@ -806,6 +1260,67 @@ struct Cx<'a> {
     /// The types values of `unknown` were made from (#53), by tag (from 2: 0 is null, 1 a class
     /// object).
     unknown_tags: Vec<Ty>,
+    /// What gets an export wrapper (`Synth::Export` indexes it): `@export` functions, then
+    /// the methods, getters and setters of the classes JavaScript gets handles to (#77).
+    export_items: Vec<ExportItem>,
+}
+
+/// A function JavaScript or C calls through a wrapper.
+#[derive(Clone, Debug)]
+struct ExportItem {
+    func: FnId,
+    abi: hir::ExportAbi,
+    /// What the outside calls it (a method: `Class$name`).
+    name: String,
+    span: Span,
+    /// A member of a handle class: the class, the member's name and kind, and its vtable slot.
+    member: Option<(Ty, String, mir::MemberKind, Option<u32>)>,
+    /// An operation of the arrays of element type `.1` (key `.0`) shared with JavaScript (#77):
+    /// `func` is the core library's generic function, instantiated for the element type.
+    array: Option<(usize, Ty, mir::ArrayOp)>,
+    /// The value of a settled promise of type `.1` (key `.0`), what an async export's
+    /// JavaScript promise resolves with (#77): `func` is `Promise.__jsValue`.
+    promise_value: Option<(usize, Ty)>,
+    /// An async export: the key of its promise type's `promise_value`.
+    promise_key: Option<usize>,
+}
+
+impl ExportItem {
+    /// The instance a member or a promise's value is read from (the wrapper's first
+    /// parameter).
+    fn this_ty(&self) -> Option<&Ty> {
+        match (&self.member, &self.promise_value) {
+            (Some((t, ..)), _) | (_, Some((_, t))) => Some(t),
+            _ => None,
+        }
+    }
+
+    /// The type arguments `func` is instantiated with (an array operation's element type, a
+    /// promise's `T` and `E`).
+    fn subst(&self) -> Vec<(u32, Vec<Ty>)> {
+        match (&self.array, &self.promise_value) {
+            (Some((_, elem, _)), _) => vec![(self.func.0, vec![elem.clone()])],
+            (_, Some((_, Ty::Class(sid, _, args)))) => {
+                vec![(Ty::type_owner(*sid), args.to_vec())]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// The signature the wrapper calls (with `subst`).
+    fn sig(&self, cx: &Cx) -> pico_sema::FnSig {
+        let g = &cx.types.sigs[self.func.0 as usize];
+        let subst = self.subst();
+        let sub = |t: &Ty| {
+            subst
+                .iter()
+                .fold(t.clone(), |t, (owner, args)| t.subst(*owner, args))
+        };
+        pico_sema::FnSig {
+            params: g.params.iter().map(sub).collect(),
+            ret: sub(&g.ret),
+        }
+    }
 }
 
 /// The core library's reflection functions, which calls replace with synthesized ones.
@@ -853,6 +1368,10 @@ enum Synth {
     /// A call of C variadic extern `f` with extra arguments of these types: its parameters,
     /// then the extras (native code calls the C function; the interpreter panics).
     CVariadic(FnId, Vec<Ty>),
+    /// The wrapper of export item `.0` (spec §12.4): what C or JavaScript calls. `.1`:
+    /// the WasmGC build's (structs by value) rather than the linear-memory one's (structs
+    /// through pointers, a struct result into a buffer given first).
+    Export(usize, bool),
     /// `(u: unknown) -> T?`: what an `unknown` holds as class or interface type `T`, or null
     /// (#53). Built once the rest is lowered (it lists the types that went into `unknown`).
     UnknownTest(Ty),
@@ -1236,7 +1755,7 @@ impl Cx<'_> {
             | Synth::Debug(t) => t,
             Synth::Info { of, .. } => of,
             Synth::JsonRead(t) | Synth::JsonWrite(t) | Synth::UnknownTest(t) => t,
-            Synth::CVariadic(..) => &Ty::Void,
+            Synth::CVariadic(..) | Synth::Export(..) => &Ty::Void,
         };
         let span = match about {
             Ty::Struct(sid, _, _) | Ty::Class(sid, _, _) => self.program.struct_def(*sid).name_span,
@@ -1328,6 +1847,10 @@ impl Cx<'_> {
                 b.access_body(t, Access::Show, obj, fid, None, span);
                 (format!("{t}.<show field>"), vec![obj, fid], Ty::Str, None)
             }
+            Synth::Export(i, gc) => {
+                let (name, params, ret) = b.export_body(*i, *gc);
+                (name, params, ret, None)
+            }
             Synth::CVariadic(f, extra) => {
                 let sig = b.cx.sig(*f);
                 let name = b.cx.program.func(*f).name.clone();
@@ -1365,10 +1888,12 @@ impl Cx<'_> {
                 term: term.unwrap_or(Terminator::Unreachable),
             })
             .collect();
+        // (Export wrappers are the program's own: always compiled, no caller locations.)
+        let own = matches!(what, Synth::Export(..));
         mir::Function {
             name,
-            library: true,
-            track_caller: true,
+            library: !own,
+            track_caller: !own,
             params,
             ret,
             locals: b.locals,
