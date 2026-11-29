@@ -45,13 +45,23 @@ fn notices_list_what_is_linked_in() {
     assert!(!hello.contains("musl"), "{hello}");
     assert!(!hello.contains("Unicode"), "{hello}");
 
-    // Unicode data (#62) only where it's used: here a regex property class.
+    // Unicode data (#61, #62) only where it's used: a regex property class, a locale format.
     let uni = build(&d, "println(/\\p{Lu}/u.test(\"A\"))\n", "uni", None);
     assert!(
         uni.contains("- Unicode data (UCD 16.0, CLDR 48), Unicode License v3\n"),
         "{uni}"
     );
     assert!(uni.contains("UNICODE LICENSE V3"), "{uni}");
+    let intl = build(
+        &d,
+        "println(new Date(0).toLocaleDateString(\"de\"))\n",
+        "intl",
+        None,
+    );
+    assert!(
+        intl.contains("- Unicode data (UCD 16.0, CLDR 48), Unicode License v3\n"),
+        "{intl}"
+    );
 
     let crypto = build(
         &d,

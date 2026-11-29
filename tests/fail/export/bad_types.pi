@@ -1,8 +1,11 @@
 // error: E0355
 // error: E0355
-// What can't cross to JavaScript: arrays (not yet), and errors thrown out of the function.
-@export("js")
-export function takesArray(xs: int[]): int { xs.length }
+// What can't cross to JavaScript (#77): a class inside an array (classes are handles, an array
+// crosses as JSON), and functions.
+class Item {}
 
 @export("js")
-export function fails(): int throws Error { throw new Error("x") }
+export function items(): Item[] { [new Item()] }
+
+@export("js")
+export function apply(f: (x: int) => int): int { f(1) }
