@@ -116,6 +116,7 @@ pub fn link_macos(
         &[
             (Part::MbedTls, &prefixed(&runtime, "mbedtls_")),
             (Part::Miniz, &prefixed(&runtime, "miniz_")),
+            (Part::Ed25519, &prefixed(&runtime, "ed25519_")),
         ],
         &[],
     )
@@ -194,6 +195,7 @@ pub fn link_wasi(
         &[
             (Part::MbedTls, &prefixed(&runtime, "mbedtls_")),
             (Part::Miniz, &prefixed(&runtime, "miniz_")),
+            (Part::Ed25519, &prefixed(&runtime, "ed25519_")),
             (Part::CompilerRt, &builtins),
         ],
         &[Part::WasiLibc, Part::WasiAdapter],
@@ -236,6 +238,7 @@ pub fn link_browser(
         &[
             (Part::MbedTls, &prefixed(&runtime, "mbedtls_")),
             (Part::Miniz, &prefixed(&runtime, "miniz_")),
+            (Part::Ed25519, &prefixed(&runtime, "ed25519_")),
             (Part::CompilerRt, &builtins),
         ],
         &[Part::WasiLibc],
@@ -468,6 +471,7 @@ fn link_gnu(
         &[
             (Part::MbedTls, &prefixed(&runtime, "mbedtls_")),
             (Part::Miniz, &prefixed(&runtime, "miniz_")),
+            (Part::Ed25519, &prefixed(&runtime, "ed25519_")),
             (Part::CompilerRt, &builtins),
         ],
         &[],
@@ -540,6 +544,7 @@ fn link_musl(
         &[
             (Part::MbedTls, &prefixed(&runtime, "mbedtls_")),
             (Part::Miniz, &prefixed(&runtime, "miniz_")),
+            (Part::Ed25519, &prefixed(&runtime, "ed25519_")),
             (Part::CompilerRt, &builtins),
         ],
         &[Part::Musl],
@@ -605,6 +610,7 @@ pub fn link_windows(
         &[
             (Part::MbedTls, &prefixed(&runtime, "mbedtls_")),
             (Part::Miniz, &prefixed(&runtime, "miniz_")),
+            (Part::Ed25519, &prefixed(&runtime, "ed25519_")),
             (Part::Musl, &libm),
             (Part::CompilerRt, &builtins),
         ],
@@ -990,6 +996,8 @@ fn runtime_jobs(t: Target, libc: &Libc) -> Result<Vec<Job>, String> {
     common.push("-DMBEDTLS_USER_CONFIG_FILE=\"pico_mbedtls_config.h\"".into());
     let miniz = pico_runtime::miniz_dir();
     common.push(format!("-I{}", miniz.display()));
+    let ed25519 = pico_runtime::ed25519_dir();
+    common.push(format!("-I{}", ed25519.display()));
     common.extend(pico_runtime::MINIZ_DEFINES.map(|d| format!("-D{d}")));
     // The bundled tz database (pico_tzdata.c embeds it on Windows).
     let tz = pico_runtime::canonical(&pico_runtime::tzdata_dir())
@@ -1004,6 +1012,7 @@ fn runtime_jobs(t: Target, libc: &Libc) -> Result<Vec<Job>, String> {
         (pico_runtime::source_dir(), "-std=c11", ""),
         (mbed.join("library"), "-std=c99", "mbedtls_"),
         (miniz, "-std=c99", "miniz_"),
+        (ed25519, "-std=c99", "ed25519_"),
     ];
     if t.arch == Arch::Wasm32 {
         // The WASI bindings (`runtime/wasi`).

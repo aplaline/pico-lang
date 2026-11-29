@@ -187,13 +187,14 @@ pub fn static_lib() -> PathBuf {
 }
 
 /// The libraries linked after the runtime, in link order: pico's crypto/TLS layer, Mbed TLS,
-/// then DEFLATE (miniz).
-pub fn crypto_libs() -> [PathBuf; 3] {
+/// DEFLATE (miniz), then Ed25519.
+pub fn crypto_libs() -> [PathBuf; 4] {
     let dir = lib_dir();
     [
         dir.join("libpico_crypto.a"),
         dir.join("libpico_mbedtls.a"),
         dir.join("libpico_zlib.a"),
+        dir.join("libpico_ed25519.a"),
     ]
 }
 
@@ -228,6 +229,11 @@ pub fn musl_dir() -> PathBuf {
 /// The vendored Mbed TLS (`third_party/mbedtls`, with `include/` and `library/`).
 pub fn mbedtls_dir() -> PathBuf {
     include_dir().join("../../third_party/mbedtls")
+}
+
+/// The vendored Ed25519 (#69).
+pub fn ed25519_dir() -> PathBuf {
+    include_dir().join("../../third_party/ed25519")
 }
 
 /// The vendored miniz (DEFLATE, #67).

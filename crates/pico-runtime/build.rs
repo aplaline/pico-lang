@@ -66,6 +66,7 @@ fn main() {
         .file(root.join("src/pico_tls.c"))
         .file(root.join("src/pico_net.c"))
         .include(mbed.join("include"))
+        .include(root.join("../third_party/ed25519"))
         .include(root.join("include"))
         .define("MBEDTLS_USER_CONFIG_FILE", user_config)
         .std("c11")
@@ -91,6 +92,23 @@ fn main() {
         .opt_level(2)
         .warnings(false)
         .compile("pico_zlib");
+    // Ed25519 (third_party/ed25519, vendored and unmodified: Mbed TLS has no EdDSA; #69), after
+    // the crypto layer that calls it.
+    let ed = root.join("../third_party/ed25519");
+    println!("cargo:rerun-if-changed={}", ed.display());
+    let mut ed_lib = cc::Build::new();
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        ed_lib.flag(format!("-mmacosx-version-min={MACOS_MIN}"));
+    }
+    for f in ED25519_SOURCES {
+        ed_lib.file(ed.join(f));
+    }
+    ed_lib
+        .include(&ed)
+        .std("c99")
+        .opt_level(2)
+        .warnings(false)
+        .compile("pico_ed25519");
     // (`compile` printed the link lines for both, glue first: the order static linking needs.)
     // On Windows (MinGW) the runtime needs winpthreads, the certificate store and the system
     // random source, for the interpreter's copy too.
@@ -110,6 +128,17 @@ fn main() {
     #[cfg(feature = "embed")]
     embed(&root);
 }
+
+/// The vendored Ed25519's sources (`third_party/ed25519`).
+const ED25519_SOURCES: [&str; 7] = [
+    "fe.c",
+    "ge.c",
+    "sc.c",
+    "sha512.c",
+    "keypair.c",
+    "sign.c",
+    "verify.c",
+];
 
 /// miniz's configuration: only the raw `mz_deflate`/`mz_inflate` streams. Must match
 /// `pico_runtime::MINIZ_DEFINES`.
@@ -157,6 +186,7 @@ fn embed(runtime: &std::path::Path) {
         "libpico_crypto.a",
         "libpico_mbedtls.a",
         "libpico_zlib.a",
+        "libpico_ed25519.a",
     ] {
         let data = std::fs::read(out.join(lib)).expect(lib);
         files.push((format!("lib/{lib}"), data));

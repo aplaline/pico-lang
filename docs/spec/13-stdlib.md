@@ -676,14 +676,21 @@ combining marks; 2 for East Asian wide characters and emoji). Decision 344.
 Both the `crypto` global and `std/crypto` run on Mbed TLS (3.6 LTS, vendored in
 `third_party/mbedtls`), natively and in the interpreter alike. The global follows Web Crypto:
 `getRandomValues(u8)` (at most 65536 bytes), `randomUUID()` and `subtle`. `subtle` has
-`digest`, `importKey`/`exportKey` (`"raw"` only), `generateKey` (HMAC, AES-GCM, AES-CBC, AES-CTR; ECDSA P-256/P-384
-and ECDH P-256/P-384/X25519 key pairs), `sign`/`verify` (HMAC; ECDSA with `r ‖ s` signatures),
-`encrypt`/`decrypt` (AES-GCM, 128-bit tags; AES-CBC with `iv` and PKCS#7 padding, a wrong padding
-rejecting as `AuthenticationFailed`; AES-CTR with `counter` and its `length` in bits, #69) and `deriveBits` (ECDH, HKDF, PBKDF2). Algorithm
+`digest`, `importKey`/`exportKey` (`"raw"`, `"pkcs8"`, `"spki"` and `"jwk"`, a `JsonWebKey`; #69),
+`generateKey` (HMAC, AES-GCM, AES-CBC, AES-CTR, AES-KW; ECDSA P-256/P-384, ECDH
+P-256/P-384/X25519, Ed25519 and RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP (`modulusLength` 1024 to
+8192, `publicExponent`, `hash`) key pairs), `sign`/`verify` (HMAC; ECDSA with `r ‖ s` signatures;
+Ed25519; RSASSA-PKCS1-v1_5 and RSA-PSS with `saltLength`), `encrypt`/`decrypt` (AES-GCM, 128-bit
+tags; AES-CBC with `iv` and PKCS#7 padding, a wrong padding rejecting as `AuthenticationFailed`;
+AES-CTR with `counter` and its `length` in bits; RSA-OAEP with `label`), `deriveBits` and
+`deriveKey` (ECDH, HKDF, PBKDF2), and `wrapKey`/`unwrapKey` (any format; AES-KW, AES-GCM/CBC/CTR or
+RSA-OAEP). RSA and the DER formats run on Mbed TLS; Ed25519 is the vendored ref10-derived
+`third_party/ed25519` (Mbed TLS has no EdDSA); a JWK is written without its unset members. Algorithm
 parameters are one struct, `Algorithm`, built from object literals (`{ name: "AES-GCM", iv }`).
 Results are `Uint8Array`s, failures reject with `CryptoError` (`kind`: `InvalidArgument`,
 `InvalidAccess`, `AuthenticationFailed`, `Internal`), and `CryptoKey` holds its bytes. A key's
-`usages` are enforced (`sign`, `verify`, `encrypt`, `decrypt`, `deriveBits`; another use is
+`usages` are enforced (`sign`, `verify`, `encrypt`, `decrypt`, `deriveBits`, `deriveKey`,
+`wrapKey`, `unwrapKey`; another use is
 `InvalidAccess`), and a raw ECDSA/ECDH public key must be a point on its curve.
 
 `std/crypto` is synchronous: `digest(alg, data)` and `hmac(alg, key, data)` (SHA-1, SHA-224,
@@ -693,4 +700,4 @@ hashes (`createHash(alg)`: `update(data)` any number of times, then `digest()` o
 ciphertext then the tag) and `open` (which throws `CryptoError` when the data doesn't
 authenticate), `EcKeyPair.generate(curve)` / `fromPrivateKey`, with `sign(hash, message)`
 (deterministic ECDSA, RFC 6979) and `agree(peerPublic)` (ECDH), `ecdsaVerify`,
-`timingSafeEqual` and `randomBytes`. Ed25519 and RSA aren't available yet.
+`timingSafeEqual` and `randomBytes`. Ed25519 and RSA are `crypto.subtle`'s only (above).
