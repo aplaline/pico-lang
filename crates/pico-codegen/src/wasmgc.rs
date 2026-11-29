@@ -106,6 +106,9 @@ const IMPORTS: &[(&str, &[ValT], &[ValT])] = &[
     ("eph_new", &[ValT::Any, ValT::Any], &[ValT::Any]),
     ("eph_get", &[ValT::Any], &[ValT::Any]),
     ("gc_collect", &[], &[]),
+    ("gc_collections", &[], &[ValT::I64]),
+    // The host's wait for a blocking top level (#352): 1 after a suspension, 0 when it can't.
+    ("host_wait", &[ValT::I64], &[ValT::I64]),
     // `std/crypto` (#78): operation `op` on `n` packed bytes in the companion module; the
     // result's bytes, or `null` and the error (`crypto_err`).
     (
@@ -5357,8 +5360,13 @@ impl<'p> Gen<'p> {
                         self.call_result(fx, s, dest.as_ref(), &Ty::Str)?;
                     }
                     Callee::Builtin(Builtin::LoopWait) => {}
+                    // (Collections: the host's `gc.collect()`s, so finalization runs after one,
+                    // #78; the rest are the pico collector's, zero here.)
                     Callee::Builtin(Builtin::GcStat) => {
-                        s.i64_const(0);
+                        self.operand(fx, s, &args[0])?;
+                        s.i64_const(3).i64_eq().if_(BlockType::Result(ValType::I64));
+                        s.call(import_index("gc_collections"));
+                        s.else_().i64_const(0).end();
                         self.call_result(fx, s, dest.as_ref(), &Ty::Int(IntTy::I64))?;
                     }
                     Callee::Builtin(Builtin::GcDumpRoots) => {}
@@ -5381,6 +5389,11 @@ impl<'p> Gen<'p> {
                             _ => -1,
                         };
                         match op {
+                            // A blocking wait: the host suspends the program (JSPI), #352.
+                            148 => {
+                                self.operand(fx, s, &args[1])?;
+                                s.call(import_index("host_wait"));
+                            }
                             // The loop is about to wait: the host waits instead.
                             138 => {
                                 self.operand(fx, s, &args[1])?;

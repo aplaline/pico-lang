@@ -147,9 +147,12 @@ class __Loop {
     if (i < 0) {
       if (waiting) {
         // Until a message (or a worker ending) wakes this thread.
+        if (this.blocking && __io(148, -1, 0, 0, "", "") > 0) return true
         __loop_wait(-1)
         return true
       }
+      // (A blocking wait in the browser: something JavaScript does may still settle it, #352.)
+      if (this.blocking && __io(148, -1, 0, 0, "", "") > 0) return true
       return false
     }
     const t = this.timers[i]
@@ -158,6 +161,11 @@ class __Loop {
       // (The browser: the host waits and resumes the loop; spec §12.3.)
       if (!this.blocking && __io(138, t.due - now, 0, 0, "", "") > 0) {
         return false
+      }
+      // (A blocking wait in the browser, a top-level `await`: the host suspends the program
+      // and runs meanwhile, #352.)
+      if (this.blocking && __io(148, t.due - now, 0, 0, "", "") > 0) {
+        return true
       }
       __loop_wait(t.due - now)
       // (Woken early by a message: that first.)

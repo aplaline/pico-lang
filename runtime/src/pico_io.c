@@ -5379,6 +5379,9 @@ JS_IMPORT(equals) int32_t js_equals(int32_t a, int32_t b);
 /* `@export("js")` (#77): an exception for the calling JavaScript code (its type's name and
  * message), and an async export's promise settled (1: with JSON text, 0: with an error). */
 JS_IMPORT(fail) void js_fail(const char *s, int32_t n, const char *t, int32_t m);
+/* A blocking wait of the top level (#352): the host suspends the program for up to `ms` (-1:
+ * until woken) and returns 1, or returns 0 when it can't (no JSPI). */
+JS_IMPORT(host_wait) int32_t js_host_wait(double ms);
 JS_IMPORT(settle) void js_settle(int32_t id, int32_t ok, const char *s, int32_t n, const char *t, int32_t m);
 
 static int64_t js_text_job(Queue *q, int32_t h);
@@ -5421,6 +5424,7 @@ static int64_t js_op(Queue *q, int64_t op, int64_t a, int64_t b, int64_t c, cons
     case 166: return js_func((int32_t)a);
     case 168: return js_module(sp, sn);
     case 145: js_fail(sp, sn, tp, tn); return 0;
+    case 148: return js_host_wait((double)a);
     case 146: js_settle((int32_t)a, 1, sp, sn, "", 0); return 0;
     case 147: js_settle((int32_t)a, 0, sp, sn, tp, tn); return 0;
     default: return js_equals((int32_t)a, (int32_t)b); /* 167 */
@@ -5581,10 +5585,11 @@ int64_t pico_io(int64_t op, int64_t a, int64_t b, int64_t c, const PicoStr *s, c
     case 158: case 159: case 160: case 161: case 162: case 163: case 164: case 165:
     case 166: case 167: case 168:
     case 145: case 146: case 147: /* `@export("js")` (#77) */
+    case 148: /* the host's wait (#352) */
 #if defined(PICO_BROWSER)
         return js_op(q, op, a, b, c, s, t);
 #else
-        return -3;
+        return op == 148 ? 0 : -3;
 #endif
     case 131: /* TextDecoder: c bytes at b as text; a = 1 rejects bad bytes (r = -InvalidData) */
         return decode_utf8(q, (const unsigned char *)(intptr_t)b, c > 0 ? (size_t)c : 0, a == 1);

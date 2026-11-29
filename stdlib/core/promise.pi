@@ -528,7 +528,8 @@ function __awaitTop<T, E extends Throwable>(p: Promise<T, E>): T throws E {
     done = true
   })
   const l = __theLoop()
-  // (In the browser this blocks the page until `p` settles: there's no suspending.)
+  // (In the browser the loop's waits suspend the program, with JSPI, so the page runs
+  // meanwhile, #352; without JSPI they block it.)
   const outer = l.blocking
   l.blocking = true
   while (!done) {
