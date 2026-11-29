@@ -1253,7 +1253,10 @@ class Date {
   /// println(d.toLocaleString("de-DE", { timeZone: "Europe/Berlin" }))   // 10.3.2024, 14:05:09
   /// println(d.toLocaleString("ja-JP", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Tokyo" }))   // 2024年3月10日日曜日 22:05
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     __intlFormatDate(this.t, locales, options, "any", "all")
   }
 
@@ -1265,7 +1268,10 @@ class Date {
   /// println(d.toLocaleDateString("en-GB", { timeZone: "UTC" }))   // 10/03/2024
   /// println(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }))   // dimanche 10 mars
   /// ```
-  public toLocaleDateString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleDateString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     __intlFormatDate(this.t, locales, options, "date", "date")
   }
 
@@ -1277,7 +1283,10 @@ class Date {
   /// println(d.toLocaleTimeString("en-US", { timeZone: "UTC" }))   // 1:05:00 PM
   /// println(d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }))   // 13:05
   /// ```
-  public toLocaleTimeString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleTimeString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     __intlFormatDate(this.t, locales, options, "time", "time")
   }
 

@@ -3,7 +3,15 @@
 // the core library, `<core>/intl.pi`, shared with `Date.toLocaleString`). Import it as
 // `import * as Intl from "std/intl"` to write `new Intl.DateTimeFormat(…)`.
 
-import { DateTime, Instant, PlainDate, PlainDateTime, PlainMonthDay, PlainTime, PlainYearMonth } from "std/time"
+import {
+  DateTime,
+  Instant,
+  PlainDate,
+  PlainDateTime,
+  PlainMonthDay,
+  PlainTime,
+  PlainYearMonth
+} from "std/time"
 
 export { DateTimeFormatOptions }
 
@@ -72,7 +80,9 @@ export class DateTimeFormat {
   /// println(f.format(PlainTime.of(18, 30)))                                   // 18:30
   /// println(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, "Asia/Tokyo")))     // 09:15
   /// ```
-  public format(d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null): string {
+  public format(
+    d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null
+  ): string {
     const f = this.__f
     match (d) {
       null => return this.format(new Date()),
@@ -83,10 +93,33 @@ export class DateTimeFormat {
         return __intlFormatInstant(f, __floorDiv(ms, 1000), __floorMod(ms, 1000) * 1000000, null)
       },
       x: Instant => return __intlFormatInstant(f, x.__s, x.__ns, null),
-      x: DateTime => return __intlFormatInstant(f, x.instant.epochSeconds, x.nanosecond, x.zone.__zone),
+      x: DateTime => return __intlFormatInstant(
+        f,
+        x.instant.epochSeconds,
+        x.nanosecond,
+        x.zone.__zone
+      ),
       x: PlainDate => return __intlFormatPlain(f, x.year, x.month, x.day, 0, 0, 0, 0),
-      x: PlainDateTime => return __intlFormatPlain(f, x.year, x.month, x.day, x.hour, x.minute, x.second, x.nanosecond),
-      x: PlainTime => return __intlFormatPlain(f, 1970, 1, 1, x.hour, x.minute, x.second, x.nanosecond),
+      x: PlainDateTime => return __intlFormatPlain(
+        f,
+        x.year,
+        x.month,
+        x.day,
+        x.hour,
+        x.minute,
+        x.second,
+        x.nanosecond
+      ),
+      x: PlainTime => return __intlFormatPlain(
+        f,
+        1970,
+        1,
+        1,
+        x.hour,
+        x.minute,
+        x.second,
+        x.nanosecond
+      ),
       x: PlainYearMonth => return __intlFormatPlain(f, x.year, x.month, 1, 0, 0, 0, 0),
       x: PlainMonthDay => return __intlFormatPlain(f, 1972, x.month, x.day, 0, 0, 0, 0),
     }

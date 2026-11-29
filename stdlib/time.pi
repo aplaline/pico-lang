@@ -981,7 +981,10 @@ export class Instant {
   /// const i = Instant.parse("2024-03-10T13:05:00Z")
   /// println(i.toLocaleString("en-GB", { timeZone: "UTC" }))   // 10/03/2024, 13:05:00
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     const f = new __DateTimeFormat(__intlPick(locales), options, "any", "all")
     return __intlFormatInstant(f, this.__s, this.__ns, null)
   }
@@ -1848,7 +1851,10 @@ export class DateTime implements Formattable {
   /// println(dt.toLocaleString("pl-PL"))                          // 10.03.2024, 13:05:00
   /// println(dt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "long" }))   // Mar 10, 2024, 1:05:00 PM GMT+1
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     const f = new __DateTimeFormat(__intlPick(locales), options, "any", "all")
     return __intlFormatInstant(f, this.instant.__s, this.nanosecond, this.zone.__zone)
   }
@@ -2599,7 +2605,10 @@ export class PlainTime implements Formattable {
   /// println(PlainTime.of(18, 30).toLocaleString("en-US"))                                   // 6:30:00 PM
   /// println(PlainTime.of(18, 30).toLocaleString("de-DE", { hour: "numeric", minute: "2-digit" }))   // 18:30
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     const f = new __DateTimeFormat(__intlPick(locales), options, "time", "time")
     return __intlFormatPlain(f, 1970, 1, 1, this.hour, this.minute, this.second, this.nanosecond)
   }
@@ -3002,7 +3011,10 @@ export class PlainDate implements Formattable {
   /// println(d.toLocaleString("en-US"))                          // 7/4/2024
   /// println(d.toLocaleString("es-ES", { dateStyle: "full" }))   // jueves, 4 de julio de 2024
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     const f = new __DateTimeFormat(__intlPick(locales), options, "date", "date")
     return __intlFormatPlain(f, this.year, this.month, this.day, 0, 0, 0, 0)
   }
@@ -3443,9 +3455,21 @@ export class PlainDateTime implements Formattable {
   /// println(t.toLocaleString("en-US"))                                            // 7/4/2024, 9:05:00 AM
   /// println(t.toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }))   // 4 juillet 2024 à 09:05
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     const f = new __DateTimeFormat(__intlPick(locales), options, "any", "all")
-    return __intlFormatPlain(f, this.year, this.month, this.day, this.hour, this.minute, this.second, this.nanosecond)
+    return __intlFormatPlain(
+      f,
+      this.year,
+      this.month,
+      this.day,
+      this.hour,
+      this.minute,
+      this.second,
+      this.nanosecond
+    )
   }
 
   /// Formatted by `pattern`, with the letters of `DateTime.format` but the zone's.
@@ -3674,7 +3698,10 @@ export class PlainYearMonth implements Formattable {
   /// println(PlainYearMonth.of(2024, 7).toLocaleString("en-US"))                                 // 7/2024
   /// println(PlainYearMonth.of(2024, 7).toLocaleString("it-IT", { month: "long", year: "numeric" }))   // luglio 2024
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     const f = new __DateTimeFormat(__intlPick(locales), options, "date", "ym")
     return __intlFormatPlain(f, this.year, this.month, 1, 0, 0, 0, 0)
   }
@@ -3801,7 +3828,10 @@ export class PlainMonthDay implements Formattable {
   /// println(PlainMonthDay.of(12, 24).toLocaleString("en-US"))                                // 12/24
   /// println(PlainMonthDay.of(12, 24).toLocaleString("nl-NL", { month: "long", day: "numeric" }))   // 24 december
   /// ```
-  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+  public toLocaleString(
+    locales: string | string[] | null = null,
+    options: DateTimeFormatOptions? = null
+  ): string {
     const f = new __DateTimeFormat(__intlPick(locales), options, "date", "md")
     return __intlFormatPlain(f, 1972, this.month, this.day, 0, 0, 0, 0)
   }
