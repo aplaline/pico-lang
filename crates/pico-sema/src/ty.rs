@@ -497,6 +497,21 @@ impl fmt::Display for Ty {
             Ty::Never => f.write_str("never"),
             Ty::Unknown => f.write_str("unknown"),
             Ty::Null => f.write_str("null"),
+            // An anonymous object type (#53): its name is its field names, `{a, b}`.
+            Ty::Struct(_, name, args) if name.starts_with('{') => {
+                let names = name.trim_start_matches('{').trim_end_matches('}');
+                let parts: Vec<String> = names
+                    .split(", ")
+                    .filter(|n| !n.is_empty())
+                    .zip(args.iter())
+                    .map(|(n, t)| format!("{n}: {t}"))
+                    .collect();
+                if parts.is_empty() {
+                    f.write_str("{}")
+                } else {
+                    write!(f, "{{ {} }}", parts.join(", "))
+                }
+            }
             Ty::Struct(_, name, args)
             | Ty::Class(_, name, args)
             | Ty::Iface(_, name, args)

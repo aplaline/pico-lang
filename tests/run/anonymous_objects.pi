@@ -1,0 +1,99 @@
+// Anonymous object types (#53): literals without a type, `{ a: T }` types (the same type in
+// any field order), as fields, parameters and results, in generic code, shown and as JSON; and
+// `...rest` in object patterns of structs, class instances and anonymous objects.
+// expect: 1
+// expect: pt
+// expect: 3
+// expect: 12
+// expect: 2
+// expect: 30
+// expect: { name: "pt", x: 1 }
+// expect: 2.5
+// expect: pt
+// expect: { name: "pt", x: 1 }
+// expect: {"name":"pt","x":1}
+// expect: {}
+// expect: { inner: { v: [1, 2] }, ok: true }
+// expect: 2
+// expect: 16
+// expect: 1
+// expect: { y: 2, z: 3 }
+// expect: 5
+// expect: ann { age: 30 }
+// expect: 1 {}
+// expect: { v: [1], w: true }
+// expect: 3
+// expect: 6
+// expect: b { size: { h: 3, w: 2 } }
+// expect: { id: 7 }
+// expect: 1 { d: 3, h: 2 }
+const p = { x: 1, name: "pt" }
+println(p.x)
+println(p.name)
+const q: { name: string, x: int } = { x: 2, name: "q" }
+println(q.x + p.x)
+function area(r: { w: int, h: int }): int { return r.w * r.h }
+println(area({ w: 3, h: 4 }))
+const rs = [{ w: 1, h: 2 }, { h: 5, w: 6 }]
+println(rs.length)
+println(area(rs[1]))
+println(`${p:?}`)
+let m = { a: 1.5 }
+m.a = 2.5
+println(m.a)
+const same: { x: int, name: string } = p
+println(same.name)
+
+println(`${p:?}`)
+println(JSON.stringify(p))
+const e = {}
+println(`${e:?}`)
+const nested = { inner: { v: [1, 2] }, ok: true }
+println(`${nested:?}`)
+println(nested.inner.v[1])
+function make(n: int): { n: int, sq: int } { return { n, sq: n * n } }
+println(make(4).sq)
+
+struct Point {
+  x: int
+  y: int
+  z: int
+}
+class User {
+  public name: string
+  public age: int
+  private secret: string = "s"
+  constructor(name: string, age: int) {
+    this.name = name
+    this.age = age
+  }
+}
+const pt = Point { x: 1, y: 2, z: 3 }
+const { x, ...rest } = pt
+println(x)
+println(`${rest:?}`)
+println(rest.y + rest.z)
+const { name, ...more } = new User("ann", 30)
+println(`${name} ${more:?}`)
+const { a, ...none } = { a: 1 }
+println(`${a} ${none:?}`)
+const { k, ...others } = { k: "key", v: [1], w: true }
+println(`${others:?}`)
+const again: { y: int, z: int } = rest
+println(again.z)
+
+struct Box {
+  size: { w: int, h: int }
+  label: string
+}
+function split({ label, ...dims }: Box): string { return `${label} ${dims:?}` }
+function first<T>(xs: T[]): T { return xs[0] }
+function inside(): void {
+  const { w, ...rest } = { w: 1, h: 2, d: 3 }
+  println(`${w} ${rest:?}`)
+}
+const bx = Box { size: { w: 2, h: 3 }, label: "b" }
+println(bx.size.w * bx.size.h)
+println(split(bx))
+println(`${first([{ id: 7 }]):?}`)
+inside()

@@ -4327,16 +4327,19 @@ impl<'p> Gen<'p> {
                     let d = g.string_data(&text);
                     parts.push(Part::Lit(d, text.len()));
                 };
-                let sname = match &t {
-                    Ty::Struct(sid2, ..) => self.p.layout(*sid2).name.clone(),
+                // (An anonymous object's name is its field names: it shows as `{ a: 1 }`, #53.)
+                let head = match &t {
+                    Ty::Struct(sid2, ..) if !self.p.layout(*sid2).name.starts_with('{') => {
+                        format!("{} ", self.p.layout(*sid2).name)
+                    }
                     _ => String::new(),
                 };
                 if tuple {
                     lit(self, "[".into(), &mut parts);
                 } else if fields.is_empty() {
-                    lit(self, format!("{sname} {{}}"), &mut parts);
+                    lit(self, format!("{head}{{}}"), &mut parts);
                 } else {
-                    lit(self, format!("{sname} {{ "), &mut parts);
+                    lit(self, format!("{head}{{ "), &mut parts);
                 }
                 for (i, ft) in fields.iter().enumerate() {
                     let sep = match (tuple, i) {
@@ -4978,6 +4981,27 @@ impl<'p> Gen<'p> {
                 s.i32_const(else_.0 as i32);
                 s.local_set(fx.pc);
                 s.end();
+                s.br(to_loop);
+            }
+            Terminator::Switch {
+                value,
+                cases,
+                otherwise,
+            } => {
+                for (k, target) in cases {
+                    self.operand(fx, s, value)?;
+                    s.i32_const(*k as i32);
+                    s.i32_eq();
+                    s.if_(BlockType::Empty);
+                    s.i32_const(target.0 as i32);
+                    s.local_set(fx.pc);
+                    s.else_();
+                }
+                s.i32_const(otherwise.0 as i32);
+                s.local_set(fx.pc);
+                for _ in cases {
+                    s.end();
+                }
                 s.br(to_loop);
             }
             Terminator::Return(v) => {

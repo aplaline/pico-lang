@@ -35,6 +35,8 @@ pub struct Program {
     /// Span of every expression, indexed by `ExprId`.
     pub expr_spans: Vec<Span>,
     pub structs: Vec<StructDef>,
+    /// Anonymous object types by their sorted field names (#53).
+    pub anon_structs: HashMap<Vec<String>, StructId>,
     pub enums: Vec<EnumDef>,
     /// The prelude's `Error` class.
     pub error_class: Option<StructId>,
@@ -1286,9 +1288,18 @@ pub enum ExprKind {
         expr: Box<Expr>,
         class: StructId,
     },
+    /// `const { a, ...rest } = object`: the fields of `object` (a struct or a class instance)
+    /// other than `without`, as an anonymous object (#53).
+    RestOf {
+        object: Box<Expr>,
+        without: Vec<String>,
+    },
     /// `Point { x: 1, y }` (`ty` given) or `{ x: 1, y }` (struct taken from the expected type).
     Object {
         ty: Option<StructId>,
+        /// For `{ … }` without a type whose keys are all names: the anonymous struct of those
+        /// field names (#53), built when no struct, map or union is expected.
+        anon: Option<StructId>,
         fields: Vec<FieldInit>,
         /// `Pair<i64, string> { … }`; empty to infer them.
         type_args: Vec<Ty>,
@@ -1522,6 +1533,7 @@ impl Expr {
             | ExprKind::SizeOf { .. }
             | ExprKind::Error => {}
             ExprKind::NamedArg { value, .. } => f(value),
+            ExprKind::RestOf { object, .. } => f(object),
             ExprKind::Spread(e)
             | ExprKind::Tailcall(e)
             | ExprKind::Throw(e)
