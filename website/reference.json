@@ -2597,7 +2597,7 @@
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>The date and time in a locale (#61): <code>Intl.DateTimeFormat</code>'s rules and CLDR's patterns\nfor <code>locales</code> (the first one with data: en, en-GB, de, fr, es, it, pl, pt, nl, ja; the\nenvironment's locale by default) and <code>options</code> (the local zone unless <code>timeZone</code>).</p>\n",
               "examples": [
                 {
@@ -2611,7 +2611,7 @@
             {
               "name": "toLocaleDateString",
               "kind": "method",
-              "signature": "public toLocaleDateString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleDateString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>The date in a locale (as <code>toLocaleString</code>, a date unless <code>options</code> ask for fields).</p>\n",
               "examples": [
                 {
@@ -2619,13 +2619,13 @@
                   "code": "const d = new Date(Date.UTC(2024, 2, 10, 13, 5))\nprintln(d.toLocaleDateString(\"en-GB\", { timeZone: \"UTC\" }))   // 10/03/2024\nprintln(d.toLocaleDateString(\"fr-FR\", { weekday: \"long\", day: \"numeric\", month: \"long\", timeZone: \"UTC\" }))   // dimanche 10 mars"
                 }
               ],
-              "source": "core/time.pi:1268",
+              "source": "core/time.pi:1271",
               "members": []
             },
             {
               "name": "toLocaleTimeString",
               "kind": "method",
-              "signature": "public toLocaleTimeString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleTimeString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>The time in a locale (as <code>toLocaleString</code>, a time unless <code>options</code> ask for fields).</p>\n",
               "examples": [
                 {
@@ -2633,7 +2633,7 @@
                   "code": "const d = new Date(Date.UTC(2024, 2, 10, 13, 5))\nprintln(d.toLocaleTimeString(\"en-US\", { timeZone: \"UTC\" }))   // 1:05:00 PM\nprintln(d.toLocaleTimeString(\"pl-PL\", { hour: \"2-digit\", minute: \"2-digit\", timeZone: \"UTC\" }))   // 13:05"
                 }
               ],
-              "source": "core/time.pi:1280",
+              "source": "core/time.pi:1286",
               "members": []
             },
             {
@@ -2647,7 +2647,7 @@
                   "code": "const d = new Date(2024, 4, 15, 12, 30)\nprintln(d.toTimeString())   // e.g. 12:30:00 GMT+0200 (CEST), in the system's zone"
                 }
               ],
-              "source": "core/time.pi:1291",
+              "source": "core/time.pi:1300",
               "members": []
             },
             {
@@ -2661,7 +2661,7 @@
                   "code": "const d = new Date(2024, 4, 15, 12, 30)\nprintln(d.toString())   // e.g. Wed May 15 2024 12:30:00 GMT+0200 (CEST), in the system's zone\nprintln(`${d}`)         // the same"
                 }
               ],
-              "source": "core/time.pi:1307",
+              "source": "core/time.pi:1316",
               "members": []
             },
             {
@@ -2675,7 +2675,7 @@
                   "code": "const d = new Date(\"2024-03-10T12:30:00+01:00\")\nprintln(d.toUTCString())   // Sun, 10 Mar 2024 11:30:00 GMT"
                 }
               ],
-              "source": "core/time.pi:1318",
+              "source": "core/time.pi:1327",
               "members": []
             }
           ]
@@ -15816,7 +15816,7 @@
               "code": "import * as Intl from \"std/intl\"\n\nconst r = new Intl.DateTimeFormat(\"pl_PL\", { timeZone: \"Europe/Warsaw\" }).resolvedOptions()\nprintln(`${r.locale} ${r.calendar} ${r.numberingSystem} ${r.timeZone}`)   // pl-PL gregory latn Europe/Warsaw"
             }
           ],
-          "source": "intl.pi:19",
+          "source": "intl.pi:27",
           "members": [
             {
               "name": "locale",
@@ -15824,7 +15824,7 @@
               "signature": "locale: string",
               "doc": "<p>The locale used (<code>en-US</code> when none of those asked for has data).</p>\n",
               "examples": [],
-              "source": "intl.pi:21",
+              "source": "intl.pi:29",
               "members": []
             },
             {
@@ -15833,7 +15833,7 @@
               "signature": "calendar: string",
               "doc": "<p>Always <code>\"gregory\"</code>.</p>\n",
               "examples": [],
-              "source": "intl.pi:23",
+              "source": "intl.pi:31",
               "members": []
             },
             {
@@ -15842,7 +15842,7 @@
               "signature": "numberingSystem: string",
               "doc": "<p>Always <code>\"latn\"</code>.</p>\n",
               "examples": [],
-              "source": "intl.pi:25",
+              "source": "intl.pi:33",
               "members": []
             },
             {
@@ -15851,7 +15851,7 @@
               "signature": "timeZone: string",
               "doc": "<p>The zone instants are shown in (the local zone's id unless one was given).</p>\n",
               "examples": [],
-              "source": "intl.pi:27",
+              "source": "intl.pi:35",
               "members": []
             },
             {
@@ -15860,7 +15860,7 @@
               "signature": "pattern: string",
               "doc": "<p>The CLDR pattern the options picked (<code>\"MMM d, y\"</code>), a pico extension.</p>\n",
               "examples": [],
-              "source": "intl.pi:29",
+              "source": "intl.pi:37",
               "members": []
             }
           ]
@@ -15876,7 +15876,7 @@
               "code": "import * as Intl from \"std/intl\"\nimport { PlainDate } from \"std/time\"\n\nconst f = new Intl.DateTimeFormat(\"de-DE\", { dateStyle: \"full\", timeZone: \"UTC\" })\nprintln(f.format(new Date(Date.UTC(2024, 2, 10))))   // Sonntag, 10. März 2024\nprintln(f.format(PlainDate.of(2025, 1, 1)))          // Mittwoch, 1. Januar 2025\nconst t = new Intl.DateTimeFormat(\"en-US\", { hour: \"numeric\", minute: \"2-digit\", timeZoneName: \"short\", timeZone: \"America/New_York\" })\nprintln(t.format(new Date(Date.UTC(2024, 6, 4, 16, 0))))   // 12:00 PM EDT"
             }
           ],
-          "source": "intl.pi:45",
+          "source": "intl.pi:53",
           "members": [
             {
               "name": "constructor",
@@ -15889,13 +15889,13 @@
                   "code": "import * as Intl from \"std/intl\"\n\nconst f = new Intl.DateTimeFormat([\"xx-YY\", \"fr-FR\"], { month: \"long\", year: \"numeric\", timeZone: \"UTC\" })\nprintln(f.format(new Date(Date.UTC(2024, 6, 1))))   // juillet 2024"
                 }
               ],
-              "source": "intl.pi:58",
+              "source": "intl.pi:66",
               "members": []
             },
             {
               "name": "format",
               "kind": "method",
-              "signature": "public format(d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null): string",
+              "signature": "public format( d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null ): string",
               "doc": "<p><code>d</code> (now by default) formatted: a <code>Date</code> or <code>Instant</code> in the format's zone (the local zone\nunless <code>timeZone</code>), a <code>DateTime</code> in its own zone (unless <code>timeZone</code>), and the plain types\nas their wall-clock fields (zone fields then show <code>GMT</code>).</p>\n",
               "examples": [
                 {
@@ -15903,7 +15903,7 @@
                   "code": "import * as Intl from \"std/intl\"\nimport { DateTime, PlainTime } from \"std/time\"\n\nconst f = new Intl.DateTimeFormat(\"en-GB\", { hour: \"numeric\", minute: \"2-digit\" })\nprintln(f.format(PlainTime.of(18, 30)))                                   // 18:30\nprintln(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, \"Asia/Tokyo\")))     // 09:15"
                 }
               ],
-              "source": "intl.pi:75",
+              "source": "intl.pi:83",
               "members": []
             },
             {
@@ -15917,7 +15917,7 @@
                   "code": "import * as Intl from \"std/intl\"\n\nconst r = new Intl.DateTimeFormat(\"en-US\", { dateStyle: \"medium\", timeZone: \"UTC\" }).resolvedOptions()\nprintln(`${r.locale} ${r.timeZone} ${r.pattern}`)   // en-US UTC MMM d, y"
                 }
               ],
-              "source": "intl.pi:104",
+              "source": "intl.pi:137",
               "members": []
             },
             {
@@ -15931,7 +15931,7 @@
                   "code": "import * as Intl from \"std/intl\"\n\nprintln(Intl.DateTimeFormat.supportedLocalesOf([\"pl_pl\", \"xx\", \"en-AU\"]).join(\" \"))   // pl-PL en-AU"
                 }
               ],
-              "source": "intl.pi:123",
+              "source": "intl.pi:156",
               "members": []
             }
           ]
@@ -27405,7 +27405,7 @@
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>In a locale (#61), in the local zone unless <code>timeZone</code> (see <code>Date.toLocaleString</code>).</p>\n",
               "examples": [
                 {
@@ -27429,7 +27429,7 @@
               "code": "import { Instant, TimeZone } from \"std/time\"\n\nconst warsaw = TimeZone.of(\"Europe/Warsaw\")\nconst summer = Instant.parse(\"2024-07-01T12:00:00Z\")\nprintln(warsaw.offsetAt(summer))         // +02:00\nprintln(warsaw.abbreviationAt(summer))   // CEST\nprintln(summer.inZone(warsaw).hour)      // 14"
             }
           ],
-          "source": "time.pi:1007",
+          "source": "time.pi:1010",
           "members": [
             {
               "name": "constructor",
@@ -27442,7 +27442,7 @@
                   "code": "import { TimeZone } from \"std/time\"\n\n// Zones come from the factories; the constructor takes internal rules.\nconst z = TimeZone.of(\"UTC\")\nprintln(z.id)   // UTC"
                 }
               ],
-              "source": "time.pi:1020",
+              "source": "time.pi:1023",
               "members": []
             },
             {
@@ -27456,7 +27456,7 @@
                   "code": "import { Instant, TimeZone } from \"std/time\"\n\nconst utc = TimeZone.utc()\nprintln(utc)                                         // UTC\nprintln(utc.offsetSecondsAt(Instant.fromEpochSeconds(0)))   // 0\nprintln(utc.equals(TimeZone.of(\"Etc/UTC\")))          // true"
                 }
               ],
-              "source": "time.pi:1035",
+              "source": "time.pi:1038",
               "members": []
             },
             {
@@ -27470,7 +27470,7 @@
                   "code": "import { TimeZone } from \"std/time\"\n\nconst here = TimeZone.local()\nprintln(here.id)   // the system's zone, e.g. Europe/Warsaw"
                 }
               ],
-              "source": "time.pi:1046",
+              "source": "time.pi:1049",
               "members": []
             },
             {
@@ -27484,7 +27484,7 @@
                   "code": "import { TimeZone } from \"std/time\"\n\nprintln(TimeZone.of(\"America/New_York\").id)   // America/New_York\nprintln(TimeZone.of(\"+05:30\"))                // +05:30\ntry {\n  const z = TimeZone.of(\"Mars/Olympus\")\n  println(z)\n} catch (e: RangeError) {\n  println(e.message)   // unknown time zone: Mars/Olympus\n}"
                 }
               ],
-              "source": "time.pi:1063",
+              "source": "time.pi:1066",
               "members": []
             },
             {
@@ -27498,7 +27498,7 @@
                   "code": "import { Instant, TimeZone } from \"std/time\"\n\nconst ist = TimeZone.fixed(19800)\nprintln(ist)   // +05:30\nprintln(Instant.parse(\"2024-03-10T12:00:00Z\").inZone(ist))   // 2024-03-10T17:30:00+05:30"
                 }
               ],
-              "source": "time.pi:1079",
+              "source": "time.pi:1082",
               "members": []
             },
             {
@@ -27512,7 +27512,7 @@
                   "code": "import { TimeZone } from \"std/time\"\n\nprintln(TimeZone.of(\"Europe/Warsaw\").id)   // Europe/Warsaw\nprintln(TimeZone.fixed(-3600).id)          // -01:00"
                 }
               ],
-              "source": "time.pi:1093",
+              "source": "time.pi:1096",
               "members": []
             },
             {
@@ -27526,7 +27526,7 @@
                   "code": "import { Instant, TimeZone } from \"std/time\"\n\nconst ny = TimeZone.of(\"America/New_York\")\nprintln(ny.offsetSecondsAt(Instant.parse(\"2024-01-15T12:00:00Z\")))   // -18000\nprintln(ny.offsetSecondsAt(Instant.parse(\"2024-07-15T12:00:00Z\")))   // -14400"
                 }
               ],
-              "source": "time.pi:1105",
+              "source": "time.pi:1108",
               "members": []
             },
             {
@@ -27540,7 +27540,7 @@
                   "code": "import { Instant, TimeZone } from \"std/time\"\n\nconst warsaw = TimeZone.of(\"Europe/Warsaw\")\nprintln(warsaw.offsetAt(Instant.parse(\"2024-01-15T12:00:00Z\")))   // +01:00\nprintln(warsaw.offsetAt(Instant.parse(\"2024-07-15T12:00:00Z\")))   // +02:00"
                 }
               ],
-              "source": "time.pi:1118",
+              "source": "time.pi:1121",
               "members": []
             },
             {
@@ -27554,7 +27554,7 @@
                   "code": "import { Instant, TimeZone } from \"std/time\"\n\nconst ny = TimeZone.of(\"America/New_York\")\nprintln(ny.abbreviationAt(Instant.parse(\"2024-01-15T12:00:00Z\")))   // EST\nprintln(ny.abbreviationAt(Instant.parse(\"2024-07-15T12:00:00Z\")))   // EDT"
                 }
               ],
-              "source": "time.pi:1129",
+              "source": "time.pi:1132",
               "members": []
             },
             {
@@ -27568,7 +27568,7 @@
                   "code": "import { Instant, TimeZone } from \"std/time\"\n\nconst warsaw = TimeZone.of(\"Europe/Warsaw\")\nprintln(warsaw.isDstAt(Instant.parse(\"2024-01-15T12:00:00Z\")))   // false\nprintln(warsaw.isDstAt(Instant.parse(\"2024-07-15T12:00:00Z\")))   // true"
                 }
               ],
-              "source": "time.pi:1142",
+              "source": "time.pi:1145",
               "members": []
             },
             {
@@ -27582,7 +27582,7 @@
                   "code": "import { TimeZone } from \"std/time\"\n\nprintln(TimeZone.of(\"Z\").equals(TimeZone.utc()))   // true\nprintln(TimeZone.fixed(0).equals(TimeZone.utc()))  // false"
                 }
               ],
-              "source": "time.pi:1154",
+              "source": "time.pi:1157",
               "members": []
             },
             {
@@ -27596,7 +27596,7 @@
                   "code": "import { TimeZone } from \"std/time\"\n\nconst z = TimeZone.of(\"Europe/Warsaw\")\nprintln(z.toString())   // Europe/Warsaw\nprintln(`zone: ${z}`)   // zone: Europe/Warsaw"
                 }
               ],
-              "source": "time.pi:1165",
+              "source": "time.pi:1168",
               "members": []
             }
           ]
@@ -27612,7 +27612,7 @@
               "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 12, 30, 0, 0, \"UTC\")\nprintln(dt.with({ day: 1, hour: 0, minute: 0 }))   // 2024-03-01T00:00:00+00:00[UTC]"
             }
           ],
-          "source": "time.pi:1209",
+          "source": "time.pi:1212",
           "members": [
             {
               "name": "year",
@@ -27620,7 +27620,7 @@
               "signature": "year?: int",
               "doc": "<p>The year.</p>\n",
               "examples": [],
-              "source": "time.pi:1211",
+              "source": "time.pi:1214",
               "members": []
             },
             {
@@ -27629,7 +27629,7 @@
               "signature": "month?: int",
               "doc": "<p>The month, 1–12.</p>\n",
               "examples": [],
-              "source": "time.pi:1213",
+              "source": "time.pi:1216",
               "members": []
             },
             {
@@ -27638,7 +27638,7 @@
               "signature": "day?: int",
               "doc": "<p>The day of the month.</p>\n",
               "examples": [],
-              "source": "time.pi:1215",
+              "source": "time.pi:1218",
               "members": []
             },
             {
@@ -27647,7 +27647,7 @@
               "signature": "hour?: int",
               "doc": "<p>The hour, 0–23.</p>\n",
               "examples": [],
-              "source": "time.pi:1217",
+              "source": "time.pi:1220",
               "members": []
             },
             {
@@ -27656,7 +27656,7 @@
               "signature": "minute?: int",
               "doc": "<p>The minute, 0–59.</p>\n",
               "examples": [],
-              "source": "time.pi:1219",
+              "source": "time.pi:1222",
               "members": []
             },
             {
@@ -27665,7 +27665,7 @@
               "signature": "second?: int",
               "doc": "<p>The second, 0–59.</p>\n",
               "examples": [],
-              "source": "time.pi:1221",
+              "source": "time.pi:1224",
               "members": []
             },
             {
@@ -27674,7 +27674,7 @@
               "signature": "nanosecond?: int",
               "doc": "<p>The nanosecond within the second, 0–999999999.</p>\n",
               "examples": [],
-              "source": "time.pi:1223",
+              "source": "time.pi:1226",
               "members": []
             }
           ]
@@ -27685,7 +27685,7 @@
           "signature": "type Disambiguation = \"compatible\" | \"earlier\" | \"later\"",
           "doc": "<p>How <code>DateTime.of</code> resolves a wall-clock time that a zone skips (a spring-forward gap) or\nrepeats (a fall-back overlap): <code>compatible</code> (later in a gap, earlier in an overlap),\n<code>earlier</code> or <code>later</code>.</p>\n",
           "examples": [],
-          "source": "time.pi:1229",
+          "source": "time.pi:1232",
           "members": []
         },
         {
@@ -27699,7 +27699,7 @@
               "code": "import { DateTime } from \"std/time\"\n\nconst meeting = DateTime.of(2024, 3, 29, 15, 0, 0, 0, \"Europe/Warsaw\")\nprintln(meeting)                                   // 2024-03-29T15:00:00+01:00[Europe/Warsaw]\nprintln(meeting.plus({ days: 3 }))                 // 2024-04-01T15:00:00+02:00[Europe/Warsaw]\nprintln(meeting.withZone(\"America/New_York\").hour)   // 10\nprintln(meeting.format(\"EEEE, d MMMM yyyy HH:mm\"))   // Friday, 29 March 2024 15:00"
             }
           ],
-          "source": "time.pi:1260",
+          "source": "time.pi:1263",
           "members": [
             {
               "name": "instant",
@@ -27707,7 +27707,7 @@
               "signature": "public readonly instant: Instant",
               "doc": "<p>The instant on the UTC time line.</p>\n",
               "examples": [],
-              "source": "time.pi:1262",
+              "source": "time.pi:1265",
               "members": []
             },
             {
@@ -27716,7 +27716,7 @@
               "signature": "public readonly zone: TimeZone",
               "doc": "<p>The zone the calendar fields are in.</p>\n",
               "examples": [],
-              "source": "time.pi:1264",
+              "source": "time.pi:1267",
               "members": []
             },
             {
@@ -27725,7 +27725,7 @@
               "signature": "public readonly year: int",
               "doc": "<p>The year, as ISO 8601 counts (0 is 1 BCE, -1 is 2 BCE).</p>\n",
               "examples": [],
-              "source": "time.pi:1266",
+              "source": "time.pi:1269",
               "members": []
             },
             {
@@ -27734,7 +27734,7 @@
               "signature": "public readonly month: int",
               "doc": "<p>The month, 1–12.</p>\n",
               "examples": [],
-              "source": "time.pi:1268",
+              "source": "time.pi:1271",
               "members": []
             },
             {
@@ -27743,7 +27743,7 @@
               "signature": "public readonly day: int",
               "doc": "<p>The day of the month, 1–31.</p>\n",
               "examples": [],
-              "source": "time.pi:1270",
+              "source": "time.pi:1273",
               "members": []
             },
             {
@@ -27752,7 +27752,7 @@
               "signature": "public readonly hour: int",
               "doc": "<p>The hour, 0–23.</p>\n",
               "examples": [],
-              "source": "time.pi:1272",
+              "source": "time.pi:1275",
               "members": []
             },
             {
@@ -27761,7 +27761,7 @@
               "signature": "public readonly minute: int",
               "doc": "<p>The minute, 0–59.</p>\n",
               "examples": [],
-              "source": "time.pi:1274",
+              "source": "time.pi:1277",
               "members": []
             },
             {
@@ -27770,7 +27770,7 @@
               "signature": "public readonly second: int",
               "doc": "<p>The second, 0–59 (no leap seconds).</p>\n",
               "examples": [],
-              "source": "time.pi:1276",
+              "source": "time.pi:1279",
               "members": []
             },
             {
@@ -27779,7 +27779,7 @@
               "signature": "public readonly nanosecond: int",
               "doc": "<p>The nanosecond within the second, 0–999999999.</p>\n",
               "examples": [],
-              "source": "time.pi:1278",
+              "source": "time.pi:1281",
               "members": []
             },
             {
@@ -27788,7 +27788,7 @@
               "signature": "public readonly offsetSeconds: int",
               "doc": "<p>Seconds east of UTC in force at this instant.</p>\n",
               "examples": [],
-              "source": "time.pi:1280",
+              "source": "time.pi:1283",
               "members": []
             },
             {
@@ -27802,7 +27802,7 @@
                   "code": "import { DateTime, Instant, TimeZone } from \"std/time\"\n\nconst i = Instant.parse(\"2024-03-10T12:30:00Z\")\nconst dt = new DateTime(i, TimeZone.of(\"America/New_York\"))\nprintln(dt)   // 2024-03-10T08:30:00-04:00[America/New_York]"
                 }
               ],
-              "source": "time.pi:1294",
+              "source": "time.pi:1297",
               "members": []
             },
             {
@@ -27816,7 +27816,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 12, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt)   // 2024-03-10T12:30:00+01:00[Europe/Warsaw]\n// 02:30 doesn't exist in New York on 10 March 2024 (clocks jump from 02:00 to 03:00):\nprintln(DateTime.of(2024, 3, 10, 2, 30, 0, 0, \"America/New_York\"))              // 2024-03-10T03:30:00-04:00[America/New_York]\nprintln(DateTime.of(2024, 3, 10, 2, 30, 0, 0, \"America/New_York\", \"earlier\"))   // 2024-03-10T01:30:00-05:00[America/New_York]"
                 }
               ],
-              "source": "time.pi:1326",
+              "source": "time.pi:1329",
               "members": []
             },
             {
@@ -27830,7 +27830,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst now = DateTime.now(\"UTC\")\nprintln(now)                 // the current time, e.g. 2026-11-23T10:15:42.123456789+00:00[UTC]\nprintln(now.year >= 2024)    // true"
                 }
               ],
-              "source": "time.pi:1388",
+              "source": "time.pi:1391",
               "members": []
             },
             {
@@ -27844,7 +27844,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.parse(\"2024-03-10T12:30:00+01:00[Europe/Warsaw]\"))   // 2024-03-10T12:30:00+01:00[Europe/Warsaw]\nprintln(DateTime.parse(\"2024-03-10T12:30:00+05:30\"))                  // 2024-03-10T12:30:00+05:30\nprintln(DateTime.parse(\"2024-03-10T12:30:00Z\").zone)                  // UTC\nprintln(DateTime.parse(\"2024-03-10\").hour)                            // 0 (in the local zone)"
                 }
               ],
-              "source": "time.pi:1405",
+              "source": "time.pi:1408",
               "members": []
             },
             {
@@ -27858,7 +27858,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst xs = [\n  DateTime.of(2024, 3, 10, 12, 0, 0, 0, \"Europe/Warsaw\"),\n  DateTime.of(2024, 3, 10, 7, 0, 0, 0, \"America/New_York\"),\n  DateTime.of(2024, 3, 10, 9, 0, 0, 0, \"UTC\"),\n]\nxs.sort(DateTime.compare)\nprintln(xs.map(d => d.zone.id).join(\", \"))   // UTC, Europe/Warsaw, America/New_York"
                 }
               ],
-              "source": "time.pi:1447",
+              "source": "time.pi:1450",
               "members": []
             },
             {
@@ -27872,7 +27872,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.parse(\"2024-03-10T12:30:00.250Z\")\nprintln(dt.millisecond)   // 250\nprintln(dt.nanosecond)    // 250000000"
                 }
               ],
-              "source": "time.pi:1459",
+              "source": "time.pi:1462",
               "members": []
             },
             {
@@ -27886,7 +27886,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 12, 0, 0, 0, \"UTC\")\nprintln(dt.dayOfWeek)      // 7 (Sunday)\nprintln(dt.format(\"EEEE\"))   // Sunday"
                 }
               ],
-              "source": "time.pi:1470",
+              "source": "time.pi:1473",
               "members": []
             },
             {
@@ -27900,7 +27900,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 3, 1, 0, 0, 0, 0, \"UTC\").dayOfYear)   // 61"
                 }
               ],
-              "source": "time.pi:1482",
+              "source": "time.pi:1485",
               "members": []
             },
             {
@@ -27914,7 +27914,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 2, 10, 0, 0, 0, 0, \"UTC\").daysInMonth)   // 29\nprintln(DateTime.of(2023, 2, 10, 0, 0, 0, 0, \"UTC\").daysInMonth)   // 28"
                 }
               ],
-              "source": "time.pi:1492",
+              "source": "time.pi:1495",
               "members": []
             },
             {
@@ -27928,7 +27928,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 6, 1, 0, 0, 0, 0, \"UTC\").daysInYear)   // 366"
                 }
               ],
-              "source": "time.pi:1501",
+              "source": "time.pi:1504",
               "members": []
             },
             {
@@ -27942,7 +27942,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 6, 1, 0, 0, 0, 0, \"UTC\").inLeapYear)   // true\nprintln(DateTime.of(1900, 6, 1, 0, 0, 0, 0, \"UTC\").inLeapYear)   // false"
                 }
               ],
-              "source": "time.pi:1511",
+              "source": "time.pi:1514",
               "members": []
             },
             {
@@ -27956,7 +27956,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 3, 10, 0, 0, 0, 0, \"UTC\").weekOfYear)   // 10\nprintln(DateTime.of(2021, 1, 1, 0, 0, 0, 0, \"UTC\").weekOfYear)    // 53"
                 }
               ],
-              "source": "time.pi:1521",
+              "source": "time.pi:1524",
               "members": []
             },
             {
@@ -27970,7 +27970,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 7, 1, 12, 0, 0, 0, \"America/New_York\").offset)   // -04:00\nprintln(DateTime.of(2024, 7, 1, 12, 0, 0, 0, \"UTC\").offset)                // +00:00"
                 }
               ],
-              "source": "time.pi:1535",
+              "source": "time.pi:1538",
               "members": []
             },
             {
@@ -27984,7 +27984,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 13, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt.epochMilliseconds)   // 1710073800000"
                 }
               ],
-              "source": "time.pi:1545",
+              "source": "time.pi:1548",
               "members": []
             },
             {
@@ -27998,7 +27998,7 @@
                   "code": "import { DateTime, Duration } from \"std/time\"\n\nconst dt = DateTime.of(2024, 1, 31, 9, 0, 0, 0, \"Europe/Warsaw\")\nprintln(dt.plus({ months: 1 }))            // 2024-02-29T09:00:00+01:00[Europe/Warsaw]\nprintln(dt.plus({ days: 1, hours: 2 }))    // 2024-02-01T11:00:00+01:00[Europe/Warsaw]\nprintln(dt.plus(Duration.ofMinutes(90)))   // 2024-01-31T10:30:00+01:00[Europe/Warsaw]"
                 }
               ],
-              "source": "time.pi:1561",
+              "source": "time.pi:1564",
               "members": []
             },
             {
@@ -28012,7 +28012,7 @@
                   "code": "import { DateTime, Duration } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 31, 12, 0, 0, 0, \"UTC\")\nprintln(dt.minus({ months: 1 }))          // 2024-02-29T12:00:00+00:00[UTC]\nprintln(dt.minus(Duration.ofHours(13)))   // 2024-03-30T23:00:00+00:00[UTC]"
                 }
               ],
-              "source": "time.pi:1581",
+              "source": "time.pi:1584",
               "members": []
             },
             {
@@ -28026,7 +28026,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 12, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt.with({ day: 1 }))               // 2024-03-01T12:30:00+01:00[Europe/Warsaw]\nprintln(dt.with({ month: 7, hour: 9 }))    // 2024-07-10T09:30:00+02:00[Europe/Warsaw]"
                 }
               ],
-              "source": "time.pi:1637",
+              "source": "time.pi:1640",
               "members": []
             },
             {
@@ -28040,7 +28040,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 12, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt.withZone(\"America/New_York\"))   // 2024-03-10T07:30:00-04:00[America/New_York]\nprintln(dt.withZone(\"UTC\").hour)           // 11"
                 }
               ],
-              "source": "time.pi:1660",
+              "source": "time.pi:1663",
               "members": []
             },
             {
@@ -28054,7 +28054,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 12, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt.startOfDay())   // 2024-03-10T00:00:00+01:00[Europe/Warsaw]"
                 }
               ],
-              "source": "time.pi:1671",
+              "source": "time.pi:1674",
               "members": []
             },
             {
@@ -28068,7 +28068,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\n// The night of 31 March 2024 is an hour short in Warsaw (DST starts):\nconst a = DateTime.of(2024, 3, 30, 12, 0, 0, 0, \"Europe/Warsaw\")\nconst b = DateTime.of(2024, 3, 31, 12, 0, 0, 0, \"Europe/Warsaw\")\nprintln(b.since(a))                           // PT23H\nprintln(b.since(a, { largestUnit: \"day\" }))   // P1D\nconst c = DateTime.of(2025, 5, 2, 18, 30, 0, 0, \"Europe/Warsaw\")\nprintln(c.since(a, { largestUnit: \"year\" }))  // P1Y1M2DT6H30M"
                 }
               ],
-              "source": "time.pi:1691",
+              "source": "time.pi:1694",
               "members": []
             },
             {
@@ -28082,7 +28082,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dep = DateTime.of(2024, 7, 1, 10, 0, 0, 0, \"Europe/Warsaw\")\nconst arr = DateTime.of(2024, 7, 1, 13, 30, 0, 0, \"America/New_York\")\nprintln(dep.until(arr))   // PT9H30M"
                 }
               ],
-              "source": "time.pi:1705",
+              "source": "time.pi:1708",
               "members": []
             },
             {
@@ -28096,7 +28096,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 5, 1, 9, 30, 0, 0, \"Asia/Tokyo\").toPlainDateTime())   // 2024-05-01T09:30:00"
                 }
               ],
-              "source": "time.pi:1718",
+              "source": "time.pi:1721",
               "members": []
             },
             {
@@ -28110,7 +28110,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 5, 1, 9, 30, 0, 0, \"Asia/Tokyo\").toPlainDate())   // 2024-05-01"
                 }
               ],
-              "source": "time.pi:1737",
+              "source": "time.pi:1740",
               "members": []
             },
             {
@@ -28124,7 +28124,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nprintln(DateTime.of(2024, 5, 1, 9, 30, 0, 0, \"Asia/Tokyo\").toPlainTime())   // 09:30:00"
                 }
               ],
-              "source": "time.pi:1746",
+              "source": "time.pi:1749",
               "members": []
             },
             {
@@ -28138,7 +28138,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst a = DateTime.of(2024, 3, 10, 12, 0, 0, 0, \"UTC\")\nprintln(a.equals(a.withZone(\"UTC\")))             // true\nprintln(a.equals(a.withZone(\"Europe/Warsaw\")))   // false"
                 }
               ],
-              "source": "time.pi:1760",
+              "source": "time.pi:1763",
               "members": []
             },
             {
@@ -28152,7 +28152,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst a = DateTime.of(2024, 3, 10, 12, 0, 0, 0, \"Europe/Warsaw\")\nconst b = DateTime.of(2024, 3, 10, 12, 0, 0, 0, \"UTC\")\nprintln(a.isBefore(b))   // true"
                 }
               ],
-              "source": "time.pi:1773",
+              "source": "time.pi:1776",
               "members": []
             },
             {
@@ -28166,7 +28166,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst a = DateTime.of(2024, 3, 10, 12, 0, 0, 0, \"America/New_York\")\nconst b = DateTime.of(2024, 3, 10, 12, 0, 0, 0, \"UTC\")\nprintln(a.isAfter(b))   // true"
                 }
               ],
-              "source": "time.pi:1784",
+              "source": "time.pi:1787",
               "members": []
             },
             {
@@ -28180,7 +28180,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 13, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt.toInstant())   // 2024-03-10T12:30:00Z"
                 }
               ],
-              "source": "time.pi:1794",
+              "source": "time.pi:1797",
               "members": []
             },
             {
@@ -28194,7 +28194,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst d = DateTime.of(2024, 3, 10, 13, 30, 0, 0, \"Europe/Warsaw\").toDate()\nprintln(d.toISOString())   // 2024-03-10T12:30:00.000Z"
                 }
               ],
-              "source": "time.pi:1804",
+              "source": "time.pi:1807",
               "members": []
             },
             {
@@ -28208,7 +28208,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 13, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt.toString())   // 2024-03-10T13:30:00+01:00[Europe/Warsaw]\nprintln(`${dt}`)         // 2024-03-10T13:30:00+01:00[Europe/Warsaw]"
                 }
               ],
-              "source": "time.pi:1828",
+              "source": "time.pi:1831",
               "members": []
             },
             {
@@ -28222,13 +28222,13 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 13, 30, 0, 0, \"Europe/Warsaw\")\nprintln(dt.toIsoString())   // 2024-03-10T13:30:00+01:00"
                 }
               ],
-              "source": "time.pi:1839",
+              "source": "time.pi:1842",
               "members": []
             },
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>In a locale (#61): <code>Intl.DateTimeFormat</code>'s options and CLDR's patterns, in this zone (unless <code>timeZone</code>).</p>\n",
               "examples": [
                 {
@@ -28236,7 +28236,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 13, 5, 0, 0, \"Europe/Warsaw\")\nprintln(dt.toLocaleString(\"pl-PL\"))                          // 10.03.2024, 13:05:00\nprintln(dt.toLocaleString(\"en-US\", { dateStyle: \"medium\", timeStyle: \"long\" }))   // Mar 10, 2024, 1:05:00 PM GMT+1"
                 }
               ],
-              "source": "time.pi:1851",
+              "source": "time.pi:1854",
               "members": []
             },
             {
@@ -28250,7 +28250,7 @@
                   "code": "import { DateTime } from \"std/time\"\n\nconst dt = DateTime.of(2024, 3, 10, 13, 5, 9, 0, \"Europe/Warsaw\")\nprintln(dt.format(\"yyyy-MM-dd HH:mm:ss\"))          // 2024-03-10 13:05:09\nprintln(dt.format(\"EEE, d MMM yy h:mm a XXX\"))     // Sun, 10 Mar 24 1:05 PM +01:00\nprintln(dt.format(\"'week' w', day' D z\"))          // week 10, day 70 CET\nprintln(`${dt:dd.MM.yyyy}`)                        // 10.03.2024"
                 }
               ],
-              "source": "time.pi:1873",
+              "source": "time.pi:1879",
               "members": []
             }
           ]
@@ -28266,7 +28266,7 @@
               "code": "import { PlainDate } from \"std/time\"\n\nconst a = PlainDate.of(2024, 1, 15)\nconst b = PlainDate.of(2025, 3, 20)\nprintln(a.until(b))                              // P430D\nprintln(a.until(b, { largestUnit: \"year\" }))     // P1Y2M5D\nprintln(a.until(b, { largestUnit: \"week\" }))     // P61W3D"
             }
           ],
-          "source": "time.pi:1939",
+          "source": "time.pi:1945",
           "members": [
             {
               "name": "largestUnit",
@@ -28274,7 +28274,7 @@
               "signature": "largestUnit?: string",
               "doc": "<p>The largest unit of the result (<code>\"auto\"</code>: the type's default).</p>\n",
               "examples": [],
-              "source": "time.pi:1941",
+              "source": "time.pi:1947",
               "members": []
             },
             {
@@ -28283,7 +28283,7 @@
               "signature": "smallestUnit?: string",
               "doc": "<p>The smallest unit of the result.</p>\n",
               "examples": [],
-              "source": "time.pi:1943",
+              "source": "time.pi:1949",
               "members": []
             },
             {
@@ -28292,7 +28292,7 @@
               "signature": "roundingMode?: string",
               "doc": "<p>A Temporal rounding mode for <code>smallestUnit</code> (time units).</p>\n",
               "examples": [],
-              "source": "time.pi:1945",
+              "source": "time.pi:1951",
               "members": []
             },
             {
@@ -28301,7 +28301,7 @@
               "signature": "roundingIncrement?: int",
               "doc": "<p>Round to a multiple of this many <code>smallestUnit</code>s.</p>\n",
               "examples": [],
-              "source": "time.pi:1947",
+              "source": "time.pi:1953",
               "members": []
             }
           ]
@@ -28317,7 +28317,7 @@
               "code": "import { PlainTime } from \"std/time\"\n\nconst t = PlainTime.of(9, 30)\nprintln(t)                                  // 09:30:00\nprintln(t.plus({ hours: 16 }))              // 01:30:00\nprintln(t.until(PlainTime.of(17, 15)))      // PT7H45M\nprintln(PlainTime.parse(\"23:59:59.5\").round(\"second\"))   // 00:00:00"
             }
           ],
-          "source": "time.pi:2322",
+          "source": "time.pi:2328",
           "members": [
             {
               "name": "hour",
@@ -28325,7 +28325,7 @@
               "signature": "public readonly hour: int",
               "doc": "<p>0–23.</p>\n",
               "examples": [],
-              "source": "time.pi:2324",
+              "source": "time.pi:2330",
               "members": []
             },
             {
@@ -28334,7 +28334,7 @@
               "signature": "public readonly minute: int",
               "doc": "<p>0–59.</p>\n",
               "examples": [],
-              "source": "time.pi:2326",
+              "source": "time.pi:2332",
               "members": []
             },
             {
@@ -28343,7 +28343,7 @@
               "signature": "public readonly second: int",
               "doc": "<p>0–59.</p>\n",
               "examples": [],
-              "source": "time.pi:2328",
+              "source": "time.pi:2334",
               "members": []
             },
             {
@@ -28352,7 +28352,7 @@
               "signature": "public readonly nanosecond: int",
               "doc": "<p>0–999 999 999.</p>\n",
               "examples": [],
-              "source": "time.pi:2330",
+              "source": "time.pi:2336",
               "members": []
             },
             {
@@ -28366,7 +28366,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(new PlainTime(7, 5, 3))   // 07:05:03"
                 }
               ],
-              "source": "time.pi:2340",
+              "source": "time.pi:2346",
               "members": []
             },
             {
@@ -28380,7 +28380,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(18, 45))   // 18:45:00"
                 }
               ],
-              "source": "time.pi:2358",
+              "source": "time.pi:2364",
               "members": []
             },
             {
@@ -28394,7 +28394,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.fromNanosecondOfDay(3600000000000))   // 01:00:00"
                 }
               ],
-              "source": "time.pi:2370",
+              "source": "time.pi:2376",
               "members": []
             },
             {
@@ -28408,7 +28408,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.parse(\"08:15\"))                   // 08:15:00\nprintln(PlainTime.parse(\"2024-05-01T12:00:30.25\"))  // 12:00:30.25\ntry {\n  const t = PlainTime.parse(\"25:00\")\n  println(t)\n} catch (e: RangeError) {\n  println(e.message)                                // invalid time: 25:00\n}"
                 }
               ],
-              "source": "time.pi:2390",
+              "source": "time.pi:2396",
               "members": []
             },
             {
@@ -28422,7 +28422,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nconst t = PlainTime.now(\"UTC\")\nprintln(t.hour >= 0 && t.hour < 24)   // true"
                 }
               ],
-              "source": "time.pi:2409",
+              "source": "time.pi:2415",
               "members": []
             },
             {
@@ -28436,7 +28436,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.compare(PlainTime.of(9), PlainTime.of(10)))   // -1"
                 }
               ],
-              "source": "time.pi:2421",
+              "source": "time.pi:2427",
               "members": []
             },
             {
@@ -28450,7 +28450,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(0, 0, 2).nanosecondOfDay)   // 2000000000"
                 }
               ],
-              "source": "time.pi:2435",
+              "source": "time.pi:2441",
               "members": []
             },
             {
@@ -28464,7 +28464,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.parse(\"10:00:00.250\").millisecond)   // 250"
                 }
               ],
-              "source": "time.pi:2447",
+              "source": "time.pi:2453",
               "members": []
             },
             {
@@ -28478,7 +28478,7 @@
                   "code": "import { Duration, PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(23, 30).plus(Duration.ofMinutes(45)))   // 00:15:00"
                 }
               ],
-              "source": "time.pi:2458",
+              "source": "time.pi:2464",
               "members": []
             },
             {
@@ -28492,7 +28492,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(0, 10).minus({ minutes: 20 }))   // 23:50:00"
                 }
               ],
-              "source": "time.pi:2470",
+              "source": "time.pi:2476",
               "members": []
             },
             {
@@ -28506,7 +28506,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(12).since(PlainTime.of(9, 15)))   // PT2H45M\nprintln(PlainTime.of(12).since(PlainTime.of(9, 15), { smallestUnit: \"hour\" }))   // PT2H"
                 }
               ],
-              "source": "time.pi:2483",
+              "source": "time.pi:2489",
               "members": []
             },
             {
@@ -28520,7 +28520,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(9).until(PlainTime.of(8)))   // -PT1H"
                 }
               ],
-              "source": "time.pi:2496",
+              "source": "time.pi:2502",
               "members": []
             },
             {
@@ -28534,7 +28534,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(9, 30).with({ minute: 0 }))   // 09:00:00"
                 }
               ],
-              "source": "time.pi:2516",
+              "source": "time.pi:2522",
               "members": []
             },
             {
@@ -28548,7 +28548,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(10, 37).round(\"minute\", \"halfExpand\", 15))   // 10:30:00"
                 }
               ],
-              "source": "time.pi:2534",
+              "source": "time.pi:2540",
               "members": []
             },
             {
@@ -28562,7 +28562,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(9).equals(PlainTime.parse(\"09:00\")))   // true"
                 }
               ],
-              "source": "time.pi:2553",
+              "source": "time.pi:2559",
               "members": []
             },
             {
@@ -28576,7 +28576,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(9).isBefore(PlainTime.of(10)))   // true"
                 }
               ],
-              "source": "time.pi:2562",
+              "source": "time.pi:2568",
               "members": []
             },
             {
@@ -28590,7 +28590,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(9).isAfter(PlainTime.of(10)))   // false"
                 }
               ],
-              "source": "time.pi:2571",
+              "source": "time.pi:2577",
               "members": []
             },
             {
@@ -28604,7 +28604,7 @@
                   "code": "import { PlainDate, PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(8).onDate(PlainDate.of(2024, 5, 1)))   // 2024-05-01T08:00:00"
                 }
               ],
-              "source": "time.pi:2581",
+              "source": "time.pi:2587",
               "members": []
             },
             {
@@ -28618,13 +28618,13 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(7, 5, 0, 120000000).toString())   // 07:05:00.12"
                 }
               ],
-              "source": "time.pi:2591",
+              "source": "time.pi:2597",
               "members": []
             },
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>In a locale (#61): a time unless <code>options</code> ask for fields.</p>\n",
               "examples": [
                 {
@@ -28632,7 +28632,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(18, 30).toLocaleString(\"en-US\"))                                   // 6:30:00 PM\nprintln(PlainTime.of(18, 30).toLocaleString(\"de-DE\", { hour: \"numeric\", minute: \"2-digit\" }))   // 18:30"
                 }
               ],
-              "source": "time.pi:2602",
+              "source": "time.pi:2608",
               "members": []
             },
             {
@@ -28646,7 +28646,7 @@
                   "code": "import { PlainTime } from \"std/time\"\n\nprintln(PlainTime.of(15, 4).format(\"hh:mm a\"))   // 03:04 PM"
                 }
               ],
-              "source": "time.pi:2616",
+              "source": "time.pi:2625",
               "members": []
             }
           ]
@@ -28662,7 +28662,7 @@
               "code": "import { PlainDate } from \"std/time\"\n\nconst d = PlainDate.of(2024, 1, 31)\nprintln(d.plus({ months: 1 }))                     // 2024-02-29\nprintln(d.dayOfWeek)                               // 3\nprintln(d.until(PlainDate.of(2024, 12, 25), { largestUnit: \"month\" }))   // P10M25D\nprintln(d.format(\"EEEE d MMMM yyyy\"))              // Wednesday 31 January 2024"
             }
           ],
-          "source": "time.pi:2638",
+          "source": "time.pi:2647",
           "members": [
             {
               "name": "year",
@@ -28670,7 +28670,7 @@
               "signature": "public readonly year: int",
               "doc": "<p>The year (negative before 1 BCE: year 0 is 1 BCE).</p>\n",
               "examples": [],
-              "source": "time.pi:2640",
+              "source": "time.pi:2649",
               "members": []
             },
             {
@@ -28679,7 +28679,7 @@
               "signature": "public readonly month: int",
               "doc": "<p>1–12.</p>\n",
               "examples": [],
-              "source": "time.pi:2642",
+              "source": "time.pi:2651",
               "members": []
             },
             {
@@ -28688,7 +28688,7 @@
               "signature": "public readonly day: int",
               "doc": "<p>1–31.</p>\n",
               "examples": [],
-              "source": "time.pi:2644",
+              "source": "time.pi:2653",
               "members": []
             },
             {
@@ -28702,7 +28702,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(new PlainDate(2024, 2, 29))   // 2024-02-29"
                 }
               ],
-              "source": "time.pi:2655",
+              "source": "time.pi:2664",
               "members": []
             },
             {
@@ -28716,7 +28716,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(1969, 7, 20))   // 1969-07-20"
                 }
               ],
-              "source": "time.pi:2673",
+              "source": "time.pi:2682",
               "members": []
             },
             {
@@ -28730,7 +28730,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.fromEpochDay(19723))   // 2024-01-01"
                 }
               ],
-              "source": "time.pi:2683",
+              "source": "time.pi:2692",
               "members": []
             },
             {
@@ -28744,7 +28744,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.parse(\"2024-03-10\"))                         // 2024-03-10\nprintln(PlainDate.parse(\"2024-03-10T22:00+01:00[Europe/Warsaw]\"))   // 2024-03-10\ntry {\n  const d = PlainDate.parse(\"2024-03-10[u-ca=hebrew]\")\n  println(d)\n} catch (e: RangeError) {\n  println(e.message)   // only the ISO 8601 calendar is supported (not hebrew): 2024-03-10[u-ca=hebrew]\n}"
                 }
               ],
-              "source": "time.pi:2704",
+              "source": "time.pi:2713",
               "members": []
             },
             {
@@ -28758,7 +28758,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.today(\"UTC\").year >= 2024)   // true"
                 }
               ],
-              "source": "time.pi:2717",
+              "source": "time.pi:2726",
               "members": []
             },
             {
@@ -28772,7 +28772,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nconst ds = [PlainDate.of(2024, 5, 1), PlainDate.of(2023, 1, 1)]\nds.sort(PlainDate.compare)\nprintln(ds.map(d => d.toString()).join(\" \"))   // 2023-01-01 2024-05-01"
                 }
               ],
-              "source": "time.pi:2731",
+              "source": "time.pi:2740",
               "members": []
             },
             {
@@ -28786,7 +28786,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 1, 1).calendarId)   // iso8601"
                 }
               ],
-              "source": "time.pi:2743",
+              "source": "time.pi:2752",
               "members": []
             },
             {
@@ -28800,7 +28800,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(1970, 1, 2).epochDay)   // 1"
                 }
               ],
-              "source": "time.pi:2752",
+              "source": "time.pi:2761",
               "members": []
             },
             {
@@ -28814,7 +28814,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 3, 10).dayOfWeek)   // 7"
                 }
               ],
-              "source": "time.pi:2761",
+              "source": "time.pi:2770",
               "members": []
             },
             {
@@ -28828,7 +28828,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 12, 31).dayOfYear)   // 366"
                 }
               ],
-              "source": "time.pi:2770",
+              "source": "time.pi:2779",
               "members": []
             },
             {
@@ -28842,7 +28842,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2021, 1, 3).weekOfYear)   // 53"
                 }
               ],
-              "source": "time.pi:2779",
+              "source": "time.pi:2788",
               "members": []
             },
             {
@@ -28856,7 +28856,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2023, 2, 1).daysInMonth)   // 28"
                 }
               ],
-              "source": "time.pi:2788",
+              "source": "time.pi:2797",
               "members": []
             },
             {
@@ -28870,7 +28870,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 1, 1).daysInYear)   // 366"
                 }
               ],
-              "source": "time.pi:2797",
+              "source": "time.pi:2806",
               "members": []
             },
             {
@@ -28884,7 +28884,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(1900, 1, 1).inLeapYear)   // false"
                 }
               ],
-              "source": "time.pi:2806",
+              "source": "time.pi:2815",
               "members": []
             },
             {
@@ -28898,7 +28898,7 @@
                   "code": "import { Duration, PlainDate } from \"std/time\"\n\nconst d = PlainDate.of(2024, 1, 31)\nprintln(d.plus({ months: 1 }))              // 2024-02-29\nprintln(d.plus(Duration.parse(\"P1Y1M1D\")))  // 2025-03-01\nprintln(d.plus({ hours: 49 }))              // 2024-02-02"
                 }
               ],
-              "source": "time.pi:2820",
+              "source": "time.pi:2829",
               "members": []
             },
             {
@@ -28912,7 +28912,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 3, 31).minus({ months: 1 }))   // 2024-02-29"
                 }
               ],
-              "source": "time.pi:2830",
+              "source": "time.pi:2839",
               "members": []
             },
             {
@@ -28926,7 +28926,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nconst born = PlainDate.of(1990, 6, 15)\nprintln(PlainDate.of(2024, 6, 14).since(born, { largestUnit: \"year\" }))   // P33Y11M30D"
                 }
               ],
-              "source": "time.pi:2848",
+              "source": "time.pi:2857",
               "members": []
             },
             {
@@ -28940,7 +28940,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 1, 31).until(PlainDate.of(2024, 3, 1), { largestUnit: \"month\" }))   // P1M1D"
                 }
               ],
-              "source": "time.pi:2861",
+              "source": "time.pi:2870",
               "members": []
             },
             {
@@ -28954,7 +28954,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 1, 31).with({ month: 4 }))   // 2024-04-30"
                 }
               ],
-              "source": "time.pi:2882",
+              "source": "time.pi:2891",
               "members": []
             },
             {
@@ -28968,7 +28968,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 1, 1).equals(PlainDate.parse(\"2024-01-01\")))   // true"
                 }
               ],
-              "source": "time.pi:2898",
+              "source": "time.pi:2907",
               "members": []
             },
             {
@@ -28982,7 +28982,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 1, 1).isBefore(PlainDate.of(2024, 1, 2)))   // true"
                 }
               ],
-              "source": "time.pi:2907",
+              "source": "time.pi:2916",
               "members": []
             },
             {
@@ -28996,7 +28996,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 1, 1).isAfter(PlainDate.of(2024, 1, 2)))   // false"
                 }
               ],
-              "source": "time.pi:2916",
+              "source": "time.pi:2925",
               "members": []
             },
             {
@@ -29010,7 +29010,7 @@
                   "code": "import { PlainDate, PlainTime } from \"std/time\"\n\nprintln(PlainDate.of(2024, 5, 1).toPlainDateTime(PlainTime.of(14, 30)))   // 2024-05-01T14:30:00"
                 }
               ],
-              "source": "time.pi:2926",
+              "source": "time.pi:2935",
               "members": []
             },
             {
@@ -29024,7 +29024,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 5, 17).toPlainYearMonth())   // 2024-05"
                 }
               ],
-              "source": "time.pi:2939",
+              "source": "time.pi:2948",
               "members": []
             },
             {
@@ -29038,7 +29038,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 5, 17).toPlainMonthDay())   // 05-17"
                 }
               ],
-              "source": "time.pi:2948",
+              "source": "time.pi:2957",
               "members": []
             },
             {
@@ -29052,7 +29052,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 3, 31).inZone(\"Europe/Warsaw\"))   // 2024-03-31T00:00:00+01:00[Europe/Warsaw]"
                 }
               ],
-              "source": "time.pi:2958",
+              "source": "time.pi:2967",
               "members": []
             },
             {
@@ -29066,13 +29066,13 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(-44, 3, 15).toString())   // -000044-03-15"
                 }
               ],
-              "source": "time.pi:2993",
+              "source": "time.pi:3002",
               "members": []
             },
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>In a locale (#61): a date unless <code>options</code> ask for fields.</p>\n",
               "examples": [
                 {
@@ -29080,7 +29080,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nconst d = PlainDate.of(2024, 7, 4)\nprintln(d.toLocaleString(\"en-US\"))                          // 7/4/2024\nprintln(d.toLocaleString(\"es-ES\", { dateStyle: \"full\" }))   // jueves, 4 de julio de 2024"
                 }
               ],
-              "source": "time.pi:3005",
+              "source": "time.pi:3014",
               "members": []
             },
             {
@@ -29094,7 +29094,7 @@
                   "code": "import { PlainDate } from \"std/time\"\n\nprintln(PlainDate.of(2024, 7, 4).format(\"EEE, d MMM yyyy\"))   // Thu, 4 Jul 2024"
                 }
               ],
-              "source": "time.pi:3019",
+              "source": "time.pi:3031",
               "members": []
             }
           ]
@@ -29110,7 +29110,7 @@
               "code": "import { PlainDateTime } from \"std/time\"\n\nconst start = PlainDateTime.of(2024, 1, 31, 22, 0)\nprintln(start.plus({ months: 1, hours: 3 }))       // 2024-03-01T01:00:00\nconst end = PlainDateTime.parse(\"2024-03-02T08:30\")\nprintln(start.until(end))                          // P30DT10H30M\nprintln(start.until(end, { largestUnit: \"month\" }))   // P1M1DT10H30M\nprintln(start.inZone(\"Europe/Warsaw\"))             // 2024-01-31T22:00:00+01:00[Europe/Warsaw]"
             }
           ],
-          "source": "time.pi:3041",
+          "source": "time.pi:3053",
           "members": [
             {
               "name": "year",
@@ -29118,7 +29118,7 @@
               "signature": "public readonly year: int",
               "doc": "<p>The year.</p>\n",
               "examples": [],
-              "source": "time.pi:3043",
+              "source": "time.pi:3055",
               "members": []
             },
             {
@@ -29127,7 +29127,7 @@
               "signature": "public readonly month: int",
               "doc": "<p>1–12.</p>\n",
               "examples": [],
-              "source": "time.pi:3045",
+              "source": "time.pi:3057",
               "members": []
             },
             {
@@ -29136,7 +29136,7 @@
               "signature": "public readonly day: int",
               "doc": "<p>1–31.</p>\n",
               "examples": [],
-              "source": "time.pi:3047",
+              "source": "time.pi:3059",
               "members": []
             },
             {
@@ -29145,7 +29145,7 @@
               "signature": "public readonly hour: int",
               "doc": "<p>0–23.</p>\n",
               "examples": [],
-              "source": "time.pi:3049",
+              "source": "time.pi:3061",
               "members": []
             },
             {
@@ -29154,7 +29154,7 @@
               "signature": "public readonly minute: int",
               "doc": "<p>0–59.</p>\n",
               "examples": [],
-              "source": "time.pi:3051",
+              "source": "time.pi:3063",
               "members": []
             },
             {
@@ -29163,7 +29163,7 @@
               "signature": "public readonly second: int",
               "doc": "<p>0–59.</p>\n",
               "examples": [],
-              "source": "time.pi:3053",
+              "source": "time.pi:3065",
               "members": []
             },
             {
@@ -29172,7 +29172,7 @@
               "signature": "public readonly nanosecond: int",
               "doc": "<p>0–999 999 999.</p>\n",
               "examples": [],
-              "source": "time.pi:3055",
+              "source": "time.pi:3067",
               "members": []
             },
             {
@@ -29186,7 +29186,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(new PlainDateTime(2024, 5, 1, 9, 30))   // 2024-05-01T09:30:00"
                 }
               ],
-              "source": "time.pi:3066",
+              "source": "time.pi:3078",
               "members": []
             },
             {
@@ -29200,7 +29200,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 12, 24, 18))   // 2024-12-24T18:00:00"
                 }
               ],
-              "source": "time.pi:3099",
+              "source": "time.pi:3111",
               "members": []
             },
             {
@@ -29214,7 +29214,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.parse(\"2024-05-01 12:30:15.5\"))   // 2024-05-01T12:30:15.5\nprintln(PlainDateTime.parse(\"2024-05-01\"))              // 2024-05-01T00:00:00"
                 }
               ],
-              "source": "time.pi:3136",
+              "source": "time.pi:3148",
               "members": []
             },
             {
@@ -29228,7 +29228,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.now(\"UTC\").year >= 2024)   // true"
                 }
               ],
-              "source": "time.pi:3149",
+              "source": "time.pi:3161",
               "members": []
             },
             {
@@ -29242,7 +29242,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.compare(PlainDateTime.of(2024, 1, 1, 10), PlainDateTime.of(2024, 1, 1, 9)))   // 1"
                 }
               ],
-              "source": "time.pi:3161",
+              "source": "time.pi:3173",
               "members": []
             },
             {
@@ -29256,7 +29256,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 1, 1).calendarId)   // iso8601"
                 }
               ],
-              "source": "time.pi:3180",
+              "source": "time.pi:3192",
               "members": []
             },
             {
@@ -29270,7 +29270,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 1, 1, 0, 0, 0, 5000000).millisecond)   // 5"
                 }
               ],
-              "source": "time.pi:3189",
+              "source": "time.pi:3201",
               "members": []
             },
             {
@@ -29284,7 +29284,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 3, 11).dayOfWeek)   // 1"
                 }
               ],
-              "source": "time.pi:3198",
+              "source": "time.pi:3210",
               "members": []
             },
             {
@@ -29298,7 +29298,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 2, 1).dayOfYear)   // 32"
                 }
               ],
-              "source": "time.pi:3207",
+              "source": "time.pi:3219",
               "members": []
             },
             {
@@ -29312,7 +29312,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 12, 30).weekOfYear)   // 1"
                 }
               ],
-              "source": "time.pi:3216",
+              "source": "time.pi:3228",
               "members": []
             },
             {
@@ -29326,7 +29326,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 2, 1).daysInMonth)   // 29"
                 }
               ],
-              "source": "time.pi:3225",
+              "source": "time.pi:3237",
               "members": []
             },
             {
@@ -29340,7 +29340,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2000, 1, 1).inLeapYear)   // true"
                 }
               ],
-              "source": "time.pi:3234",
+              "source": "time.pi:3246",
               "members": []
             },
             {
@@ -29354,7 +29354,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 3, 9, 23).plus({ days: 1, hours: 2 }))   // 2024-03-11T01:00:00"
                 }
               ],
-              "source": "time.pi:3245",
+              "source": "time.pi:3257",
               "members": []
             },
             {
@@ -29368,7 +29368,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 3, 1).minus({ minutes: 1 }))   // 2024-02-29T23:59:00"
                 }
               ],
-              "source": "time.pi:3255",
+              "source": "time.pi:3267",
               "members": []
             },
             {
@@ -29382,7 +29382,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nconst a = PlainDateTime.of(2024, 1, 1, 18)\nprintln(PlainDateTime.of(2024, 1, 3, 6).since(a))                              // P1DT12H\nprintln(PlainDateTime.of(2024, 1, 3, 6).since(a, { largestUnit: \"hour\" }))     // PT36H\nprintln(PlainDateTime.of(2024, 1, 3, 6).since(a, { smallestUnit: \"day\" }))     // P1D"
                 }
               ],
-              "source": "time.pi:3281",
+              "source": "time.pi:3293",
               "members": []
             },
             {
@@ -29396,7 +29396,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 1, 1).until(PlainDateTime.of(2023, 12, 31, 12)))   // -PT12H"
                 }
               ],
-              "source": "time.pi:3294",
+              "source": "time.pi:3306",
               "members": []
             },
             {
@@ -29410,7 +29410,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 1, 31, 8).with({ month: 2, hour: 9 }))   // 2024-02-29T09:00:00"
                 }
               ],
-              "source": "time.pi:3314",
+              "source": "time.pi:3326",
               "members": []
             },
             {
@@ -29424,7 +29424,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nconst t = PlainDateTime.of(2024, 1, 1, 23, 40)\nprintln(t.round(\"hour\"))   // 2024-01-02T00:00:00\nprintln(t.round(\"day\"))    // 2024-01-02T00:00:00"
                 }
               ],
-              "source": "time.pi:3338",
+              "source": "time.pi:3350",
               "members": []
             },
             {
@@ -29438,7 +29438,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 1, 1).equals(PlainDateTime.parse(\"2024-01-01T00:00\")))   // true"
                 }
               ],
-              "source": "time.pi:3358",
+              "source": "time.pi:3370",
               "members": []
             },
             {
@@ -29452,7 +29452,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 1, 1).isBefore(PlainDateTime.of(2024, 1, 1, 1)))   // true"
                 }
               ],
-              "source": "time.pi:3367",
+              "source": "time.pi:3379",
               "members": []
             },
             {
@@ -29466,7 +29466,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 1, 1).isAfter(PlainDateTime.of(2024, 1, 1, 1)))   // false"
                 }
               ],
-              "source": "time.pi:3376",
+              "source": "time.pi:3388",
               "members": []
             },
             {
@@ -29480,7 +29480,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 5, 1, 8).toPlainDate())   // 2024-05-01"
                 }
               ],
-              "source": "time.pi:3386",
+              "source": "time.pi:3398",
               "members": []
             },
             {
@@ -29494,7 +29494,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 5, 1, 8).toPlainTime())   // 08:00:00"
                 }
               ],
-              "source": "time.pi:3395",
+              "source": "time.pi:3407",
               "members": []
             },
             {
@@ -29508,7 +29508,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nconst gap = PlainDateTime.of(2024, 3, 31, 2, 30)   // skipped in Warsaw\nprintln(gap.inZone(\"Europe/Warsaw\"))              // 2024-03-31T03:30:00+02:00[Europe/Warsaw]\nprintln(gap.inZone(\"Europe/Warsaw\", \"earlier\"))   // 2024-03-31T01:30:00+01:00[Europe/Warsaw]"
                 }
               ],
-              "source": "time.pi:3410",
+              "source": "time.pi:3422",
               "members": []
             },
             {
@@ -29522,13 +29522,13 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 5, 1, 9, 5).toString())   // 2024-05-01T09:05:00"
                 }
               ],
-              "source": "time.pi:3432",
+              "source": "time.pi:3444",
               "members": []
             },
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>In a locale (#61): the date and time unless <code>options</code> ask for fields.</p>\n",
               "examples": [
                 {
@@ -29536,7 +29536,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nconst t = PlainDateTime.of(2024, 7, 4, 9, 5)\nprintln(t.toLocaleString(\"en-US\"))                                            // 7/4/2024, 9:05:00 AM\nprintln(t.toLocaleString(\"fr-FR\", { dateStyle: \"long\", timeStyle: \"short\" }))   // 4 juillet 2024 à 09:05"
                 }
               ],
-              "source": "time.pi:3446",
+              "source": "time.pi:3458",
               "members": []
             },
             {
@@ -29550,7 +29550,7 @@
                   "code": "import { PlainDateTime } from \"std/time\"\n\nprintln(PlainDateTime.of(2024, 5, 1, 9, 5).format(\"dd.MM.yyyy HH:mm\"))   // 01.05.2024 09:05"
                 }
               ],
-              "source": "time.pi:3459",
+              "source": "time.pi:3483",
               "members": []
             }
           ]
@@ -29566,7 +29566,7 @@
               "code": "import { PlainYearMonth } from \"std/time\"\n\nconst ym = PlainYearMonth.of(2024, 2)\nprintln(ym.daysInMonth)                    // 29\nprintln(ym.plus({ months: 11 }))           // 2025-01\nprintln(ym.until(PlainYearMonth.parse(\"2026-05\")))   // P2Y3M"
             }
           ],
-          "source": "time.pi:3480",
+          "source": "time.pi:3504",
           "members": [
             {
               "name": "year",
@@ -29574,7 +29574,7 @@
               "signature": "public readonly year: int",
               "doc": "<p>The year.</p>\n",
               "examples": [],
-              "source": "time.pi:3482",
+              "source": "time.pi:3506",
               "members": []
             },
             {
@@ -29583,7 +29583,7 @@
               "signature": "public readonly month: int",
               "doc": "<p>1–12.</p>\n",
               "examples": [],
-              "source": "time.pi:3484",
+              "source": "time.pi:3508",
               "members": []
             },
             {
@@ -29597,7 +29597,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(new PlainYearMonth(2024, 7))   // 2024-07"
                 }
               ],
-              "source": "time.pi:3494",
+              "source": "time.pi:3518",
               "members": []
             },
             {
@@ -29611,7 +29611,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(1999, 12))   // 1999-12"
                 }
               ],
-              "source": "time.pi:3508",
+              "source": "time.pi:3532",
               "members": []
             },
             {
@@ -29625,7 +29625,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.parse(\"2024-05\"))      // 2024-05\nprintln(PlainYearMonth.parse(\"2024-05-17\"))   // 2024-05"
                 }
               ],
-              "source": "time.pi:3519",
+              "source": "time.pi:3543",
               "members": []
             },
             {
@@ -29639,7 +29639,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.compare(PlainYearMonth.of(2024, 1), PlainYearMonth.of(2023, 12)))   // 1"
                 }
               ],
-              "source": "time.pi:3535",
+              "source": "time.pi:3559",
               "members": []
             },
             {
@@ -29653,7 +29653,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2023, 2).daysInMonth)   // 28"
                 }
               ],
-              "source": "time.pi:3549",
+              "source": "time.pi:3573",
               "members": []
             },
             {
@@ -29667,7 +29667,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 6).daysInYear)   // 366"
                 }
               ],
-              "source": "time.pi:3558",
+              "source": "time.pi:3582",
               "members": []
             },
             {
@@ -29681,7 +29681,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2023, 6).inLeapYear)   // false"
                 }
               ],
-              "source": "time.pi:3567",
+              "source": "time.pi:3591",
               "members": []
             },
             {
@@ -29695,7 +29695,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 11).plus({ months: 3 }))   // 2025-02"
                 }
               ],
-              "source": "time.pi:3577",
+              "source": "time.pi:3601",
               "members": []
             },
             {
@@ -29709,7 +29709,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 1).minus({ years: 1, months: 1 }))   // 2022-12"
                 }
               ],
-              "source": "time.pi:3587",
+              "source": "time.pi:3611",
               "members": []
             },
             {
@@ -29723,7 +29723,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 3).since(PlainYearMonth.of(2022, 5)))   // P1Y10M\nprintln(PlainYearMonth.of(2024, 3).since(PlainYearMonth.of(2022, 5), { largestUnit: \"month\" }))   // P22M"
                 }
               ],
-              "source": "time.pi:3607",
+              "source": "time.pi:3631",
               "members": []
             },
             {
@@ -29737,7 +29737,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 3).until(PlainYearMonth.of(2024, 1)))   // -P2M"
                 }
               ],
-              "source": "time.pi:3620",
+              "source": "time.pi:3644",
               "members": []
             },
             {
@@ -29751,7 +29751,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 1).equals(PlainYearMonth.parse(\"2024-01\")))   // true"
                 }
               ],
-              "source": "time.pi:3646",
+              "source": "time.pi:3670",
               "members": []
             },
             {
@@ -29765,7 +29765,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 2).toPlainDate(29))   // 2024-02-29"
                 }
               ],
-              "source": "time.pi:3656",
+              "source": "time.pi:3680",
               "members": []
             },
             {
@@ -29779,13 +29779,13 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 5).toString())   // 2024-05"
                 }
               ],
-              "source": "time.pi:3666",
+              "source": "time.pi:3690",
               "members": []
             },
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>In a locale (#61): the year and month unless <code>options</code> ask for fields.</p>\n",
               "examples": [
                 {
@@ -29793,7 +29793,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 7).toLocaleString(\"en-US\"))                                 // 7/2024\nprintln(PlainYearMonth.of(2024, 7).toLocaleString(\"it-IT\", { month: \"long\", year: \"numeric\" }))   // luglio 2024"
                 }
               ],
-              "source": "time.pi:3677",
+              "source": "time.pi:3701",
               "members": []
             },
             {
@@ -29807,7 +29807,7 @@
                   "code": "import { PlainYearMonth } from \"std/time\"\n\nprintln(PlainYearMonth.of(2024, 5).format(\"MMMM yyyy\"))   // May 2024"
                 }
               ],
-              "source": "time.pi:3690",
+              "source": "time.pi:3717",
               "members": []
             }
           ]
@@ -29823,7 +29823,7 @@
               "code": "import { PlainMonthDay } from \"std/time\"\n\nconst birthday = PlainMonthDay.of(2, 29)\nprintln(birthday)                       // 02-29\nprintln(birthday.toPlainDate(2023))     // 2023-02-28\nprintln(birthday.toPlainDate(2024))     // 2024-02-29"
             }
           ],
-          "source": "time.pi:3713",
+          "source": "time.pi:3740",
           "members": [
             {
               "name": "month",
@@ -29831,7 +29831,7 @@
               "signature": "public readonly month: int",
               "doc": "<p>1–12.</p>\n",
               "examples": [],
-              "source": "time.pi:3715",
+              "source": "time.pi:3742",
               "members": []
             },
             {
@@ -29840,7 +29840,7 @@
               "signature": "public readonly day: int",
               "doc": "<p>1–31.</p>\n",
               "examples": [],
-              "source": "time.pi:3717",
+              "source": "time.pi:3744",
               "members": []
             },
             {
@@ -29854,7 +29854,7 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(new PlainMonthDay(12, 25))   // 12-25"
                 }
               ],
-              "source": "time.pi:3727",
+              "source": "time.pi:3754",
               "members": []
             },
             {
@@ -29868,7 +29868,7 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(PlainMonthDay.of(1, 1))   // 01-01"
                 }
               ],
-              "source": "time.pi:3743",
+              "source": "time.pi:3770",
               "members": []
             },
             {
@@ -29882,7 +29882,7 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(PlainMonthDay.parse(\"--12-24\"))      // 12-24\nprintln(PlainMonthDay.parse(\"2024-07-04\"))   // 07-04"
                 }
               ],
-              "source": "time.pi:3754",
+              "source": "time.pi:3781",
               "members": []
             },
             {
@@ -29896,7 +29896,7 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(PlainMonthDay.of(5, 1).equals(PlainMonthDay.parse(\"05-01\")))   // true"
                 }
               ],
-              "source": "time.pi:3770",
+              "source": "time.pi:3797",
               "members": []
             },
             {
@@ -29910,7 +29910,7 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(PlainMonthDay.of(12, 25).toPlainDate(2024).dayOfWeek)   // 3"
                 }
               ],
-              "source": "time.pi:3780",
+              "source": "time.pi:3807",
               "members": []
             },
             {
@@ -29924,13 +29924,13 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(PlainMonthDay.of(3, 8).toString())   // 03-08"
                 }
               ],
-              "source": "time.pi:3793",
+              "source": "time.pi:3820",
               "members": []
             },
             {
               "name": "toLocaleString",
               "kind": "method",
-              "signature": "public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string",
+              "signature": "public toLocaleString( locales: string | string[] | null = null, options: DateTimeFormatOptions? = null ): string",
               "doc": "<p>In a locale (#61): the month and day unless <code>options</code> ask for fields.</p>\n",
               "examples": [
                 {
@@ -29938,7 +29938,7 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(PlainMonthDay.of(12, 24).toLocaleString(\"en-US\"))                                // 12/24\nprintln(PlainMonthDay.of(12, 24).toLocaleString(\"nl-NL\", { month: \"long\", day: \"numeric\" }))   // 24 december"
                 }
               ],
-              "source": "time.pi:3804",
+              "source": "time.pi:3831",
               "members": []
             },
             {
@@ -29952,7 +29952,7 @@
                   "code": "import { PlainMonthDay } from \"std/time\"\n\nprintln(PlainMonthDay.of(3, 8).format(\"d MMMM\"))   // 8 March"
                 }
               ],
-              "source": "time.pi:3817",
+              "source": "time.pi:3847",
               "members": []
             }
           ]
