@@ -37,5 +37,9 @@ ptrdiff_t pico_tls_read(int fd, void *buf, size_t n);
 ptrdiff_t pico_tls_write(int fd, const void *buf, size_t n);
 void pico_tls_close_notify(int fd);
 void pico_tls_free(int fd);
+/* Closing socket `fd` while its handshake runs on another thread (#334): wakes the handshake
+ * (a shutdown) and leaves freeing the session and closing the socket to it; 1 if so, 0 when
+ * no handshake is running (the caller closes as usual). */
+int pico_tls_close_or_defer(int fd);
 
 #endif
