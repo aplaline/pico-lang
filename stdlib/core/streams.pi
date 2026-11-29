@@ -858,6 +858,8 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   sizeOf: ((chunk: T) => int)? = null
   sizes: int[] = []
   total: int = 0
+  /// Whether `cancel` ended it (a source's late chunks are then dropped).
+  cancelled: bool = false
   /// A byte stream's controller (#63; then `T` is `Uint8Array`).
   public __byob: ReadableByteStreamController? = null
   /// More demand than readers waiting for chunks (a byte stream's BYOB reads).
@@ -1274,6 +1276,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// ```
   public cancel(reason: Error? = null): Promise<void, Error> {
     if (this.state == 0) {
+      this.cancelled = true
       this.queue = []
       this.sizes = []
       this.total = 0
@@ -1453,6 +1456,9 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   }
 
   public __enqueue(chunk: T): void {
+    // (A source still working when the stream was cancelled, as a `for await` that left early
+    // does (#63): its chunk is dropped, where JavaScript throws into the finished pull.)
+    if (this.cancelled) return
     if (this.state != 0 || this.closeRequested) {
       panic("enqueue on a closed stream")
     }
@@ -1475,6 +1481,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   }
 
   public __close(): void {
+    if (this.cancelled) return
     if (this.state != 0 || this.closeRequested) {
       panic("close on a closed stream")
     }
