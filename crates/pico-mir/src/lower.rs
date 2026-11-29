@@ -5502,10 +5502,8 @@ impl FnBuilder<'_, '_> {
             PatKind::Or(alts) => {
                 let mut vs = Vec::new();
                 for a in alts {
-                    match self.arm_variants(a)? {
-                        Some(mut v) => vs.append(&mut v),
-                        None => return None,
-                    }
+                    // (An alternative that matches everything: not a variant test.)
+                    vs.append(&mut self.arm_variants(a)??);
                 }
                 Some(Some(vs))
             }
