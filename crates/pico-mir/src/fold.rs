@@ -103,6 +103,18 @@ impl Folder {
                 {
                     b.term = Terminator::Goto(if c { then } else { else_ });
                 }
+                if let Terminator::Switch {
+                    value: Operand::Const(Const::Int(v, _)),
+                    cases,
+                    otherwise,
+                } = &b.term
+                {
+                    let to = cases
+                        .iter()
+                        .find(|c| c.0 as i128 == *v)
+                        .map_or(*otherwise, |c| c.1);
+                    b.term = Terminator::Goto(to);
+                }
             }
             // Folded branches can leave code unreachable, and its assignments then no longer
             // count (a short-circuit `&&` of constants).
@@ -469,6 +481,9 @@ fn clear_unreachable(f: &mut Function) -> bool {
         let next: Vec<BlockId> = match &f.blocks[b].term {
             Terminator::Goto(t) | Terminator::Unguard(t) => vec![*t],
             Terminator::Branch { then, else_, .. } => vec![*then, *else_],
+            Terminator::Switch {
+                cases, otherwise, ..
+            } => cases.iter().map(|c| c.1).chain([*otherwise]).collect(),
             Terminator::Call { next, .. } => vec![*next],
             Terminator::Guard { body, handler } => vec![*body, *handler],
             Terminator::Return(_)

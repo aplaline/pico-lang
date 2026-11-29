@@ -4350,6 +4350,22 @@ impl<'ctx> Gen<'ctx, '_> {
                     .into_int_value();
                 self.b.build_conditional_branch(c, then, else_).unwrap();
             }
+            Terminator::Switch {
+                value,
+                cases,
+                otherwise,
+            } => {
+                let v = self
+                    .operand(fx, value)
+                    .expect("an integer to switch on")
+                    .into_int_value();
+                let it = v.get_type();
+                let cs: Vec<_> = cases
+                    .iter()
+                    .map(|(k, b)| (it.const_int(*k as u64, false), bb(b)))
+                    .collect();
+                self.b.build_switch(v, bb(otherwise), &cs).unwrap();
+            }
             Terminator::Return(v) => {
                 let v = v.as_ref().and_then(|o| self.operand(fx, o));
                 self.gc_pop(fx);

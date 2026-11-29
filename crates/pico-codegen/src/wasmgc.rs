@@ -4983,6 +4983,27 @@ impl<'p> Gen<'p> {
                 s.end();
                 s.br(to_loop);
             }
+            Terminator::Switch {
+                value,
+                cases,
+                otherwise,
+            } => {
+                for (k, target) in cases {
+                    self.operand(fx, s, value)?;
+                    s.i32_const(*k as i32);
+                    s.i32_eq();
+                    s.if_(BlockType::Empty);
+                    s.i32_const(target.0 as i32);
+                    s.local_set(fx.pc);
+                    s.else_();
+                }
+                s.i32_const(otherwise.0 as i32);
+                s.local_set(fx.pc);
+                for _ in cases {
+                    s.end();
+                }
+                s.br(to_loop);
+            }
             Terminator::Return(v) => {
                 if let Some(v) = v {
                     let ret = fx.f.ret.clone();

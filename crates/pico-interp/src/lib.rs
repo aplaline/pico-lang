@@ -551,6 +551,20 @@ impl Interp<'_, '_> {
                         _ => *else_,
                     }
                 }
+                Terminator::Switch {
+                    value,
+                    cases,
+                    otherwise,
+                } => {
+                    let v = match self.operand(frame, value) {
+                        Value::Int(v) => v,
+                        _ => -1,
+                    };
+                    *bb = cases
+                        .iter()
+                        .find(|c| c.0 as i128 == v)
+                        .map_or(*otherwise, |c| c.1);
+                }
                 Terminator::Return(v) => {
                     return Ok(Flow::Return(
                         v.as_ref().map_or(Value::Void, |o| self.operand(frame, o)),

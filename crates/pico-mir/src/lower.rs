@@ -5378,6 +5378,16 @@ impl FnBuilder<'_, '_> {
         }
         let res = has_value(&ty).then(|| Place::local(self.temp(ty.clone())));
         let join = self.new_block();
+        if self
+            .match_switch(&place, arms, &res, join, switch, span)
+            .is_some()
+        {
+            self.switch_to(join);
+            return match res {
+                Some(p) => Operand::Copy(p),
+                None => Operand::Const(Const::Void),
+            };
+        }
         for arm in arms {
             let next = self.new_block();
             self.match_pattern(&arm.pat, &place, next);
@@ -5458,6 +5468,187 @@ impl FnBuilder<'_, '_> {
             return self.match_pattern_inner(p, &place.variant_field(i, 0), fail);
         }
         self.match_pattern_inner(p, place, fail)
+    }
+
+    /// The fields of variant `vi` (whose tag is already known to match) against `args`.
+    fn variant_fields_match(
+        &mut self,
+        p: &hir::Pattern,
+        args: &hir::VariantPatArgs,
+        place: &Place,
+        vi: u32,
+        fail: BlockId,
+    ) {
+        let subs: Vec<(&hir::Pattern, u32)> = match args {
+            hir::VariantPatArgs::None => Vec::new(),
+            hir::VariantPatArgs::Positional(ps) => {
+                ps.iter().enumerate().map(|(i, s)| (s, i as u32)).collect()
+            }
+            hir::VariantPatArgs::Named(fps) => {
+                let idx = &self.cx.types.pat_fields[&p.id];
+                fps.iter().zip(idx).map(|(f, i)| (&f.pat, *i)).collect()
+            }
+        };
+        for (sub, i) in subs {
+            self.match_pattern(sub, &place.variant_field(vi, i), fail);
+        }
+    }
+
+    /// How a `match` arm's pattern selects variants of the enum `place` holds, for
+    /// [`Self::match_switch`]: `Some(None)` every variant (`_`, a binding), `Some(Some(vs))`
+    /// those variants (a variant pattern, or an or-pattern of them), `None` anything else.
+    fn arm_variants(&self, p: &hir::Pattern) -> Option<Option<Vec<u32>>> {
+        use hir::PatKind;
+        if self.cx.types.unknown_tests.contains_key(&p.id)
+            || self.cx.types.union_tests.contains_key(&p.id)
+        {
+            return None;
+        }
+        match &p.kind {
+            PatKind::Wild | PatKind::Bind(_) => Some(None),
+            PatKind::As(_, sub) if matches!(sub.kind, PatKind::Wild) => Some(None),
+            PatKind::Variant { .. } => {
+                let (_, vi) = *self.cx.types.variants.get(&p.id)?;
+                Some(Some(vec![vi]))
+            }
+            PatKind::Or(alts) => {
+                let mut vs = Vec::new();
+                for a in alts {
+                    // (An alternative that matches everything: not a variant test.)
+                    vs.append(&mut self.arm_variants(a)??);
+                }
+                Some(Some(vs))
+            }
+            _ => None,
+        }
+    }
+
+    /// The part of `p` (an arm pattern [`Self::arm_variants`] accepted) for variant `vi`,
+    /// matched knowing the tag is `vi`: binds, tests the variant's fields.
+    fn arm_for_variant(&mut self, p: &hir::Pattern, place: &Place, vi: u32, fail: BlockId) {
+        use hir::PatKind;
+        match &p.kind {
+            PatKind::Wild => {}
+            PatKind::Bind(l) | PatKind::As(l, _) => self.bind(*l, place, p.span),
+            PatKind::Variant { args, .. } => self.variant_fields_match(p, args, place, vi, fail),
+            PatKind::Or(alts) => {
+                // The alternatives for this variant, in order (the others can't match).
+                let mine: Vec<&hir::Pattern> = alts
+                    .iter()
+                    .filter(|a| match self.arm_variants(a) {
+                        Some(Some(vs)) => vs.contains(&vi),
+                        _ => true,
+                    })
+                    .collect();
+                let matched = self.new_block();
+                for (k, alt) in mine.iter().enumerate() {
+                    let next = if k + 1 == mine.len() {
+                        fail
+                    } else {
+                        self.new_block()
+                    };
+                    self.arm_for_variant(alt, place, vi, next);
+                    self.terminate(Terminator::Goto(matched));
+                    self.switch_to(next);
+                }
+                self.switch_to(matched);
+            }
+            _ => unreachable!("arm_variants accepted it"),
+        }
+    }
+
+    /// `match` on an enum as a decision tree (#53): its tag is read once and a `Switch` jumps
+    /// to each variant's arms (only those that can match it, in order); each arm's body is
+    /// lowered once. `None` (nothing lowered) when an arm's pattern isn't a variant, an
+    /// or-pattern of variants, `_` or a binding, or a guard would be tested for several
+    /// variants.
+    fn match_switch(
+        &mut self,
+        place: &Place,
+        arms: &[hir::Arm],
+        res: &Option<Place>,
+        join: BlockId,
+        switch: bool,
+        span: Span,
+    ) -> Option<()> {
+        let Ty::Enum(eid, _, _) = self.place_ty(place) else {
+            return None;
+        };
+        let n = self.cx.program.enum_def(eid).variants.len() as u32;
+        let sel: Vec<Option<Vec<u32>>> = arms
+            .iter()
+            .map(|a| self.arm_variants(&a.pat))
+            .collect::<Option<_>>()?;
+        // A guard is lowered once, so its arm must be for one variant.
+        if arms
+            .iter()
+            .zip(&sel)
+            .any(|(a, s)| a.guard.is_some() && !matches!(s, Some(vs) if vs.len() == 1))
+        {
+            return None;
+        }
+        // (Worth it only when it picks between variants.)
+        if sel.iter().filter(|s| s.is_some()).count() < 2 {
+            return None;
+        }
+        let tag = self.rvalue_to_temp(
+            Rvalue::Tag(Operand::Copy(place.clone())),
+            Ty::Int(IntTy::U32),
+            span,
+        );
+        let bodies: Vec<BlockId> = arms.iter().map(|_| self.new_block()).collect();
+        let entries: Vec<BlockId> = (0..n).map(|_| self.new_block()).collect();
+        let none = self.new_block();
+        self.terminate(Terminator::Switch {
+            value: tag,
+            cases: entries
+                .iter()
+                .enumerate()
+                .map(|(v, b)| (v as u32, *b))
+                .collect(),
+            otherwise: none,
+        });
+        for (v, entry) in entries.iter().enumerate() {
+            let v = v as u32;
+            self.switch_to(*entry);
+            for (i, arm) in arms.iter().enumerate() {
+                if matches!(&sel[i], Some(vs) if !vs.contains(&v)) {
+                    continue;
+                }
+                let next = self.new_block();
+                self.arm_for_variant(&arm.pat, place, v, next);
+                if let Some(g) = &arm.guard {
+                    let c = self.expr(g);
+                    self.terminate(Terminator::Branch {
+                        cond: c,
+                        then: bodies[i],
+                        else_: next,
+                    });
+                } else {
+                    self.terminate(Terminator::Goto(bodies[i]));
+                }
+                self.switch_to(next);
+            }
+            // Exhaustiveness was checked: no value gets here (except past a switch statement).
+            self.terminate(if switch {
+                Terminator::Goto(join)
+            } else {
+                Terminator::Unreachable
+            });
+        }
+        self.switch_to(none);
+        self.terminate(Terminator::Unreachable);
+        for (arm, body) in arms.iter().zip(bodies) {
+            self.switch_to(body);
+            let v = self.expr(&arm.body);
+            if let Some(r) = res
+                && self.ty(&arm.body) != Ty::Never
+            {
+                self.assign(r.clone(), Rvalue::Use(v), arm.body.span);
+            }
+            self.terminate(Terminator::Goto(join));
+        }
+        Some(())
     }
 
     fn match_pattern_inner(&mut self, p: &hir::Pattern, place: &Place, fail: BlockId) {
@@ -5549,19 +5740,7 @@ impl FnBuilder<'_, '_> {
                     p.span,
                 );
                 self.branch_unless(eq, fail);
-                let subs: Vec<(&hir::Pattern, u32)> = match args {
-                    hir::VariantPatArgs::None => Vec::new(),
-                    hir::VariantPatArgs::Positional(ps) => {
-                        ps.iter().enumerate().map(|(i, s)| (s, i as u32)).collect()
-                    }
-                    hir::VariantPatArgs::Named(fps) => {
-                        let idx = &self.cx.types.pat_fields[&p.id];
-                        fps.iter().zip(idx).map(|(f, i)| (&f.pat, *i)).collect()
-                    }
-                };
-                for (sub, i) in subs {
-                    self.match_pattern(sub, &place.variant_field(vi, i), fail);
-                }
+                self.variant_fields_match(p, args, place, vi, fail);
             }
             PatKind::Struct { sid, fields } => {
                 let st = self.cx.program.struct_ty(*sid);

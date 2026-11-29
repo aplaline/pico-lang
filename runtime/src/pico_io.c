@@ -3400,8 +3400,10 @@ static int64_t os_op(Queue *q, int64_t op, int64_t a, int64_t b, int64_t c, cons
         if (b != 0) pico_tls_close_notify((int)a);
         return shutdown((int)a, b == 0 ? SHUT_RD : b == 1 ? SHUT_WR : SHUT_RDWR) < 0 ? -1 : 0;
     case 121: /* close socket a (and its TLS session) */
-        pico_tls_free((int)a);
         unix_forget(a);
+        /* (A handshake still running on another thread closes it when it ends, #334.) */
+        if (pico_tls_close_or_defer((int)a)) return 0;
+        pico_tls_free((int)a);
         return close((int)a) < 0 ? -1 : 0;
 #endif
     case 105: { /* the working directory, as a polled job's text */
@@ -4804,8 +4806,10 @@ static int64_t os_op(Queue *q, int64_t op, int64_t a, int64_t b, int64_t c, cons
         return r == 0 ? 0 : -1;
     }
     case 121: /* close socket a (and its TLS session) */
-        pico_tls_free((int)a);
         unix_forget(a);
+        /* (A handshake still running on another thread closes it when it ends, #334.) */
+        if (pico_tls_close_or_defer((int)a)) return 0;
+        pico_tls_free((int)a);
         return closesocket((SOCKET)a) == 0 ? 0 : -1;
     case 110:
     case 111:
