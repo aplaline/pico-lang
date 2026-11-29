@@ -291,7 +291,8 @@ struct JsonWebKey {
   /// Whether the key may be exported again.
   ext?: bool
   /// The key's usages.
-  key_ops?: string[]
+  @json.name("key_ops")
+  keyOps?: string[]
 }
 
 /// `generateKey`'s result for key-pair algorithms.
@@ -919,7 +920,7 @@ function __jwkJson(j: JsonWebKey): string {
   add("alg", j.alg)
   const ext = j.ext
   if (ext != null) parts.push(`"ext":${ext}`)
-  const ops = j.key_ops
+  const ops = j.keyOps
   if (ops != null) parts.push(`"key_ops":${JSON.stringify(ops)}`)
   return `{${parts.join(",")}}`
 }
@@ -948,26 +949,26 @@ function __exportJwk(key: CryptoKey): JsonWebKey throws CryptoError {
   const alg = __jwkAlg(key)
   const isPrivate = key.type == "private"
   if (key.type == "secret") {
-    return JsonWebKey { kty: "oct", k: __b64u(key.__bytes), alg: alg, ext: key.extractable, key_ops: ops }
+    return JsonWebKey { kty: "oct", k: __b64u(key.__bytes), alg: alg, ext: key.extractable, keyOps: ops }
   }
   if (__isRsa(upper)) {
     if (isPrivate) {
       const c = __unpack(__cryptoOp(2801, [key.__bytes]))
-      return JsonWebKey { kty: "RSA", n: __b64u(c[0]), e: __b64u(c[1]), d: __b64u(c[2]), p: __b64u(c[3]), q: __b64u(c[4]), dp: __b64u(c[5]), dq: __b64u(c[6]), qi: __b64u(c[7]), alg: alg, ext: key.extractable, key_ops: ops }
+      return JsonWebKey { kty: "RSA", n: __b64u(c[0]), e: __b64u(c[1]), d: __b64u(c[2]), p: __b64u(c[3]), q: __b64u(c[4]), dp: __b64u(c[5]), dq: __b64u(c[6]), qi: __b64u(c[7]), alg: alg, ext: key.extractable, keyOps: ops }
     }
     const c = __unpack(__cryptoOp(2802, [key.__bytes]))
-    return JsonWebKey { kty: "RSA", n: __b64u(c[0]), e: __b64u(c[1]), alg: alg, ext: true, key_ops: ops }
+    return JsonWebKey { kty: "RSA", n: __b64u(c[0]), e: __b64u(c[1]), alg: alg, ext: true, keyOps: ops }
   }
   if (key.algorithm.name == "Ed25519" || __isX25519(key)) {
     const ed = key.algorithm.name == "Ed25519"
     const pub = if (!isPrivate) key.__bytes else if (ed) __cryptoOp(2701, [key.__bytes]) else key.__public ?? __cryptoOp(803, [key.__bytes])
-    return JsonWebKey { kty: "OKP", crv: if (ed) "Ed25519" else "X25519", x: __b64u(pub), d: if (isPrivate) __b64u(key.__bytes) else null, alg: alg, ext: key.extractable || !isPrivate, key_ops: ops }
+    return JsonWebKey { kty: "OKP", crv: if (ed) "Ed25519" else "X25519", x: __b64u(pub), d: if (isPrivate) __b64u(key.__bytes) else null, alg: alg, ext: key.extractable || !isPrivate, keyOps: ops }
   }
   const pt = if (isPrivate) key.__public else key.__bytes
   __need(pt != null, "the private EC key's public point isn't known")
   const point = pt ?? new Uint8Array(0)
   const half = (point.length - 1) / 2
-  return JsonWebKey { kty: "EC", crv: key.algorithm.namedCurve, x: __b64u(point.slice(1, 1 + half)), y: __b64u(point.slice(1 + half)), d: if (isPrivate) __b64u(key.__bytes) else null, ext: key.extractable || !isPrivate, key_ops: ops }
+  return JsonWebKey { kty: "EC", crv: key.algorithm.namedCurve, x: __b64u(point.slice(1, 1 + half)), y: __b64u(point.slice(1 + half)), d: if (isPrivate) __b64u(key.__bytes) else null, ext: key.extractable || !isPrivate, keyOps: ops }
 }
 
 /// A key from a JWK for algorithm `name` (upper case).

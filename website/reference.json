@@ -1442,7 +1442,7 @@
               "code": "const id = crypto.randomUUID()\nprintln(id.length)   // 36\nconst bytes = crypto.getRandomValues(new Uint8Array(4))\nprintln(bytes.length)   // 4"
             }
           ],
-          "source": "core/crypto.pi:1115",
+          "source": "core/crypto.pi:1114",
           "members": [
             {
               "name": "subtle",
@@ -1450,7 +1450,7 @@
               "signature": "subtle: SubtleCrypto",
               "doc": "<p>Web Crypto's asynchronous operations (keys, signatures, encryption, derivation).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:1117",
+              "source": "core/crypto.pi:1116",
               "members": []
             },
             {
@@ -1464,7 +1464,7 @@
                   "code": "const nonce = crypto.getRandomValues(new Uint8Array(12))\nprintln(nonce.length)   // 12 (random bytes, different each run)"
                 }
               ],
-              "source": "core/crypto.pi:1127",
+              "source": "core/crypto.pi:1126",
               "members": []
             },
             {
@@ -1478,7 +1478,7 @@
                   "code": "const id = crypto.randomUUID()\nprintln(id)          // e.g. 1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed\nprintln(id[14])      // 4 (the version)"
                 }
               ],
-              "source": "core/crypto.pi:1142",
+              "source": "core/crypto.pi:1141",
               "members": []
             }
           ]
