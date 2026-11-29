@@ -695,7 +695,7 @@ class __RProgram {
         if (i < n.kids.length - 1) {
           const split = this.emit(3, 0, 0)
           this.a[split] = split + 1
-          this.compile(n.kids[i]);
+          this.compile(n.kids[i])
           jumps.push(this.emit(4, 0, 0))
           this.b[split] = this.op.length
         } else {
@@ -707,8 +707,8 @@ class __RProgram {
       }
     } else if (k == 5) {
       if (n.idx >= 0) {
-        this.emit(5, n.idx * 2, 0);
-        this.compile(n.kids[0]);
+        this.emit(5, n.idx * 2, 0)
+        this.compile(n.kids[0])
         this.emit(5, n.idx * 2 + 1, 0);
       } else {
         this.compile(n.kids[0]);
@@ -727,8 +727,8 @@ class __RProgram {
       this.emit(10, n.idx, 0);
     } else if (k == 12) {
       const look = this.emit(11, (if (n.neg) 1 else 0) + (if (n.behind) 2 else 0), 0)
-      this.compile(n.kids[0]);
-      this.emit(12, 0, 0);
+      this.compile(n.kids[0])
+      this.emit(12, 0, 0)
       this.b[look] = this.op.length
     }
   }
@@ -750,10 +750,10 @@ class __RProgram {
       const r = this.regs
       this.regs += 1
       const top = this.emit(3, 0, 0)
-      this.emit(13, r, 0);
-      this.body(n);
-      this.emit(14, r, 0);
-      this.emit(4, top, 0);
+      this.emit(13, r, 0)
+      this.body(n)
+      this.emit(14, r, 0)
+      this.emit(4, top, 0)
       const end = this.op.length
       if (n.greedy) {
         this.a[top] = top + 1
@@ -910,7 +910,9 @@ class __RMachine {
           this.caps[p.a[pc]] = sp
           pc += 1
         } else if (op == 6) {
-          if (sp == 0 || (p.a[pc] == 1 && __rIsLineEnd(this.input[sp - 1]))) pc += 1 else alive = false
+          if (sp == 0 || (
+            p.a[pc] == 1 && __rIsLineEnd(this.input[sp - 1])
+          )) pc += 1 else alive = false
         } else if (op == 7) {
           if (sp == n || (p.a[pc] == 1 && __rIsLineEnd(this.input[sp]))) pc += 1 else alive = false
         } else if (op == 8 || op == 9) {
@@ -1567,7 +1569,9 @@ function __rExpand(replacement: string, m: RegExpMatch, s: string): string {
     } else if (d >= 48 && d <= 57) {
       let n = d - 48
       let used = 2
-      if (i + 2 < r.length && r[i + 2] >= 48 && r[i + 2] <= 57 && n * 10 + (r[i + 2] - 48) < m.length) {
+      if (i + 2 < r.length && r[i + 2] >= 48 && r[i + 2] <= 57 && n * 10 + (
+        r[i + 2] - 48
+      ) < m.length) {
         n = n * 10 + (r[i + 2] - 48)
         used = 3
       }

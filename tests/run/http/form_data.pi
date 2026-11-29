@@ -31,7 +31,11 @@ form.append("tags", "b")
 form.append("photo", new File([Uint8Array.from([0, 1, 2, 255])], "me.png", { type: "image/png" }))
 form.append("blob", new Blob(["raw"]))
 const req = new Request("http://example.com/", { method: "POST", body: form })
-println((req.headers.get("content-type") ?? "").startsWith("multipart/form-data; boundary=----picoFormBoundary"))
+println(
+  (req.headers.get("content-type") ?? "").startsWith(
+    "multipart/form-data; boundary=----picoFormBoundary"
+  )
+)
 const got = await req.formData()
 println(text(got.get("name")))
 match (got.get("bio")) {
@@ -60,11 +64,17 @@ const server = await serve({ port: 0 }, handle)
 const res = await fetch(`http://127.0.0.1:${server.addr.port}/`, { method: "POST", body: form })
 println(await res.text())
 // urlencoded
-const u = await new Request("http://x/", { method: "POST", body: new URLSearchParams("a=1&b=two%20words") }).formData()
+const u = await new Request(
+  "http://x/",
+  { method: "POST", body: new URLSearchParams("a=1&b=two%20words") }
+).formData()
 println(`${text(u.get("a"))} ${text(u.get("b"))}`)
 // a hand-written body with a quoted boundary
 const raw = "--XyZ\r\nContent-Disposition: form-data; name=\"t\"\r\n\r\nhello\r\n--XyZ\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a b.txt\"\r\nContent-Type: text/plain\r\n\r\nfile body\r\n--XyZ--\r\n"
-const hw = await new Response(raw, { headers: { "content-type": "multipart/form-data; boundary=\"XyZ\"" } }).formData()
+const hw = await new Response(
+  raw,
+  { headers: { "content-type": "multipart/form-data; boundary=\"XyZ\"" } }
+).formData()
 match (hw.get("f")) {
   hf: File => println(`${text(hw.get("t"))} ${hf.name} ${await hf.text()}`)
   _ => println("no file")

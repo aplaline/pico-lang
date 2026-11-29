@@ -120,7 +120,11 @@ export class Hash {
 /// println(mac.length)            // 32
 /// println(hex.encode(mac).slice(0, 8))   //
 /// ```
-export function hmac(algorithm: HashAlgorithm, key: Uint8Array | string, data: Uint8Array | string): Uint8Array {
+export function hmac(
+  algorithm: HashAlgorithm,
+  key: Uint8Array | string,
+  data: Uint8Array | string
+): Uint8Array {
   __hmac(algorithm, __bytes(key), __bytes(data))
 }
 
@@ -136,7 +140,13 @@ export function hmac(algorithm: HashAlgorithm, key: Uint8Array | string, data: U
 /// const key = hkdf("SHA-256", ikm, salt, info, 32)
 /// println(key.length)   // 32
 /// ```
-export function hkdf(algorithm: HashAlgorithm, ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, length: int): Uint8Array throws CryptoError {
+export function hkdf(
+  algorithm: HashAlgorithm,
+  ikm: Uint8Array,
+  salt: Uint8Array,
+  info: Uint8Array,
+  length: int
+): Uint8Array throws CryptoError {
   __cryptoOp(300 + __hashId(algorithm), [ikm, salt, info, __u32(length)])
 }
 
@@ -152,7 +162,13 @@ export function hkdf(algorithm: HashAlgorithm, ikm: Uint8Array, salt: Uint8Array
 /// println(hex.encode(key))
 /// // 120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b
 /// ```
-export function pbkdf2(algorithm: HashAlgorithm, password: Uint8Array | string, salt: Uint8Array, iterations: int, length: int): Uint8Array throws CryptoError {
+export function pbkdf2(
+  algorithm: HashAlgorithm,
+  password: Uint8Array | string,
+  salt: Uint8Array,
+  iterations: int,
+  length: int
+): Uint8Array throws CryptoError {
   __cryptoOp(400 + __hashId(algorithm), [__bytes(password), salt, __u32(iterations), __u32(length)])
 }
 
@@ -238,7 +254,10 @@ export class Aead {
   /// }
   /// ```
   public static aesGcm(key: Uint8Array): Aead throws CryptoError {
-    __need(key.length == 16 || key.length == 24 || key.length == 32, "AES keys are 16, 24 or 32 bytes")
+    __need(
+      key.length == 16 || key.length == 24 || key.length == 32,
+      "AES keys are 16, 24 or 32 bytes"
+    )
     new Aead(1, key.slice(0))
   }
 
@@ -272,7 +291,11 @@ export class Aead {
   /// const sealed = cipher.seal(nonce, "payload", header)
   /// println(sealed.length)   // 23
   /// ```
-  public seal(nonce: Uint8Array, plaintext: Uint8Array | string, aad: Uint8Array = new Uint8Array(0)): Uint8Array throws CryptoError {
+  public seal(
+    nonce: Uint8Array,
+    plaintext: Uint8Array | string,
+    aad: Uint8Array = new Uint8Array(0)
+  ): Uint8Array throws CryptoError {
     __cryptoOp(500 + this.alg, [this.key, nonce, aad, __bytes(plaintext)])
   }
 
@@ -295,7 +318,11 @@ export class Aead {
   ///   println(e.kind)   // AuthenticationFailed
   /// }
   /// ```
-  public open(nonce: Uint8Array, sealed: Uint8Array, aad: Uint8Array = new Uint8Array(0)): Uint8Array throws CryptoError {
+  public open(
+    nonce: Uint8Array,
+    sealed: Uint8Array,
+    aad: Uint8Array = new Uint8Array(0)
+  ): Uint8Array throws CryptoError {
     __cryptoOp(600 + this.alg, [this.key, nonce, aad, sealed])
   }
 }
@@ -362,7 +389,10 @@ export class EcKeyPair {
   /// const restored = EcKeyPair.fromPrivateKey("P-256", original.privateKey)
   /// println(timingSafeEqual(restored.publicKey, original.publicKey))   // true
   /// ```
-  public static fromPrivateKey(curve: NamedCurve, privateKey: Uint8Array): EcKeyPair throws CryptoError {
+  public static fromPrivateKey(
+    curve: NamedCurve,
+    privateKey: Uint8Array
+  ): EcKeyPair throws CryptoError {
     const pub = __cryptoOp(800 + __curveId(curve), [privateKey])
     new EcKeyPair(curve, privateKey.slice(0), pub)
   }
@@ -379,7 +409,10 @@ export class EcKeyPair {
   /// ```
   public sign(hash: HashAlgorithm, message: Uint8Array | string): Uint8Array throws CryptoError {
     __need(this.curve != "X25519", "X25519 keys can't sign")
-    __cryptoOp(900 + __curveId(this.curve), [__u32(__hashId(hash)), this.privateKey, __bytes(message)])
+    __cryptoOp(
+      900 + __curveId(this.curve),
+      [__u32(__hashId(hash)), this.privateKey, __bytes(message)]
+    )
   }
 
   /// The ECDH shared secret with a peer's public key.
@@ -411,8 +444,17 @@ export class EcKeyPair {
 /// println(ecdsaVerify("P-256", "SHA-256", keys.publicKey, "msg", sig))       // true
 /// println(ecdsaVerify("P-256", "SHA-256", keys.publicKey, "tampered", sig))  // false
 /// ```
-export function ecdsaVerify(curve: NamedCurve, hash: HashAlgorithm, publicKey: Uint8Array, message: Uint8Array | string, signature: Uint8Array): bool {
+export function ecdsaVerify(
+  curve: NamedCurve,
+  hash: HashAlgorithm,
+  publicKey: Uint8Array,
+  message: Uint8Array | string,
+  signature: Uint8Array
+): bool {
   if (curve == "X25519") return false
-  const r = try! __cryptoOp(1000 + __curveId(curve), [__u32(__hashId(hash)), publicKey, __bytes(message), signature])
+  const r = try! __cryptoOp(
+    1000 + __curveId(curve),
+    [__u32(__hashId(hash)), publicKey, __bytes(message), signature]
+  )
   return r.get(0) == 1
 }

@@ -20,7 +20,9 @@ async function main(): Promise<void> throws Error {
   println(`${copy.status} ${copy.statusText} ${await copy.text()} | ${await res.text()}`)
 
   const enc = new TextEncoder()
-  const streamed = new Response(ReadableStream.from<Uint8Array>([enc.encode("a"), enc.encode("bc")]))
+  const streamed = new Response(
+    ReadableStream.from<Uint8Array>([enc.encode("a"), enc.encode("bc")])
+  )
   const sc = streamed.clone()
   println(`streamed: ${await streamed.text()} | ${await sc.text()}`)
 

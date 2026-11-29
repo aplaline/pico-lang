@@ -47,7 +47,9 @@ cat2.stdin.close()
 print(await cat2.stdout.text())
 await cat2.status()
 
-const sh = await Command.shell(if (windows) "echo oops>&2& exit 3" else "echo oops >&2; exit 3").output()
+const sh = await Command.shell(
+  if (windows) "echo oops>&2& exit 3" else "echo oops >&2; exit 3"
+).output()
 println(`stderr: ${sh.stderr.trim()}`)
 println(`code ${sh.code} ${sh.success}`)
 

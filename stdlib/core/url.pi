@@ -65,7 +65,9 @@ function __decode(s: string, plus: bool): string {
   let i = 0
   while (i < chars.length) {
     const c = chars[i]
-    if (c == '%' && i + 2 < chars.length + 0 && __hexValue(chars[i + 1]) >= 0 && __hexValue(chars[i + 2]) >= 0) {
+    if (c == '%' && i + 2 < chars.length + 0 && __hexValue(chars[i + 1]) >= 0 && __hexValue(
+      chars[i + 2]
+    ) >= 0) {
       bytes.push(__hexValue(chars[i + 1]) * 16 + __hexValue(chars[i + 2]))
       i += 3
       continue
@@ -467,7 +469,11 @@ class URL {
     let scheme = ""
     if (chars.length > 0 && chars[0].isAlpha()) {
       let k = 1
-      while (k < chars.length && (chars[k].isAlpha() || chars[k].isDigit() || chars[k] == '+' || chars[k] == '-' || chars[k] == '.')) {
+      while (k < chars.length && (
+        chars[k].isAlpha() || chars[k].isDigit() || chars[k] == '+' || chars[k] == '-' || chars[
+          k
+        ] == '.'
+      )) {
         k += 1
       }
       if (k < chars.length && chars[k] == ':') {
@@ -592,7 +598,10 @@ class URL {
     }
     const q = rest.indexOf("?")
     if (q >= 0) {
-      this.query = __encode(rest.slice(q + 1), if (__isSpecial(this.scheme)) " \"#<>'" else " \"#<>")
+      this.query = __encode(
+        rest.slice(q + 1),
+        if (__isSpecial(this.scheme)) " \"#<>'" else " \"#<>"
+      )
       rest = rest.slice(0, q)
     }
     this.opaque = opaque
@@ -649,7 +658,9 @@ class URL {
     }
     this.scheme = base.scheme
     const special = __isSpecial(base.scheme)
-    if (s.startsWith("//") || (special && (s.startsWith("\\\\") || s.startsWith("/\\") || s.startsWith("\\/")))) {
+    if (s.startsWith("//") || (
+      special && (s.startsWith("\\\\") || s.startsWith("/\\") || s.startsWith("\\/"))
+    )) {
       this.authorityAndRest(s.slice(2), input)
       return
     }

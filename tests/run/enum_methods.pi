@@ -41,7 +41,9 @@ println(Color.Red.next().name())
 const v = vs[2]
 if (v is Value.List(items)) println(items.length)
 enum Shape { Circle(r: number), Square(side: number)
-  scale(k: number): Shape { return match (this) { Circle(r) => Shape.Circle(r * k), Square(s) => Shape.Square(s * k) } }
+  scale(k: number): Shape {
+    return match (this) { Circle(r) => Shape.Circle(r * k), Square(s) => Shape.Square(s * k) }
+  }
   scale(k: int): Shape { return this.scale(k as number) }
   area(): number { return match (this) { Circle(r) => 3.0 * r * r, Square(s) => s * s } }
 }
