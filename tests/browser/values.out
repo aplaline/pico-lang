@@ -26,4 +26,10 @@ true true 2 [1,2]
 9,2;3,4
 2 b true
 caught RangeError: a pico array has no holes: index 10 of 3 elements
+true [10,2,3]
+NaN null
+Some true held
+3 0 7
+b ê
+caught TypeError: not a Held: Maybe
 exit 0

@@ -64,13 +64,17 @@ pub fn build(
         enums: Vec::new(),
         members: Default::default(),
         arrays: array_elems(mir),
+        enum_done: Vec::new(),
     };
     let exports: Vec<&Export> = mir
         .exports
         .iter()
         // (`__` exports are the library's own: std/js's callback entry; but the array
         // proxies' operations, #77.)
-        .filter(|e| e.abi == ExportAbi::Js && (!e.name.starts_with("__") || e.array.is_some()))
+        .filter(|e| {
+            e.abi == ExportAbi::Js
+                && (!e.name.starts_with("__") || e.array.is_some() || e.promise_value.is_some())
+        })
         .collect();
     for e in &exports {
         g.export(e);
@@ -125,9 +129,12 @@ pub fn build_gc(mir: &Program, out: &Path, packages: &[String]) -> Result<(), St
         enums: Vec::new(),
         members: Default::default(),
         arrays: array_elems(mir),
+        enum_done: Vec::new(),
     };
     for e in &mir.exports {
-        if e.abi == ExportAbi::Js && (!e.name.starts_with("__") || e.array.is_some()) {
+        if e.abi == ExportAbi::Js
+            && (!e.name.starts_with("__") || e.array.is_some() || e.promise_value.is_some())
+        {
             g.export(e);
         }
     }
@@ -179,6 +186,8 @@ struct Gen<'a> {
     gc_structs: Vec<pico_sema::hir::StructId>,
     /// Enums used so far (their types in `app.d.ts`).
     enums: Vec<pico_sema::hir::EnumId>,
+    /// The enums whose converters the glue has so far (#77).
+    enum_done: Vec<pico_sema::hir::EnumId>,
     /// The handle classes' members in `app.d.ts`, by class (#77).
     members: std::collections::BTreeMap<String, Vec<String>>,
     /// The element types of the arrays shared with JavaScript, by key (#77).
@@ -212,13 +221,9 @@ impl Gen<'_> {
         let params: Vec<String> = e.params[skip..].iter().map(|(n, _)| js_name(n)).collect();
         let mut body = String::new();
         let mut args = Vec::new();
-        let out = !gc && e.promise.is_none() && !e.json_ret && matches!(e.ret, Ty::Struct(..));
-        if let Some(t) = &e.promise {
-            let _ = writeln!(
-                body,
-                "    const [id$, promise$] = promised({});",
-                promise_conv(t)
-            );
+        let out = !gc && e.promise.is_none() && by_buffer(&e.ret);
+        if e.promise.is_some() {
+            let _ = writeln!(body, "    const [id$, promise$] = promised();");
             args.push("BigInt(id$)".to_string());
         }
         if out {
@@ -232,21 +237,15 @@ impl Gen<'_> {
             let f = if gc { "refOf" } else { "ptrOf" };
             args.push(format!("{f}(this, {})", js_name(cls)));
         }
-        // (An array operation's array is the proxy's handle, as it is.)
-        let raw_array = matches!(e.array, Some((_, op)) if op != ArrayOp::New);
+        // (An array operation's array, a promise whose value is read: the handle, as it is.)
+        let raw_first =
+            matches!(e.array, Some((_, op)) if op != ArrayOp::New) || e.promise_value.is_some();
         for (k, (name, (_, t))) in params.iter().zip(&e.params[skip..]).enumerate() {
-            if raw_array && k == 0 {
+            if raw_first && k == 0 {
                 args.push(name.clone());
-            } else if e.json[k + skip] {
-                let (mk, end) = if gc {
-                    ("mkStr(", ")")
-                } else {
-                    ("str(", ", temps)")
-                };
-                args.push(format!("{mk}JSON.stringify({name}) ?? \"null\"{end}"));
             } else if gc {
                 args.push(self.gc_to_wasm(t, name));
-            } else if let Ty::Struct(..) = t {
+            } else if by_buffer(t) {
                 let (size, _) = self.p.size_align_with(t, PTR);
                 let buf = format!("{name}$");
                 let _ = writeln!(body, "    const {buf} = ex.pico_js_alloc({size});");
@@ -264,9 +263,14 @@ impl Gen<'_> {
             format!("ex.{}({})", crate::export_symbol(e), args.join(", "))
         };
         if e.promise.is_some() {
+            // (The pico promise, held until it settles: then its value is read.)
+            let value = e
+                .promise_key
+                .map(|k| format!("prom{k}_value"))
+                .unwrap_or("null".into());
             let _ = writeln!(
                 body,
-                "    {callexpr};\n    if (thrown) return rejected(id$);\n    return promise$;"
+                "    const h$ = {callexpr};\n    if (thrown) return rejected(id$);\n    holdPromise(id$, h$, {value});\n    return promise$;"
             );
         } else if out {
             let _ = writeln!(body, "    {callexpr};\n    if (thrown) return;");
@@ -279,11 +283,10 @@ impl Gen<'_> {
             let _ = writeln!(body, "    return r;");
         } else {
             let _ = writeln!(body, "    const r = {callexpr};\n    if (thrown) return;");
-            let v = match (e.json_ret, gc) {
-                (true, false) => "JSON.parse(readStr(r))".to_string(),
-                (true, true) => "JSON.parse(str(r))".to_string(),
-                (false, false) => self.wasm_to_js(&e.ret, "r"),
-                (false, true) => self.gc_to_js(&e.ret, "r"),
+            let v = if gc {
+                self.gc_to_js(&e.ret, "r")
+            } else {
+                self.wasm_to_js(&e.ret, "r")
             };
             let _ = writeln!(body, "    return {v};");
         }
@@ -295,6 +298,10 @@ impl Gen<'_> {
                 "  const arr{k}_{} = function {f};",
                 array_op_name(op)
             );
+            return;
+        }
+        if let Some(k) = e.promise_value {
+            let _ = writeln!(self.js, "  const prom{k}_value = function {f};");
             return;
         }
         let dps: Vec<String> = params
@@ -330,6 +337,76 @@ impl Gen<'_> {
         }
     }
 
+    /// An enum's converters on linear memory (#77): `storeE<id>(base, off, v, temps)` from its
+    /// JavaScript form (a unit variant's name, `{ Name: { field: … } }`), `loadE<id>(base, off)`
+    /// back. The tag is an `i32` at the start, a variant's fields from byte 8.
+    fn enum_fns(&mut self, eid: pico_sema::hir::EnumId) {
+        if self.enum_done.contains(&eid) {
+            return;
+        }
+        self.enum_done.push(eid);
+        if !self.enums.contains(&eid) {
+            self.enums.push(eid);
+        }
+        let layout = self.p.enum_layout(eid).clone();
+        let id = eid.0;
+        let mut st = String::new();
+        let mut ld = String::new();
+        for (tag, v) in layout.variants.iter().enumerate() {
+            let mut off: u64 = 8;
+            let mut sets = Vec::new();
+            let mut gets = Vec::new();
+            for (fname, fty) in &v.fields {
+                let (size, align) = self.p.size_align_with(fty, PTR);
+                if size == 0 {
+                    continue;
+                }
+                off = off.div_ceil(align) * align;
+                sets.push(self.store(
+                    fty,
+                    "base",
+                    &format!("off + {off}"),
+                    &format!("f[{fname:?}]"),
+                ));
+                gets.push(format!(
+                    "{fname:?}: {}",
+                    self.load(fty, "base", &format!("off + {off}"))
+                ));
+                off += size;
+            }
+            let name = &v.name;
+            let _ = writeln!(
+                st,
+                "      case {name:?}: view().setInt32(base + off, {tag}, true); {} return;",
+                sets.join(" ")
+            );
+            if v.fields.is_empty() && !v.has_parens {
+                let _ = writeln!(ld, "      case {tag}: return {name:?};");
+            } else {
+                let _ = writeln!(
+                    ld,
+                    "      case {tag}: return {{ {name:?}: {{ {} }} }};",
+                    gets.join(", ")
+                );
+            }
+        }
+        let ename = &layout.name;
+        let _ = write!(
+            self.js,
+            "  function storeE{id}(base, off, v, temps) {{
+    const [name, f] = enumParts(v, {ename:?});
+    switch (name) {{
+{st}    }}
+    throw new ArgError(`not a {ename}: ${{name}}`);
+  }}
+  function loadE{id}(base, off) {{
+    switch (view().getInt32(base + off, true)) {{
+{ld}    }}
+  }}
+"
+        );
+    }
+
     /// The key of array type `t`'s element type (#77).
     fn array_key(&self, t: &Ty) -> usize {
         let Ty::Array(e) = t else {
@@ -362,12 +439,20 @@ impl Gen<'_> {
             Ty::Array(_) => format!("arrIn(Arr{}, {v}, temps)", self.array_key(t)),
             Ty::Nullable(inner) => {
                 let x = self.gc_to_wasm(inner, v);
-                format!("({v} == null ? null : {x})")
+                match gc_box(inner) {
+                    // (A number's or `bool`'s `T?` is a box: #77.)
+                    Some(b) => format!("({v} == null ? null : ex.js_opt_new_{b}({x}))"),
+                    None => format!("({v} == null ? null : {x})"),
+                }
+            }
+            Ty::Enum(eid, ..) => {
+                self.gc_enum(*eid);
+                format!("toE{}({v}, temps)", eid.0)
             }
             Ty::Str => format!("mkStr({v})"),
             Ty::Struct(sid, ..) => {
                 self.gc_struct(*sid);
-                format!("toS{}({v})", sid.0)
+                format!("toS{}({v}, temps)", sid.0)
             }
             Ty::Class(_, name, _) => {
                 self.class(name);
@@ -382,9 +467,18 @@ impl Gen<'_> {
         match t {
             Ty::Array(_) => format!("arrOut(Arr{}, {v})", self.array_key(t)),
             Ty::Nullable(inner) => {
-                let x = self.gc_to_js(inner, "x$");
+                let get = match gc_box(inner) {
+                    Some(b) => format!("ex.js_opt_get_{b}(x$)"),
+                    None => "x$".to_string(),
+                };
+                let x = self.gc_to_js(inner, &get);
                 format!("((x$) => (x$ === null ? null : {x}))({v})")
             }
+            Ty::Enum(eid, ..) => {
+                self.gc_enum(*eid);
+                format!("fromE{}({v})", eid.0)
+            }
+            Ty::Char => format!("String.fromCodePoint({v})"),
             Ty::Str => format!("str({v})"),
             Ty::Struct(sid, ..) => {
                 self.gc_struct(*sid);
@@ -395,6 +489,68 @@ impl Gen<'_> {
             Ty::Bool => format!("({v}) !== 0"),
             _ => self.wasm_to_js(t, v),
         }
+    }
+
+    /// An enum's converters for the WasmGC glue (#77): `toE<id>` (its JavaScript form to a new
+    /// variant) and `fromE<id>` (back), through the module's `js_enum_*` exports.
+    fn gc_enum(&mut self, eid: pico_sema::hir::EnumId) {
+        if self.enum_done.contains(&eid) {
+            return;
+        }
+        self.enum_done.push(eid);
+        if !self.enums.contains(&eid) {
+            self.enums.push(eid);
+        }
+        let layout = self.p.enum_layout(eid).clone();
+        let id = eid.0;
+        let mut to = String::new();
+        let mut from = String::new();
+        for (tag, v) in layout.variants.iter().enumerate() {
+            let args: Vec<String> = v
+                .fields
+                .iter()
+                .map(|(f, t)| self.gc_to_wasm(t, &format!("f[{f:?}]")))
+                .collect();
+            let name = &v.name;
+            let _ = writeln!(
+                to,
+                "      case {name:?}: return ex.js_enum_new_{id}_{tag}({});",
+                args.join(", ")
+            );
+            if v.fields.is_empty() && !v.has_parens {
+                let _ = writeln!(from, "      case {tag}: return {name:?};");
+            } else {
+                let gets: Vec<String> = v
+                    .fields
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (f, t))| {
+                        let g = format!("ex.js_enum_get_{id}_{tag}_{i}(r)");
+                        format!("{f:?}: {}", self.gc_to_js(t, &g))
+                    })
+                    .collect();
+                let _ = writeln!(
+                    from,
+                    "      case {tag}: return {{ {name:?}: {{ {} }} }};",
+                    gets.join(", ")
+                );
+            }
+        }
+        let ename = &layout.name;
+        let _ = write!(
+            self.js,
+            "  function toE{id}(v, temps) {{
+    const [name, f] = enumParts(v, {ename:?});
+    switch (name) {{
+{to}    }}
+    throw new ArgError(`not a {ename}: ${{name}}`);
+  }}
+  function fromE{id}(r) {{
+    switch (ex.js_enum_tag_{id}(r)) {{
+{from}    }}
+  }}
+"
+        );
     }
 
     /// A struct's converters for the WasmGC glue: `toS<id>` (a plain object to a new struct)
@@ -424,7 +580,7 @@ impl Gen<'_> {
         let id = sid.0;
         let _ = writeln!(
             self.js,
-            "  function toS{id}(v) {{
+            "  function toS{id}(v, temps) {{
     if (typeof v !== \"object\" || v === null) throw new ArgError(\"expected a {name} object\");
     return ex.js_new_{id}({});
   }}
@@ -446,6 +602,7 @@ impl Gen<'_> {
                 }
             }
             Ty::Int(_) | Ty::Float(_) => format!("num({v})"),
+            Ty::Char => format!("chr({v})"),
             Ty::Bool => format!("({v} ? 1 : 0)"),
             Ty::Str => format!("str({v}, temps)"),
             Ty::Class(_, name, _) => {
@@ -467,6 +624,7 @@ impl Gen<'_> {
             Ty::Int(it) if it.bits() == 64 => format!("Number({v})"),
             Ty::Int(IntTy::U32) => format!("{v} >>> 0"),
             Ty::Int(_) | Ty::Float(_) => v.to_string(),
+            Ty::Char => format!("String.fromCodePoint({v})"),
             Ty::Bool => format!("{v} !== 0"),
             Ty::Str => format!("readStr({v})"),
             Ty::Class(_, name, _) => {
@@ -503,9 +661,22 @@ impl Gen<'_> {
                     format!("view().{m}({at}, {conv}, true);")
                 }
             }
-            Ty::Float(FloatTy::F32) => format!("view().setFloat32({at}, {val}, true);"),
-            Ty::Float(_) => format!("view().setFloat64({at}, {val}, true);"),
+            Ty::Float(FloatTy::F32) => format!("view().setFloat32({at}, num({val}), true);"),
+            Ty::Float(_) => format!("view().setFloat64({at}, num({val}), true);"),
             Ty::Bool => format!("view().setUint8({at}, {val} ? 1 : 0);"),
+            Ty::Char => format!("view().setUint32({at}, chr({val}), true);"),
+            // A value that may be null: a presence byte, then the value (#77).
+            Ty::Nullable(inner) if !inner.is_ref() => {
+                let io = self.p.size_align_with(inner, PTR).1.max(1);
+                let st = self.store(inner, base, &format!("{off} + {io}"), val);
+                format!(
+                    "if ({val} == null) view().setUint8({at}, 0); else {{ view().setUint8({at}, 1); {st} }}"
+                )
+            }
+            Ty::Enum(eid, ..) => {
+                self.enum_fns(*eid);
+                format!("storeE{}({base}, {off}, {val}, temps);", eid.0)
+            }
             // (The pointer first: making a string may grow the memory, detaching a view.)
             Ty::Str | Ty::Class(..) | Ty::Nullable(_) | Ty::Array(_) => {
                 let p = self.js_to_wasm(t, val);
@@ -544,6 +715,16 @@ impl Gen<'_> {
             Ty::Float(FloatTy::F32) => format!("view().getFloat32({at}, true)"),
             Ty::Float(_) => format!("view().getFloat64({at}, true)"),
             Ty::Bool => format!("view().getUint8({at}) !== 0"),
+            Ty::Char => format!("String.fromCodePoint(view().getUint32({at}, true))"),
+            Ty::Nullable(inner) if !inner.is_ref() => {
+                let io = self.p.size_align_with(inner, PTR).1.max(1);
+                let ld = self.load(inner, base, &format!("{off} + {io}"));
+                format!("(view().getUint8({at}) ? {ld} : null)")
+            }
+            Ty::Enum(eid, ..) => {
+                self.enum_fns(*eid);
+                format!("loadE{}({base}, {off})", eid.0)
+            }
             Ty::Str | Ty::Class(..) | Ty::Nullable(_) | Ty::Array(_) => {
                 let p = format!("view().getUint32({at}, true)");
                 self.wasm_to_js(t, &p)
@@ -734,15 +915,6 @@ fn js_name(n: &str) -> String {
     }
 }
 
-/// What an async export's promise resolves with, from its value's JSON text.
-fn promise_conv(t: &Ty) -> &'static str {
-    if *t == Ty::Void {
-        "() => undefined"
-    } else {
-        "JSON.parse"
-    }
-}
-
 fn array_op_name(op: ArrayOp) -> &'static str {
     match op {
         ArrayOp::New => "new",
@@ -751,5 +923,28 @@ fn array_op_name(op: ArrayOp) -> &'static str {
         ArrayOp::Set => "set",
         ArrayOp::Push => "push",
         ArrayOp::Truncate => "truncate",
+    }
+}
+
+/// Whether a value of type `t` goes through a buffer on linear memory: a value aggregate (as
+/// lowering's `js_by_ptr` decides).
+fn by_buffer(t: &Ty) -> bool {
+    match t {
+        Ty::Struct(..) | Ty::Enum(..) => true,
+        Ty::Nullable(inner) => !inner.is_ref(),
+        Ty::Lits(..) | Ty::Distinct(..) | Ty::Immutable(_) => by_buffer(&t.erase()),
+        _ => false,
+    }
+}
+
+/// The box of a `T?` of a number, `bool` or `char` on WasmGC (its value's wasm type), or
+/// `None` for a reference type's (a null reference): `js_opt_new_<box>`/`js_opt_get_<box>`.
+fn gc_box(t: &Ty) -> Option<&'static str> {
+    match t.erase() {
+        Ty::Int(it) if it.bits() == 64 => Some("i64"),
+        Ty::Int(_) | Ty::Bool | Ty::Char => Some("i32"),
+        Ty::Float(FloatTy::F32) => Some("f32"),
+        Ty::Float(_) => Some("f64"),
+        _ => None,
     }
 }

@@ -318,19 +318,53 @@ export default async function init(options = {}) {
     thrown = null;
     return Promise.reject(e);
   };
-  /** A promise for an async export's call, and its id; `conv` turns the value's JSON text
-   * into what it resolves with. */
-  const promised = (conv) => {
+  /** A promise for an async export's call, and its id. */
+  const promised = () => {
     const id = nextPromise++;
-    const p = new Promise((resolve, reject) => promises.set(id, { resolve, reject, conv }));
+    const p = new Promise((resolve, reject) => promises.set(id, { resolve, reject }));
     return [id, p];
   };
+  /** The pico promise of call `id`, held until it settles; `value` reads what it was
+   * fulfilled with (`null`: `void`). */
+  const holdPromise = (id, h, value) => {
+    const w = promises.get(id);
+    if (!w) return;
+    w.h = h;
+    w.value = value;
+    
+  };
+  /** Settles call `id`'s promise: with the pico promise's value (read once the code that
+   * settled it has returned), or with its error. */
   const settle = (id, ok, s, t) => {
     const w = promises.get(id);
     promises.delete(id);
     if (!w) return;
-    if (ok) w.resolve(w.conv(s));
-    else w.reject(jsError(s, t));
+    queueMicrotask(() => {
+      try {
+        if (ok) w.resolve(w.value ? w.value(w.h) : undefined);
+        else w.reject(jsError(s, t));
+      } catch (e) {
+        w.reject(e);
+      } finally {
+        w.h = null;
+      }
+    });
+  };
+  /** A `char`: a one-character string. */
+  const chr = (s) => {
+    if (typeof s !== "string" || [...s].length !== 1) {
+      throw new ArgError(`expected a one-character string, got ${typeof s === "string" ? JSON.stringify(s) : typeof s}`);
+    }
+    return s.codePointAt(0);
+  };
+  /** An enum's JavaScript form: a unit variant's name, or `{ Name: { field: … } }`. */
+  const enumParts = (v, name) => {
+    if (typeof v === "string") return [v, {}];
+    if (typeof v === "object" && v !== null) {
+      const keys = Object.keys(v);
+      if (keys.length === 1) return [keys[0], v[keys[0]] ?? {}];
+    }
+    throw new ArgError(`expected a ${name} (a variant's name, or { Variant: { … } })`);
   };
   const put = (v) => {
     if (v === undefined) return 0;

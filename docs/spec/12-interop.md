@@ -224,12 +224,13 @@ side are seen by the other; passing it back passes the same pico array. A plain 
 passed in is copied into a new pico array and its contents written back when the call returns
 (so what the function did to it is seen; a later change by pico code that kept it isn't). A pico
 array has no holes: setting an index past the end, or growing `length`, throws a `RangeError`.
-Enums, other nullables and structs with those in them cross as JSON copies (#77): the glue
-`JSON.stringify`s an argument and `JSON.parse`s a result, in the forms of §11.4 (an enum's unit
-variant is its name, a variant with fields a one-key object, `{ Circle: { r: 1 } }`), and
-`app.d.ts` types them so; a class inside one can't cross (it's a handle). A function that throws (or gets bad JSON) throws a
-JavaScript `Error` whose `name` is the pico error's type; an async function returns a
-`Promise` that settles with its value (as JSON) or rejects with its error. A class JavaScript
+Nothing crosses as JSON text: an enum is a unit variant's name or a one-key object
+(`{ Circle: { r: 1 } }`, the forms of §11.4), a `char` a one-character string, and a `T?` of
+any of these `null` or the value; structs and enums are copies (they're values in pico too),
+while what's in them keeps its own semantics (an array in an enum is live, a class a handle). A function that throws throws a JavaScript `Error`
+whose `name` is the pico error's type (a bad argument is a `TypeError`); an async function
+returns a `Promise` that resolves with its value, converted as a result is (a live array too),
+or rejects with its error. A class JavaScript
 gets handles to has its public methods, getters and setters on the handle class (methods
 dispatch on the instance's class; members whose types can't cross are left out). Generic and
 generator functions can't be exported (E0355). The event loop runs on browser timers: the program's top level returns to JavaScript,

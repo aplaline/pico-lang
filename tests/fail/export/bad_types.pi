@@ -1,16 +1,12 @@
 // error: E0355
 // error: E0355
-// What can't cross to JavaScript (#77): a class inside an enum (enums cross as JSON copies,
-// classes as handles), and functions.
-class Item {}
-
-enum Slot {
-  Empty
-  Full(item: Item)
+// What can't cross to JavaScript (#77): interfaces and functions.
+interface Shape {
+  area(): f64
 }
 
 @export("js")
-export function slot(): Slot { Slot.Empty }
+export function measure(s: Shape): f64 { s.area() }
 
 @export("js")
 export function apply(f: (x: int) => int): int { f(1) }

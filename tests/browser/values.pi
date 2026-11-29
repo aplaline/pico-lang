@@ -167,3 +167,33 @@ export function gridText(): string { grid.map((r) => r.join(",")).join(";") }
 
 @export("js")
 export function boxes(): Box[] { [new Box("a"), new Box("b")] }
+
+// Nothing crosses as JSON (#77): async values, enums and nullables are converted directly,
+// arrays in them stay shared, and `NaN` stays `NaN`.
+@export("js")
+export async function laterBag(): Promise<int[]> {
+  await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 5))
+  kept
+}
+
+@export("js")
+export function maybeNaN(x: f64?): f64? { if (x == null) null else x / 0.0 * 0.0 }
+
+enum Held {
+  Nothing
+  Some(items: int[], box: Box)
+}
+
+@export("js")
+export function held(): Held { Held.Some(kept, new Box("held")) }
+
+@export("js")
+export function heldCount(h: Held): int {
+  match (h) {
+    Held.Nothing => 0
+    Held.Some(items, box) => items.length
+  }
+}
+
+@export("js")
+export function nextChar(c: char): char { ((c as u32) + 1) as char }
