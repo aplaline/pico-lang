@@ -18,12 +18,18 @@ global @g12: __ConnPool? // __pool
 global @g13: Map<string, __Zone>? // __zoneCache
 global @g14: Performance // performance
 global @g15: __Xoshiro128? // __mathRng
-global @g16: Crypto // crypto
-global @g17: i64 // Uint8Array.BYTES_PER_ELEMENT
-global @g18: i64 // Int32Array.BYTES_PER_ELEMENT
-global @g19: i64 // Uint32Array.BYTES_PER_ELEMENT
-global @g20: i64 // Float32Array.BYTES_PER_ELEMENT
-global @g21: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g16: string // __ED25519_SPKI
+global @g17: string // __ED25519_PKCS8
+global @g18: string // __X25519_SPKI
+global @g19: string // __X25519_PKCS8
+global @g20: string // __P256_SPKI
+global @g21: string // __P384_SPKI
+global @g22: Crypto // crypto
+global @g23: i64 // Uint8Array.BYTES_PER_ELEMENT
+global @g24: i64 // Int32Array.BYTES_PER_ELEMENT
+global @g25: i64 // Uint32Array.BYTES_PER_ELEMENT
+global @g26: i64 // Float32Array.BYTES_PER_ELEMENT
+global @g27: i64 // Float64Array.BYTES_PER_ELEMENT
 
 fn grade(_0: i32) -> i32 {
     let _1: i32 // g
@@ -96,31 +102,31 @@ fn both(_0: bool, _1: bool) -> bool {
 
 fn Uint8Array.<static>() -> void {
   bb0:
-    @g17 = const 1_i64
+    @g23 = const 1_i64
     return
 }
 
 fn Int32Array.<static>() -> void {
   bb0:
-    @g18 = const 4_i64
+    @g24 = const 4_i64
     return
 }
 
 fn Uint32Array.<static>() -> void {
   bb0:
-    @g19 = const 4_i64
+    @g25 = const 4_i64
     return
 }
 
 fn Float32Array.<static>() -> void {
   bb0:
-    @g20 = const 4_i64
+    @g26 = const 4_i64
     return
 }
 
 fn Float64Array.<static>() -> void {
   bb0:
-    @g21 = const 8_i64
+    @g27 = const 8_i64
     return
 }
 
@@ -153,12 +159,18 @@ fn <main>() -> void {
     @g11 = const 0_i64
     @g12 = const null<__ConnPool?>
     @g13 = const null<Map<string, __Zone>?>
-    _0 = struct#139{}
+    _0 = struct#142{}
     @g14 = _0
     @g15 = const null<__Xoshiro128?>
-    _1 = struct#150{}
-    _2 = struct#151{_1}
-    @g16 = _2
+    @g16 = const "302a300506032b6570032100"
+    @g17 = const "302e020100300506032b657004220420"
+    @g18 = const "302a300506032b656e032100"
+    @g19 = const "302e020100300506032b656e04220420"
+    @g20 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
+    @g21 = const "3076301006072a8648ce3d020106052b81040022036200"
+    _1 = struct#154{}
+    _2 = struct#155{_1}
+    @g22 = _2
     goto bb6
   bb6:
     return

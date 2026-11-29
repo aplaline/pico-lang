@@ -162,6 +162,8 @@ class CryptoKey {
   /// `"deriveBits"`): another use rejects with an `"InvalidAccess"` `CryptoError`.
   public readonly usages: string[]
   public readonly __bytes: Uint8Array
+  /// (An EC private key's public point, for its `pkcs8` and `jwk` forms.)
+  public __public: Uint8Array? = null
 
   /// A key from its parts; `crypto.subtle`'s `generateKey` and `importKey` make them.
   ///
@@ -208,6 +210,10 @@ struct KeyAlgorithm {
   namedCurve?: string
   /// The key's length in bits, for secret keys.
   length?: int
+  /// The modulus's length in bits, for RSA keys (#69).
+  modulusLength?: int
+  /// The public exponent (big-endian bytes), for RSA keys.
+  publicExponent?: Uint8Array
 }
 
 /// Web Crypto algorithm parameters, one struct for all of them (fields as the spec names
@@ -254,6 +260,54 @@ struct Algorithm {
   info?: Uint8Array
   /// PBKDF2's iteration count.
   iterations?: int
+  /// RSA key generation: the modulus's length in bits (#69).
+  modulusLength?: int
+  /// RSA key generation: the public exponent (big-endian; 65537 when not given).
+  publicExponent?: Uint8Array
+  /// RSA-PSS: the salt's length in bytes.
+  saltLength?: int
+  /// RSA-OAEP: the label (empty unless given).
+  label?: Uint8Array
+}
+
+/// A key in JSON Web Key form (RFC 7517; `exportKey("jwk", …)`, `importKey("jwk", …)`, #69):
+/// `kty` `"oct"` (`k`), `"EC"` (`crv`, `x`, `y`, `d`), `"RSA"` (`n`, `e`, `d`, `p`, `q`, `dp`,
+/// `dq`, `qi`) or `"OKP"` (Ed25519: `crv`, `x`, `d`); the values are base64url.
+///
+/// @example
+/// ```ts
+/// const key = await crypto.subtle.importKey("raw", new Uint8Array(16), "AES-GCM", true, ["encrypt"])
+/// const jwk = await crypto.subtle.exportKey("jwk", key)
+/// println(jwk.kty)   // oct
+/// println(jwk.k)     // AAAAAAAAAAAAAAAAAAAAAA
+/// ```
+struct JsonWebKey {
+  /// The key type: `"oct"`, `"EC"`, `"RSA"` or `"OKP"`.
+  kty: string
+  /// The curve (`"P-256"`, `"P-384"`, `"Ed25519"`).
+  crv?: string
+  /// An EC or OKP public key's x (and EC's y) coordinate.
+  x?: string
+  y?: string
+  /// A private key's private part (EC, OKP: the scalar or seed; RSA: the private exponent).
+  d?: string
+  /// RSA: the modulus and public exponent, then the private key's primes and CRT values.
+  n?: string
+  e?: string
+  p?: string
+  q?: string
+  dp?: string
+  dq?: string
+  qi?: string
+  /// A secret key's bytes.
+  k?: string
+  /// The algorithm (`"A256GCM"`, `"HS256"`, `"RS256"`, …), when known.
+  alg?: string
+  /// Whether the key may be exported again.
+  ext?: bool
+  /// The key's usages.
+  @json.name("key_ops")
+  keyOps?: string[]
 }
 
 /// `generateKey`'s result for key-pair algorithms.
@@ -339,9 +393,11 @@ struct SubtleCrypto {
     __digest(h, data)
   }
 
-  /// A key from raw bytes (`format` must be `"raw"`): a secret key for HMAC (needs `hash`), AES-GCM
-  /// (16, 24 or 32 bytes), HKDF or PBKDF2, or, for ECDSA/ECDH (needs `namedCurve`), a public key
-  /// (an uncompressed point on the curve; always extractable).
+  /// A key from `keyData` in `format` (#69): `"raw"`, a secret key for HMAC (needs `hash`), AES
+  /// (16, 24 or 32 bytes; AES-KW too), HKDF or PBKDF2, or a public ECDSA/ECDH (needs
+  /// `namedCurve`: an uncompressed point on the curve) or Ed25519 key (always extractable);
+  /// `"pkcs8"` a private and `"spki"` a public RSA (RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP: needs
+  /// `hash`), EC or Ed25519 key (`"jwk"` has an overload of its own).
   ///
   /// @example
   /// ```ts
@@ -359,46 +415,26 @@ struct SubtleCrypto {
     extractable: bool,
     usages: string[]
   ): Promise<CryptoKey> throws CryptoError {
-    __need(format == "raw", `unsupported key format ${format:?} (only "raw")`)
     const name = __algName(algorithm)
     const a = match (algorithm) {
       s: string => Algorithm { name: s }
       x: Algorithm => x
     }
-    if (name == "ECDSA" || name == "ECDH") {
-      const curve = a.namedCurve ?? ""
-      __need(__curveId(curve) > 0, `unsupported curve ${curve:?}`)
-      // A raw EC key is a public point: it has to be on the curve (#28).
-      try {
-        __cryptoOp(1200 + __curveId(curve), [keyData])
-      } catch (e: CryptoError) {
-        throw new CryptoError("InvalidArgument", `not a point on ${curve}`)
-      }
-      return new CryptoKey(
-        "public",
-        true,
-        KeyAlgorithm { name: name, namedCurve: curve },
-        usages,
-        keyData
-      )
-    }
-    __need(name == "HMAC" || __isAes(name) || name == "HKDF" || name == "PBKDF2", `unsupported algorithm ${name:?}`)
-    if (__isAes(name)) __need(
-      keyData.length == 16 || keyData.length == 24 || keyData.length == 32,
-      "AES keys are 16, 24 or 32 bytes"
-    )
-    const hash = if (name == "HMAC") __hashOf(a, null) as string else null
-    new CryptoKey(
-      "secret",
+    __need(format == "raw" || format == "pkcs8" || format == "spki", `unsupported key format ${format:?}`)
+    if (format != "raw") return __importDer(
+      format == "pkcs8",
+      keyData,
+      name,
+      a,
       extractable,
-      KeyAlgorithm { name: name, hash: hash, length: keyData.length * 8 },
-      usages,
-      keyData.slice(0)
+      usages
     )
+    __importRaw(name, a, keyData, extractable, usages)
   }
 
-  /// A copy of `key`'s bytes (`format` must be `"raw"`); rejects for a key that is neither
-  /// extractable nor public.
+  /// `key` in `format` (#69): `"raw"` (secret keys, EC points, Ed25519 public keys), `"pkcs8"`
+  /// (private RSA, EC, Ed25519 and X25519 keys) or `"spki"` (their public keys); `"jwk"` has
+  /// an overload of its own. Rejects for a key that is neither extractable nor public.
   ///
   /// @example
   /// ```ts
@@ -409,9 +445,8 @@ struct SubtleCrypto {
   /// }
   /// ```
   async exportKey(format: string, key: CryptoKey): Promise<Uint8Array> throws CryptoError {
-    __need(format == "raw", `unsupported key format ${format:?} (only "raw")`)
     __need(key.extractable || key.type == "public", "the key isn't extractable")
-    key.__bytes.slice(0)
+    __exportBytes(format, key)
   }
 
   /// A secret key (`HMAC`, `AES-GCM`) or, for `ECDSA`/`ECDH`, a key pair.
@@ -436,13 +471,40 @@ struct SubtleCrypto {
       __need(id > 0 && (name == "ECDH" || id < 3), `unsupported curve ${curve:?}`)
       const pair = __unpack(__cryptoOp(700 + id, []))
       const ka = KeyAlgorithm { name: name, namedCurve: curve }
+      const priv = new CryptoKey("private", extractable, ka, usages, pair[0])
+      priv.__public = pair[1]
+      return CryptoKeyPair {
+        publicKey: new CryptoKey("public", true, ka, usages, pair[1]),
+        privateKey: priv,
+      }
+    }
+    if (__isRsa(name)) {
+      const bits = algorithm.modulusLength ?? 0
+      const e = algorithm.publicExponent ?? Uint8Array.from([1, 0, 1])
+      __need(bits >= 1024 && bits <= 8192 && bits % 8 == 0, `an RSA modulus of ${bits} bits isn't supported (1024 to 8192)`)
+      const hash = __hashOf(algorithm, null) as string
+      const pair = __unpack(__cryptoOp(1900, [__u32(bits), e]))
+      const ka = KeyAlgorithm {
+        name: __canonName(name),
+        hash: hash,
+        modulusLength: bits,
+        publicExponent: e.slice(0)
+      }
       return CryptoKeyPair {
         publicKey: new CryptoKey("public", true, ka, usages, pair[1]),
         privateKey: new CryptoKey("private", extractable, ka, usages, pair[0]),
       }
     }
+    if (name == "ED25519") {
+      const seed = __randomBytes(32)
+      const ka = KeyAlgorithm { name: "Ed25519" }
+      return CryptoKeyPair {
+        publicKey: new CryptoKey("public", true, ka, usages, __cryptoOp(2701, [seed])),
+        privateKey: new CryptoKey("private", extractable, ka, usages, seed),
+      }
+    }
     const bits = if (name == "HMAC") algorithm.length ?? 256 else algorithm.length ?? 0
-    __need(name == "HMAC" || (__isAes(name) && (bits == 128 || bits == 192 || bits == 256)), `can't generate a ${name} key of ${bits} bits`)
+    __need(name == "HMAC" || ((__isAes(name) || name == "AES-KW") && (bits == 128 || bits == 192 || bits == 256)), `can't generate a ${name} key of ${bits} bits`)
     const hash = if (name == "HMAC") __hashOf(algorithm, null) as string else null
     new CryptoKey(
       "secret",
@@ -481,6 +543,27 @@ struct SubtleCrypto {
       __need(key.algorithm.name == "HMAC", "not an HMAC key")
       return __hmac(__hashOf(a, key), key.__bytes, data)
     }
+    if (name == "RSASSA-PKCS1-V1_5" || name == "RSA-PSS") {
+      __need(key.algorithm.name.toUpperCase() == name && key.type == "private", `${__canonName(name)} signing needs a private ${__canonName(name)} key`)
+      const pss = name == "RSA-PSS"
+      __need(!pss || a.saltLength != null, "RSA-PSS needs a saltLength")
+      return __cryptoOp(
+        if (pss) 2002 else 2001,
+        [
+          __u32(__hashId(__hashOf(Algorithm { name: name }, key))),
+          __u32(a.saltLength ?? 0),
+          key.__bytes,
+          data
+        ]
+      )
+    }
+    if (name == "ED25519") {
+      __need(
+        key.algorithm.name == "Ed25519" && key.type == "private",
+        "Ed25519 signing needs a private Ed25519 key"
+      )
+      return __cryptoOp(2702, [key.__bytes, data])
+    }
     __need(name == "ECDSA" && key.type == "private", "ECDSA signing needs a private ECDSA key")
     __cryptoOp(
       900 + __curveId(key.algorithm.namedCurve ?? ""),
@@ -515,6 +598,29 @@ struct SubtleCrypto {
       __need(key.algorithm.name == "HMAC", "not an HMAC key")
       return __timingSafeEqual(__hmac(__hashOf(a, key), key.__bytes, data), signature)
     }
+    if (name == "RSASSA-PKCS1-V1_5" || name == "RSA-PSS") {
+      __need(key.algorithm.name.toUpperCase() == name && key.type == "public", `${__canonName(name)} verification needs a public ${__canonName(name)} key`)
+      const pss = name == "RSA-PSS"
+      __need(!pss || a.saltLength != null, "RSA-PSS needs a saltLength")
+      const r = __cryptoOp(
+        if (pss) 2102 else 2101,
+        [
+          __u32(__hashId(__hashOf(Algorithm { name: name }, key))),
+          __u32(a.saltLength ?? 0),
+          key.__bytes,
+          data,
+          signature
+        ]
+      )
+      return r.get(0) == 1
+    }
+    if (name == "ED25519") {
+      __need(
+        key.algorithm.name == "Ed25519" && key.type == "public",
+        "Ed25519 verification needs a public Ed25519 key"
+      )
+      return __cryptoOp(2703, [key.__bytes, data, signature]).get(0) == 1
+    }
     __need(name == "ECDSA" && key.type == "public", "ECDSA verification needs a public ECDSA key")
     const r = __cryptoOp(
       1000 + __curveId(key.algorithm.namedCurve ?? ""),
@@ -539,23 +645,8 @@ struct SubtleCrypto {
     key: CryptoKey,
     data: Uint8Array
   ): Promise<Uint8Array> throws CryptoError {
-    const name = algorithm.name.toUpperCase()
-    if (name == "AES-CBC" || name == "AES-CTR") {
-      __usage(key, "encrypt")
-      return __aesBlockMode(name, algorithm, key, data, true)
-    }
-    __need(
-      name == "AES-GCM" && key.algorithm.name == "AES-GCM",
-      "only AES-GCM, AES-CBC and AES-CTR are supported"
-    )
-    __need((algorithm.tagLength ?? 128) == 128, "only 128-bit tags are supported")
     __usage(key, "encrypt")
-    const iv = algorithm.iv
-    __need(iv != null, "AES-GCM needs an iv")
-    __cryptoOp(
-      501,
-      [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data]
-    )
+    __encrypt(algorithm, key, data)
   }
 
   /// AES-GCM: the plaintext of `data` (ciphertext ‖ 16-byte tag); rejects with
@@ -576,24 +667,8 @@ struct SubtleCrypto {
     key: CryptoKey,
     data: Uint8Array
   ): Promise<Uint8Array> throws CryptoError {
-    const name = algorithm.name.toUpperCase()
-    if (name == "AES-CBC" || name == "AES-CTR") {
-      __usage(key, "decrypt")
-      return __aesBlockMode(name, algorithm, key, data, false)
-    }
-    __need(
-      name == "AES-GCM" && key.algorithm.name == "AES-GCM",
-      "only AES-GCM, AES-CBC and AES-CTR are supported"
-    )
-    // (The same tag lengths as `encrypt`, #29.)
-    __need((algorithm.tagLength ?? 128) == 128, "only 128-bit tags are supported")
     __usage(key, "decrypt")
-    const iv = algorithm.iv
-    __need(iv != null, "AES-GCM needs an iv")
-    __cryptoOp(
-      601,
-      [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data]
-    )
+    __decrypt(algorithm, key, data)
   }
 
   /// `length` bits from ECDH (`{ name: "ECDH", public }`, a private key), HKDF or PBKDF2
@@ -617,46 +692,166 @@ struct SubtleCrypto {
     length: int? = null
   ): Promise<Uint8Array> throws CryptoError {
     __usage(key, "deriveBits")
-    const name = algorithm.name.toUpperCase()
-    if (name == "ECDH") {
-      const peer = algorithm.public
-      __need(peer != null && key.type == "private", "ECDH needs a private key and `public`")
-      const p: CryptoKey = peer ?? key
-      const secret = __cryptoOp(
-        1100 + __curveId(key.algorithm.namedCurve ?? ""),
-        [key.__bytes, p.__bytes]
-      )
-      if (length == null) return secret
-      __need(length % 8 == 0 && length / 8 <= secret.length, "ECDH: length too long")
-      return secret.slice(0, length / 8)
+    __deriveBits(algorithm, key, length)
+  }
+  /// A key as a JSON Web Key (#69): secret keys as `"oct"`, EC keys as `"EC"`, RSA keys as
+  /// `"RSA"`, Ed25519 and X25519 keys as `"OKP"`.
+  ///
+  /// @example
+  /// ```ts
+  /// const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])
+  /// if (pair is CryptoKeyPair) {
+  ///   const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey)
+  ///   println(`${jwk.kty} ${jwk.crv}`)   // OKP Ed25519
+  /// }
+  /// ```
+  async exportKey(format: "jwk", key: CryptoKey): Promise<JsonWebKey> throws CryptoError {
+    __need(key.extractable || key.type == "public", "the key isn't extractable")
+    __exportJwk(key)
+  }
+
+  /// A key from a JSON Web Key (#69); `algorithm` says what it's for, as for the other formats.
+  ///
+  /// @example
+  /// ```ts
+  /// const jwk: JsonWebKey = { kty: "oct", k: "AAAAAAAAAAAAAAAAAAAAAA" }
+  /// const key = await crypto.subtle.importKey("jwk", jwk, "AES-GCM", false, ["encrypt"])
+  /// println(key.algorithm.length)   // 128
+  /// ```
+  async importKey(
+    format: "jwk",
+    keyData: JsonWebKey,
+    algorithm: Algorithm | string,
+    extractable: bool,
+    usages: string[]
+  ): Promise<CryptoKey> throws CryptoError {
+    const a = match (algorithm) {
+      s: string => Algorithm { name: s }
+      x: Algorithm => x
     }
-    __need(
-      length != null && length > 0 && length % 8 == 0,
-      "deriveBits needs a length in whole bytes"
-    )
-    const bytes = (length ?? 0) / 8
-    const h = __hashId(__hashOf(algorithm, null))
-    if (name == "HKDF") {
-      return __cryptoOp(
-        300 + h,
-        [
-          key.__bytes,
-          algorithm.salt ?? new Uint8Array(0),
-          algorithm.info ?? new Uint8Array(0),
-          __u32(bytes)
-        ]
-      )
+    __importJwk(keyData, __algName(algorithm), a, extractable, usages)
+  }
+
+  /// `key` exported in `format` (`"raw"`, `"pkcs8"`, `"spki"`, `"jwk"`) and encrypted with
+  /// `wrappingKey` (#69): AES-KW (`"AES-KW"`), AES-GCM, AES-CBC, AES-CTR or RSA-OAEP. The
+  /// wrapping key needs the `"wrapKey"` usage.
+  ///
+  /// @example
+  /// ```ts
+  /// const kek = await crypto.subtle.generateKey({ name: "AES-KW", length: 256 }, false, ["wrapKey", "unwrapKey"])
+  /// const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 128 }, true, ["encrypt"])
+  /// if (kek is CryptoKey && key is CryptoKey) {
+  ///   const wrapped = await crypto.subtle.wrapKey("raw", key, kek, "AES-KW")
+  ///   println(wrapped.length)   // 24
+  /// }
+  /// ```
+  async wrapKey(
+    format: string,
+    key: CryptoKey,
+    wrappingKey: CryptoKey,
+    wrapAlgorithm: Algorithm | string
+  ): Promise<Uint8Array> throws CryptoError {
+    __usage(wrappingKey, "wrapKey")
+    __need(key.extractable, "the key isn't extractable")
+    const bytes = if (format == "jwk") new TextEncoder().encode(
+      __jwkJson(__exportJwk(key))
+    ) else __exportBytes(format, key)
+    const wa = match (wrapAlgorithm) {
+      s: string => Algorithm { name: s }
+      x: Algorithm => x
     }
-    __need(name == "PBKDF2", `unsupported algorithm ${name:?}`)
-    __cryptoOp(
-      400 + h,
-      [
-        key.__bytes,
-        algorithm.salt ?? new Uint8Array(0),
-        __u32(algorithm.iterations ?? 0),
-        __u32(bytes)
-      ]
-    )
+    if (wa.name.toUpperCase() == "AES-KW") {
+      __need(wrappingKey.algorithm.name == "AES-KW", "not an AES-KW key")
+      __need(
+        bytes.length >= 16 && bytes.length % 8 == 0,
+        "AES-KW wraps whole 8-byte blocks, at least two"
+      )
+      return __cryptoOp(2601, [wrappingKey.__bytes, bytes])
+    }
+    __encrypt(wa, wrappingKey, bytes)
+  }
+
+  /// The key `wrapKey` wrapped, decrypted with `unwrappingKey` and imported (#69); the
+  /// unwrapping key needs the `"unwrapKey"` usage.
+  ///
+  /// @example
+  /// ```ts
+  /// const kek = await crypto.subtle.generateKey({ name: "AES-KW", length: 128 }, false, ["wrapKey", "unwrapKey"])
+  /// const key = await crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, true, ["sign"])
+  /// if (kek is CryptoKey && key is CryptoKey) {
+  ///   const wrapped = await crypto.subtle.wrapKey("raw", key, kek, "AES-KW")
+  ///   const again = await crypto.subtle.unwrapKey("raw", wrapped, kek, "AES-KW", { name: "HMAC", hash: "SHA-256" }, true, ["sign"])
+  ///   println(again.algorithm.name)   // HMAC
+  /// }
+  /// ```
+  async unwrapKey(
+    format: string,
+    wrappedKey: Uint8Array,
+    unwrappingKey: CryptoKey,
+    unwrapAlgorithm: Algorithm | string,
+    unwrappedKeyAlgorithm: Algorithm | string,
+    extractable: bool,
+    usages: string[]
+  ): Promise<CryptoKey> throws CryptoError {
+    __usage(unwrappingKey, "unwrapKey")
+    const wa = match (unwrapAlgorithm) {
+      s: string => Algorithm { name: s }
+      x: Algorithm => x
+    }
+    let bytes: Uint8Array
+    if (wa.name.toUpperCase() == "AES-KW") {
+      __need(unwrappingKey.algorithm.name == "AES-KW", "not an AES-KW key")
+      bytes = __cryptoOp(2602, [unwrappingKey.__bytes, wrappedKey])
+    } else {
+      bytes = __decrypt(wa, unwrappingKey, wrappedKey)
+    }
+    const ka = match (unwrappedKeyAlgorithm) {
+      s: string => Algorithm { name: s }
+      x: Algorithm => x
+    }
+    const name = ka.name.toUpperCase()
+    if (format == "jwk") {
+      let jwk: JsonWebKey
+      try {
+        jwk = JSON.parse<JsonWebKey>(new TextDecoder().decode(bytes))
+      } catch (e: JsonError) {
+        throw new CryptoError("InvalidArgument", `the unwrapped key isn't a JWK: ${e.message}`)
+      } catch (e: TypeError) {
+        throw new CryptoError("InvalidArgument", "the unwrapped key isn't UTF-8 text (a JWK)")
+      }
+      return __importJwk(jwk, name, ka, extractable, usages)
+    }
+    __need(format == "raw" || format == "pkcs8" || format == "spki", `unsupported key format ${format:?}`)
+    if (format != "raw") return __importDer(format == "pkcs8", bytes, name, ka, extractable, usages)
+    __importRaw(name, ka, bytes, extractable, usages)
+  }
+
+  /// A key derived from `baseKey` (ECDH, HKDF, PBKDF2, as for `deriveBits`) for
+  /// `derivedKeyAlgorithm` (AES or HMAC; its length from it, #69). The base key needs the
+  /// `"deriveKey"` usage.
+  ///
+  /// @example
+  /// ```ts
+  /// const base = await crypto.subtle.importKey("raw", new TextEncoder().encode("password"), "PBKDF2", false, ["deriveKey"])
+  /// const params: Algorithm = { name: "PBKDF2", hash: "SHA-256", salt: new Uint8Array(16), iterations: 1000 }
+  /// const key = await crypto.subtle.deriveKey(params, base, { name: "AES-GCM", length: 256 }, false, ["encrypt"])
+  /// println(key.algorithm.length)   // 256
+  /// ```
+  async deriveKey(
+    algorithm: Algorithm,
+    baseKey: CryptoKey,
+    derivedKeyAlgorithm: Algorithm,
+    extractable: bool,
+    usages: string[]
+  ): Promise<CryptoKey> throws CryptoError {
+    __usage(baseKey, "deriveKey")
+    const dn = derivedKeyAlgorithm.name.toUpperCase()
+    const length = if (dn == "HMAC") derivedKeyAlgorithm.length ?? __hashBlockBits(
+      __hashOf(derivedKeyAlgorithm, null)
+    ) else derivedKeyAlgorithm.length ?? 0
+    __need(length > 0 && length % 8 == 0, "deriveKey needs the derived key's length in whole bytes")
+    const bits = __deriveBits(algorithm, baseKey, length)
+    __importRaw(dn, derivedKeyAlgorithm, bits, extractable, usages)
   }
 }
 
@@ -670,6 +865,537 @@ function __unpack(b: Uint8Array): Uint8Array[] {
     at += 4 + n
   }
   return out
+}
+
+/// A key from raw bytes (`importKey("raw", …)`, `unwrapKey`, `deriveKey`).
+function __importRaw(
+  name: string,
+  a: Algorithm,
+  keyData: Uint8Array,
+  extractable: bool,
+  usages: string[]
+): CryptoKey throws CryptoError {
+  if (name == "ED25519") {
+    __need(keyData.length == 32, "a raw Ed25519 key is a 32-byte public key")
+    return new CryptoKey("public", true, KeyAlgorithm { name: "Ed25519" }, usages, keyData.slice(0))
+  }
+  if (name == "ECDSA" || name == "ECDH") {
+    const curve = a.namedCurve ?? ""
+    __need(__curveId(curve) > 0, `unsupported curve ${curve:?}`)
+    // A raw EC key is a public point: it has to be on the curve (#28).
+    try {
+      __cryptoOp(1200 + __curveId(curve), [keyData])
+    } catch (e: CryptoError) {
+      throw new CryptoError("InvalidArgument", `not a point on ${curve}`)
+    }
+    return new CryptoKey(
+      "public",
+      true,
+      KeyAlgorithm { name: name, namedCurve: curve },
+      usages,
+      keyData
+    )
+  }
+  __need(name == "HMAC" || __isAes(name) || name == "AES-KW" || name == "HKDF" || name == "PBKDF2", `unsupported algorithm ${name:?}`)
+  if (__isAes(name) || name == "AES-KW") __need(
+    keyData.length == 16 || keyData.length == 24 || keyData.length == 32,
+    "AES keys are 16, 24 or 32 bytes"
+  )
+  const hash = if (name == "HMAC") __hashOf(a, null) as string else null
+  new CryptoKey(
+    "secret",
+    extractable,
+    KeyAlgorithm { name: name, hash: hash, length: keyData.length * 8 },
+    usages,
+    keyData.slice(0)
+  )
+}
+
+function __isRsa(name: string): bool {
+  return name == "RSASSA-PKCS1-V1_5" || name == "RSA-PSS" || name == "RSA-OAEP"
+}
+
+/// An algorithm's name as Web Crypto spells it (names are matched in upper case).
+function __canonName(upper: string): string {
+  if (upper == "RSASSA-PKCS1-V1_5") return "RSASSA-PKCS1-v1_5"
+  if (upper == "ED25519") return "Ed25519"
+  return upper
+}
+
+/// A hash's block size in bits: an HMAC key's default length.
+function __hashBlockBits(h: HashAlgorithm): int {
+  if (h == "SHA-384" || h == "SHA-512") return 1024
+  if (h == "SHA3-256") return 1088
+  if (h == "SHA3-384") return 832
+  if (h == "SHA3-512") return 576
+  return 512
+}
+
+// DER that doesn't need a parser: the fixed prefixes of keys with a fixed size (#69).
+const __ED25519_SPKI = "302a300506032b6570032100"
+const __ED25519_PKCS8 = "302e020100300506032b657004220420"
+const __X25519_SPKI = "302a300506032b656e032100"
+const __X25519_PKCS8 = "302e020100300506032b656e04220420"
+const __P256_SPKI = "3059301306072a8648ce3d020106082a8648ce3d030107034200"
+const __P384_SPKI = "3076301006072a8648ce3d020106052b81040022036200"
+
+function __hexOf(h: string): Uint8Array {
+  try! new Hex().decode(h)
+}
+
+function __concat(a: Uint8Array, b: Uint8Array): Uint8Array {
+  const out = new Uint8Array(a.length + b.length)
+  out.setAll(a, 0)
+  out.setAll(b, a.length)
+  return out
+}
+
+/// `der` without its fixed `prefix` (hex) and exactly `n` more bytes, or `null`.
+function __afterPrefix(der: Uint8Array, prefix: string, n: int): Uint8Array? {
+  const p = __hexOf(prefix)
+  if (der.length != p.length + n) return null
+  for (let i = 0; i < p.length; i++) {
+    if (der.get(i) != p.get(i)) return null
+  }
+  return der.slice(p.length)
+}
+
+function __u32At(b: Uint8Array): int {
+  return b.get(0) | (b.get(1) << 8) | (b.get(2) << 16) | (b.get(3) << 24)
+}
+
+function __isX25519(key: CryptoKey): bool {
+  return key.algorithm.name == "ECDH" && key.algorithm.namedCurve == "X25519"
+}
+
+/// `key` as `format` (`"raw"`, `"pkcs8"`, `"spki"`).
+function __exportBytes(format: string, key: CryptoKey): Uint8Array throws CryptoError {
+  const upper = key.algorithm.name.toUpperCase()
+  if (format == "raw") {
+    __need(!__isRsa(upper), "RSA keys have no raw form (use pkcs8, spki or jwk)")
+    __need(
+      key.type != "private" || key.algorithm.name != "Ed25519",
+      "a private Ed25519 key has no raw form (use pkcs8 or jwk)"
+    )
+    return key.__bytes.slice(0)
+  }
+  if (format == "spki") {
+    __need(key.type == "public", "spki is a public key's format")
+    if (__isRsa(upper)) return key.__bytes.slice(0)
+    if (key.algorithm.name == "Ed25519") return __concat(__hexOf(__ED25519_SPKI), key.__bytes)
+    if (__isX25519(key)) return __concat(__hexOf(__X25519_SPKI), key.__bytes)
+    const curve = key.algorithm.namedCurve ?? ""
+    if (curve == "P-256") return __concat(__hexOf(__P256_SPKI), key.__bytes)
+    if (curve == "P-384") return __concat(__hexOf(__P384_SPKI), key.__bytes)
+    throw new CryptoError("NotSupported", `a ${key.algorithm.name} key has no spki form`)
+  }
+  __need(format == "pkcs8", `unsupported key format ${format:?}`)
+  __need(key.type == "private", "pkcs8 is a private key's format")
+  if (__isRsa(upper)) return key.__bytes.slice(0)
+  if (key.algorithm.name == "Ed25519") return __concat(__hexOf(__ED25519_PKCS8), key.__bytes)
+  if (__isX25519(key)) return __concat(__hexOf(__X25519_PKCS8), key.__bytes)
+  const pub = key.__public
+  __need(pub != null, "the private EC key's public point isn't known")
+  const curve = __curveId(key.algorithm.namedCurve ?? "")
+  __need(curve == 1 || curve == 2, `a ${key.algorithm.name} key has no pkcs8 form`)
+  return __unpack(__cryptoOp(2400 + curve, [key.__bytes, pub ?? new Uint8Array(0)]))[0]
+}
+
+/// A private (`pkcs8`) or public (`spki`) key in DER for algorithm `name` (upper case).
+function __importDer(
+  isPrivate: bool,
+  der: Uint8Array,
+  name: string,
+  a: Algorithm,
+  extractable: bool,
+  usages: string[]
+): CryptoKey throws CryptoError {
+  const type = if (isPrivate) "private" else "public"
+  const ext = !isPrivate || extractable
+  if (name == "ED25519" || (name == "ECDH" && a.namedCurve == "X25519")) {
+    const ed = name == "ED25519"
+    const prefix = if (ed) (
+      if (isPrivate) __ED25519_PKCS8 else __ED25519_SPKI
+    ) else if (isPrivate) __X25519_PKCS8 else __X25519_SPKI
+    const bytes = __afterPrefix(der, prefix, 32)
+    __need(bytes != null, `not a ${if (isPrivate) "PKCS#8" else "SPKI"} ${if (ed) "Ed25519" else "X25519"} key`)
+    const ka = if (ed) KeyAlgorithm { name: "Ed25519" } else KeyAlgorithm {
+      name: "ECDH",
+      namedCurve: "X25519"
+    }
+    const key = new CryptoKey(type, ext, ka, usages, bytes ?? der)
+    if (isPrivate && !ed) key.__public = __cryptoOp(803, [key.__bytes])
+    return key
+  }
+  let parts: Uint8Array[]
+  try {
+    parts = __unpack(__cryptoOp(if (isPrivate) 2501 else 2502, [der]))
+  } catch (e: CryptoError) {
+    throw new CryptoError("InvalidArgument", `not a ${if (isPrivate) "PKCS#8" else "SPKI"} key Mbed TLS can read`)
+  }
+  const kind = __u32At(parts[0])
+  const info = __u32At(parts[1])
+  if (kind == 1) {
+    __need(__isRsa(name), `an RSA key can't be imported for ${name}`)
+    const hash = __hashOf(a, null) as string
+    const e = __unpack(__cryptoOp(2802, [parts[3]]))[1]
+    const ka = KeyAlgorithm {
+      name: __canonName(name),
+      hash: hash,
+      modulusLength: info,
+      publicExponent: e
+    }
+    return new CryptoKey(type, ext, ka, usages, if (isPrivate) parts[2] else parts[3])
+  }
+  __need(kind == 2 && (name == "ECDSA" || name == "ECDH"), `an EC key can't be imported for ${name}`)
+  const curve = if (info == 1) "P-256" else "P-384"
+  __need(a.namedCurve == curve, `the key is on ${curve}, not ${a.namedCurve ?? "(no curve given)"}`)
+  const key = new CryptoKey(
+    type,
+    ext,
+    KeyAlgorithm { name: name, namedCurve: curve },
+    usages,
+    if (isPrivate) parts[2] else parts[3]
+  )
+  if (isPrivate) key.__public = parts[3]
+  return key
+}
+
+function __b64u(b: Uint8Array): string {
+  new Base64().encode(b, true)
+}
+
+function __unb64u(s: string?, what: string): Uint8Array throws CryptoError {
+  __need(s != null, `the JWK has no ${what:?}`)
+  try {
+    return new Base64().decode(s ?? "")
+  } catch (e: TypeError) {
+    throw new CryptoError("InvalidArgument", `the JWK's ${what:?} isn't base64url`)
+  }
+}
+
+/// A JWK as JSON, its unset members left out (a JWK's members are strings, not `null`).
+function __jwkJson(j: JsonWebKey): string {
+  const parts: string[] = [`"kty":${JSON.stringify(j.kty)}`]
+  const add = (k: string, v: string?): void => {
+    if (v != null) parts.push(`"${k}":${JSON.stringify(v)}`)
+  }
+  add("crv", j.crv)
+  add("x", j.x)
+  add("y", j.y)
+  add("d", j.d)
+  add("n", j.n)
+  add("e", j.e)
+  add("p", j.p)
+  add("q", j.q)
+  add("dp", j.dp)
+  add("dq", j.dq)
+  add("qi", j.qi)
+  add("k", j.k)
+  add("alg", j.alg)
+  const ext = j.ext
+  if (ext != null) parts.push(`"ext":${ext}`)
+  const ops = j.keyOps
+  if (ops != null) parts.push(`"key_ops":${JSON.stringify(ops)}`)
+  return `{${parts.join(",")}}`
+}
+
+/// A JWK's `alg` for a key, when Web Crypto names one.
+function __jwkAlg(key: CryptoKey): string? {
+  const a = key.algorithm
+  const n = a.name.toUpperCase()
+  const bits = a.length ?? 0
+  if (n == "AES-GCM") return `A${bits}GCM`
+  if (n == "AES-CBC") return `A${bits}CBC`
+  if (n == "AES-CTR") return `A${bits}CTR`
+  if (n == "AES-KW") return `A${bits}KW`
+  const h = (a.hash ?? "").replace("SHA-", "")
+  if (n == "HMAC") return `HS${h}`
+  if (n == "RSASSA-PKCS1-V1_5") return `RS${h}`
+  if (n == "RSA-PSS") return `PS${h}`
+  if (n == "RSA-OAEP") return if (h == "1") "RSA-OAEP" else `RSA-OAEP-${h}`
+  if (n == "ED25519") return "Ed25519"
+  return null
+}
+
+function __exportJwk(key: CryptoKey): JsonWebKey throws CryptoError {
+  const upper = key.algorithm.name.toUpperCase()
+  const ops = key.usages.slice(0)
+  const alg = __jwkAlg(key)
+  const isPrivate = key.type == "private"
+  if (key.type == "secret") {
+    return JsonWebKey {
+      kty: "oct",
+      k: __b64u(key.__bytes),
+      alg: alg,
+      ext: key.extractable,
+      keyOps: ops
+    }
+  }
+  if (__isRsa(upper)) {
+    if (isPrivate) {
+      const c = __unpack(__cryptoOp(2801, [key.__bytes]))
+      return JsonWebKey {
+        kty: "RSA",
+        n: __b64u(c[0]),
+        e: __b64u(c[1]),
+        d: __b64u(c[2]),
+        p: __b64u(c[3]),
+        q: __b64u(c[4]),
+        dp: __b64u(c[5]),
+        dq: __b64u(c[6]),
+        qi: __b64u(c[7]),
+        alg: alg,
+        ext: key.extractable,
+        keyOps: ops
+      }
+    }
+    const c = __unpack(__cryptoOp(2802, [key.__bytes]))
+    return JsonWebKey {
+      kty: "RSA",
+      n: __b64u(c[0]),
+      e: __b64u(c[1]),
+      alg: alg,
+      ext: true,
+      keyOps: ops
+    }
+  }
+  if (key.algorithm.name == "Ed25519" || __isX25519(key)) {
+    const ed = key.algorithm.name == "Ed25519"
+    const pub = if (!isPrivate) key.__bytes else if (ed) __cryptoOp(
+      2701,
+      [key.__bytes]
+    ) else key.__public ?? __cryptoOp(803, [key.__bytes])
+    return JsonWebKey {
+      kty: "OKP",
+      crv: if (ed) "Ed25519" else "X25519",
+      x: __b64u(pub),
+      d: if (isPrivate) __b64u(key.__bytes) else null,
+      alg: alg,
+      ext: key.extractable || !isPrivate,
+      keyOps: ops
+    }
+  }
+  const pt = if (isPrivate) key.__public else key.__bytes
+  __need(pt != null, "the private EC key's public point isn't known")
+  const point = pt ?? new Uint8Array(0)
+  const half = (point.length - 1) / 2
+  return JsonWebKey {
+    kty: "EC",
+    crv: key.algorithm.namedCurve,
+    x: __b64u(point.slice(1, 1 + half)),
+    y: __b64u(point.slice(1 + half)),
+    d: if (isPrivate) __b64u(key.__bytes) else null,
+    ext: key.extractable || !isPrivate,
+    keyOps: ops
+  }
+}
+
+/// A key from a JWK for algorithm `name` (upper case).
+function __importJwk(
+  jwk: JsonWebKey,
+  name: string,
+  a: Algorithm,
+  extractable: bool,
+  usages: string[]
+): CryptoKey throws CryptoError {
+  const isPrivate = jwk.d != null
+  const type = if (isPrivate) "private" else "public"
+  const ext = !isPrivate || extractable
+  if (jwk.kty == "oct") {
+    return __importRaw(name, a, __unb64u(jwk.k, "k"), extractable, usages)
+  }
+  if (jwk.kty == "RSA") {
+    __need(__isRsa(name), `an RSA JWK can't be imported for ${name}`)
+    const hash = __hashOf(a, null) as string
+    const n = __unb64u(jwk.n, "n")
+    const e = __unb64u(jwk.e, "e")
+    let lead = 0
+    while (lead < n.length && n.get(lead) == 0) lead++
+    const ka = KeyAlgorithm {
+      name: __canonName(name),
+      hash: hash,
+      modulusLength: (n.length - lead) * 8,
+      publicExponent: e
+    }
+    try {
+      if (isPrivate) {
+        const pair = __unpack(
+          __cryptoOp(2803, [n, e, __unb64u(jwk.d, "d"), __unb64u(jwk.p, "p"), __unb64u(jwk.q, "q")])
+        )
+        return new CryptoKey(type, ext, ka, usages, pair[0])
+      }
+      return new CryptoKey(type, ext, ka, usages, __cryptoOp(2804, [n, e]))
+    } catch (e2: CryptoError) {
+      throw new CryptoError("InvalidArgument", "the JWK isn't a consistent RSA key")
+    }
+  }
+  if (jwk.kty == "OKP") {
+    const crv = jwk.crv ?? ""
+    const ed = crv == "Ed25519"
+    __need((ed && name == "ED25519") || (crv == "X25519" && name == "ECDH"), `an OKP ${crv} JWK can't be imported for ${name}`)
+    const ka = if (ed) KeyAlgorithm { name: "Ed25519" } else KeyAlgorithm {
+      name: "ECDH",
+      namedCurve: "X25519"
+    }
+    const x = __unb64u(jwk.x, "x")
+    __need(x.length == 32, "an OKP key's x is 32 bytes")
+    if (!isPrivate) return new CryptoKey(type, ext, ka, usages, x)
+    const d = __unb64u(jwk.d, "d")
+    __need(d.length == 32, "an OKP key's d is 32 bytes")
+    const derived = if (ed) __cryptoOp(2701, [d]) else __cryptoOp(803, [d])
+    __need(__timingSafeEqual(derived, x), "the JWK's x isn't its d's public key")
+    const key = new CryptoKey(type, ext, ka, usages, d)
+    if (!ed) key.__public = x
+    return key
+  }
+  __need(jwk.kty == "EC", `unsupported JWK key type ${jwk.kty:?}`)
+  __need(name == "ECDSA" || name == "ECDH", `an EC JWK can't be imported for ${name}`)
+  const curve = jwk.crv ?? ""
+  __need((curve == "P-256" || curve == "P-384") && a.namedCurve == curve, `the JWK's curve ${curve:?} isn't ${a.namedCurve ?? "(none given)"}`)
+  const point = __concat(__concat(Uint8Array.from([4]), __unb64u(jwk.x, "x")), __unb64u(jwk.y, "y"))
+  try {
+    __cryptoOp(1200 + __curveId(curve), [point])
+  } catch (e: CryptoError) {
+    throw new CryptoError("InvalidArgument", `the JWK's point isn't on ${curve}`)
+  }
+  const ka = KeyAlgorithm { name: name, namedCurve: curve }
+  if (!isPrivate) return new CryptoKey(type, ext, ka, usages, point)
+  const d = __unb64u(jwk.d, "d")
+  // (The private scalar must belong to the point: checked by encoding it as PKCS#8.)
+  try {
+    __cryptoOp(2400 + __curveId(curve), [d, point])
+  } catch (e: CryptoError) {
+    throw new CryptoError("InvalidArgument", "the JWK's d doesn't match its point")
+  }
+  const key = new CryptoKey(type, ext, ka, usages, d)
+  key.__public = point
+  return key
+}
+
+/// `encrypt` without its usage check (`wrapKey` checks `"wrapKey"`).
+function __encrypt(
+  algorithm: Algorithm,
+  key: CryptoKey,
+  data: Uint8Array
+): Uint8Array throws CryptoError {
+  const name = algorithm.name.toUpperCase()
+  if (name == "AES-CBC" || name == "AES-CTR") {
+    return __aesBlockMode(name, algorithm, key, data, true)
+  }
+  if (name == "RSA-OAEP") {
+    __need(
+      key.algorithm.name == "RSA-OAEP" && key.type == "public",
+      "RSA-OAEP encryption needs a public RSA-OAEP key"
+    )
+    return __cryptoOp(
+      2200,
+      [
+        __u32(__hashId(__hashOf(Algorithm { name: name }, key))),
+        algorithm.label ?? new Uint8Array(0),
+        key.__bytes,
+        data
+      ]
+    )
+  }
+  __need(
+    name == "AES-GCM" && key.algorithm.name == "AES-GCM",
+    "only AES-GCM, AES-CBC, AES-CTR and RSA-OAEP are supported"
+  )
+  __need((algorithm.tagLength ?? 128) == 128, "only 128-bit tags are supported")
+  const iv = algorithm.iv
+  __need(iv != null, "AES-GCM needs an iv")
+  __cryptoOp(
+    501,
+    [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data]
+  )
+}
+
+/// `decrypt` without its usage check (`unwrapKey` checks `"unwrapKey"`).
+function __decrypt(
+  algorithm: Algorithm,
+  key: CryptoKey,
+  data: Uint8Array
+): Uint8Array throws CryptoError {
+  const name = algorithm.name.toUpperCase()
+  if (name == "AES-CBC" || name == "AES-CTR") {
+    return __aesBlockMode(name, algorithm, key, data, false)
+  }
+  if (name == "RSA-OAEP") {
+    __need(
+      key.algorithm.name == "RSA-OAEP" && key.type == "private",
+      "RSA-OAEP decryption needs a private RSA-OAEP key"
+    )
+    return __cryptoOp(
+      2300,
+      [
+        __u32(__hashId(__hashOf(Algorithm { name: name }, key))),
+        algorithm.label ?? new Uint8Array(0),
+        key.__bytes,
+        data
+      ]
+    )
+  }
+  __need(
+    name == "AES-GCM" && key.algorithm.name == "AES-GCM",
+    "only AES-GCM, AES-CBC, AES-CTR and RSA-OAEP are supported"
+  )
+  // (The same tag lengths as `encrypt`, #29.)
+  __need((algorithm.tagLength ?? 128) == 128, "only 128-bit tags are supported")
+  const iv = algorithm.iv
+  __need(iv != null, "AES-GCM needs an iv")
+  __cryptoOp(
+    601,
+    [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data]
+  )
+}
+
+/// `deriveBits` without its usage check (`deriveKey` checks `"deriveKey"`).
+function __deriveBits(
+  algorithm: Algorithm,
+  key: CryptoKey,
+  length: int?
+): Uint8Array throws CryptoError {
+  const name = algorithm.name.toUpperCase()
+  if (name == "ECDH") {
+    const peer = algorithm.public
+    __need(peer != null && key.type == "private", "ECDH needs a private key and `public`")
+    const p: CryptoKey = peer ?? key
+    const secret = __cryptoOp(
+      1100 + __curveId(key.algorithm.namedCurve ?? ""),
+      [key.__bytes, p.__bytes]
+    )
+    if (length == null) return secret
+    __need(length % 8 == 0 && length / 8 <= secret.length, "ECDH: length too long")
+    return secret.slice(0, length / 8)
+  }
+  __need(
+    length != null && length > 0 && length % 8 == 0,
+    "deriveBits needs a length in whole bytes"
+  )
+  const bytes = (length ?? 0) / 8
+  const h = __hashId(__hashOf(algorithm, null))
+  if (name == "HKDF") {
+    return __cryptoOp(
+      300 + h,
+      [
+        key.__bytes,
+        algorithm.salt ?? new Uint8Array(0),
+        algorithm.info ?? new Uint8Array(0),
+        __u32(bytes)
+      ]
+    )
+  }
+  __need(name == "PBKDF2", `unsupported algorithm ${name:?}`)
+  __cryptoOp(
+    400 + h,
+    [
+      key.__bytes,
+      algorithm.salt ?? new Uint8Array(0),
+      __u32(algorithm.iterations ?? 0),
+      __u32(bytes)
+    ]
+  )
 }
 
 /// Whether `a` and `b` hold the same bytes, in time that depends only on their length.

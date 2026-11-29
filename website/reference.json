@@ -34,9 +34,13 @@
     "Event": "core#Event",
     "EventTarget": "core#EventTarget",
     "FieldInfo": "core#FieldInfo",
+    "File": "core#File",
+    "FilePropertyBag": "core#FilePropertyBag",
     "FinalizationRegistry": "core#FinalizationRegistry",
     "Float32Array": "core#Float32Array",
     "Float64Array": "core#Float64Array",
+    "FormData": "core#FormData",
+    "FormDataEntryValue": "core#FormDataEntryValue",
     "Formattable": "core#Formattable",
     "HashAlgorithm": "core#HashAlgorithm",
     "Headers": "core#Headers",
@@ -48,6 +52,7 @@
     "Iterator": "core#Iterator",
     "JSON": "core#JSON",
     "JsonError": "core#JsonError",
+    "JsonWebKey": "core#JsonWebKey",
     "KeyAlgorithm": "core#KeyAlgorithm",
     "Listener": "core#Listener",
     "Map": "core#Map",
@@ -136,7 +141,6 @@
     "FormatSpec": "std-fmt#FormatSpec",
     "FileInfo": "std-fs#FileInfo",
     "DirEntry": "std-fs#DirEntry",
-    "File": "std-fs#File",
     "WatchEvent": "std-fs#WatchEvent",
     "Watcher": "std-fs#Watcher",
     "FileStream": "std-fs#FileStream",
@@ -154,6 +158,12 @@
     "Vec4": "std-math#Vec4",
     "Quat": "std-math#Quat",
     "Mat4": "std-math#Mat4",
+    "Mat3": "std-math#Mat3",
+    "Vec2f": "std-math#Vec2f",
+    "Vec3f": "std-math#Vec3f",
+    "Vec4f": "std-math#Vec4f",
+    "Mat4f": "std-math#Mat4f",
+    "Mat3f": "std-math#Mat3f",
     "Random": "std-math#Random",
     "BigInt": "std-math#BigInt",
     "ClassDecl": "std-meta#ClassDecl",
@@ -458,7 +468,7 @@
               "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const params: Algorithm = { name: \"AES-GCM\", iv: crypto.getRandomValues(new Uint8Array(12)) }\n  const sealed = await crypto.subtle.encrypt(params, key, new TextEncoder().encode(\"hi\"))\n  println(sealed.length)   // 18 (2 bytes of ciphertext + a 16-byte tag)\n}"
             }
           ],
-          "source": "core/crypto.pi:228",
+          "source": "core/crypto.pi:234",
           "members": [
             {
               "name": "name",
@@ -466,7 +476,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"AES-GCM\"</code>, <code>\"HMAC\"</code>, <code>\"ECDSA\"</code>, <code>\"ECDH\"</code>, <code>\"HKDF\"</code>, <code>\"PBKDF2\"</code>; any\ncase), or, for <code>digest</code>, the hash's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:231",
+              "source": "core/crypto.pi:237",
               "members": []
             },
             {
@@ -475,7 +485,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …) for HMAC, ECDSA, HKDF and PBKDF2. HMAC falls back on the key's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:233",
+              "source": "core/crypto.pi:239",
               "members": []
             },
             {
@@ -484,7 +494,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve for <code>generateKey</code> and <code>importKey</code> of ECDSA (<code>\"P-256\"</code>, <code>\"P-384\"</code>) and ECDH keys\n(also <code>\"X25519\"</code>).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:236",
+              "source": "core/crypto.pi:242",
               "members": []
             },
             {
@@ -493,7 +503,7 @@
               "signature": "length?: int",
               "doc": "<p>The key length in bits for <code>generateKey</code> (AES-GCM: 128, 192 or 256; HMAC: 256 unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:238",
+              "source": "core/crypto.pi:244",
               "members": []
             },
             {
@@ -502,7 +512,7 @@
               "signature": "iv?: Uint8Array",
               "doc": "<p>AES-GCM's nonce (required; 12 bytes is usual), or AES-CBC's initialization vector (16\nbytes).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:241",
+              "source": "core/crypto.pi:247",
               "members": []
             },
             {
@@ -511,7 +521,7 @@
               "signature": "counter?: Uint8Array",
               "doc": "<p>AES-CTR's initial counter block (16 bytes); <code>length</code> is then how many of its rightmost\nbits count up (#69).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:244",
+              "source": "core/crypto.pi:250",
               "members": []
             },
             {
@@ -520,7 +530,7 @@
               "signature": "additionalData?: Uint8Array",
               "doc": "<p>AES-GCM's authenticated, unencrypted data (none unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:246",
+              "source": "core/crypto.pi:252",
               "members": []
             },
             {
@@ -529,7 +539,7 @@
               "signature": "tagLength?: int",
               "doc": "<p>AES-GCM's tag length in bits: only 128 (the default) is supported.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:248",
+              "source": "core/crypto.pi:254",
               "members": []
             },
             {
@@ -538,7 +548,7 @@
               "signature": "public?: CryptoKey",
               "doc": "<p>ECDH's peer public key, for <code>deriveBits</code>.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:250",
+              "source": "core/crypto.pi:256",
               "members": []
             },
             {
@@ -547,7 +557,7 @@
               "signature": "salt?: Uint8Array",
               "doc": "<p>The HKDF or PBKDF2 salt (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:252",
+              "source": "core/crypto.pi:258",
               "members": []
             },
             {
@@ -556,7 +566,7 @@
               "signature": "info?: Uint8Array",
               "doc": "<p>HKDF's context info (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:254",
+              "source": "core/crypto.pi:260",
               "members": []
             },
             {
@@ -565,7 +575,43 @@
               "signature": "iterations?: int",
               "doc": "<p>PBKDF2's iteration count.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:256",
+              "source": "core/crypto.pi:262",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>RSA key generation: the modulus's length in bits (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:264",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>RSA key generation: the public exponent (big-endian; 65537 when not given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:266",
+              "members": []
+            },
+            {
+              "name": "saltLength",
+              "kind": "field",
+              "signature": "saltLength?: int",
+              "doc": "<p>RSA-PSS: the salt's length in bytes.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:268",
+              "members": []
+            },
+            {
+              "name": "label",
+              "kind": "field",
+              "signature": "label?: Uint8Array",
+              "doc": "<p>RSA-OAEP: the label (empty unless given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:270",
               "members": []
             }
           ]
@@ -914,7 +960,7 @@
               "code": "const b = new Blob([\"hello, \", Uint8Array.from([119, 111, 114, 108, 100])], type: \"text/plain\")\nprintln(b.size)           // 12\nprintln(b.type)           // text/plain\nprintln(await b.text())   // hello, world"
             }
           ],
-          "source": "core/fetch.pi:1441",
+          "source": "core/fetch.pi:1480",
           "members": [
             {
               "name": "type",
@@ -922,7 +968,7 @@
               "signature": "public readonly type: string",
               "doc": "<p>The media type it was given (<code>\"\"</code> for none), lower-cased.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:1444",
+              "source": "core/fetch.pi:1483",
               "members": []
             },
             {
@@ -936,7 +982,7 @@
                   "code": "const b = new Blob([\"ab\", new Blob([\"c\"])])\nprintln(b.size)   // 3"
                 }
               ],
-              "source": "core/fetch.pi:1453",
+              "source": "core/fetch.pi:1492",
               "members": []
             },
             {
@@ -950,7 +996,7 @@
                   "code": "println(new Blob([\"héllo\"]).size)   // 6"
                 }
               ],
-              "source": "core/fetch.pi:1465",
+              "source": "core/fetch.pi:1504",
               "members": []
             },
             {
@@ -964,7 +1010,7 @@
                   "code": "println(await new Blob([\"hi\"]).text())   // hi"
                 }
               ],
-              "source": "core/fetch.pi:1475",
+              "source": "core/fetch.pi:1514",
               "members": []
             },
             {
@@ -978,7 +1024,7 @@
                   "code": "const bytes = await new Blob([\"ab\"]).bytes()\nprintln(bytes.get(0))   // 97"
                 }
               ],
-              "source": "core/fetch.pi:1486",
+              "source": "core/fetch.pi:1525",
               "members": []
             },
             {
@@ -992,7 +1038,7 @@
                   "code": "const buf = await new Blob([\"abc\"]).arrayBuffer()\nprintln(buf.byteLength)   // 3"
                 }
               ],
-              "source": "core/fetch.pi:1497",
+              "source": "core/fetch.pi:1536",
               "members": []
             },
             {
@@ -1006,7 +1052,7 @@
                   "code": "const b = new Blob([\"hello\"])\nprintln(await b.slice(1, 3).text())   // el\nprintln(await b.slice(-2).text())     // lo"
                 }
               ],
-              "source": "core/fetch.pi:1510",
+              "source": "core/fetch.pi:1549",
               "members": []
             },
             {
@@ -1020,7 +1066,7 @@
                   "code": "for await (const chunk of new Blob([\"abc\"]).stream()) {\n  println(chunk.length)   // 3\n}"
                 }
               ],
-              "source": "core/fetch.pi:1524",
+              "source": "core/fetch.pi:1563",
               "members": []
             }
           ]
@@ -1031,13 +1077,13 @@
           "signature": "type BlobPart = string | BufferSource | Blob",
           "doc": "<p>What a <code>Blob</code> is made of, as in browsers: text (UTF-8), binary data, or another blob.</p>\n",
           "examples": [],
-          "source": "core/fetch.pi:1405",
+          "source": "core/fetch.pi:1444",
           "members": []
         },
         {
           "name": "BodyInit",
           "kind": "type",
-          "signature": "type BodyInit = string | Uint8Array | ReadableStream<Uint8Array> | URLSearchParams",
+          "signature": "type BodyInit = string | Uint8Array | ReadableStream<Uint8Array> | URLSearchParams | FormData",
           "doc": "<p>What a request or response body can be made from.</p>\n",
           "examples": [],
           "source": "core/fetch.pi:222",
@@ -1049,7 +1095,7 @@
           "signature": "type BufferSource = ArrayBuffer | Uint8Array | Int32Array | Uint32Array | Float32Array | Float64Array | DataView",
           "doc": "<p>Binary data as Web APIs take it: an <code>ArrayBuffer</code>, or a view of one (a typed array or a\n<code>DataView</code>).</p>\n",
           "examples": [],
-          "source": "core/fetch.pi:1401",
+          "source": "core/fetch.pi:1440",
           "members": []
         },
         {
@@ -1409,7 +1455,7 @@
               "code": "const id = crypto.randomUUID()\nprintln(id.length)   // 36\nconst bytes = crypto.getRandomValues(new Uint8Array(4))\nprintln(bytes.length)   // 4"
             }
           ],
-          "source": "core/crypto.pi:693",
+          "source": "core/crypto.pi:1419",
           "members": [
             {
               "name": "subtle",
@@ -1417,7 +1463,7 @@
               "signature": "subtle: SubtleCrypto",
               "doc": "<p>Web Crypto's asynchronous operations (keys, signatures, encryption, derivation).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:695",
+              "source": "core/crypto.pi:1421",
               "members": []
             },
             {
@@ -1431,7 +1477,7 @@
                   "code": "const nonce = crypto.getRandomValues(new Uint8Array(12))\nprintln(nonce.length)   // 12 (random bytes, different each run)"
                 }
               ],
-              "source": "core/crypto.pi:705",
+              "source": "core/crypto.pi:1431",
               "members": []
             },
             {
@@ -1445,7 +1491,7 @@
                   "code": "const id = crypto.randomUUID()\nprintln(id)          // e.g. 1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed\nprintln(id[14])      // 4 (the version)"
                 }
               ],
-              "source": "core/crypto.pi:720",
+              "source": "core/crypto.pi:1446",
               "members": []
             }
           ]
@@ -1548,7 +1594,7 @@
                   "code": "const alg: KeyAlgorithm = { name: \"HMAC\", hash: \"SHA-256\", length: 128 }\nconst key = new CryptoKey(\"secret\", true, alg, [\"sign\", \"verify\"], new Uint8Array(16))\nprintln(key.extractable)   // true\nprintln(key.type)          // secret"
                 }
               ],
-              "source": "core/crypto.pi:175",
+              "source": "core/crypto.pi:177",
               "members": []
             }
           ]
@@ -1564,7 +1610,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDH\", namedCurve: \"X25519\" }, false, [\"deriveBits\"])\nif (pair is CryptoKeyPair) {\n  println(pair.publicKey.type)    // public\n  println(pair.privateKey.type)   // private\n}"
             }
           ],
-          "source": "core/crypto.pi:269",
+          "source": "core/crypto.pi:323",
           "members": [
             {
               "name": "publicKey",
@@ -1572,7 +1618,7 @@
               "signature": "publicKey: CryptoKey",
               "doc": "<p>The public key (always extractable).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:271",
+              "source": "core/crypto.pi:325",
               "members": []
             },
             {
@@ -1581,7 +1627,7 @@
               "signature": "privateKey: CryptoKey",
               "doc": "<p>The private key (extractable as <code>generateKey</code> was told).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:273",
+              "source": "core/crypto.pi:327",
               "members": []
             }
           ]
@@ -3029,6 +3075,86 @@
           ]
         },
         {
+          "name": "File",
+          "kind": "class",
+          "signature": "class File extends Blob",
+          "doc": "<p>A <code>Blob</code> with a file name and a modification time (Web File API), as form data holds\nfile fields (#66).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const f = new File([\"hello\"], \"hello.txt\", { type: \"text/plain\" })\nprintln(`${f.name} ${f.size} ${f.type}`)   // hello.txt 5 text/plain"
+            }
+          ],
+          "source": "core/fetch.pi:1590",
+          "members": [
+            {
+              "name": "name",
+              "kind": "field",
+              "signature": "public readonly name: string",
+              "doc": "<p>The file's name.</p>\n",
+              "examples": [],
+              "source": "core/fetch.pi:1592",
+              "members": []
+            },
+            {
+              "name": "lastModified",
+              "kind": "field",
+              "signature": "public readonly lastModified: int",
+              "doc": "<p>When it was last modified, in milliseconds since the epoch.</p>\n",
+              "examples": [],
+              "source": "core/fetch.pi:1594",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(parts: BlobPart[], name: string, options: FilePropertyBag = {})",
+              "doc": "<p>A file of <code>parts</code> named <code>name</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new File([new Uint8Array(3)], \"data.bin\").size)   // 3"
+                }
+              ],
+              "source": "core/fetch.pi:1602",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "FilePropertyBag",
+          "kind": "struct",
+          "signature": "struct FilePropertyBag",
+          "doc": "<p>A <code>File</code>'s options: its media type and modification time (milliseconds since the epoch).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const opts: FilePropertyBag = { type: \"text/plain\", lastModified: 0 }\nprintln(new File([\"hi\"], \"a.txt\", opts).lastModified)   // 0"
+            }
+          ],
+          "source": "core/fetch.pi:1575",
+          "members": [
+            {
+              "name": "type",
+              "kind": "field",
+              "signature": "type?: string",
+              "doc": "<p>The media type (empty unless given).</p>\n",
+              "examples": [],
+              "source": "core/fetch.pi:1577",
+              "members": []
+            },
+            {
+              "name": "lastModified",
+              "kind": "field",
+              "signature": "lastModified?: int",
+              "doc": "<p>When it was last modified (now unless given).</p>\n",
+              "examples": [],
+              "source": "core/fetch.pi:1579",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "FinalizationRegistry",
           "kind": "class",
           "signature": "class FinalizationRegistry<T>",
@@ -3378,6 +3504,212 @@
               "members": []
             }
           ]
+        },
+        {
+          "name": "FormData",
+          "kind": "class",
+          "signature": "class FormData implements Iterable<[string, FormDataEntryValue]>",
+          "doc": "<p>Form fields, in order, a name possibly more than once (Web <code>FormData</code>, #66): a <code>fetch</code> body\n(sent as <code>multipart/form-data</code>), and what <code>formData()</code> reads from a request or response.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const form = new FormData()\nform.append(\"tag\", \"a\")\nform.append(\"tag\", \"b\")\nform.set(\"name\", \"ann\")\nprintln(form.getAll(\"tag\").length)   // 2\nprintln(form.get(\"name\"))            // ann"
+            }
+          ],
+          "source": "core/fetch.pi:1624",
+          "members": [
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor()",
+              "doc": "<p>An empty form.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new FormData().has(\"x\"))   // false"
+                }
+              ],
+              "source": "core/fetch.pi:1634",
+              "members": []
+            },
+            {
+              "name": "append",
+              "kind": "method",
+              "signature": "public append(name: string, value: string): void",
+              "doc": "<p>Adds a text field.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"q\", \"pico\")\nmatch (form.get(\"q\")) {\n  s: string => println(s)   // pico\n  _ => println(\"no q\")\n}"
+                }
+              ],
+              "source": "core/fetch.pi:1647",
+              "members": []
+            },
+            {
+              "name": "append",
+              "kind": "method",
+              "signature": "public append(name: string, value: Blob, filename: string? = null): void",
+              "doc": "<p>Adds a file field: <code>value</code> as a <code>File</code> named <code>filename</code> (or its own name, or <code>\"blob\"</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"doc\", new Blob([\"x\"]), \"x.txt\")\nmatch (form.get(\"doc\")) {\n  f: File => println(f.name)   // x.txt\n  _ => println(\"not a file\")\n}"
+                }
+              ],
+              "source": "core/fetch.pi:1662",
+              "members": []
+            },
+            {
+              "name": "set",
+              "kind": "method",
+              "signature": "public set(name: string, value: string): void",
+              "doc": "<p>Sets a text field: replaces the first field named <code>name</code> and removes the others.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nform.append(\"a\", \"2\")\nform.set(\"a\", \"3\")\nprintln(form.getAll(\"a\").length)   // 1"
+                }
+              ],
+              "source": "core/fetch.pi:1676",
+              "members": []
+            },
+            {
+              "name": "set",
+              "kind": "method",
+              "signature": "public set(name: string, value: Blob, filename: string? = null): void",
+              "doc": "<p>Sets a file field (as <code>append</code> makes it a <code>File</code>), replacing every field named <code>name</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.set(\"f\", new Blob([\"y\"]), \"y.txt\")\nprintln(form.has(\"f\"))   // true"
+                }
+              ],
+              "source": "core/fetch.pi:1688",
+              "members": []
+            },
+            {
+              "name": "delete",
+              "kind": "method",
+              "signature": "public delete(name: string): void",
+              "doc": "<p>Removes every field named <code>name</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nform.delete(\"a\")\nprintln(form.has(\"a\"))   // false"
+                }
+              ],
+              "source": "core/fetch.pi:1719",
+              "members": []
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "public get(name: string): FormDataEntryValue?",
+              "doc": "<p>The first field named <code>name</code>'s value, or <code>null</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nprintln(form.get(\"missing\"))   // null"
+                }
+              ],
+              "source": "core/fetch.pi:1730",
+              "members": []
+            },
+            {
+              "name": "getAll",
+              "kind": "method",
+              "signature": "public getAll(name: string): FormDataEntryValue[]",
+              "doc": "<p>Every value of the fields named <code>name</code>, in order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"x\", \"1\")\nform.append(\"x\", \"2\")\nprintln(form.getAll(\"x\").length)   // 2"
+                }
+              ],
+              "source": "core/fetch.pi:1746",
+              "members": []
+            },
+            {
+              "name": "has",
+              "kind": "method",
+              "signature": "public has(name: string): bool",
+              "doc": "<p>Whether a field is named <code>name</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"x\", \"1\")\nprintln(form.has(\"x\"))   // true"
+                }
+              ],
+              "source": "core/fetch.pi:1760",
+              "members": []
+            },
+            {
+              "name": "keys",
+              "kind": "method",
+              "signature": "public keys(): string[]",
+              "doc": "<p>The fields' names, in order (repeated names repeated).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nform.append(\"b\", \"2\")\nprintln(form.keys().join(\",\"))   // a,b"
+                }
+              ],
+              "source": "core/fetch.pi:1773",
+              "members": []
+            },
+            {
+              "name": "values",
+              "kind": "method",
+              "signature": "public values(): FormDataEntryValue[]",
+              "doc": "<p>The fields' values, in order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nprintln(form.values().length)   // 1"
+                }
+              ],
+              "source": "core/fetch.pi:1785",
+              "members": []
+            },
+            {
+              "name": "entries",
+              "kind": "method",
+              "signature": "public entries(): [string, FormDataEntryValue][]",
+              "doc": "<p>The fields as name/value pairs, in order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nprintln(form.entries().length)   // 1"
+                }
+              ],
+              "source": "core/fetch.pi:1797",
+              "members": []
+            },
+            {
+              "name": "iterator",
+              "kind": "method",
+              "signature": "public iterator(): Iterator<[string, FormDataEntryValue]>",
+              "doc": "<p>The fields, for <code>for (const [name, value] of form)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nfor (const [name, value] of form) println(name)   // a"
+                }
+              ],
+              "source": "core/fetch.pi:1809",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "FormDataEntryValue",
+          "kind": "type",
+          "signature": "type FormDataEntryValue = string | File",
+          "doc": "<p>A form field's value: text, or a file.</p>\n",
+          "examples": [],
+          "source": "core/fetch.pi:1610",
+          "members": []
         },
         {
           "name": "Formattable",
@@ -4110,6 +4442,165 @@
           ]
         },
         {
+          "name": "JsonWebKey",
+          "kind": "struct",
+          "signature": "struct JsonWebKey",
+          "doc": "<p>A key in JSON Web Key form (RFC 7517; <code>exportKey(\"jwk\", …)</code>, <code>importKey(\"jwk\", …)</code>, #69):\n<code>kty</code> <code>\"oct\"</code> (<code>k</code>), <code>\"EC\"</code> (<code>crv</code>, <code>x</code>, <code>y</code>, <code>d</code>), <code>\"RSA\"</code> (<code>n</code>, <code>e</code>, <code>d</code>, <code>p</code>, <code>q</code>, <code>dp</code>,\n<code>dq</code>, <code>qi</code>) or <code>\"OKP\"</code> (Ed25519: <code>crv</code>, <code>x</code>, <code>d</code>); the values are base64url.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const key = await crypto.subtle.importKey(\"raw\", new Uint8Array(16), \"AES-GCM\", true, [\"encrypt\"])\nconst jwk = await crypto.subtle.exportKey(\"jwk\", key)\nprintln(jwk.kty)   // oct\nprintln(jwk.k)     // AAAAAAAAAAAAAAAAAAAAAA"
+            }
+          ],
+          "source": "core/crypto.pi:284",
+          "members": [
+            {
+              "name": "kty",
+              "kind": "field",
+              "signature": "kty: string",
+              "doc": "<p>The key type: <code>\"oct\"</code>, <code>\"EC\"</code>, <code>\"RSA\"</code> or <code>\"OKP\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:286",
+              "members": []
+            },
+            {
+              "name": "crv",
+              "kind": "field",
+              "signature": "crv?: string",
+              "doc": "<p>The curve (<code>\"P-256\"</code>, <code>\"P-384\"</code>, <code>\"Ed25519\"</code>).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:288",
+              "members": []
+            },
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x?: string",
+              "doc": "<p>An EC or OKP public key's x (and EC's y) coordinate.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:290",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:291",
+              "members": []
+            },
+            {
+              "name": "d",
+              "kind": "field",
+              "signature": "d?: string",
+              "doc": "<p>A private key's private part (EC, OKP: the scalar or seed; RSA: the private exponent).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:293",
+              "members": []
+            },
+            {
+              "name": "n",
+              "kind": "field",
+              "signature": "n?: string",
+              "doc": "<p>RSA: the modulus and public exponent, then the private key's primes and CRT values.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:295",
+              "members": []
+            },
+            {
+              "name": "e",
+              "kind": "field",
+              "signature": "e?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:296",
+              "members": []
+            },
+            {
+              "name": "p",
+              "kind": "field",
+              "signature": "p?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:297",
+              "members": []
+            },
+            {
+              "name": "q",
+              "kind": "field",
+              "signature": "q?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:298",
+              "members": []
+            },
+            {
+              "name": "dp",
+              "kind": "field",
+              "signature": "dp?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:299",
+              "members": []
+            },
+            {
+              "name": "dq",
+              "kind": "field",
+              "signature": "dq?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:300",
+              "members": []
+            },
+            {
+              "name": "qi",
+              "kind": "field",
+              "signature": "qi?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:301",
+              "members": []
+            },
+            {
+              "name": "k",
+              "kind": "field",
+              "signature": "k?: string",
+              "doc": "<p>A secret key's bytes.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:303",
+              "members": []
+            },
+            {
+              "name": "alg",
+              "kind": "field",
+              "signature": "alg?: string",
+              "doc": "<p>The algorithm (<code>\"A256GCM\"</code>, <code>\"HS256\"</code>, <code>\"RS256\"</code>, …), when known.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:305",
+              "members": []
+            },
+            {
+              "name": "ext",
+              "kind": "field",
+              "signature": "ext?: bool",
+              "doc": "<p>Whether the key may be exported again.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:307",
+              "members": []
+            },
+            {
+              "name": "keyOps",
+              "kind": "field",
+              "signature": "@json.name(\"key_ops\") keyOps?: string[]",
+              "doc": "<p>The key's usages.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:309",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "KeyAlgorithm",
           "kind": "struct",
           "signature": "struct KeyAlgorithm",
@@ -4120,7 +4611,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const alg: KeyAlgorithm = pair.publicKey.algorithm\n  println(alg.name)         // ECDSA\n  println(alg.namedCurve)   // P-256\n}"
             }
           ],
-          "source": "core/crypto.pi:202",
+          "source": "core/crypto.pi:204",
           "members": [
             {
               "name": "name",
@@ -4128,7 +4619,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"HMAC\"</code>, <code>\"AES-GCM\"</code>, …).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:204",
+              "source": "core/crypto.pi:206",
               "members": []
             },
             {
@@ -4137,7 +4628,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …), for HMAC keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:206",
+              "source": "core/crypto.pi:208",
               "members": []
             },
             {
@@ -4146,7 +4637,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve (<code>\"P-256\"</code>, <code>\"P-384\"</code>, <code>\"X25519\"</code>), for ECDSA and ECDH keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:208",
+              "source": "core/crypto.pi:210",
               "members": []
             },
             {
@@ -4155,7 +4646,25 @@
               "signature": "length?: int",
               "doc": "<p>The key's length in bits, for secret keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:210",
+              "source": "core/crypto.pi:212",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>The modulus's length in bits, for RSA keys (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:214",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>The public exponent (big-endian bytes), for RSA keys.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:216",
               "members": []
             }
           ]
@@ -6502,7 +7011,7 @@
               "code": "const req = new Request(\"http://127.0.0.1:8080/echo?x=1\", { method: \"put\", body: \"hello\" })\nprintln(req.method)          // PUT\nprintln(req.url)             // http://127.0.0.1:8080/echo?x=1\nprintln(await req.text())    // hello"
             }
           ],
-          "source": "core/fetch.pi:414",
+          "source": "core/fetch.pi:453",
           "members": [
             {
               "name": "method",
@@ -6510,7 +7019,7 @@
               "signature": "public readonly method: string",
               "doc": "<p>The method, uppercased (<code>\"GET\"</code>, <code>\"POST\"</code>, …).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:416",
+              "source": "core/fetch.pi:455",
               "members": []
             },
             {
@@ -6519,7 +7028,7 @@
               "signature": "public readonly url: string",
               "doc": "<p>The URL, normalized (as <code>URL.href</code>).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:418",
+              "source": "core/fetch.pi:457",
               "members": []
             },
             {
@@ -6528,7 +7037,7 @@
               "signature": "public readonly redirect: string",
               "doc": "<p>How <code>fetch</code> treats redirects: <code>\"follow\"</code>, <code>\"manual\"</code> or <code>\"error\"</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:420",
+              "source": "core/fetch.pi:459",
               "members": []
             },
             {
@@ -6537,7 +7046,7 @@
               "signature": "public readonly signal: AbortSignal?",
               "doc": "<p>The signal that cancels this request, if any.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:424",
+              "source": "core/fetch.pi:463",
               "members": []
             },
             {
@@ -6551,7 +7060,7 @@
                   "code": "const req = new Request(new URL(\"http://localhost/a/../b\"))\nprintln(req.method)   // GET\nprintln(req.url)      // http://localhost/b\ntry {\n  const bad = new Request(\"http://localhost/\", { method: \"GET\", body: \"x\" })\n  println(bad.url)\n} catch (e: TypeError) {\n  println(e.message)   // a GET request can't have a body\n}"
                 }
               ],
-              "source": "core/fetch.pi:445",
+              "source": "core/fetch.pi:484",
               "members": []
             },
             {
@@ -6565,7 +7074,7 @@
                   "code": "const req = new Request(\"http://localhost/items\", { method: \"POST\", body: \"x=1\" })\nconst copy = req.clone()\nprintln(`${copy.method} ${copy.url}`)   // POST http://localhost/items\nprintln(await req.text())                // x=1\nprintln(await copy.text())               // x=1"
                 }
               ],
-              "source": "core/fetch.pi:479",
+              "source": "core/fetch.pi:518",
               "members": []
             }
           ]
@@ -6581,7 +7090,7 @@
               "code": "const init: RequestInit = {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: \"{\\\"id\\\":1}\",\n}\nconst req = new Request(\"http://127.0.0.1:8080/items\", init)\nprintln(req.method)                        // POST\nprintln(req.headers.get(\"content-type\"))   // application/json"
             }
           ],
-          "source": "core/fetch.pi:379",
+          "source": "core/fetch.pi:418",
           "members": [
             {
               "name": "method",
@@ -6589,7 +7098,7 @@
               "signature": "method?: string",
               "doc": "<p>The method (uppercased; <code>\"GET\"</code> by default).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:381",
+              "source": "core/fetch.pi:420",
               "members": []
             },
             {
@@ -6598,7 +7107,7 @@
               "signature": "headers?: HeadersInit",
               "doc": "<p>The header fields (copied): pairs, a map (<code>{ \"Content-Type\": \"application/json\" }</code>) or\n<code>Headers</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:384",
+              "source": "core/fetch.pi:423",
               "members": []
             },
             {
@@ -6607,7 +7116,7 @@
               "signature": "body?: BodyInit",
               "doc": "<p>The body; a <code>GET</code> or <code>HEAD</code> request can't have one.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:386",
+              "source": "core/fetch.pi:425",
               "members": []
             },
             {
@@ -6616,7 +7125,7 @@
               "signature": "redirect?: string",
               "doc": "<p><code>\"follow\"</code> (the default: up to 20 redirects), <code>\"manual\"</code> (the 3xx response) or <code>\"error\"</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:388",
+              "source": "core/fetch.pi:427",
               "members": []
             },
             {
@@ -6625,7 +7134,7 @@
               "signature": "caCerts?: string[]",
               "doc": "<p>(pico) Extra certificates (PEM) to trust for https:, besides the system's roots.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:390",
+              "source": "core/fetch.pi:429",
               "members": []
             },
             {
@@ -6634,7 +7143,7 @@
               "signature": "signal?: AbortSignal",
               "doc": "<p>Cancels the request: once it's aborted, <code>fetch</code> rejects with the signal's <code>AbortError</code>\nand closes the connection (<code>AbortSignal.timeout(ms)</code> gives a deadline).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:393",
+              "source": "core/fetch.pi:432",
               "members": []
             },
             {
@@ -6643,7 +7152,7 @@
               "signature": "timeout?: int",
               "doc": "<p>(pico) Milliseconds for the whole fetch, redirects and body included; past it, <code>fetch</code>\nrejects with an <code>AbortError</code> whose <code>cause</code> says it timed out (#136).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:396",
+              "source": "core/fetch.pi:435",
               "members": []
             },
             {
@@ -6652,7 +7161,7 @@
               "signature": "connectTimeout?: int",
               "doc": "<p>(pico) Milliseconds for each connection to be made, TLS handshake included; past it,\n<code>fetch</code> rejects with an <code>AbortError</code> (#136).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:399",
+              "source": "core/fetch.pi:438",
               "members": []
             },
             {
@@ -6661,7 +7170,7 @@
               "signature": "maxBodyBytes?: int",
               "doc": "<p>(pico) The most bytes a response body may have: <code>fetch</code> rejects with a <code>TypeError</code> as\nsoon as the body passes it, or before reading it when its <code>content-length</code> does (#136).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:402",
+              "source": "core/fetch.pi:441",
               "members": []
             }
           ]
@@ -6677,7 +7186,7 @@
               "code": "const res = new Response(\"not here\", { status: 404 })\nprintln(`${res.status} ${res.statusText}`)   // 404 Not Found\nprintln(res.ok)                              // false\nprintln(await res.text())                    // not here"
             }
           ],
-          "source": "core/fetch.pi:558",
+          "source": "core/fetch.pi:597",
           "members": [
             {
               "name": "status",
@@ -6685,7 +7194,7 @@
               "signature": "public readonly status: int",
               "doc": "<p>The status code (<code>200</code>, <code>404</code>, …).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:560",
+              "source": "core/fetch.pi:599",
               "members": []
             },
             {
@@ -6694,7 +7203,7 @@
               "signature": "public readonly statusText: string",
               "doc": "<p>The reason phrase (<code>\"OK\"</code>, <code>\"Not Found\"</code>, …): the server's for a fetched response.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:562",
+              "source": "core/fetch.pi:601",
               "members": []
             },
             {
@@ -6703,7 +7212,7 @@
               "signature": "public url: string = \"\"",
               "doc": "<p>The URL it came from (after redirects); \"\" for one made here.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:564",
+              "source": "core/fetch.pi:603",
               "members": []
             },
             {
@@ -6712,7 +7221,7 @@
               "signature": "public redirected: bool = false",
               "doc": "<p>Whether <code>fetch</code> followed at least one redirect to get it.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:566",
+              "source": "core/fetch.pi:605",
               "members": []
             },
             {
@@ -6726,7 +7235,7 @@
                   "code": "const res = new Response(\"<h1>Hi</h1>\", { headers: { \"Content-Type\": \"text/html\" } })\nprintln(res.status)                        // 200\nprintln(res.headers.get(\"content-type\"))   // text/html\nprintln(await res.text())                  // <h1>Hi</h1>"
                 }
               ],
-              "source": "core/fetch.pi:580",
+              "source": "core/fetch.pi:619",
               "members": []
             },
             {
@@ -6740,7 +7249,7 @@
                   "code": "const res = new Response(\"hello\", { status: 201 })\nconst copy = res.clone()\nprintln(`${copy.status} ${await copy.text()}`)   // 201 hello\nprintln(await res.text())                         // hello"
                 }
               ],
-              "source": "core/fetch.pi:602",
+              "source": "core/fetch.pi:641",
               "members": []
             },
             {
@@ -6754,7 +7263,7 @@
                   "code": "println(new Response(\"fine\").ok)                       // true\nprintln(new Response(\"oops\", { status: 500 }).ok)      // false"
                 }
               ],
-              "source": "core/fetch.pi:621",
+              "source": "core/fetch.pi:660",
               "members": []
             },
             {
@@ -6768,7 +7277,7 @@
                   "code": "struct Point {\n  x: int\n  y: int\n}\n\nconst p: Point = { x: 1, y: 2 }\nconst res = Response.json(p, { status: 201 })\nprintln(res.headers.get(\"content-type\"))   // application/json\nprintln(await res.text())                  // {\"x\":1,\"y\":2}"
                 }
               ],
-              "source": "core/fetch.pi:639",
+              "source": "core/fetch.pi:678",
               "members": []
             },
             {
@@ -6782,7 +7291,7 @@
                   "code": "const res = Response.redirect(\"/login\", 303)\nprintln(res.status)                    // 303\nprintln(res.headers.get(\"location\"))   // /login"
                 }
               ],
-              "source": "core/fetch.pi:659",
+              "source": "core/fetch.pi:698",
               "members": []
             }
           ]
@@ -6798,7 +7307,7 @@
               "code": "const init: ResponseInit = { status: 201, headers: [[\"Location\", \"/items/7\"]] }\nconst res = new Response(\"created\", init)\nprintln(res.status)                   // 201\nprintln(res.statusText)               // Created\nprintln(res.headers.get(\"location\"))  // /items/7"
             }
           ],
-          "source": "core/fetch.pi:505",
+          "source": "core/fetch.pi:544",
           "members": [
             {
               "name": "status",
@@ -6806,7 +7315,7 @@
               "signature": "status?: int",
               "doc": "<p>The status code (200 by default; 101 or 200–599).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:507",
+              "source": "core/fetch.pi:546",
               "members": []
             },
             {
@@ -6815,7 +7324,7 @@
               "signature": "statusText?: string",
               "doc": "<p>The reason phrase (by default the usual one for <code>status</code>, or \"\").</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:509",
+              "source": "core/fetch.pi:548",
               "members": []
             },
             {
@@ -6824,7 +7333,7 @@
               "signature": "headers?: HeadersInit",
               "doc": "<p>The header fields (copied): pairs, a map or <code>Headers</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:511",
+              "source": "core/fetch.pi:550",
               "members": []
             }
           ]
@@ -7173,7 +7682,7 @@
               "code": "import { hex } from \"std/encoding\"\n\nconst digest = await crypto.subtle.digest(\"SHA-1\", new TextEncoder().encode(\"abc\"))\nprintln(hex.encode(digest))   // a9993e364706816aba3e25717850c26c9cd0d89d"
             }
           ],
-          "source": "core/crypto.pi:321",
+          "source": "core/crypto.pi:375",
           "members": [
             {
               "name": "digest",
@@ -7186,35 +7695,35 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst data = new TextEncoder().encode(\"hello\")\nconst hash = await crypto.subtle.digest(\"SHA-256\", data)\nprintln(hex.encode(hash))   // 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
                 }
               ],
-              "source": "core/crypto.pi:333",
+              "source": "core/crypto.pi:387",
               "members": []
             },
             {
               "name": "importKey",
               "kind": "method",
               "signature": "async importKey( format: string, keyData: Uint8Array, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
-              "doc": "<p>A key from raw bytes (<code>format</code> must be <code>\"raw\"</code>): a secret key for HMAC (needs <code>hash</code>), AES-GCM\n(16, 24 or 32 bytes), HKDF or PBKDF2, or, for ECDSA/ECDH (needs <code>namedCurve</code>), a public key\n(an uncompressed point on the curve; always extractable).</p>\n",
+              "doc": "<p>A key from <code>keyData</code> in <code>format</code> (#69): <code>\"raw\"</code>, a secret key for HMAC (needs <code>hash</code>), AES\n(16, 24 or 32 bytes; AES-KW too), HKDF or PBKDF2, or a public ECDSA/ECDH (needs\n<code>namedCurve</code>: an uncompressed point on the curve) or Ed25519 key (always extractable);\n<code>\"pkcs8\"</code> a private and <code>\"spki\"</code> a public RSA (RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP: needs\n<code>hash</code>), EC or Ed25519 key (<code>\"jwk\"</code> has an overload of its own).</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(hex.encode(tag))   // 8b5f48702995c1598c573db1e21866a9b825d4a794d169d7060a03605796360b"
                 }
               ],
-              "source": "core/crypto.pi:355",
+              "source": "core/crypto.pi:411",
               "members": []
             },
             {
               "name": "exportKey",
               "kind": "method",
               "signature": "async exportKey(format: string, key: CryptoKey): Promise<Uint8Array> throws CryptoError",
-              "doc": "<p>A copy of <code>key</code>'s bytes (<code>format</code> must be <code>\"raw\"</code>); rejects for a key that is neither\nextractable nor public.</p>\n",
+              "doc": "<p><code>key</code> in <code>format</code> (#69): <code>\"raw\"</code> (secret keys, EC points, Ed25519 public keys), <code>\"pkcs8\"</code>\n(private RSA, EC, Ed25519 and X25519 keys) or <code>\"spki\"</code> (their public keys); <code>\"jwk\"</code> has\nan overload of its own. Rejects for a key that is neither extractable nor public.</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (key is CryptoKey) {\n  const raw = await crypto.subtle.exportKey(\"raw\", key)\n  println(raw.length)   // 32\n}"
                 }
               ],
-              "source": "core/crypto.pi:411",
+              "source": "core/crypto.pi:447",
               "members": []
             },
             {
@@ -7228,7 +7737,7 @@
                   "code": "const aes = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, false, [\"encrypt\", \"decrypt\"])\nmatch (aes) {\n  k: CryptoKey => println(`${k.algorithm.name} ${k.algorithm.length}`),   // AES-GCM 128\n  p: CryptoKeyPair => println(\"a key pair\"),\n}"
                 }
               ],
-              "source": "core/crypto.pi:427",
+              "source": "core/crypto.pi:462",
               "members": []
             },
             {
@@ -7242,7 +7751,7 @@
                   "code": "const enc = new TextEncoder()\nconst pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const data = enc.encode(\"release-1.0.tar.gz\")\n  const sig = await crypto.subtle.sign({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.privateKey, data)\n  println(sig.length)   // 64 (r ‖ s)\n  println(await crypto.subtle.verify({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.publicKey, sig, data))   // true\n}"
                 }
               ],
-              "source": "core/crypto.pi:469",
+              "source": "core/crypto.pi:531",
               "members": []
             },
             {
@@ -7256,7 +7765,7 @@
                   "code": "const enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\", \"verify\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"message\")))    // true\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"tampered\")))   // false"
                 }
               ],
-              "source": "core/crypto.pi:502",
+              "source": "core/crypto.pi:585",
               "members": []
             },
             {
@@ -7270,7 +7779,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  println(sealed.length)   // 30 (14 bytes of ciphertext + a 16-byte tag)\n}"
                 }
               ],
-              "source": "core/crypto.pi:537",
+              "source": "core/crypto.pi:643",
               "members": []
             },
             {
@@ -7284,7 +7793,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  const plain = await crypto.subtle.decrypt({ name: \"AES-GCM\", iv }, key, sealed)\n  println(new TextDecoder().decode(plain))   // attack at dawn\n}"
                 }
               ],
-              "source": "core/crypto.pi:574",
+              "source": "core/crypto.pi:665",
               "members": []
             },
             {
@@ -7298,7 +7807,77 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst pw = await crypto.subtle.importKey(\"raw\", enc.encode(\"password\"), \"PBKDF2\", false, [\"deriveBits\"])\nconst bits = await crypto.subtle.deriveBits({ name: \"PBKDF2\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), iterations: 1000 }, pw, 128)\nprintln(hex.encode(bits))   // 632c2812e46d4604102ba7618e9d6d7d\nconst ikm = await crypto.subtle.importKey(\"raw\", enc.encode(\"input key\"), \"HKDF\", false, [\"deriveBits\"])\nconst okm = await crypto.subtle.deriveBits({ name: \"HKDF\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), info: enc.encode(\"context\") }, ikm, 128)\nprintln(hex.encode(okm))    // 49060e83486a86844130609b08a2c02c"
                 }
               ],
-              "source": "core/crypto.pi:614",
+              "source": "core/crypto.pi:689",
+              "members": []
+            },
+            {
+              "name": "exportKey",
+              "kind": "method",
+              "signature": "async exportKey(format: \"jwk\", key: CryptoKey): Promise<JsonWebKey> throws CryptoError",
+              "doc": "<p>A key as a JSON Web Key (#69): secret keys as <code>\"oct\"</code>, EC keys as <code>\"EC\"</code>, RSA keys as\n<code>\"RSA\"</code>, Ed25519 and X25519 keys as <code>\"OKP\"</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const pair = await crypto.subtle.generateKey({ name: \"Ed25519\" }, true, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const jwk = await crypto.subtle.exportKey(\"jwk\", pair.publicKey)\n  println(`${jwk.kty} ${jwk.crv}`)   // OKP Ed25519\n}"
+                }
+              ],
+              "source": "core/crypto.pi:708",
+              "members": []
+            },
+            {
+              "name": "importKey",
+              "kind": "method",
+              "signature": "async importKey( format: \"jwk\", keyData: JsonWebKey, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key from a JSON Web Key (#69); <code>algorithm</code> says what it's for, as for the other formats.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const jwk: JsonWebKey = { kty: \"oct\", k: \"AAAAAAAAAAAAAAAAAAAAAA\" }\nconst key = await crypto.subtle.importKey(\"jwk\", jwk, \"AES-GCM\", false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 128"
+                }
+              ],
+              "source": "core/crypto.pi:721",
+              "members": []
+            },
+            {
+              "name": "wrapKey",
+              "kind": "method",
+              "signature": "async wrapKey( format: string, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: Algorithm | string ): Promise<Uint8Array> throws CryptoError",
+              "doc": "<p><code>key</code> exported in <code>format</code> (<code>\"raw\"</code>, <code>\"pkcs8\"</code>, <code>\"spki\"</code>, <code>\"jwk\"</code>) and encrypted with\n<code>wrappingKey</code> (#69): AES-KW (<code>\"AES-KW\"</code>), AES-GCM, AES-CBC, AES-CTR or RSA-OAEP. The\nwrapping key needs the <code>\"wrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 256 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, true, [\"encrypt\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  println(wrapped.length)   // 24\n}"
+                }
+              ],
+              "source": "core/crypto.pi:748",
+              "members": []
+            },
+            {
+              "name": "unwrapKey",
+              "kind": "method",
+              "signature": "async unwrapKey( format: string, wrappedKey: Uint8Array, unwrappingKey: CryptoKey, unwrapAlgorithm: Algorithm | string, unwrappedKeyAlgorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>The key <code>wrapKey</code> wrapped, decrypted with <code>unwrappingKey</code> and imported (#69); the\nunwrapping key needs the <code>\"unwrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 128 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  const again = await crypto.subtle.unwrapKey(\"raw\", wrapped, kek, \"AES-KW\", { name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\n  println(again.algorithm.name)   // HMAC\n}"
+                }
+              ],
+              "source": "core/crypto.pi:787",
+              "members": []
+            },
+            {
+              "name": "deriveKey",
+              "kind": "method",
+              "signature": "async deriveKey( algorithm: Algorithm, baseKey: CryptoKey, derivedKeyAlgorithm: Algorithm, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key derived from <code>baseKey</code> (ECDH, HKDF, PBKDF2, as for <code>deriveBits</code>) for\n<code>derivedKeyAlgorithm</code> (AES or HMAC; its length from it, #69). The base key needs the\n<code>\"deriveKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const base = await crypto.subtle.importKey(\"raw\", new TextEncoder().encode(\"password\"), \"PBKDF2\", false, [\"deriveKey\"])\nconst params: Algorithm = { name: \"PBKDF2\", hash: \"SHA-256\", salt: new Uint8Array(16), iterations: 1000 }\nconst key = await crypto.subtle.deriveKey(params, base, { name: \"AES-GCM\", length: 256 }, false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 256"
+                }
+              ],
+              "source": "core/crypto.pi:840",
               "members": []
             }
           ]
@@ -10066,7 +10645,7 @@
               "code": "import { serve } from \"std/http\"\n\nasync function handle(req: Request): Promise<Response> throws Error {\n  new Response(`you asked for ${new URL(req.url).pathname}`)\n}\n\nconst server = await serve({ port: 0 }, handle)\nconst res = await fetch(`http://127.0.0.1:${server.addr.port}/hello`)\nprintln(res.status)         // 200\nprintln(await res.text())   // you asked for /hello\nawait server.shutdown()"
             }
           ],
-          "source": "core/fetch.pi:1294",
+          "source": "core/fetch.pi:1333",
           "members": []
         },
         {
@@ -13675,7 +14254,7 @@
                   "code": "const alg: KeyAlgorithm = { name: \"HMAC\", hash: \"SHA-256\", length: 128 }\nconst key = new CryptoKey(\"secret\", true, alg, [\"sign\", \"verify\"], new Uint8Array(16))\nprintln(key.extractable)   // true\nprintln(key.type)          // secret"
                 }
               ],
-              "source": "core/crypto.pi:175",
+              "source": "core/crypto.pi:177",
               "members": []
             }
           ]
@@ -13691,7 +14270,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const alg: KeyAlgorithm = pair.publicKey.algorithm\n  println(alg.name)         // ECDSA\n  println(alg.namedCurve)   // P-256\n}"
             }
           ],
-          "source": "core/crypto.pi:202",
+          "source": "core/crypto.pi:204",
           "members": [
             {
               "name": "name",
@@ -13699,7 +14278,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"HMAC\"</code>, <code>\"AES-GCM\"</code>, …).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:204",
+              "source": "core/crypto.pi:206",
               "members": []
             },
             {
@@ -13708,7 +14287,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …), for HMAC keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:206",
+              "source": "core/crypto.pi:208",
               "members": []
             },
             {
@@ -13717,7 +14296,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve (<code>\"P-256\"</code>, <code>\"P-384\"</code>, <code>\"X25519\"</code>), for ECDSA and ECDH keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:208",
+              "source": "core/crypto.pi:210",
               "members": []
             },
             {
@@ -13726,7 +14305,25 @@
               "signature": "length?: int",
               "doc": "<p>The key's length in bits, for secret keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:210",
+              "source": "core/crypto.pi:212",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>The modulus's length in bits, for RSA keys (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:214",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>The public exponent (big-endian bytes), for RSA keys.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:216",
               "members": []
             }
           ]
@@ -13742,7 +14339,7 @@
               "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const params: Algorithm = { name: \"AES-GCM\", iv: crypto.getRandomValues(new Uint8Array(12)) }\n  const sealed = await crypto.subtle.encrypt(params, key, new TextEncoder().encode(\"hi\"))\n  println(sealed.length)   // 18 (2 bytes of ciphertext + a 16-byte tag)\n}"
             }
           ],
-          "source": "core/crypto.pi:228",
+          "source": "core/crypto.pi:234",
           "members": [
             {
               "name": "name",
@@ -13750,7 +14347,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"AES-GCM\"</code>, <code>\"HMAC\"</code>, <code>\"ECDSA\"</code>, <code>\"ECDH\"</code>, <code>\"HKDF\"</code>, <code>\"PBKDF2\"</code>; any\ncase), or, for <code>digest</code>, the hash's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:231",
+              "source": "core/crypto.pi:237",
               "members": []
             },
             {
@@ -13759,7 +14356,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …) for HMAC, ECDSA, HKDF and PBKDF2. HMAC falls back on the key's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:233",
+              "source": "core/crypto.pi:239",
               "members": []
             },
             {
@@ -13768,7 +14365,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve for <code>generateKey</code> and <code>importKey</code> of ECDSA (<code>\"P-256\"</code>, <code>\"P-384\"</code>) and ECDH keys\n(also <code>\"X25519\"</code>).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:236",
+              "source": "core/crypto.pi:242",
               "members": []
             },
             {
@@ -13777,7 +14374,7 @@
               "signature": "length?: int",
               "doc": "<p>The key length in bits for <code>generateKey</code> (AES-GCM: 128, 192 or 256; HMAC: 256 unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:238",
+              "source": "core/crypto.pi:244",
               "members": []
             },
             {
@@ -13786,7 +14383,7 @@
               "signature": "iv?: Uint8Array",
               "doc": "<p>AES-GCM's nonce (required; 12 bytes is usual), or AES-CBC's initialization vector (16\nbytes).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:241",
+              "source": "core/crypto.pi:247",
               "members": []
             },
             {
@@ -13795,7 +14392,7 @@
               "signature": "counter?: Uint8Array",
               "doc": "<p>AES-CTR's initial counter block (16 bytes); <code>length</code> is then how many of its rightmost\nbits count up (#69).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:244",
+              "source": "core/crypto.pi:250",
               "members": []
             },
             {
@@ -13804,7 +14401,7 @@
               "signature": "additionalData?: Uint8Array",
               "doc": "<p>AES-GCM's authenticated, unencrypted data (none unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:246",
+              "source": "core/crypto.pi:252",
               "members": []
             },
             {
@@ -13813,7 +14410,7 @@
               "signature": "tagLength?: int",
               "doc": "<p>AES-GCM's tag length in bits: only 128 (the default) is supported.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:248",
+              "source": "core/crypto.pi:254",
               "members": []
             },
             {
@@ -13822,7 +14419,7 @@
               "signature": "public?: CryptoKey",
               "doc": "<p>ECDH's peer public key, for <code>deriveBits</code>.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:250",
+              "source": "core/crypto.pi:256",
               "members": []
             },
             {
@@ -13831,7 +14428,7 @@
               "signature": "salt?: Uint8Array",
               "doc": "<p>The HKDF or PBKDF2 salt (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:252",
+              "source": "core/crypto.pi:258",
               "members": []
             },
             {
@@ -13840,7 +14437,7 @@
               "signature": "info?: Uint8Array",
               "doc": "<p>HKDF's context info (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:254",
+              "source": "core/crypto.pi:260",
               "members": []
             },
             {
@@ -13849,7 +14446,43 @@
               "signature": "iterations?: int",
               "doc": "<p>PBKDF2's iteration count.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:256",
+              "source": "core/crypto.pi:262",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>RSA key generation: the modulus's length in bits (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:264",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>RSA key generation: the public exponent (big-endian; 65537 when not given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:266",
+              "members": []
+            },
+            {
+              "name": "saltLength",
+              "kind": "field",
+              "signature": "saltLength?: int",
+              "doc": "<p>RSA-PSS: the salt's length in bytes.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:268",
+              "members": []
+            },
+            {
+              "name": "label",
+              "kind": "field",
+              "signature": "label?: Uint8Array",
+              "doc": "<p>RSA-OAEP: the label (empty unless given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:270",
               "members": []
             }
           ]
@@ -13865,7 +14498,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDH\", namedCurve: \"X25519\" }, false, [\"deriveBits\"])\nif (pair is CryptoKeyPair) {\n  println(pair.publicKey.type)    // public\n  println(pair.privateKey.type)   // private\n}"
             }
           ],
-          "source": "core/crypto.pi:269",
+          "source": "core/crypto.pi:323",
           "members": [
             {
               "name": "publicKey",
@@ -13873,7 +14506,7 @@
               "signature": "publicKey: CryptoKey",
               "doc": "<p>The public key (always extractable).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:271",
+              "source": "core/crypto.pi:325",
               "members": []
             },
             {
@@ -13882,7 +14515,7 @@
               "signature": "privateKey: CryptoKey",
               "doc": "<p>The private key (extractable as <code>generateKey</code> was told).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:273",
+              "source": "core/crypto.pi:327",
               "members": []
             }
           ]
@@ -13898,7 +14531,7 @@
               "code": "import { hex } from \"std/encoding\"\n\nconst digest = await crypto.subtle.digest(\"SHA-1\", new TextEncoder().encode(\"abc\"))\nprintln(hex.encode(digest))   // a9993e364706816aba3e25717850c26c9cd0d89d"
             }
           ],
-          "source": "core/crypto.pi:321",
+          "source": "core/crypto.pi:375",
           "members": [
             {
               "name": "digest",
@@ -13911,35 +14544,35 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst data = new TextEncoder().encode(\"hello\")\nconst hash = await crypto.subtle.digest(\"SHA-256\", data)\nprintln(hex.encode(hash))   // 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
                 }
               ],
-              "source": "core/crypto.pi:333",
+              "source": "core/crypto.pi:387",
               "members": []
             },
             {
               "name": "importKey",
               "kind": "method",
               "signature": "async importKey( format: string, keyData: Uint8Array, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
-              "doc": "<p>A key from raw bytes (<code>format</code> must be <code>\"raw\"</code>): a secret key for HMAC (needs <code>hash</code>), AES-GCM\n(16, 24 or 32 bytes), HKDF or PBKDF2, or, for ECDSA/ECDH (needs <code>namedCurve</code>), a public key\n(an uncompressed point on the curve; always extractable).</p>\n",
+              "doc": "<p>A key from <code>keyData</code> in <code>format</code> (#69): <code>\"raw\"</code>, a secret key for HMAC (needs <code>hash</code>), AES\n(16, 24 or 32 bytes; AES-KW too), HKDF or PBKDF2, or a public ECDSA/ECDH (needs\n<code>namedCurve</code>: an uncompressed point on the curve) or Ed25519 key (always extractable);\n<code>\"pkcs8\"</code> a private and <code>\"spki\"</code> a public RSA (RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP: needs\n<code>hash</code>), EC or Ed25519 key (<code>\"jwk\"</code> has an overload of its own).</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(hex.encode(tag))   // 8b5f48702995c1598c573db1e21866a9b825d4a794d169d7060a03605796360b"
                 }
               ],
-              "source": "core/crypto.pi:355",
+              "source": "core/crypto.pi:411",
               "members": []
             },
             {
               "name": "exportKey",
               "kind": "method",
               "signature": "async exportKey(format: string, key: CryptoKey): Promise<Uint8Array> throws CryptoError",
-              "doc": "<p>A copy of <code>key</code>'s bytes (<code>format</code> must be <code>\"raw\"</code>); rejects for a key that is neither\nextractable nor public.</p>\n",
+              "doc": "<p><code>key</code> in <code>format</code> (#69): <code>\"raw\"</code> (secret keys, EC points, Ed25519 public keys), <code>\"pkcs8\"</code>\n(private RSA, EC, Ed25519 and X25519 keys) or <code>\"spki\"</code> (their public keys); <code>\"jwk\"</code> has\nan overload of its own. Rejects for a key that is neither extractable nor public.</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (key is CryptoKey) {\n  const raw = await crypto.subtle.exportKey(\"raw\", key)\n  println(raw.length)   // 32\n}"
                 }
               ],
-              "source": "core/crypto.pi:411",
+              "source": "core/crypto.pi:447",
               "members": []
             },
             {
@@ -13953,7 +14586,7 @@
                   "code": "const aes = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, false, [\"encrypt\", \"decrypt\"])\nmatch (aes) {\n  k: CryptoKey => println(`${k.algorithm.name} ${k.algorithm.length}`),   // AES-GCM 128\n  p: CryptoKeyPair => println(\"a key pair\"),\n}"
                 }
               ],
-              "source": "core/crypto.pi:427",
+              "source": "core/crypto.pi:462",
               "members": []
             },
             {
@@ -13967,7 +14600,7 @@
                   "code": "const enc = new TextEncoder()\nconst pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const data = enc.encode(\"release-1.0.tar.gz\")\n  const sig = await crypto.subtle.sign({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.privateKey, data)\n  println(sig.length)   // 64 (r ‖ s)\n  println(await crypto.subtle.verify({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.publicKey, sig, data))   // true\n}"
                 }
               ],
-              "source": "core/crypto.pi:469",
+              "source": "core/crypto.pi:531",
               "members": []
             },
             {
@@ -13981,7 +14614,7 @@
                   "code": "const enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\", \"verify\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"message\")))    // true\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"tampered\")))   // false"
                 }
               ],
-              "source": "core/crypto.pi:502",
+              "source": "core/crypto.pi:585",
               "members": []
             },
             {
@@ -13995,7 +14628,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  println(sealed.length)   // 30 (14 bytes of ciphertext + a 16-byte tag)\n}"
                 }
               ],
-              "source": "core/crypto.pi:537",
+              "source": "core/crypto.pi:643",
               "members": []
             },
             {
@@ -14009,7 +14642,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  const plain = await crypto.subtle.decrypt({ name: \"AES-GCM\", iv }, key, sealed)\n  println(new TextDecoder().decode(plain))   // attack at dawn\n}"
                 }
               ],
-              "source": "core/crypto.pi:574",
+              "source": "core/crypto.pi:665",
               "members": []
             },
             {
@@ -14023,7 +14656,77 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst pw = await crypto.subtle.importKey(\"raw\", enc.encode(\"password\"), \"PBKDF2\", false, [\"deriveBits\"])\nconst bits = await crypto.subtle.deriveBits({ name: \"PBKDF2\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), iterations: 1000 }, pw, 128)\nprintln(hex.encode(bits))   // 632c2812e46d4604102ba7618e9d6d7d\nconst ikm = await crypto.subtle.importKey(\"raw\", enc.encode(\"input key\"), \"HKDF\", false, [\"deriveBits\"])\nconst okm = await crypto.subtle.deriveBits({ name: \"HKDF\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), info: enc.encode(\"context\") }, ikm, 128)\nprintln(hex.encode(okm))    // 49060e83486a86844130609b08a2c02c"
                 }
               ],
-              "source": "core/crypto.pi:614",
+              "source": "core/crypto.pi:689",
+              "members": []
+            },
+            {
+              "name": "exportKey",
+              "kind": "method",
+              "signature": "async exportKey(format: \"jwk\", key: CryptoKey): Promise<JsonWebKey> throws CryptoError",
+              "doc": "<p>A key as a JSON Web Key (#69): secret keys as <code>\"oct\"</code>, EC keys as <code>\"EC\"</code>, RSA keys as\n<code>\"RSA\"</code>, Ed25519 and X25519 keys as <code>\"OKP\"</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const pair = await crypto.subtle.generateKey({ name: \"Ed25519\" }, true, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const jwk = await crypto.subtle.exportKey(\"jwk\", pair.publicKey)\n  println(`${jwk.kty} ${jwk.crv}`)   // OKP Ed25519\n}"
+                }
+              ],
+              "source": "core/crypto.pi:708",
+              "members": []
+            },
+            {
+              "name": "importKey",
+              "kind": "method",
+              "signature": "async importKey( format: \"jwk\", keyData: JsonWebKey, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key from a JSON Web Key (#69); <code>algorithm</code> says what it's for, as for the other formats.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const jwk: JsonWebKey = { kty: \"oct\", k: \"AAAAAAAAAAAAAAAAAAAAAA\" }\nconst key = await crypto.subtle.importKey(\"jwk\", jwk, \"AES-GCM\", false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 128"
+                }
+              ],
+              "source": "core/crypto.pi:721",
+              "members": []
+            },
+            {
+              "name": "wrapKey",
+              "kind": "method",
+              "signature": "async wrapKey( format: string, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: Algorithm | string ): Promise<Uint8Array> throws CryptoError",
+              "doc": "<p><code>key</code> exported in <code>format</code> (<code>\"raw\"</code>, <code>\"pkcs8\"</code>, <code>\"spki\"</code>, <code>\"jwk\"</code>) and encrypted with\n<code>wrappingKey</code> (#69): AES-KW (<code>\"AES-KW\"</code>), AES-GCM, AES-CBC, AES-CTR or RSA-OAEP. The\nwrapping key needs the <code>\"wrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 256 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, true, [\"encrypt\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  println(wrapped.length)   // 24\n}"
+                }
+              ],
+              "source": "core/crypto.pi:748",
+              "members": []
+            },
+            {
+              "name": "unwrapKey",
+              "kind": "method",
+              "signature": "async unwrapKey( format: string, wrappedKey: Uint8Array, unwrappingKey: CryptoKey, unwrapAlgorithm: Algorithm | string, unwrappedKeyAlgorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>The key <code>wrapKey</code> wrapped, decrypted with <code>unwrappingKey</code> and imported (#69); the\nunwrapping key needs the <code>\"unwrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 128 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  const again = await crypto.subtle.unwrapKey(\"raw\", wrapped, kek, \"AES-KW\", { name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\n  println(again.algorithm.name)   // HMAC\n}"
+                }
+              ],
+              "source": "core/crypto.pi:787",
+              "members": []
+            },
+            {
+              "name": "deriveKey",
+              "kind": "method",
+              "signature": "async deriveKey( algorithm: Algorithm, baseKey: CryptoKey, derivedKeyAlgorithm: Algorithm, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key derived from <code>baseKey</code> (ECDH, HKDF, PBKDF2, as for <code>deriveBits</code>) for\n<code>derivedKeyAlgorithm</code> (AES or HMAC; its length from it, #69). The base key needs the\n<code>\"deriveKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const base = await crypto.subtle.importKey(\"raw\", new TextEncoder().encode(\"password\"), \"PBKDF2\", false, [\"deriveKey\"])\nconst params: Algorithm = { name: \"PBKDF2\", hash: \"SHA-256\", salt: new Uint8Array(16), iterations: 1000 }\nconst key = await crypto.subtle.deriveKey(params, base, { name: \"AES-GCM\", length: 256 }, false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 256"
+                }
+              ],
+              "source": "core/crypto.pi:840",
               "members": []
             }
           ]
@@ -17617,6 +18320,1632 @@
           ]
         },
         {
+          "name": "Mat3",
+          "kind": "struct",
+          "signature": "struct Mat3 implements Formattable",
+          "doc": "<p>A 3×3 matrix (#60): 2D transforms in homogeneous coordinates (<code>translation</code>, <code>rotation</code>,\n<code>scaling</code>, applied to <code>Vec2</code> points and directions) and normal matrices (<code>normalMatrix</code>).\nColumn-major, as <code>Mat4</code>; <code>a * b</code> applies <code>b</code> first.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Mat3, Vec2 } from \"std/math\"\n\nconst m = Mat3.translation(Vec2.of(10, 0)) * Mat3.scaling(Vec2.of(2, 2))\nprintln(`${m.transformPoint(Vec2.of(1, 1))}`)   // (12, 2)"
+            }
+          ],
+          "source": "math.pi:1442",
+          "members": [
+            {
+              "name": "m",
+              "kind": "field",
+              "signature": "m: [number; 9]",
+              "doc": "<p>The 9 elements, column-major: the element in <code>row</code>, <code>col</code> is <code>m[col * 3 + row]</code>.</p>\n",
+              "examples": [],
+              "source": "math.pi:1444",
+              "members": []
+            },
+            {
+              "name": "identity",
+              "kind": "property",
+              "signature": "static get identity(): Mat3",
+              "doc": "<p>The identity matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.determinant())   // 1"
+                }
+              ],
+              "source": "math.pi:1454",
+              "members": []
+            },
+            {
+              "name": "fromColumnMajor",
+              "kind": "method",
+              "signature": "static fromColumnMajor(v: number[]): Mat3",
+              "doc": "<p>From 9 numbers in column-major order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromColumnMajor([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:1466",
+              "members": []
+            },
+            {
+              "name": "fromRows",
+              "kind": "method",
+              "signature": "static fromRows(v: number[]): Mat3",
+              "doc": "<p>From 9 numbers row by row (as a matrix is written down).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 2"
+                }
+              ],
+              "source": "math.pi:1481",
+              "members": []
+            },
+            {
+              "name": "translation",
+              "kind": "method",
+              "signature": "static translation(v: Vec2): Mat3",
+              "doc": "<p>A 2D translation by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.translation(Vec2.of(1, 2)).transformPoint(Vec2.of(0, 0))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:1498",
+              "members": []
+            },
+            {
+              "name": "scaling",
+              "kind": "method",
+              "signature": "static scaling(v: Vec2): Mat3",
+              "doc": "<p>A 2D scaling by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.scaling(Vec2.of(2, 3)).transformPoint(Vec2.of(1, 1))}`)   // (2, 3)"
+                }
+              ],
+              "source": "math.pi:1510",
+              "members": []
+            },
+            {
+              "name": "rotation",
+              "kind": "method",
+              "signature": "static rotation(angle: number): Mat3",
+              "doc": "<p>A 2D rotation by <code>angle</code> radians, counter-clockwise.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nconst p = Mat3.rotation(Math.PI / 2).transformPoint(Vec2.of(1, 0))\nprintln(p.approxEquals(Vec2.of(0, 1)))   // true"
+                }
+              ],
+              "source": "math.pi:1523",
+              "members": []
+            },
+            {
+              "name": "fromMat4",
+              "kind": "method",
+              "signature": "static fromMat4(m: Mat4): Mat3",
+              "doc": "<p>The upper-left 3×3 part of <code>m</code> (its rotation and scaling).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Mat4, Vec3 } from \"std/math\"\n\nprintln(Mat3.fromMat4(Mat4.scaling(Vec3.of(2, 3, 4))).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:1537",
+              "members": []
+            },
+            {
+              "name": "normalMatrix",
+              "kind": "method",
+              "signature": "static normalMatrix(m: Mat4): Mat3?",
+              "doc": "<p>The matrix that transforms normals for model matrix <code>m</code>: the inverse transpose of its\nupper-left 3×3 part, or <code>null</code> if that isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Mat4, Vec3 } from \"std/math\"\n\nconst n = Mat3.normalMatrix(Mat4.scaling(Vec3.of(2, 1, 1)))\nif (n != null) println(n.get(0, 0))   // 0.5"
+                }
+              ],
+              "source": "math.pi:1555",
+              "members": []
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "get(row: int, col: int): number",
+              "doc": "<p>The element in <code>row</code>, <code>col</code> (0 to 2).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.get(2, 2))   // 1"
+                }
+              ],
+              "source": "math.pi:1569",
+              "members": []
+            },
+            {
+              "name": "transformPoint",
+              "kind": "method",
+              "signature": "transformPoint(p: Vec2): Vec2",
+              "doc": "<p>A 2D point transformed (with <code>w</code> = 1: translations apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.translation(Vec2.of(5, 5)).transformPoint(Vec2.of(1, 2))}`)   // (6, 7)"
+                }
+              ],
+              "source": "math.pi:1599",
+              "members": []
+            },
+            {
+              "name": "transformDirection",
+              "kind": "method",
+              "signature": "transformDirection(d: Vec2): Vec2",
+              "doc": "<p>A 2D direction transformed (with <code>w</code> = 0: translations don't apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nprintln(`${Mat3.translation(Vec2.of(5, 5)).transformDirection(Vec2.of(1, 2))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:1612",
+              "members": []
+            },
+            {
+              "name": "transpose",
+              "kind": "method",
+              "signature": "transpose(): Mat3",
+              "doc": "<p>Rows and columns swapped.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).transpose().get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:1625",
+              "members": []
+            },
+            {
+              "name": "determinant",
+              "kind": "method",
+              "signature": "determinant(): number",
+              "doc": "<p>The determinant.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:1641",
+              "members": []
+            },
+            {
+              "name": "invert",
+              "kind": "method",
+              "signature": "invert(): Mat3?",
+              "doc": "<p>The inverse, or <code>null</code> if the matrix isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3, Vec2 } from \"std/math\"\n\nconst m = Mat3.translation(Vec2.of(3, 4))\nconst inv = m.invert()\nif (inv != null) println((m * inv).approxEquals(Mat3.identity))   // true\nprintln(Mat3.fromRows([1, 2, 3, 2, 4, 6, 0, 0, 1]).invert() == null)   // true"
+                }
+              ],
+              "source": "math.pi:1658",
+              "members": []
+            },
+            {
+              "name": "toArray",
+              "kind": "method",
+              "signature": "toArray(): number[]",
+              "doc": "<p>The 9 elements, column-major.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.toArray().length)   // 9"
+                }
+              ],
+              "source": "math.pi:1684",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Mat3, eps: number = 1e-9): bool",
+              "doc": "<p>Whether every element is within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(Mat3.identity.approxEquals(Mat3.identity))   // true"
+                }
+              ],
+              "source": "math.pi:1698",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p>Row by row: <code>[1, 0, 0; 0, 1, 0; 0, 0, 1]</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(`${Mat3.identity}`)   // [1, 0, 0; 0, 1, 0; 0, 0, 1]"
+                }
+              ],
+              "source": "math.pi:1713",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each element formatted with <code>spec</code>; an invalid spec panics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3 } from \"std/math\"\n\nprintln(`${Mat3.identity:.1f}`)   // [1.0, 0.0, 0.0; 0.0, 1.0, 0.0; 0.0, 0.0, 1.0]"
+                }
+              ],
+              "source": "math.pi:1731",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Vec2f",
+          "kind": "struct",
+          "signature": "struct Vec2f implements Formattable",
+          "doc": "<p>A 2D vector.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Vec2f } from \"std/math\"\n\nconst pos = Vec2f.of(1, 2)\nconst vel = Vec2f.of(3, 4)\nprintln(`${pos + vel * 2}`)     // (7, 10)\nprintln(vel.length())           // 5\nprintln(`${vel.normalize()}`)   // (0.6, 0.8)"
+            }
+          ],
+          "source": "math.pi:1754",
+          "members": [
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x: f32",
+              "doc": "<p>The x component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1756",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y: f32",
+              "doc": "<p>The y component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1758",
+              "members": []
+            },
+            {
+              "name": "of",
+              "kind": "method",
+              "signature": "static of(x: f32, y: f32): Vec2f",
+              "doc": "<p>The vector <code>(x, y)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1.5, 2)\nprintln(`${v}`)   // (1.5, 2)\nprintln(v.x)      // 1.5"
+                }
+              ],
+              "source": "math.pi:1770",
+              "members": []
+            },
+            {
+              "name": "zero",
+              "kind": "property",
+              "signature": "static get zero(): Vec2f",
+              "doc": "<p><code>(0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(`${Vec2f.zero}`)                   // (0, 0)\nprintln(`${Vec2f.zero + Vec2f.of(2, 3)}`)   // (2, 3)"
+                }
+              ],
+              "source": "math.pi:1780",
+              "members": []
+            },
+            {
+              "name": "one",
+              "kind": "property",
+              "signature": "static get one(): Vec2f",
+              "doc": "<p><code>(1, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(`${Vec2f.one * 5}`)   // (5, 5)"
+                }
+              ],
+              "source": "math.pi:1789",
+              "members": []
+            },
+            {
+              "name": "dot",
+              "kind": "method",
+              "signature": "dot(o: Vec2f): f32",
+              "doc": "<p>The dot product with <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 2).dot(Vec2f.of(3, 4)))   // 11\nprintln(Vec2f.of(1, 0).dot(Vec2f.of(0, 1)))   // 0"
+                }
+              ],
+              "source": "math.pi:1809",
+              "members": []
+            },
+            {
+              "name": "cross",
+              "kind": "method",
+              "signature": "cross(o: Vec2f): f32",
+              "doc": "<p>The z of the 3D cross product (positive when <code>o</code> is counter-clockwise from this).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 0).cross(Vec2f.of(0, 1)))   // 1\nprintln(Vec2f.of(0, 1).cross(Vec2f.of(1, 0)))   // -1"
+                }
+              ],
+              "source": "math.pi:1819",
+              "members": []
+            },
+            {
+              "name": "lengthSquared",
+              "kind": "method",
+              "signature": "lengthSquared(): f32",
+              "doc": "<p>The squared length (cheaper than <code>length()</code>, for comparisons).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst a = Vec2f.of(3, 4)\nprintln(a.lengthSquared())                          // 25\nprintln(a.lengthSquared() < Vec2f.of(6, 0).lengthSquared())   // true"
+                }
+              ],
+              "source": "math.pi:1830",
+              "members": []
+            },
+            {
+              "name": "length",
+              "kind": "method",
+              "signature": "length(): f32",
+              "doc": "<p>The Euclidean length.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(3, 4).length())   // 5"
+                }
+              ],
+              "source": "math.pi:1839",
+              "members": []
+            },
+            {
+              "name": "normalize",
+              "kind": "method",
+              "signature": "normalize(): Vec2f",
+              "doc": "<p>This direction with length 1 (the zero vector stays zero).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(`${Vec2f.of(0, 5).normalize()}`)   // (0, 1)\nprintln(`${Vec2f.zero.normalize()}`)       // (0, 0)"
+                }
+              ],
+              "source": "math.pi:1849",
+              "members": []
+            },
+            {
+              "name": "distance",
+              "kind": "method",
+              "signature": "distance(o: Vec2f): f32",
+              "doc": "<p>The Euclidean distance to <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 1).distance(Vec2f.of(4, 5)))   // 5"
+                }
+              ],
+              "source": "math.pi:1861",
+              "members": []
+            },
+            {
+              "name": "lerp",
+              "kind": "method",
+              "signature": "lerp(o: Vec2f, t: f32): Vec2f",
+              "doc": "<p>The point <code>t</code> of the way from this to <code>o</code> (<code>t</code> isn't clamped: outside 0..1 it extrapolates).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst a = Vec2f.of(0, 0)\nconst b = Vec2f.of(10, 4)\nprintln(`${a.lerp(b, 0.5)}`)   // (5, 2)\nprintln(`${a.lerp(b, 2)}`)     // (20, 8)"
+                }
+              ],
+              "source": "math.pi:1873",
+              "members": []
+            },
+            {
+              "name": "rotate",
+              "kind": "method",
+              "signature": "rotate(angle: f32): Vec2f",
+              "doc": "<p>Rotated counter-clockwise by <code>angle</code> radians.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1, 0).rotate((Math.PI / 2) as f32)\nprintln(`${v:.3f}`)                       // (0.000, 1.000)\nprintln(v.approxEquals(Vec2f.of(0, 1)))    // true"
+                }
+              ],
+              "source": "math.pi:1884",
+              "members": []
+            },
+            {
+              "name": "angle",
+              "kind": "method",
+              "signature": "angle(): f32",
+              "doc": "<p>The angle from the x axis, in radians (<code>-π..π</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1, 0).angle())             // 0\nprintln(`${Vec2f.of(0, 2).angle():.4f}`)    // 1.5708"
+                }
+              ],
+              "source": "math.pi:1898",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Vec2f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each component within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(0.1, 0.2) + Vec2f.of(0.2, 0.1)\nprintln(v.approxEquals(Vec2f.of(0.3, 0.3)))         // true\nprintln(v.approxEquals(Vec2f.of(0.3, 0.31), 1e-3))  // false"
+                }
+              ],
+              "source": "math.pi:1909",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p><code>(x, y)</code>, e.g. <code>(1.5, 2)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nprintln(Vec2f.of(1.5, 2).toString())   // (1.5, 2)"
+                }
+              ],
+              "source": "math.pi:1920",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each component formatted with <code>spec</code> (<code>${v:.2f}</code> is <code>(1.50, 2.00)</code>); an invalid spec panics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1.5, 2)\nprintln(`${v:.2f}`)          // (1.50, 2.00)\nprintln(v.format(\".1f\"))     // (1.5, 2.0)"
+                }
+              ],
+              "source": "math.pi:1931",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Vec3f",
+          "kind": "struct",
+          "signature": "struct Vec3f implements Formattable",
+          "doc": "<p>A 3D vector.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Vec3f } from \"std/math\"\n\nconst a = Vec3f.of(1, 2, 3)\nconst b = Vec3f.of(4, 5, 6)\nprintln(`${a + b}`)        // (5, 7, 9)\nprintln(a.dot(b))          // 32\nprintln(`${a.cross(b)}`)   // (-3, 6, -3)"
+            }
+          ],
+          "source": "math.pi:1946",
+          "members": [
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x: f32",
+              "doc": "<p>The x component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1948",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y: f32",
+              "doc": "<p>The y component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1950",
+              "members": []
+            },
+            {
+              "name": "z",
+              "kind": "field",
+              "signature": "z: f32",
+              "doc": "<p>The z component.</p>\n",
+              "examples": [],
+              "source": "math.pi:1952",
+              "members": []
+            },
+            {
+              "name": "of",
+              "kind": "method",
+              "signature": "static of(x: f32, y: f32, z: f32): Vec3f",
+              "doc": "<p>The vector <code>(x, y, z)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.of(1, 2, 3)}`)   // (1, 2, 3)"
+                }
+              ],
+              "source": "math.pi:1962",
+              "members": []
+            },
+            {
+              "name": "zero",
+              "kind": "property",
+              "signature": "static get zero(): Vec3f",
+              "doc": "<p><code>(0, 0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.zero}`)   // (0, 0, 0)"
+                }
+              ],
+              "source": "math.pi:1971",
+              "members": []
+            },
+            {
+              "name": "one",
+              "kind": "property",
+              "signature": "static get one(): Vec3f",
+              "doc": "<p><code>(1, 1, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.one * 2}`)   // (2, 2, 2)"
+                }
+              ],
+              "source": "math.pi:1980",
+              "members": []
+            },
+            {
+              "name": "unitX",
+              "kind": "property",
+              "signature": "static get unitX(): Vec3f",
+              "doc": "<p><code>(1, 0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitX}`)   // (1, 0, 0)"
+                }
+              ],
+              "source": "math.pi:1989",
+              "members": []
+            },
+            {
+              "name": "unitY",
+              "kind": "property",
+              "signature": "static get unitY(): Vec3f",
+              "doc": "<p><code>(0, 1, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitY * 3}`)   // (0, 3, 0)"
+                }
+              ],
+              "source": "math.pi:1998",
+              "members": []
+            },
+            {
+              "name": "unitZ",
+              "kind": "property",
+              "signature": "static get unitZ(): Vec3f",
+              "doc": "<p><code>(0, 0, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitX.cross(Vec3f.unitY)}`)   // (0, 0, 1)\nprintln(`${Vec3f.unitZ}`)                     // (0, 0, 1)"
+                }
+              ],
+              "source": "math.pi:2008",
+              "members": []
+            },
+            {
+              "name": "dot",
+              "kind": "method",
+              "signature": "dot(o: Vec3f): f32",
+              "doc": "<p>The dot product with <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2, 3).dot(Vec3f.of(4, 5, 6)))   // 32"
+                }
+              ],
+              "source": "math.pi:2028",
+              "members": []
+            },
+            {
+              "name": "cross",
+              "kind": "method",
+              "signature": "cross(o: Vec3f): Vec3f",
+              "doc": "<p>The cross product <code>this × o</code> (right-handed: <code>unitX.cross(unitY)</code> is <code>unitZ</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.unitY.cross(Vec3f.unitZ)}`)       // (1, 0, 0)\nprintln(`${Vec3f.of(1, 2, 3).cross(Vec3f.of(1, 2, 3))}`)   // (0, 0, 0)"
+                }
+              ],
+              "source": "math.pi:2038",
+              "members": []
+            },
+            {
+              "name": "lengthSquared",
+              "kind": "method",
+              "signature": "lengthSquared(): f32",
+              "doc": "<p>The squared length (cheaper than <code>length()</code>, for comparisons).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2, 2).lengthSquared())   // 9"
+                }
+              ],
+              "source": "math.pi:2049",
+              "members": []
+            },
+            {
+              "name": "length",
+              "kind": "method",
+              "signature": "length(): f32",
+              "doc": "<p>The Euclidean length.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2, 2).length())   // 3"
+                }
+              ],
+              "source": "math.pi:2058",
+              "members": []
+            },
+            {
+              "name": "normalize",
+              "kind": "method",
+              "signature": "normalize(): Vec3f",
+              "doc": "<p>This direction with length 1 (the zero vector stays zero).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.of(0, 0, 7).normalize()}`)   // (0, 0, 1)"
+                }
+              ],
+              "source": "math.pi:2067",
+              "members": []
+            },
+            {
+              "name": "distance",
+              "kind": "method",
+              "signature": "distance(o: Vec3f): f32",
+              "doc": "<p>The Euclidean distance to <code>o</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 1, 1).distance(Vec3f.of(3, 3, 2)))   // 3"
+                }
+              ],
+              "source": "math.pi:2079",
+              "members": []
+            },
+            {
+              "name": "lerp",
+              "kind": "method",
+              "signature": "lerp(o: Vec3f, t: f32): Vec3f",
+              "doc": "<p>The point <code>t</code> of the way from this to <code>o</code> (<code>t</code> isn't clamped: outside 0..1 it extrapolates).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(`${Vec3f.zero.lerp(Vec3f.of(2, 4, 6), 0.5)}`)   // (1, 2, 3)"
+                }
+              ],
+              "source": "math.pi:2088",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Vec3f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each component within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nconst v = Vec3f.of(0.1, 0.2, 0.3) * 10\nprintln(v.approxEquals(Vec3f.of(1, 2, 3)))   // true"
+                }
+              ],
+              "source": "math.pi:2100",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p><code>(x, y, z)</code>, e.g. <code>(1, 2, 3)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nprintln(Vec3f.of(1, 2.5, 3).toString())   // (1, 2.5, 3)"
+                }
+              ],
+              "source": "math.pi:2113",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each component formatted with <code>spec</code> (<code>${v:.2f}</code> is <code>(1.00, 2.00, 3.00)</code>); an invalid spec\npanics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec3f } from \"std/math\"\n\nconst v = Vec3f.of(1, 2, 3)\nprintln(`${v:.2f}`)        // (1.00, 2.00, 3.00)\nprintln(v.format(\"e\"))     // (1e0, 2e0, 3e0)"
+                }
+              ],
+              "source": "math.pi:2125",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Vec4f",
+          "kind": "struct",
+          "signature": "struct Vec4f implements Formattable",
+          "doc": "<p>A 4D vector (homogeneous coordinates: <code>w</code> = 1 for points, 0 for directions).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Vec4f, Vec3f } from \"std/math\"\n\nconst p = Vec4f.point(Vec3f.of(1, 2, 3))\nprintln(`${p}`)           // (1, 2, 3, 1)\nprintln(`${p * 2}`)       // (2, 4, 6, 2)\nprintln(`${p.xyz()}`)     // (1, 2, 3)"
+            }
+          ],
+          "source": "math.pi:2139",
+          "members": [
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x: f32",
+              "doc": "<p>The x component.</p>\n",
+              "examples": [],
+              "source": "math.pi:2141",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y: f32",
+              "doc": "<p>The y component.</p>\n",
+              "examples": [],
+              "source": "math.pi:2143",
+              "members": []
+            },
+            {
+              "name": "z",
+              "kind": "field",
+              "signature": "z: f32",
+              "doc": "<p>The z component.</p>\n",
+              "examples": [],
+              "source": "math.pi:2145",
+              "members": []
+            },
+            {
+              "name": "w",
+              "kind": "field",
+              "signature": "w: f32",
+              "doc": "<p>The w component (1 for a point, 0 for a direction).</p>\n",
+              "examples": [],
+              "source": "math.pi:2147",
+              "members": []
+            },
+            {
+              "name": "of",
+              "kind": "method",
+              "signature": "static of(x: f32, y: f32, z: f32, w: f32): Vec4f",
+              "doc": "<p>The vector <code>(x, y, z, w)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(1, 2, 3, 4)}`)   // (1, 2, 3, 4)"
+                }
+              ],
+              "source": "math.pi:2157",
+              "members": []
+            },
+            {
+              "name": "point",
+              "kind": "method",
+              "signature": "static point(v: Vec3f): Vec4f",
+              "doc": "<p><code>v</code> as a point: <code>w</code> = 1, so translations apply.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f, Vec3f, Mat4f } from \"std/math\"\n\nconst p = Vec4f.point(Vec3f.of(1, 2, 3))\nprintln(`${Mat4f.translation(Vec3f.of(10, 0, 0)) * p}`)   // (11, 2, 3, 1)"
+                }
+              ],
+              "source": "math.pi:2167",
+              "members": []
+            },
+            {
+              "name": "direction",
+              "kind": "method",
+              "signature": "static direction(v: Vec3f): Vec4f",
+              "doc": "<p><code>v</code> as a direction: <code>w</code> = 0, so translations don't apply.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f, Vec3f, Mat4f } from \"std/math\"\n\nconst d = Vec4f.direction(Vec3f.of(1, 2, 3))\nprintln(`${Mat4f.translation(Vec3f.of(10, 0, 0)) * d}`)   // (1, 2, 3, 0)"
+                }
+              ],
+              "source": "math.pi:2177",
+              "members": []
+            },
+            {
+              "name": "zero",
+              "kind": "property",
+              "signature": "static get zero(): Vec4f",
+              "doc": "<p><code>(0, 0, 0, 0)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.zero}`)   // (0, 0, 0, 0)"
+                }
+              ],
+              "source": "math.pi:2186",
+              "members": []
+            },
+            {
+              "name": "dot",
+              "kind": "method",
+              "signature": "dot(o: Vec4f): f32",
+              "doc": "<p>The dot product with <code>o</code> (all four components).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 2, 3, 4).dot(Vec4f.of(1, 1, 1, 1)))   // 10"
+                }
+              ],
+              "source": "math.pi:2206",
+              "members": []
+            },
+            {
+              "name": "lengthSquared",
+              "kind": "method",
+              "signature": "lengthSquared(): f32",
+              "doc": "<p>The squared length over all four components.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 1, 1, 1).lengthSquared())   // 4"
+                }
+              ],
+              "source": "math.pi:2215",
+              "members": []
+            },
+            {
+              "name": "length",
+              "kind": "method",
+              "signature": "length(): f32",
+              "doc": "<p>The Euclidean length over all four components.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 1, 1, 1).length())   // 2"
+                }
+              ],
+              "source": "math.pi:2224",
+              "members": []
+            },
+            {
+              "name": "normalize",
+              "kind": "method",
+              "signature": "normalize(): Vec4f",
+              "doc": "<p>This vector with length 1, <code>w</code> included (the zero vector stays zero).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(2, 2, 2, 2).normalize()}`)   // (0.5, 0.5, 0.5, 0.5)"
+                }
+              ],
+              "source": "math.pi:2233",
+              "members": []
+            },
+            {
+              "name": "xyz",
+              "kind": "method",
+              "signature": "xyz(): Vec3f",
+              "doc": "<p><code>x, y, z</code> (divided by <code>w</code> when it isn't 0 or 1: the perspective divide).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(2, 4, 6, 2).xyz()}`)   // (1, 2, 3)\nprintln(`${Vec4f.of(2, 4, 6, 0).xyz()}`)   // (2, 4, 6)"
+                }
+              ],
+              "source": "math.pi:2246",
+              "members": []
+            },
+            {
+              "name": "lerp",
+              "kind": "method",
+              "signature": "lerp(o: Vec4f, t: f32): Vec4f",
+              "doc": "<p>The point <code>t</code> of the way from this to <code>o</code> (<code>t</code> isn't clamped: outside 0..1 it extrapolates).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.zero.lerp(Vec4f.of(4, 4, 4, 4), 0.25)}`)   // (1, 1, 1, 1)"
+                }
+              ],
+              "source": "math.pi:2257",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Vec4f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each component within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 2, 3, 1).approxEquals(Vec4f.of(1, 2, 3.0000000001, 1)))   // true"
+                }
+              ],
+              "source": "math.pi:2266",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p><code>(x, y, z, w)</code>, e.g. <code>(1, 2, 3, 1)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(Vec4f.of(1, 2, 3, 1).toString())   // (1, 2, 3, 1)"
+                }
+              ],
+              "source": "math.pi:2281",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each component formatted with <code>spec</code> (<code>${v:.1f}</code> is <code>(1.0, 2.0, 3.0, 1.0)</code>); an invalid spec\npanics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Vec4f } from \"std/math\"\n\nprintln(`${Vec4f.of(1, 2, 3, 1):.1f}`)   // (1.0, 2.0, 3.0, 1.0)"
+                }
+              ],
+              "source": "math.pi:2291",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mat4f",
+          "kind": "struct",
+          "signature": "struct Mat4f implements Formattable",
+          "doc": "<p>A 4×4 matrix, column-major (<code>m[col * 4 + row]</code>, as OpenGL and WebGPU upload it), acting on\ncolumn vectors: <code>a * b</code> applies <code>b</code> first.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Mat4f, Vec3f } from \"std/math\"\n\n// Scale, then rotate a quarter turn around z, then move: `a * b` applies `b` first.\nconst model = Mat4f.translation(Vec3f.of(10, 0, 0)) * Mat4f.rotationZ((Math.PI / 2) as f32) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${model.transformPoint(Vec3f.unitX):.1f}`)   // (10.0, 2.0, 0.0)"
+            }
+          ],
+          "source": "math.pi:2307",
+          "members": [
+            {
+              "name": "m",
+              "kind": "field",
+              "signature": "m: [f32; 16]",
+              "doc": "<p>The 16 elements, column-major: the element in <code>row</code>, <code>col</code> is <code>m[col * 4 + row]</code>.</p>\n",
+              "examples": [],
+              "source": "math.pi:2309",
+              "members": []
+            },
+            {
+              "name": "identity",
+              "kind": "property",
+              "signature": "static get identity(): Mat4f",
+              "doc": "<p>The identity matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.identity.transformPoint(Vec3f.of(1, 2, 3))}`)   // (1, 2, 3)\nprintln(Mat4f.identity.determinant())                           // 1"
+                }
+              ],
+              "source": "math.pi:2320",
+              "members": []
+            },
+            {
+              "name": "fromColumnMajor",
+              "kind": "method",
+              "signature": "static fromColumnMajor(v: f32[]): Mat4f",
+              "doc": "<p>From 16 numbers in column-major order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f } from \"std/math\"\n\nconst m = Mat4f.fromColumnMajor([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1])\nprintln(m.get(0, 3))   // 5"
+                }
+              ],
+              "source": "math.pi:2335",
+              "members": []
+            },
+            {
+              "name": "fromRows",
+              "kind": "method",
+              "signature": "static fromRows(v: f32[]): Mat4f",
+              "doc": "<p>From 16 numbers as written on paper (row by row).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f } from \"std/math\"\n\nconst m = Mat4f.fromRows([\n  1, 0, 0, 5,\n  0, 1, 0, 6,\n  0, 0, 1, 7,\n  0, 0, 0, 1,\n])\nprintln(m.get(1, 3))   // 6"
+                }
+              ],
+              "source": "math.pi:2356",
+              "members": []
+            },
+            {
+              "name": "translation",
+              "kind": "method",
+              "signature": "static translation(v: Vec3f): Mat4f",
+              "doc": "<p>A translation by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst t = Mat4f.translation(Vec3f.of(1, 2, 3))\nprintln(`${t.transformPoint(Vec3f.zero)}`)          // (1, 2, 3)\nprintln(`${t.transformDirection(Vec3f.unitX)}`)     // (1, 0, 0)"
+                }
+              ],
+              "source": "math.pi:2375",
+              "members": []
+            },
+            {
+              "name": "scaling",
+              "kind": "method",
+              "signature": "static scaling(v: Vec3f): Mat4f",
+              "doc": "<p>A scaling by <code>v.x</code>, <code>v.y</code> and <code>v.z</code> along the axes.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst s = Mat4f.scaling(Vec3f.of(2, 3, 4))\nprintln(`${s.transformPoint(Vec3f.one)}`)   // (2, 3, 4)"
+                }
+              ],
+              "source": "math.pi:2392",
+              "members": []
+            },
+            {
+              "name": "rotation",
+              "kind": "method",
+              "signature": "static rotation(axis: Vec3f, angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around <code>axis</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst r = Mat4f.rotation(Vec3f.unitZ, (Math.PI as f32))\nprintln(`${r.transformPoint(Vec3f.unitX):.3f}`)   // (-1.000, 0.000, 0.000)"
+                }
+              ],
+              "source": "math.pi:2409",
+              "members": []
+            },
+            {
+              "name": "rotationX",
+              "kind": "method",
+              "signature": "static rotationX(angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around the x axis (counter-clockwise when the axis points at the\nviewer).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationX((Math.PI / 2) as f32).transformPoint(Vec3f.unitY):.3f}`)   // (0.000, 0.000, 1.000)"
+                }
+              ],
+              "source": "math.pi:2431",
+              "members": []
+            },
+            {
+              "name": "rotationY",
+              "kind": "method",
+              "signature": "static rotationY(angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around the y axis (counter-clockwise when the axis points at the\nviewer).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationY((Math.PI / 2) as f32).transformPoint(Vec3f.unitZ):.3f}`)   // (1.000, 0.000, 0.000)"
+                }
+              ],
+              "source": "math.pi:2441",
+              "members": []
+            },
+            {
+              "name": "rotationZ",
+              "kind": "method",
+              "signature": "static rotationZ(angle: f32): Mat4f",
+              "doc": "<p>A rotation by <code>angle</code> radians around the z axis (counter-clockwise when the axis points at the\nviewer).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ((Math.PI / 2) as f32).transformPoint(Vec3f.unitX):.3f}`)   // (0.000, 1.000, 0.000)"
+                }
+              ],
+              "source": "math.pi:2451",
+              "members": []
+            },
+            {
+              "name": "perspective",
+              "kind": "method",
+              "signature": "static perspective(fovy: f32, aspect: f32, near: f32, far: f32): Mat4f",
+              "doc": "<p>A perspective projection (OpenGL clip space, z in -1..1): <code>fovy</code> radians vertically.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst proj = Mat4f.perspective((Math.PI / 2) as f32, 16.0 / 9.0, 0.1, 100)\n// A point on the near plane maps to z = -1 in clip space, one on the far plane to 1.\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -0.1)).z:.3f}`)   // -1.000\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -100)).z:.3f}`)   // 1.000"
+                }
+              ],
+              "source": "math.pi:2464",
+              "members": []
+            },
+            {
+              "name": "orthographic",
+              "kind": "method",
+              "signature": "static orthographic(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32): Mat4f",
+              "doc": "<p>An orthographic projection (OpenGL clip space).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst proj = Mat4f.orthographic(0, 800, 0, 600, -1, 1)\nprintln(`${proj.transformPoint(Vec3f.of(400, 300, 0))}`)   // (0, 0, 0)\nprintln(`${proj.transformPoint(Vec3f.of(800, 600, 0))}`)   // (1, 1, 0)"
+                }
+              ],
+              "source": "math.pi:2485",
+              "members": []
+            },
+            {
+              "name": "lookAt",
+              "kind": "method",
+              "signature": "static lookAt(eye: Vec3f, target: Vec3f, up: Vec3f): Mat4f",
+              "doc": "<p>A view matrix: the camera at <code>eye</code> looking at <code>target</code>, <code>up</code> roughly up. Panics when <code>eye</code> is\n<code>target</code>, or <code>up</code> is along the view direction (there is no side axis then).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst view = Mat4f.lookAt(Vec3f.of(0, 0, 5), Vec3f.zero, Vec3f.unitY)\n// The target ends up straight ahead of the camera (down its -z axis).\nprintln(`${view.transformPoint(Vec3f.zero)}`)   // (0, 0, -5)"
+                }
+              ],
+              "source": "math.pi:2505",
+              "members": []
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "get(row: int, col: int): f32",
+              "doc": "<p>The element in <code>row</code>, <code>col</code> (0-based).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(7, 8, 9))\nprintln(m.get(0, 3))   // 7\nprintln(m.get(3, 3))   // 1"
+                }
+              ],
+              "source": "math.pi:2534",
+              "members": []
+            },
+            {
+              "name": "transformPoint",
+              "kind": "method",
+              "signature": "transformPoint(p: Vec3f): Vec3f",
+              "doc": "<p>A point (w = 1) transformed, with the perspective divide.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(0, 1, 0)) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${m.transformPoint(Vec3f.of(1, 1, 1))}`)   // (2, 3, 2)"
+                }
+              ],
+              "source": "math.pi:2566",
+              "members": []
+            },
+            {
+              "name": "transformDirection",
+              "kind": "method",
+              "signature": "transformDirection(d: Vec3f): Vec3f",
+              "doc": "<p>A direction (w = 0) transformed: no translation.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(0, 1, 0)) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${m.transformDirection(Vec3f.of(1, 1, 1))}`)   // (2, 2, 2)"
+                }
+              ],
+              "source": "math.pi:2576",
+              "members": []
+            },
+            {
+              "name": "transpose",
+              "kind": "method",
+              "signature": "transpose(): Mat4f",
+              "doc": "<p>Rows and columns swapped.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst t = Mat4f.translation(Vec3f.of(1, 2, 3)).transpose()\nprintln(t.get(3, 0))   // 1\nprintln(t.get(0, 3))   // 0"
+                }
+              ],
+              "source": "math.pi:2591",
+              "members": []
+            },
+            {
+              "name": "determinant",
+              "kind": "method",
+              "signature": "determinant(): f32",
+              "doc": "<p>The determinant (0 for a singular matrix).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(Mat4f.scaling(Vec3f.of(2, 3, 4)).determinant())   // 24\nprintln(Mat4f.scaling(Vec3f.of(1, 0, 1)).determinant())   // 0"
+                }
+              ],
+              "source": "math.pi:2608",
+              "members": []
+            },
+            {
+              "name": "invert",
+              "kind": "method",
+              "signature": "invert(): Mat4f?",
+              "doc": "<p>The inverse, or <code>null</code> for a singular matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.translation(Vec3f.of(1, 2, 3))\nconst inv = m.invert()\nif (inv != null) println(`${inv.transformPoint(Vec3f.of(1, 2, 3))}`)   // (0, 0, 0)\nprintln(Mat4f.scaling(Vec3f.zero).invert() == null)                    // true"
+                }
+              ],
+              "source": "math.pi:2624",
+              "members": []
+            },
+            {
+              "name": "toArray",
+              "kind": "method",
+              "signature": "toArray(): f32[]",
+              "doc": "<p>The 16 numbers in column-major order (for uploading).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst a = Mat4f.translation(Vec3f.of(5, 6, 7)).toArray()\nprintln(a.length)                                  // 16\nprintln(a.slice(12).join(\", \"))                    // 5, 6, 7, 1"
+                }
+              ],
+              "source": "math.pi:2768",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Mat4f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Each element within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.rotationZ((Math.PI / 4) as f32) * Mat4f.rotationZ(-(Math.PI / 4) as f32)\nprintln(m.approxEquals(Mat4f.identity))   // true"
+                }
+              ],
+              "source": "math.pi:2783",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p>Row by row: <code>[1, 0, 0, 0; 0, 1, 0, 0; …]</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(Mat4f.translation(Vec3f.of(1, 2, 3)).toString())\n// [1, 0, 0, 1; 0, 1, 0, 2; 0, 0, 1, 3; 0, 0, 0, 1]"
+                }
+              ],
+              "source": "math.pi:2799",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Row by row as <code>toString</code>, each element formatted by <code>spec</code> (<code>${m:.2f}</code>; #57).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat4f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ((Math.PI / 4) as f32):.2f}`)\n// [0.71, -0.71, 0.00, 0.00; 0.71, 0.71, 0.00, 0.00; 0.00, 0.00, 1.00, 0.00; 0.00, 0.00, 0.00, 1.00]"
+                }
+              ],
+              "source": "math.pi:2818",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Mat3f",
+          "kind": "struct",
+          "signature": "struct Mat3f implements Formattable",
+          "doc": "<p>A 3×3 matrix (#60): 2D transforms in homogeneous coordinates (<code>translation</code>, <code>rotation</code>,\n<code>scaling</code>, applied to <code>Vec2f</code> points and directions) and normal matrices (<code>normalMatrix</code>).\nColumn-major, as <code>Mat4f</code>; <code>a * b</code> applies <code>b</code> first.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst m = Mat3f.translation(Vec2f.of(10, 0)) * Mat3f.scaling(Vec2f.of(2, 2))\nprintln(`${m.transformPoint(Vec2f.of(1, 1))}`)   // (12, 2)"
+            }
+          ],
+          "source": "math.pi:2842",
+          "members": [
+            {
+              "name": "m",
+              "kind": "field",
+              "signature": "m: [f32; 9]",
+              "doc": "<p>The 9 elements, column-major: the element in <code>row</code>, <code>col</code> is <code>m[col * 3 + row]</code>.</p>\n",
+              "examples": [],
+              "source": "math.pi:2844",
+              "members": []
+            },
+            {
+              "name": "identity",
+              "kind": "property",
+              "signature": "static get identity(): Mat3f",
+              "doc": "<p>The identity matrix.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.determinant())   // 1"
+                }
+              ],
+              "source": "math.pi:2854",
+              "members": []
+            },
+            {
+              "name": "fromColumnMajor",
+              "kind": "method",
+              "signature": "static fromColumnMajor(v: f32[]): Mat3f",
+              "doc": "<p>From 9 numbers in column-major order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromColumnMajor([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:2866",
+              "members": []
+            },
+            {
+              "name": "fromRows",
+              "kind": "method",
+              "signature": "static fromRows(v: f32[]): Mat3f",
+              "doc": "<p>From 9 numbers row by row (as a matrix is written down).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).get(0, 1))   // 2"
+                }
+              ],
+              "source": "math.pi:2881",
+              "members": []
+            },
+            {
+              "name": "translation",
+              "kind": "method",
+              "signature": "static translation(v: Vec2f): Mat3f",
+              "doc": "<p>A 2D translation by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.translation(Vec2f.of(1, 2)).transformPoint(Vec2f.of(0, 0))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:2898",
+              "members": []
+            },
+            {
+              "name": "scaling",
+              "kind": "method",
+              "signature": "static scaling(v: Vec2f): Mat3f",
+              "doc": "<p>A 2D scaling by <code>v</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.scaling(Vec2f.of(2, 3)).transformPoint(Vec2f.of(1, 1))}`)   // (2, 3)"
+                }
+              ],
+              "source": "math.pi:2910",
+              "members": []
+            },
+            {
+              "name": "rotation",
+              "kind": "method",
+              "signature": "static rotation(angle: f32): Mat3f",
+              "doc": "<p>A 2D rotation by <code>angle</code> radians, counter-clockwise.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst p = Mat3f.rotation((Math.PI / 2) as f32).transformPoint(Vec2f.of(1, 0))\nprintln(p.approxEquals(Vec2f.of(0, 1)))   // true"
+                }
+              ],
+              "source": "math.pi:2923",
+              "members": []
+            },
+            {
+              "name": "fromMat4",
+              "kind": "method",
+              "signature": "static fromMat4(m: Mat4f): Mat3f",
+              "doc": "<p>The upper-left 3×3 part of <code>m</code> (its rotation and scaling).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Mat4f, Vec3f } from \"std/math\"\n\nprintln(Mat3f.fromMat4(Mat4f.scaling(Vec3f.of(2, 3, 4))).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:2937",
+              "members": []
+            },
+            {
+              "name": "normalMatrix",
+              "kind": "method",
+              "signature": "static normalMatrix(m: Mat4f): Mat3f?",
+              "doc": "<p>The matrix that transforms normals for model matrix <code>m</code>: the inverse transpose of its\nupper-left 3×3 part, or <code>null</code> if that isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Mat4f, Vec3f } from \"std/math\"\n\nconst n = Mat3f.normalMatrix(Mat4f.scaling(Vec3f.of(2, 1, 1)))\nif (n != null) println(n.get(0, 0))   // 0.5"
+                }
+              ],
+              "source": "math.pi:2955",
+              "members": []
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "get(row: int, col: int): f32",
+              "doc": "<p>The element in <code>row</code>, <code>col</code> (0 to 2).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.get(2, 2))   // 1"
+                }
+              ],
+              "source": "math.pi:2969",
+              "members": []
+            },
+            {
+              "name": "transformPoint",
+              "kind": "method",
+              "signature": "transformPoint(p: Vec2f): Vec2f",
+              "doc": "<p>A 2D point transformed (with <code>w</code> = 1: translations apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.translation(Vec2f.of(5, 5)).transformPoint(Vec2f.of(1, 2))}`)   // (6, 7)"
+                }
+              ],
+              "source": "math.pi:2999",
+              "members": []
+            },
+            {
+              "name": "transformDirection",
+              "kind": "method",
+              "signature": "transformDirection(d: Vec2f): Vec2f",
+              "doc": "<p>A 2D direction transformed (with <code>w</code> = 0: translations don't apply).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nprintln(`${Mat3f.translation(Vec2f.of(5, 5)).transformDirection(Vec2f.of(1, 2))}`)   // (1, 2)"
+                }
+              ],
+              "source": "math.pi:3012",
+              "members": []
+            },
+            {
+              "name": "transpose",
+              "kind": "method",
+              "signature": "transpose(): Mat3f",
+              "doc": "<p>Rows and columns swapped.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromRows([1, 2, 3, 4, 5, 6, 7, 8, 9]).transpose().get(0, 1))   // 4"
+                }
+              ],
+              "source": "math.pi:3025",
+              "members": []
+            },
+            {
+              "name": "determinant",
+              "kind": "method",
+              "signature": "determinant(): f32",
+              "doc": "<p>The determinant.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24"
+                }
+              ],
+              "source": "math.pi:3041",
+              "members": []
+            },
+            {
+              "name": "invert",
+              "kind": "method",
+              "signature": "invert(): Mat3f?",
+              "doc": "<p>The inverse, or <code>null</code> if the matrix isn't invertible.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst m = Mat3f.translation(Vec2f.of(3, 4))\nconst inv = m.invert()\nif (inv != null) println((m * inv).approxEquals(Mat3f.identity))   // true\nprintln(Mat3f.fromRows([1, 2, 3, 2, 4, 6, 0, 0, 1]).invert() == null)   // true"
+                }
+              ],
+              "source": "math.pi:3058",
+              "members": []
+            },
+            {
+              "name": "toArray",
+              "kind": "method",
+              "signature": "toArray(): f32[]",
+              "doc": "<p>The 9 elements, column-major.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.toArray().length)   // 9"
+                }
+              ],
+              "source": "math.pi:3084",
+              "members": []
+            },
+            {
+              "name": "approxEquals",
+              "kind": "method",
+              "signature": "approxEquals(o: Mat3f, eps: f32 = 1e-6): bool",
+              "doc": "<p>Whether every element is within <code>eps</code> of <code>o</code>'s.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(Mat3f.identity.approxEquals(Mat3f.identity))   // true"
+                }
+              ],
+              "source": "math.pi:3098",
+              "members": []
+            },
+            {
+              "name": "toString",
+              "kind": "method",
+              "signature": "toString(): string",
+              "doc": "<p>Row by row: <code>[1, 0, 0; 0, 1, 0; 0, 0, 1]</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(`${Mat3f.identity}`)   // [1, 0, 0; 0, 1, 0; 0, 0, 1]"
+                }
+              ],
+              "source": "math.pi:3113",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "format(spec: string): string",
+              "doc": "<p>Each element formatted with <code>spec</code>; an invalid spec panics.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Mat3f } from \"std/math\"\n\nprintln(`${Mat3f.identity:.1f}`)   // [1.0, 0.0, 0.0; 0.0, 1.0, 0.0; 0.0, 0.0, 1.0]"
+                }
+              ],
+              "source": "math.pi:3131",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "Random",
           "kind": "class",
           "signature": "class Random",
@@ -17627,7 +19956,7 @@
               "code": "import { Random } from \"std/math\"\n\nconst rng = new Random(42)          // the same numbers on every run and target\nconst die = rng.int(1, 7)           // 1 to 6\nprintln(die >= 1 && die <= 6)       // true\nconst dice = new Random()           // seeded from the system: different every run\nprintln(dice.float() < 1)           // true"
             }
           ],
-          "source": "math.pi:1444",
+          "source": "math.pi:3162",
           "members": [
             {
               "name": "constructor",
@@ -17640,7 +19969,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst a = new Random(7)\nconst b = new Random(7)\nprintln(a.nextU32() == b.nextU32())   // true"
                 }
               ],
-              "source": "math.pi:1457",
+              "source": "math.pi:3175",
               "members": []
             },
             {
@@ -17654,7 +19983,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random(42)\nprintln(rng.nextU32())   // 4210423199"
                 }
               ],
-              "source": "math.pi:1470",
+              "source": "math.pi:3188",
               "members": []
             },
             {
@@ -17668,7 +19997,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nconst x = rng.float()\nprintln(x >= 0 && x < 1)   // true"
                 }
               ],
-              "source": "math.pi:1482",
+              "source": "math.pi:3200",
               "members": []
             },
             {
@@ -17682,7 +20011,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nconst roll = rng.int(1, 7)\nprintln(roll >= 1 && roll <= 6)   // true"
                 }
               ],
-              "source": "math.pi:1494",
+              "source": "math.pi:3212",
               "members": []
             },
             {
@@ -17696,7 +20025,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nprintln(rng.bool(1))   // true\nprintln(rng.bool(0))   // false\nprintln(rng.bool())    // true or false, each half of the time"
                 }
               ],
-              "source": "math.pi:1530",
+              "source": "math.pi:3248",
               "members": []
             },
             {
@@ -17710,7 +20039,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random(1)\nlet sum = 0.0\nfor (let i = 0; i < 10000; i++) sum += rng.gaussian(100, 15)\nprintln(Math.abs(sum / 10000 - 100) < 1)   // true (the mean is close to 100)"
                 }
               ],
-              "source": "math.pi:1543",
+              "source": "math.pi:3261",
               "members": []
             },
             {
@@ -17724,7 +20053,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst rng = new Random()\nconst colour = rng.pick([\"red\", \"green\", \"blue\"])\nprintln(colour)   // one of red, green, blue"
                 }
               ],
-              "source": "math.pi:1560",
+              "source": "math.pi:3278",
               "members": []
             },
             {
@@ -17738,7 +20067,7 @@
                   "code": "import { Random } from \"std/math\"\n\nconst cards = [1, 2, 3, 4, 5]\nnew Random().shuffle(cards)\nprintln(cards.join(\" \"))   // e.g. 3 1 5 2 4"
                 }
               ],
-              "source": "math.pi:1575",
+              "source": "math.pi:3293",
               "members": []
             }
           ]
@@ -17754,7 +20083,7 @@
               "code": "import { BigInt } from \"std/math\"\n\nconst a = BigInt.of(2).pow(64)\nconst b = new BigInt(1000)\nprintln(a)                       // 18446744073709551616\nprintln(a * b + BigInt.of(1))    // 18446744073709551616001\nprintln(a / b)                   // 18446744073709551\nprintln(a % b)                   // 616"
             }
           ],
-          "source": "math.pi:1605",
+          "source": "math.pi:3323",
           "members": [
             {
               "name": "constructor",
@@ -17767,7 +20096,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(new BigInt(-42))   // -42\nprintln(new BigInt())      // 0"
                 }
               ],
-              "source": "math.pi:1620",
+              "source": "math.pi:3338",
               "members": []
             },
             {
@@ -17781,7 +20110,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(9007199254740993) * BigInt.of(3))   // 27021597764222979"
                 }
               ],
-              "source": "math.pi:1652",
+              "source": "math.pi:3370",
               "members": []
             },
             {
@@ -17795,7 +20124,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\ntry {\n  println(BigInt.parse(\"123456789012345678901234567890\"))   // 123456789012345678901234567890\n  println(BigInt.parse(\"ff\", 16))                           // 255\n  println(BigInt.parse(\"0b1010\"))                           // 10\n  println(BigInt.parse(\"12x\"))\n} catch (e) {\n  println(\"not a number\")                                   // not a number\n}"
                 }
               ],
-              "source": "math.pi:1670",
+              "source": "math.pi:3388",
               "members": []
             },
             {
@@ -17809,7 +20138,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(0).isZero)                    // true\nprintln((BigInt.of(5) - BigInt.of(5)).isZero)   // true"
                 }
               ],
-              "source": "math.pi:1707",
+              "source": "math.pi:3425",
               "members": []
             },
             {
@@ -17823,7 +20152,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(-3).isNegative)   // true\nprintln(BigInt.of(0).isNegative)    // false"
                 }
               ],
-              "source": "math.pi:1717",
+              "source": "math.pi:3435",
               "members": []
             },
             {
@@ -17837,7 +20166,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst n = BigInt.of(10).pow(12) / BigInt.of(4)\nprintln(n.toInt() + 1)   // 250000000001"
                 }
               ],
-              "source": "math.pi:1728",
+              "source": "math.pi:3446",
               "members": []
             },
             {
@@ -17851,7 +20180,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(2).pow(70).toNumber())   // 1.1805916207174113e+21"
                 }
               ],
-              "source": "math.pi:1752",
+              "source": "math.pi:3470",
               "members": []
             },
             {
@@ -17865,7 +20194,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(5).not())    // -6\nprintln(BigInt.of(-1).not())   // 0"
                 }
               ],
-              "source": "math.pi:1988",
+              "source": "math.pi:3775",
               "members": []
             },
             {
@@ -17879,7 +20208,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(1).shiftLeft(100))   // 1267650600228229401496703205376\nprintln(BigInt.of(-3).shiftLeft(2))    // -12"
                 }
               ],
-              "source": "math.pi:2001",
+              "source": "math.pi:3788",
               "members": []
             },
             {
@@ -17893,7 +20222,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(1000).shiftRight(3))   // 125\nprintln(BigInt.of(-9).shiftRight(1))     // -5"
                 }
               ],
-              "source": "math.pi:2016",
+              "source": "math.pi:3803",
               "members": []
             },
             {
@@ -17907,7 +20236,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(2).pow(100))   // 1267650600228229401496703205376\nprintln(BigInt.of(7).pow(0))     // 1"
                 }
               ],
-              "source": "math.pi:2086",
+              "source": "math.pi:3873",
               "members": []
             },
             {
@@ -17921,7 +20250,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(-12).abs())   // 12"
                 }
               ],
-              "source": "math.pi:2107",
+              "source": "math.pi:3894",
               "members": []
             },
             {
@@ -17935,7 +20264,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst a = BigInt.of(10).pow(20)\nconst b = BigInt.of(10).pow(19)\nprintln(a.compareTo(b))   // 1\nprintln(b.compareTo(a))   // -1\nprintln(a.compareTo(a))   // 0"
                 }
               ],
-              "source": "math.pi:2121",
+              "source": "math.pi:3908",
               "members": []
             },
             {
@@ -17949,7 +20278,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(2).pow(10).equals(BigInt.of(1024)))   // true"
                 }
               ],
-              "source": "math.pi:2135",
+              "source": "math.pi:3922",
               "members": []
             },
             {
@@ -17963,7 +20292,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst n = BigInt.of(-2).pow(65)\nprintln(n.toString())   // -36893488147419103232\nprintln(`n = ${n}`)     // n = -36893488147419103232"
                 }
               ],
-              "source": "math.pi:2147",
+              "source": "math.pi:3934",
               "members": []
             },
             {
@@ -17977,7 +20306,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nconst b = BigInt.parse(\"-12345678901234567890\")\nprintln(`[${b:>24}] [${b:#x}] [${b:+026}]`)\n// [   -12345678901234567890] [-0xab54a98ceb1f0ad2] [-0000012345678901234567890]"
                 }
               ],
-              "source": "math.pi:2161",
+              "source": "math.pi:3948",
               "members": []
             },
             {
@@ -17991,7 +20320,7 @@
                   "code": "import { BigInt } from \"std/math\"\n\nprintln(BigInt.of(255).toStringRadix(16))   // ff\nprintln(BigInt.of(-5).toStringRadix(2))     // -101"
                 }
               ],
-              "source": "math.pi:2185",
+              "source": "math.pi:3972",
               "members": []
             }
           ]
