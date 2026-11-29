@@ -174,10 +174,16 @@ pub fn take_files_read() -> Vec<std::path::PathBuf> {
 /// Data files of the core library, embedded in the compiler: `comptime.readFile("<core>/…")`
 /// reads them (the Unicode and locale tables, #61 #62 #63), so they're never parsed as pico
 /// source and a program has a table only if it reaches the code reading it.
-const CORE_DATA: &[(&str, &str)] = &[(
-    "data/unicode.txt",
-    include_str!("../../../stdlib/core/data/unicode.txt"),
-)];
+const CORE_DATA: &[(&str, &str)] = &[
+    (
+        "data/unicode.txt",
+        include_str!("../../../stdlib/core/data/unicode.txt"),
+    ),
+    (
+        "data/encodings.txt",
+        include_str!("../../../stdlib/core/data/encodings.txt"),
+    ),
+];
 
 /// `comptime.readFile(path)`: only relative paths that stay inside the package root, or the
 /// core library's data (`<core>/data/…`).
