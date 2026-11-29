@@ -293,7 +293,11 @@ pub fn generate(
     let _ = std::fs::remove_file(&tmp);
     let text = Gen {
         layouts,
-        ptr_size: if target.arch == crate::target::Arch::Wasm32 { 4 } else { 8 },
+        ptr_size: if target.arch == crate::target::Arch::Wasm32 {
+            4
+        } else {
+            8
+        },
         ..Gen::default()
     }
     .module(header, &json, &defs, &cfg.link);
@@ -403,9 +407,11 @@ fn parse_layouts(text: &str) -> BTreeMap<String, RecLayout> {
             Some((o, b)) => {
                 let o: u64 = o.parse().unwrap_or(0);
                 match b.split_once('-') {
-                    Some((lo, hi)) if !hi.is_empty() => {
-                        (o, Some((lo.parse().unwrap_or(0), hi.parse().unwrap_or(0))), true)
-                    }
+                    Some((lo, hi)) if !hi.is_empty() => (
+                        o,
+                        Some((lo.parse().unwrap_or(0), hi.parse().unwrap_or(0))),
+                        true,
+                    ),
                     _ => (o, None, true),
                 }
             }
@@ -705,11 +711,7 @@ impl Gen {
                 let mapped = self.field_type(&t, known).unwrap_or_else(|| "u8".into());
                 self.size_align(&mapped).map(|(s, _)| s).unwrap_or(1)
             };
-            let next = lay
-                .fields
-                .get(j)
-                .map(|g| g.offset)
-                .unwrap_or(lay.size);
+            let next = lay.fields.get(j).map(|g| g.offset).unwrap_or(lay.size);
             let widened = align_up(end, unit);
             let (elem, count, esize) = if start % unit == 0 && widened <= next && unit > 1 {
                 (format!("u{}", unit * 8), (widened - start) / unit, unit)
@@ -743,7 +745,15 @@ impl Gen {
                 let _ = write!(
                     methods,
                     "{}",
-                    bit_accessors(&pico_field(fname), &storage, esize, count, bit, width, signed)
+                    bit_accessors(
+                        &pico_field(fname),
+                        &storage,
+                        esize,
+                        count,
+                        bit,
+                        width,
+                        signed
+                    )
                 );
             }
             pos = span_end;
@@ -875,7 +885,12 @@ impl Gen {
         }
         if let Some(s) = t.strip_prefix("struct ") {
             let tag = s.trim();
-            return CTy::Struct(self.tag_alias.get(tag).cloned().unwrap_or_else(|| tag.to_string()));
+            return CTy::Struct(
+                self.tag_alias
+                    .get(tag)
+                    .cloned()
+                    .unwrap_or_else(|| tag.to_string()),
+            );
         }
         if t.starts_with("enum ") {
             return CTy::Ty("c_int".into());
@@ -1087,14 +1102,16 @@ fn bit_accessors(
     let mut get = String::from("    let v = 0\n");
     for e in first..=last.min(count - 1) {
         let shift = e * ebits;
-        let _ = writeln!(
-            get,
-            "    v = v | ((this.{storage}[{e}] as int) << {shift})"
-        );
+        let _ = writeln!(get, "    v = v | ((this.{storage}[{e}] as int) << {shift})");
     }
     let _ = writeln!(get, "    v = (v >> {bit}) & {mask}");
     if signed {
-        let _ = writeln!(get, "    if (v >= {}) v -= {}", 1u128 << (width - 1), 1u128 << width);
+        let _ = writeln!(
+            get,
+            "    if (v >= {}) v -= {}",
+            1u128 << (width - 1),
+            1u128 << width
+        );
     }
     let setter = {
         let mut cap = name.to_string();
@@ -1175,7 +1192,10 @@ fn macro_function(name: &str, params: &str, body: &str) -> Option<String> {
     if !any_param {
         return None;
     }
-    let sig: Vec<String> = ps.iter().map(|p| format!("{}: int", pico_field(p))).collect();
+    let sig: Vec<String> = ps
+        .iter()
+        .map(|p| format!("{}: int", pico_field(p)))
+        .collect();
     Some(format!(
         "/// The C macro `{name}({})`.\nexport function {name}({}): int {{\n  return {}\n}}\n",
         ps.join(", "),

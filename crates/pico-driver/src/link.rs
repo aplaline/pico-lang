@@ -737,7 +737,10 @@ pub(crate) fn header_args(t: Target) -> Result<Vec<String>, String> {
         (Os::Wasi, _) => crate::wasi::runtime_libc(cc).args,
         (Os::Browser, _) => crate::wasi::runtime_libc_for(cc, true).args,
     };
-    let mut args = vec![format!("--target={}", t.clang_triple()), "-nostdinc".to_string()];
+    let mut args = vec![
+        format!("--target={}", t.clang_triple()),
+        "-nostdinc".to_string(),
+    ];
     args.extend(libc);
     Ok(args)
 }
