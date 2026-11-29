@@ -203,7 +203,9 @@ mod tests {
 
     #[test]
     fn unicode_data_by_its_functions() {
-        assert!(uses_unicode_data("  0x1000 0x40 4 pico.classinfo.__IntlData\n"));
+        assert!(uses_unicode_data(
+            "  0x1000 0x40 4 pico.classinfo.__IntlData\n"
+        ));
         assert!(uses_unicode_data("0x2000\t_pico.classinfo.__UniData\n"));
         assert!(!uses_unicode_data("0x2000\t_pico.global.__uniData\n"));
         assert!(!uses_unicode_data("  0x1000 0x40 4 pico.__RClass.add\n"));
