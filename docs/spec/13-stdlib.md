@@ -64,7 +64,7 @@ const users = await res.json<User[]>()        // typed, generated like JSON.pars
 | `std/meta` | decorator/comptime API (§11) |
 | `std/js` | `JsValue`, `js.global` (wasm32-browser) |
 | `std/test` | `describe`, `test`, `expect`, mocks (§14) |
-| `std/math` | vectors/matrices (`Vec2/3/4`, `Mat4`, `Quat` with operator overloads), bigint, random |
+| `std/math` | vectors/matrices (`Vec2/3/4`, `Mat3`, `Mat4`, `Quat`, and `f32` ones, with operator overloads), bigint, random |
 | `std/collections` | `Deque`, `PriorityQueue`, `SortedMap`, `SortedSet`, `MultiMap`, `LinkedList`, `LruCache`, `BitSet` |
 | `std/encoding` | base64, hex, utf-16, csv, toml |
 | `std/fmt` | `Formattable`, padding/number formatting helpers, `wrap` |
@@ -634,7 +634,12 @@ statics `of`, `zero`, `one`, `unitX`…), `Quat` (`fromAxisAngle`, `fromEuler`, 
 `fromColumnMajor`, `translation`, `scaling`, `rotation(axis, angle)`, `rotationX/Y/Z`,
 `fromQuat`, `perspective`, `orthographic`, `lookAt`, `*` with a `Mat4` or `Vec4`,
 `transformPoint`, `transformDirection`, `transpose`, `determinant`, `invert(): Mat4?`,
-`toArray`). `BigInt` is an arbitrary-precision integer class (`BigInt.of(n)`, `BigInt.parse(s,
+`toArray`) and `Mat3` (#60: 2D transforms on `Vec2` points and directions: `translation`,
+`scaling`, `rotation(angle)`; `fromMat4`, `normalMatrix(m4)`, `*` with a `Mat3` or `Vec3`,
+`transpose`, `determinant`, `invert(): Mat3?`). The same in `f32`: `Vec2f`, `Vec3f`, `Vec4f`,
+`Mat3f`, `Mat4f` (shown in `f32`'s own shortest form; no `f32` quaternion: `Mat4f.rotation` is
+direct). `BigInt` is an arbitrary-precision integer class (literals `10n`; multiplication
+Karatsuba past 32 limbs, division Knuth's algorithm D) (`BigInt.of(n)`, `BigInt.parse(s,
 radix)` throwing `SyntaxError`, `+ - * / %` truncating like JavaScript, `& | ^` and `not()` on two's complement values of any
 width, `shiftLeft(n)`/`shiftRight(n)` (JavaScript's `<<`/`>>`, rounding down; #60), `pow`, `abs`,
 `compareTo`, `equals`, `toInt`, `toNumber`, `toString()`, `toStringRadix(r)`). `Random` is a

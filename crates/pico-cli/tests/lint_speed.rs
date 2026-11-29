@@ -13,10 +13,12 @@ use std::process::Command;
 use std::time::Duration;
 
 /// The CPU time `pico lint stdlib` may use, user and system, all threads. With this test's
-/// debug build on linux-arm64 it uses 14–18 s, and used 86 s when lint lowered to MIR: the
-/// budget is over twice the first and under half the second. macOS runners are about twice
-/// as slow (40.6 s on macos-latest, 2026-11-27), so their budget is twice as big.
-const BUDGET: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 80 } else { 40 });
+/// debug build on linux-arm64 it used 14–18 s at first and 33 s by 2026-11-29 (67 files, each
+/// checked with the core library: about 0.35 s apiece, so it grows with the library), and
+/// used 86 s plus the same growth when lint lowered to MIR. The budget leaves room for a
+/// loaded machine and stays under what lowering would cost. macOS runners are about twice
+/// as slow, so their budget is twice as big.
+const BUDGET: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 120 } else { 60 });
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
