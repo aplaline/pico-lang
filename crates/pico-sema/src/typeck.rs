@@ -37,6 +37,12 @@ pub struct Types {
     pub formats: HashMap<ExprId, crate::format::FormatSpec>,
     /// Field index of each `object.field` (member expressions and assignment targets).
     pub fields: HashMap<ExprId, u32>,
+    /// Each `...rest` of an object pattern (#53): the source fields its anonymous object
+    /// takes, in that object's field order.
+    pub rest_fields: HashMap<ExprId, Vec<u32>>,
+    /// Anonymous object types `...rest` patterns need but the program doesn't have yet (their
+    /// sorted field names): the driver resolves again with them (`Modules::anon_shapes`).
+    pub anon_requests: Vec<Vec<String>>,
     /// For each struct literal, the field index of each initializer, in source order.
     pub objects: HashMap<ExprId, (StructId, Vec<u32>)>,
     /// Map literals (`{ a: 1, [k]: v, ...m }` where a `Map<K, V>` is expected): the map type.
@@ -203,6 +209,8 @@ pub fn check(program: &Program) -> (Types, Vec<Diagnostic>) {
             sigs: Vec::new(),
             formats: HashMap::new(),
             fields: HashMap::new(),
+            rest_fields: HashMap::new(),
+            anon_requests: Vec::new(),
             objects: HashMap::new(),
             map_literals: HashMap::new(),
             methods: HashMap::new(),
@@ -2455,9 +2463,11 @@ impl<'p> Checker<'p> {
             }
             ExprKind::Object {
                 ty,
+                anon,
                 fields,
                 type_args,
-            } => self.object(e, *ty, fields, type_args, want),
+            } => self.object(e, *ty, *anon, fields, type_args, want),
+            ExprKind::RestOf { object, without } => self.rest_of(e, object, without),
             ExprKind::IncDec { target, .. } => {
                 if let Target::Var(v) = target {
                     self.forget(*v);
@@ -5093,10 +5103,59 @@ impl<'p> Checker<'p> {
         map
     }
 
+    /// `...rest` in `const { a, ...rest } = object` (#53): an anonymous object of the fields
+    /// other than `without` (a class's fields that aren't private).
+    fn rest_of(&mut self, e: &Expr, object: &Expr, without: &[String]) -> Ty {
+        let t = self.infer(object).strip_immutable();
+        let (sid, args) = match &t {
+            Ty::Struct(sid, _, args) | Ty::Class(sid, _, args) => (*sid, args.clone()),
+            Ty::Error => return Ty::Error,
+            _ => {
+                self.diags.push(
+                    Diagnostic::error(
+                        codes::PATTERN_MISMATCH,
+                        format!("`...rest` needs an object, not `{t}`"),
+                    )
+                    .primary(e.span, "not a struct or a class instance"),
+                );
+                return Ty::Error;
+            }
+        };
+        let def = self.program.struct_def(sid);
+        let owner = Ty::type_owner(sid);
+        let mut kept: Vec<(String, u32, Ty)> = def
+            .fields
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| !without.contains(&f.name) && !def.private.contains(&f.name))
+            .map(|(i, f)| (f.name.clone(), i as u32, f.ty.subst(owner, &args)))
+            .collect();
+        kept.sort_by(|a, b| a.0.cmp(&b.0));
+        let names: Vec<String> = kept.iter().map(|k| k.0.clone()).collect();
+        let Some(anon) = self.program.anon_structs.get(&names).copied() else {
+            // Not made yet: the driver resolves again with it (no error unless it's still
+            // missing then).
+            if !self.types.anon_requests.contains(&names) {
+                self.types.anon_requests.push(names);
+            }
+            return Ty::Error;
+        };
+        self.types
+            .rest_fields
+            .insert(e.id, kept.iter().map(|k| k.1).collect());
+        let name = self.program.struct_def(anon).name.clone();
+        Ty::Struct(
+            anon,
+            name.into(),
+            kept.into_iter().map(|k| k.2).collect::<Vec<_>>().into(),
+        )
+    }
+
     fn object(
         &mut self,
         e: &Expr,
         ty: Option<StructId>,
+        anon: Option<StructId>,
         fields: &[FieldInit],
         type_args: &[Ty],
         want: Option<&Expect>,
@@ -5176,6 +5235,8 @@ impl<'p> Checker<'p> {
                 };
                 *s
             }
+            // Nothing that says which: the anonymous struct of the literal's names (#53).
+            (None, _) if anon.is_some() => anon.expect("checked"),
             _ => {
                 for f in fields {
                     self.infer(&f.value);
@@ -8332,7 +8393,7 @@ impl<'p> Checker<'p> {
                         // `f({ get: …, set: … })` for `f<T>(o: Options<T>)`: the literal
                         // builds the parameter's struct, its type arguments inferred from
                         // the fields (as for `Options { … }`).
-                        let t = self.object(a, Some(*sid), fields, &[], None);
+                        let t = self.object(a, Some(*sid), None, fields, &[], None);
                         self.set(a, t)
                     } else if let ExprKind::Object {
                         ty: None, fields, ..

@@ -3582,6 +3582,12 @@ impl<'ctx> Gen<'ctx, '_> {
         let text = match t {
             Ty::Struct(sid, _, args) => {
                 let layout_name = self.p.layout(*sid).name.clone();
+                // (An anonymous object's name is its field names: it shows as `{ a: 1 }`, #53.)
+                let layout_name = if layout_name.starts_with('{') {
+                    String::new()
+                } else {
+                    format!("{layout_name} ")
+                };
                 let owner = Ty::type_owner(*sid);
                 let fields: Vec<(String, Ty)> = self
                     .p
@@ -3592,9 +3598,9 @@ impl<'ctx> Gen<'ctx, '_> {
                     .collect();
                 let st = lt.into_struct_type();
                 let mut acc: BasicValueEnum = if fields.is_empty() {
-                    self.str_literal(&format!("{layout_name} {{}}")).into()
+                    self.str_literal(&format!("{layout_name}{{}}")).into()
                 } else {
-                    self.str_literal(&format!("{layout_name} {{ ")).into()
+                    self.str_literal(&format!("{layout_name}{{ ")).into()
                 };
                 let mut index = 0;
                 for (i, (name, fty)) in fields.iter().enumerate() {

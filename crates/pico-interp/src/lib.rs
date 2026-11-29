@@ -1480,8 +1480,14 @@ fn debug_value(p: &Program, v: &Value, t: &Ty) -> String {
         (Value::Struct(fields), Ty::Struct(sid, _, args)) => {
             let layout = p.layout(*sid);
             let owner = Ty::type_owner(*sid);
+            // (An anonymous object's name is its field names: it shows as `{ a: 1 }`, #53.)
+            let head = if layout.name.starts_with('{') {
+                String::new()
+            } else {
+                format!("{} ", layout.name)
+            };
             if fields.is_empty() {
-                return format!("{} {{}}", layout.name);
+                return format!("{head}{{}}");
             }
             let parts: Vec<String> = layout
                 .fields
@@ -1491,7 +1497,7 @@ fn debug_value(p: &Program, v: &Value, t: &Ty) -> String {
                     format!("{name}: {}", debug_value(p, fv, &fty.subst(owner, args)))
                 })
                 .collect();
-            format!("{} {{ {} }}", layout.name, parts.join(", "))
+            format!("{head}{{ {} }}", parts.join(", "))
         }
         (Value::Enum(vi, fields), Ty::Enum(eid, _, _)) => {
             let layout = p.enum_layout(*eid);
