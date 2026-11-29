@@ -10,5 +10,12 @@ self.onmessage = (f: Frame) => {
   const k = new Uint8Array(f.kept, 0)
   const saw = k[0]
   k.set(0, 99)
-  self.postMessage(Report { size: px.length, sum: sum, copySaw: saw, floats: [f.floats[0], f.floats[1], f.floats[2]] })
+  self.postMessage(
+    Report {
+      size: px.length,
+      sum: sum,
+      copySaw: saw,
+      floats: [f.floats[0], f.floats[1], f.floats[2]]
+    }
+  )
 }

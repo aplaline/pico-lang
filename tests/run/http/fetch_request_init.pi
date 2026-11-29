@@ -12,7 +12,10 @@ const server = await serve({ port: 0 }, handle)
 const url = `http://127.0.0.1:${server.addr.port}/`
 const r1 = await fetch(new Request(url), { method: "POST", body: "from init" })
 println(await r1.text())
-const r2 = await fetch(new Request(url, { method: "POST", body: "kept" }), { method: "PUT", headers: { "X-N": "1" } })
+const r2 = await fetch(
+  new Request(url, { method: "POST", body: "kept" }),
+  { method: "PUT", headers: { "X-N": "1" } }
+)
 println(await r2.text())
 const r3 = await fetch(new Request(url, { headers: { "X-N": "2" } }))
 println(await r3.text())

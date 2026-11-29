@@ -19,7 +19,21 @@
 // std/checksum (catalogue check values), std/bytes' ByteBuffer, std/streams' framing, Channel and
 // bytePipe, std/timers' withTimeout.
 import { ByteBuffer } from "std/bytes"
-import { CRC16_ARC, CRC16_CCITT_FALSE, CRC16_KERMIT, CRC16_MCRF4XX, CRC16_MODBUS, CRC16_X25, CRC16_XMODEM, CRC32, CRC32C, CRC8, Crc, crc, crc32 } from "std/checksum"
+import {
+  CRC16_ARC,
+  CRC16_CCITT_FALSE,
+  CRC16_KERMIT,
+  CRC16_MCRF4XX,
+  CRC16_MODBUS,
+  CRC16_X25,
+  CRC16_XMODEM,
+  CRC32,
+  CRC32C,
+  CRC8,
+  Crc,
+  crc,
+  crc32
+} from "std/checksum"
 import { Channel, FrameError, FrameReader, bytePipe, encodeFrame, frames } from "std/streams"
 import { TimeoutError, delay, withTimeout } from "std/timers"
 import { CrcSpec } from "std/checksum"
@@ -30,7 +44,20 @@ function h(n: int): string {
 }
 
 const check = new TextEncoder().encode("123456789")
-println([CRC32, CRC32C, CRC16_MCRF4XX, CRC16_X25, CRC16_CCITT_FALSE, CRC16_XMODEM, CRC16_KERMIT, CRC16_MODBUS, CRC16_ARC, CRC8].map((s) => h(crc(check, s))).join(" "))
+println(
+  [
+    CRC32,
+    CRC32C,
+    CRC16_MCRF4XX,
+    CRC16_X25,
+    CRC16_CCITT_FALSE,
+    CRC16_XMODEM,
+    CRC16_KERMIT,
+    CRC16_MODBUS,
+    CRC16_ARC,
+    CRC8
+  ].map((s) => h(crc(check, s))).join(" ")
+)
 const a = check.subarray(0, 4)
 const b = check.subarray(4)
 println(`${h(crc32(b, crc32(a)))} ${h(new Crc(CRC16_MCRF4XX).update(a).update(b).value)} ${h(new Crc(CRC16_MCRF4XX).update(a).updateByte(0x35).value)}`)

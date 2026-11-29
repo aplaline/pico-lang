@@ -33,7 +33,7 @@ class TextEncoder {
     const job = __io(130, 0, 0, 0, input, "")
     const h = __io(102, job, 0, 0, "", "")
     const n = __io(103, job, 0, 0, "", "")
-    __io(104, job, 0, 0, "", "");
+    __io(104, job, 0, 0, "", "")
     new Uint8Array(new ArrayBuffer(h, n, true), 0, n)
   }
 }
@@ -160,7 +160,10 @@ class TextDecoder {
   /// const bytes = new TextEncoder().encode("hello")
   /// println(decoder.decode(bytes))   // hello
   /// ```
-  public decode(input: Uint8Array = new Uint8Array(0), options: TextDecodeOptions = {}): string throws TypeError {
+  public decode(
+    input: Uint8Array = new Uint8Array(0),
+    options: TextDecodeOptions = {}
+  ): string throws TypeError {
     const stream = options.stream == true
     let bytes = input
     if (this.pending.length > 0) {
@@ -183,7 +186,11 @@ class TextDecoder {
       }
     }
     let start = 0
-    if (this.atStart && !this.ignoreBOM && end >= 3 && bytes.get(0) == 0xEF && bytes.get(1) == 0xBB && bytes.get(2) == 0xBF) {
+    if (this.atStart && !this.ignoreBOM && end >= 3 && bytes.get(0) == 0xEF && bytes.get(
+      1
+    ) == 0xBB && bytes.get(
+      2
+    ) == 0xBF) {
       start = 3
     }
     if (end > 0 || !stream) {
@@ -193,12 +200,15 @@ class TextDecoder {
       this.atStart = true
     }
     const view = bytes.subarray(start, end)
-    const data = if (view.byteOffset == 0) view.buffer else view.buffer.slice(view.byteOffset, view.byteOffset + view.length)
+    const data = if (view.byteOffset == 0) view.buffer else view.buffer.slice(
+      view.byteOffset,
+      view.byteOffset + view.length
+    )
     const job = __io(131, if (this.fatal) 1 else 0, data.__handle, view.length, "", "")
     const r = __io(102, job, 0, 0, "", "")
     const at = __io(103, job, 0, 0, "", "")
     const text = __io_text(job)
-    __io(104, job, 0, 0, "", "");
+    __io(104, job, 0, 0, "", "")
     if (r < 0) {
       this.pending = []
       throw new TypeError(`The encoded data was not valid utf-8 (at byte ${start + at})`)
@@ -215,7 +225,9 @@ class TextDecoder {
       // (Whole code units only, and not a high surrogate at the end.)
       n -= n % 2
       if (n >= 2) {
-        const last = if (be) (bytes.get(n - 2) << 8) | bytes.get(n - 1) else (bytes.get(n - 1) << 8) | bytes.get(n - 2)
+        const last = if (be) (bytes.get(n - 2) << 8) | bytes.get(n - 1) else (
+          bytes.get(n - 1) << 8
+        ) | bytes.get(n - 2)
         if (last >= 0xD800 && last <= 0xDBFF) n -= 2
       }
       for (let i = n; i < bytes.length; i++) {
@@ -229,7 +241,9 @@ class TextDecoder {
     }
     if (n > 0 || !stream) this.atStart = stream && n == 0
     if (!stream) this.atStart = true
-    const unit = (at: int): int => if (be) (bytes.get(at) << 8) | bytes.get(at + 1) else (bytes.get(at + 1) << 8) | bytes.get(at)
+    const unit = (at: int): int => if (be) (bytes.get(at) << 8) | bytes.get(at + 1) else (
+      bytes.get(at + 1) << 8
+    ) | bytes.get(at)
     const out: int[] = []
     while (i < n) {
       if (i + 1 >= n) {

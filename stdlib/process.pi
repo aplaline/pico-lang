@@ -63,7 +63,7 @@ export class ProcessError extends Error {
 /// A control operation's text result.
 function __text(job: int): string {
   const text = __io_text(job)
-  __io(104, job, 0, 0, "", "");
+  __io(104, job, 0, 0, "", "")
   return text
 }
 
@@ -197,7 +197,7 @@ export class Env {
   /// println(out.stdout.trim())   // test
   /// ```
   public set(name: string, value: string): void {
-    __io(115, 0, 0, 0, name, value);
+    __io(115, 0, 0, 0, name, value)
     if (name == "TZ") __localZoneChanged()
   }
 
@@ -212,7 +212,7 @@ export class Env {
   /// println(env.has("TEMP_FLAG"))   // false
   /// ```
   public delete(name: string): void {
-    __io(116, 0, 0, 0, name, "");
+    __io(116, 0, 0, 0, name, "")
     if (name == "TZ") __localZoneChanged()
   }
 
@@ -266,7 +266,10 @@ function __pjob<T>(op: int, a: int, b: int, c: int, t: string, name: string,
 
 /// The bytes of a view as a buffer handle starting at its first byte.
 function __bytesOf(data: Uint8Array): ArrayBuffer {
-  if (data.byteOffset == 0) data.buffer else data.buffer.slice(data.byteOffset, data.byteOffset + data.length)
+  if (data.byteOffset == 0) data.buffer else data.buffer.slice(
+    data.byteOffset,
+    data.byteOffset + data.length
+  )
 }
 
 /// The reading end of a pipe (a child's `stdout`/`stderr`) or this process's `stdin`: chunks
@@ -392,7 +395,7 @@ export class Reader implements AsyncIterable<Uint8Array, IoError> {
       this.reading = false
       if (res.r2 == 0 || this.closed) {
         // The end, or closed while reading (what came in that moment is dropped).
-        __buf_op(2, res.r, 0, 0);
+        __buf_op(2, res.r, 0, 0)
         this.finish()
         null
       } else {
@@ -504,7 +507,10 @@ export class Reader implements AsyncIterable<Uint8Array, IoError> {
 }
 
 /// Reads the next chunk of `r` into a stream.
-async function __pullReader(r: Reader, c: ReadableStreamDefaultController<Uint8Array>): Promise<void> throws IoError {
+async function __pullReader(
+  r: Reader,
+  c: ReadableStreamDefaultController<Uint8Array>
+): Promise<void> throws IoError {
   const chunk = await r.read()
   if (chunk == null) {
     c.close()
@@ -855,7 +861,14 @@ export class Child {
   /// const child: Child = new Command("true").spawn()   // Command.spawn makes Children
   /// println((await child.status()).code)               // 0
   /// ```
-  constructor(pid: int, program: string, error: ProcessError?, stdin: Writer, stdout: Reader, stderr: Reader) {
+  constructor(
+    pid: int,
+    program: string,
+    error: ProcessError?,
+    stdin: Writer,
+    stdout: Reader,
+    stderr: Reader
+  ) {
     this.pid = pid
     this.program = program
     this.error = error

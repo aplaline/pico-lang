@@ -27,22 +27,70 @@ export struct CrcSpec {
 }
 
 /// CRC-32 (ISO-HDLC): zlib's, PNG's, Ethernet's. Check value (of `"123456789"`): 0xCBF43926.
-export const CRC32: CrcSpec = { width: 32, poly: 0x04C11DB7, init: 0xFFFFFFFF, reflected: true, xorOut: 0xFFFFFFFF }
+export const CRC32: CrcSpec = {
+  width: 32,
+  poly: 0x04C11DB7,
+  init: 0xFFFFFFFF,
+  reflected: true,
+  xorOut: 0xFFFFFFFF
+}
 /// CRC-32C (Castagnoli: iSCSI, ext4, SCTP). Check: 0xE3069283.
-export const CRC32C: CrcSpec = { width: 32, poly: 0x1EDC6F41, init: 0xFFFFFFFF, reflected: true, xorOut: 0xFFFFFFFF }
+export const CRC32C: CrcSpec = {
+  width: 32,
+  poly: 0x1EDC6F41,
+  init: 0xFFFFFFFF,
+  reflected: true,
+  xorOut: 0xFFFFFFFF
+}
 /// CRC-16/MCRF4XX: MAVLink's checksum (often called "X.25 CRC", though X.25 also inverts the
 /// result). Check: 0x6F91.
-export const CRC16_MCRF4XX: CrcSpec = { width: 16, poly: 0x1021, init: 0xFFFF, reflected: true, xorOut: 0 }
+export const CRC16_MCRF4XX: CrcSpec = {
+  width: 16,
+  poly: 0x1021,
+  init: 0xFFFF,
+  reflected: true,
+  xorOut: 0
+}
 /// CRC-16/IBM-SDLC (X.25, HDLC). Check: 0x906E.
-export const CRC16_X25: CrcSpec = { width: 16, poly: 0x1021, init: 0xFFFF, reflected: true, xorOut: 0xFFFF }
+export const CRC16_X25: CrcSpec = {
+  width: 16,
+  poly: 0x1021,
+  init: 0xFFFF,
+  reflected: true,
+  xorOut: 0xFFFF
+}
 /// CRC-16/IBM-3740 ("CCITT-FALSE"). Check: 0x29B1.
-export const CRC16_CCITT_FALSE: CrcSpec = { width: 16, poly: 0x1021, init: 0xFFFF, reflected: false, xorOut: 0 }
+export const CRC16_CCITT_FALSE: CrcSpec = {
+  width: 16,
+  poly: 0x1021,
+  init: 0xFFFF,
+  reflected: false,
+  xorOut: 0
+}
 /// CRC-16/XMODEM. Check: 0x31C3.
-export const CRC16_XMODEM: CrcSpec = { width: 16, poly: 0x1021, init: 0, reflected: false, xorOut: 0 }
+export const CRC16_XMODEM: CrcSpec = {
+  width: 16,
+  poly: 0x1021,
+  init: 0,
+  reflected: false,
+  xorOut: 0
+}
 /// CRC-16/KERMIT. Check: 0x2189.
-export const CRC16_KERMIT: CrcSpec = { width: 16, poly: 0x1021, init: 0, reflected: true, xorOut: 0 }
+export const CRC16_KERMIT: CrcSpec = {
+  width: 16,
+  poly: 0x1021,
+  init: 0,
+  reflected: true,
+  xorOut: 0
+}
 /// CRC-16/MODBUS. Check: 0x4B37.
-export const CRC16_MODBUS: CrcSpec = { width: 16, poly: 0x8005, init: 0xFFFF, reflected: true, xorOut: 0 }
+export const CRC16_MODBUS: CrcSpec = {
+  width: 16,
+  poly: 0x8005,
+  init: 0xFFFF,
+  reflected: true,
+  xorOut: 0
+}
 /// CRC-16/ARC (LHA). Check: 0xBB3D.
 export const CRC16_ARC: CrcSpec = { width: 16, poly: 0x8005, init: 0, reflected: true, xorOut: 0 }
 /// CRC-8/SMBUS. Check: 0xF4.

@@ -75,7 +75,12 @@ export function __jsArray(xs: JsArg[]): JsValue {
 }
 
 /// `target[name](...fixed, ...rest)` (generated `js:` methods with rest parameters).
-export function __jsCallRest(target: JsValue, name: string, fixed: JsArg[], rest: JsArg[]): JsValue throws JsError {
+export function __jsCallRest(
+  target: JsValue,
+  name: string,
+  fixed: JsArg[],
+  rest: JsArg[]
+): JsValue throws JsError {
   const all: JsArg[] = []
   for (const x of fixed) {
     all.push(x)
@@ -308,7 +313,9 @@ export class JsValue {
   /// println(js.global.get("nothingHere").isNullish())   // true
   /// println(js.global.get("Math").isNullish())          // false
   /// ```
-  public isNullish(): bool { return this.handle <= 1 || __jsCheck(__io(160, this.handle, 0, 0, "", "")) <= 1 }
+  public isNullish(): bool {
+    return this.handle <= 1 || __jsCheck(__io(160, this.handle, 0, 0, "", "")) <= 1
+  }
 
   /// The number this is (`JsError` if it isn't one).
   ///
@@ -381,7 +388,7 @@ export class JsValue {
   public toString(): string {
     const j = __jsCheck(__io(163, this.handle, 0, 0, "", ""))
     const s = __io_text(j)
-    __io(104, j, 0, 0, "", "");
+    __io(104, j, 0, 0, "", "")
     return s
   }
 

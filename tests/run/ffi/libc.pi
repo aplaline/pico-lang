@@ -9,7 +9,12 @@
 extern "C" {
   function strlen(s: string): usize
   function abs(x: c_int): c_int
-  function qsort(base: ptr<void>, n: usize, size: usize, cmp: extern "C" (a: ptr<void>, b: ptr<void>) => c_int): void
+  function qsort(
+    base: ptr<void>,
+    n: usize,
+    size: usize,
+    cmp: extern "C" (a: ptr<void>, b: ptr<void>) => c_int
+  ): void
   function strchr(s: ptr<u8>, c: c_int): ptr<u8>
 }
 

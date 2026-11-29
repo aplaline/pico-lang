@@ -73,7 +73,9 @@ class Stack<T> {
   public push(x: T): Stack<T> { xs.push(x); return this }
   public push(xs2: T[]): Stack<T> { for (const x of xs2) xs.push(x); return this }
   public map<U>(f: (x: T) => U): U[] { return xs.map(f) }
-  public map<U>(f: (x: T) => U, extra: U): U[] { const out = xs.map(f); out.push(extra); return out }
+  public map<U>(f: (x: T) => U, extra: U): U[] {
+    const out = xs.map(f); out.push(extra); return out
+  }
 }
 class Base { public hi(): string { return "base" } }
 class Derived extends Base {
@@ -81,7 +83,11 @@ class Derived extends Base {
   public go(s: string): string { return `go '${s}'` }
 }
 const c = new Cmd()
-c.option("-a").option("-b", "bee").option("-c", "", "x").option("-d", "dee", (v) => v.length).option("-e", "e", (v) => 1, 5)
+c.option("-a").option("-b", "bee").option("-c", "", "x").option(
+  "-d",
+  "dee",
+  (v) => v.length
+).option("-e", "e", (v) => 1, 5)
 c.option("-f", def: "named").option("-g", "g", parser: (v: string) => 2, def: 9)
 for (const l of c.log) println(l)
 const st = new Stack<int>()
@@ -96,8 +102,17 @@ type Default = bool | string | int | number
 type Parser = (value: string, previous: int) => int
 struct Opts { isDefault?: bool; hidden?: bool }
 class Defaults {
-  public option(flags: string, description: string = "", defaultValue: Default? = null): string { return "default" }
-  public option(flags: string, description: string, parser: Parser, defaultValue: Default? = null): string { return "parser" }
+  public option(
+    flags: string,
+    description: string = "",
+    defaultValue: Default? = null
+  ): string { return "default" }
+  public option(
+    flags: string,
+    description: string,
+    parser: Parser,
+    defaultValue: Default? = null
+  ): string { return "parser" }
   public command(name: string, isDefault: bool = false): string { return "bool" }
   public command(name: string, opts: Opts): string { return "opts" }
 }

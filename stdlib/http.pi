@@ -175,7 +175,9 @@ async function __serveConn(server: HttpServer, conn: Conn): Promise<void> {
         head = method == "HEAD"
         const version = h.third
         const connection = h.headers.get("connection")
-        keepAlive = version == "HTTP/1.1" && (connection == null || connection.toLowerCase() != "close")
+        keepAlive = version == "HTTP/1.1" && (
+          connection == null || connection.toLowerCase() != "close"
+        )
         const body = await r.body(h.headers, false)
         const host = h.headers.get("host")
         const authority = if (host != null) host else `${server.addr.hostname}:${server.addr.port}`
@@ -268,7 +270,7 @@ export async function serve(options: ServeOptions,
     server.__cert = cert
     server.__key = key
   }
-  __acceptAll(server);
+  __acceptAll(server)
   return server
 }
 

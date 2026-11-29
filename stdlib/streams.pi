@@ -528,7 +528,10 @@ function __frameCheck(n: int, options: FrameOptions): void throws FrameError {
 /// println(frame[3])                  // 2
 /// println(frame[4])                  // 104
 /// ```
-export function encodeFrame(message: Uint8Array, options: FrameOptions = {}): Uint8Array throws FrameError {
+export function encodeFrame(
+  message: Uint8Array,
+  options: FrameOptions = {}
+): Uint8Array throws FrameError {
   const n = message.length
   __frameCheck(n, options)
   const out = new Uint8Array(FRAME_HEADER_BYTES + n)
@@ -670,7 +673,10 @@ export class FrameReader {
 ///   println(new TextDecoder().decode(m))   // one, then two
 /// }
 /// ```
-export async function* frames(stream: ByteStream, options: FrameOptions = {}): AsyncIterator<Uint8Array> throws Error {
+export async function* frames(
+  stream: ByteStream,
+  options: FrameOptions = {}
+): AsyncIterator<Uint8Array> throws Error {
   const reader = new FrameReader(options)
   while (true) {
     let m = reader.next()

@@ -11,7 +11,9 @@
 import { ReadableStream, WritableStream, TransformStream, textEncoderStream,
   textDecoderStream } from "std/streams"
 
-const upper = new TransformStream<string, string>({ transform: (s, c) => c.enqueue(s.toUpperCase()) })
+const upper = new TransformStream<string, string>(
+  { transform: (s, c) => c.enqueue(s.toUpperCase()) }
+)
 let count = 0
 const sink = new WritableStream<string>({
   write: (chunk, c) => {
