@@ -17,7 +17,9 @@ const served = serve(server)
 
 const conn = await connect(server.addr.port)
 ReadableStream.from(["hello, ", "streams!"]).pipeThrough(textEncoderStream()).pipeTo(conn.writable)
-const upper = new TransformStream<string, string>({ transform: (s, c) => c.enqueue(s.toUpperCase()) })
+const upper = new TransformStream<string, string>(
+  { transform: (s, c) => c.enqueue(s.toUpperCase()) }
+)
 let text = ""
 for await (const s of conn.readable.pipeThrough(textDecoderStream()).pipeThrough(upper)) {
   text = text + s

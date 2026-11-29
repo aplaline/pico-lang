@@ -10,8 +10,12 @@
 import { delay } from "std/timers"
 class Cmd {
   public log: string[] = []
-  public action(fn: (a: string, b: int) => void throws Error): Cmd { try! fn("sync", 1); return this }
-  public action(fn: (a: string, b: int) => Promise<void, Error>): Cmd { log.push("async registered"); pending = fn; return this }
+  public action(
+    fn: (a: string, b: int) => void throws Error
+  ): Cmd { try! fn("sync", 1); return this }
+  public action(fn: (a: string, b: int) => Promise<void, Error>): Cmd {
+    log.push("async registered"); pending = fn; return this
+  }
   public pending: ((a: string, b: int) => Promise<void, Error>)? = null
 }
 async function main(): Promise<void> throws Error {

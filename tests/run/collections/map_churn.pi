@@ -52,7 +52,9 @@ const before = await rssKb()
 for (let i = 0; i < 20000; i++) {
   churn.set(i, new Uint8Array(65536))
   churn.delete(i)
-  await Promise.resolve<int>(0)  // a step, so collected buffers are freed (#90; #95 for synchronous code)
+  await Promise.resolve<int>(
+    0
+  )  // a step, so collected buffers are freed (#90; #95 for synchronous code)
 }
 const after = await rssKb()
 println(`churn: size ${churn.size}, bounded: ${after - before < 150 * 1024}`)

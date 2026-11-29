@@ -8,7 +8,11 @@ const listener = await listen(0)
 const a = listener.accept()
 const b = listener.accept()
 const c = listener.accept()
-const clients = [await connect(listener.addr.port), await connect(listener.addr.port), await connect(listener.addr.port)]
+const clients = [
+  await connect(listener.addr.port),
+  await connect(listener.addr.port),
+  await connect(listener.addr.port)
+]
 const conns = [await a, await b, await c]
 const remote: int[] = []
 for (const conn of conns) {

@@ -22,7 +22,9 @@ println(`${(a + b).toString()} ${(a * 2).toString()} ${a.dot(b)} ${a.cross(b).to
 println(`${Vec2.of(3, 4).normalize().toString()} ${a[2]} ${(-a).toString()} ${a == Vec3.of(1, 2, 3)}`)
 const q = Quat.fromAxisAngle(Vec3.unitZ, degToRad(90))
 println(`${q.rotate(Vec3.unitX).approxEquals(Vec3.unitY)} ${(q * q).rotate(Vec3.unitX).approxEquals(-Vec3.unitX)}`)
-const m = Mat4.translation(Vec3.of(1, 2, 3)) * Mat4.rotationZ(degToRad(90)) * Mat4.scaling(Vec3.of(2, 2, 2))
+const m = Mat4.translation(Vec3.of(1, 2, 3)) * Mat4.rotationZ(degToRad(90)) * Mat4.scaling(
+  Vec3.of(2, 2, 2)
+)
 println(`${m.transformPoint(Vec3.unitX).approxEquals(Vec3.of(1, 4, 3))} ${m.determinant()}`)
 const inv = m.invert()
 if (inv != null) println(`${(inv * m).approxEquals(Mat4.identity)}`)

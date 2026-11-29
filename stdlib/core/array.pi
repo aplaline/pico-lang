@@ -371,7 +371,10 @@ function __Array_sort<T extends Comparable<T>>(xs: T[]): T[] {
 /// words.sort((a, b) => a.length - b.length)
 /// println(words.join(","))   // fig,kiwi,banana
 /// ```
-function __Array_sort<T, E extends Error>(xs: T[], compare: (a: T, b: T) => int throws E): T[] throws E {
+function __Array_sort<T, E extends Error>(
+  xs: T[],
+  compare: (a: T, b: T) => int throws E
+): T[] throws E {
   const n = xs.length
   if (n < 2) {
     return xs

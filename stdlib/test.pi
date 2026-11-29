@@ -28,7 +28,14 @@ class __Test {
   /// Milliseconds it may take (0: no limit; #70).
   public timeout: int = 0
 
-  constructor(name: string, sync: (() => void throws Error)?, async_: (() => Promise<void, Error>)?, skip: bool, only: bool, suites: __Suite[]) {
+  constructor(
+    name: string,
+    sync: (() => void throws Error)?,
+    async_: (() => Promise<void, Error>)?,
+    skip: bool,
+    only: bool,
+    suites: __Suite[]
+  ) {
     this.name = name
     this.sync = sync
     this.async_ = async_
@@ -183,7 +190,14 @@ function __schedule(r: __Run): void {
   }, 0)
 }
 
-function __register(name: string, sync: (() => void throws Error)?, async_: (() => Promise<void, Error>)?, skip: bool, only: bool, timeout: int = 0): void {
+function __register(
+  name: string,
+  sync: (() => void throws Error)?,
+  async_: (() => Promise<void, Error>)?,
+  skip: bool,
+  only: bool,
+  timeout: int = 0
+): void {
   const r = __run()
   const t = new __Test(name, sync, async_, skip, only, r.stack.slice(0))
   t.timeout = timeout
@@ -200,7 +214,10 @@ function __caseName<T>(name: string, c: T, i: int): string {
 
 /// Settles `done` once the test's promise has: "" when it resolved, the failure when it
 /// rejected (#70: raced with the timeout).
-async function __settle(p: Promise<void, Error>, done: PromiseWithResolvers<string, never>): Promise<void> {
+async function __settle(
+  p: Promise<void, Error>,
+  done: PromiseWithResolvers<string, never>
+): Promise<void> {
   try {
     await p
     done.resolve("")
@@ -493,7 +510,9 @@ export function todo(name: string): void {
 /// })
 /// // pico test: ✓ cart > starts empty, ✓ cart > adds
 /// ```
-export function beforeEach(fn: () => void): void { __currentSuite().beforeEach.push(__Hook { sync: fn, async_: null }) }
+export function beforeEach(fn: () => void): void {
+  __currentSuite().beforeEach.push(__Hook { sync: fn, async_: null })
+}
 /// An async `beforeEach` hook: the runner awaits it (#70).
 ///
 /// @example
@@ -535,7 +554,9 @@ export function beforeEach(fn: () => Promise<void, Error>): void {
 /// })
 /// // pico test: ✓ opens one, ✓ still one
 /// ```
-export function afterEach(fn: () => void): void { __currentSuite().afterEach.push(__Hook { sync: fn, async_: null }) }
+export function afterEach(fn: () => void): void {
+  __currentSuite().afterEach.push(__Hook { sync: fn, async_: null })
+}
 /// An async `afterEach` hook: the runner awaits it (#70).
 ///
 /// @example
@@ -574,7 +595,9 @@ export function afterEach(fn: () => Promise<void, Error>): void {
 /// })
 /// // pico test: ✓ config > has a mode
 /// ```
-export function beforeAll(fn: () => void): void { __currentSuite().beforeAll.push(__Hook { sync: fn, async_: null }) }
+export function beforeAll(fn: () => void): void {
+  __currentSuite().beforeAll.push(__Hook { sync: fn, async_: null })
+}
 /// An async `beforeAll` hook: the runner awaits it (#70).
 ///
 /// @example
@@ -611,7 +634,9 @@ export function beforeAll(fn: () => Promise<void, Error>): void {
 /// })
 /// // pico test: ✓ suite > works (and prints "all done")
 /// ```
-export function afterAll(fn: () => void): void { __currentSuite().afterAll.push(__Hook { sync: fn, async_: null }) }
+export function afterAll(fn: () => void): void {
+  __currentSuite().afterAll.push(__Hook { sync: fn, async_: null })
+}
 /// An async `afterAll` hook: the runner awaits it (#70).
 ///
 /// @example
@@ -2182,7 +2207,9 @@ export function expect(f: () => void throws Error): FnExpect { new FnExpect(f) }
 /// })
 /// // pico test: ✓ a promise
 /// ```
-export function expect<T, E extends Error>(p: Promise<T, E>): PromiseExpect<T, E> { new PromiseExpect<T, E>(p) }
+export function expect<T, E extends Error>(p: Promise<T, E>): PromiseExpect<T, E> {
+  new PromiseExpect<T, E>(p)
+}
 /// Expectations on an object (a class instance; #70): `toBe` is identity (the same object),
 /// `toEqual` compares string forms (the same fields).
 ///
@@ -2800,7 +2827,9 @@ export function mock<A, B, R>(impl: (a: A, b: B) => R): Mock2<A, B, R> { new Moc
 /// })
 /// // pico test: ✓ mock(a, b, c)
 /// ```
-export function mock<A, B, C, R>(impl: (a: A, b: B, c: C) => R): Mock3<A, B, C, R> { new Mock3<A, B, C, R>(impl) }
+export function mock<A, B, C, R>(impl: (a: A, b: B, c: C) => R): Mock3<A, B, C, R> {
+  new Mock3<A, B, C, R>(impl)
+}
 /// A mock of a function of four parameters that calls `impl` and records each call.
 ///
 /// @example
@@ -2813,7 +2842,9 @@ export function mock<A, B, C, R>(impl: (a: A, b: B, c: C) => R): Mock3<A, B, C, 
 /// })
 /// // pico test: ✓ mock(a, b, c, d)
 /// ```
-export function mock<A, B, C, D, R>(impl: (a: A, b: B, c: C, d: D) => R): Mock4<A, B, C, D, R> { new Mock4<A, B, C, D, R>(impl) }
+export function mock<A, B, C, D, R>(
+  impl: (a: A, b: B, c: C, d: D) => R
+): Mock4<A, B, C, D, R> { new Mock4<A, B, C, D, R>(impl) }
 
 /// Expectations on a mock's calls (`expect(m)` makes one; #70). Arguments and results are
 /// compared like `toEqual`, by their debug form.
@@ -2886,7 +2917,9 @@ export class MockExpect<P, R> {
   /// })
   /// // pico test: ✓ toHaveBeenCalled
   /// ```
-  public toHaveBeenCalled(): void { this.__check(this.mock.calls.length > 0, "to have been called") }
+  public toHaveBeenCalled(): void {
+    this.__check(this.mock.calls.length > 0, "to have been called")
+  }
 
   /// It was called `times` times.
   ///
@@ -3007,7 +3040,9 @@ export function expect<A, R>(m: Mock1<A, R>): MockExpect<A, R> { new MockExpect<
 /// })
 /// // pico test: ✓ expect(Mock2)
 /// ```
-export function expect<A, B, R>(m: Mock2<A, B, R>): MockExpect<[A, B], R> { new MockExpect<[A, B], R>(m) }
+export function expect<A, B, R>(m: Mock2<A, B, R>): MockExpect<[A, B], R> {
+  new MockExpect<[A, B], R>(m)
+}
 /// Expectations on a Mock3's calls (#70).
 ///
 /// @example
@@ -3021,7 +3056,9 @@ export function expect<A, B, R>(m: Mock2<A, B, R>): MockExpect<[A, B], R> { new 
 /// })
 /// // pico test: ✓ expect(Mock3)
 /// ```
-export function expect<A, B, C, R>(m: Mock3<A, B, C, R>): MockExpect<[A, B, C], R> { new MockExpect<[A, B, C], R>(m) }
+export function expect<A, B, C, R>(m: Mock3<A, B, C, R>): MockExpect<[A, B, C], R> {
+  new MockExpect<[A, B, C], R>(m)
+}
 /// Expectations on a Mock4's calls (#70).
 ///
 /// @example
@@ -3035,4 +3072,6 @@ export function expect<A, B, C, R>(m: Mock3<A, B, C, R>): MockExpect<[A, B, C], 
 /// })
 /// // pico test: ✓ expect(Mock4)
 /// ```
-export function expect<A, B, C, D, R>(m: Mock4<A, B, C, D, R>): MockExpect<[A, B, C, D], R> { new MockExpect<[A, B, C, D], R>(m) }
+export function expect<A, B, C, D, R>(m: Mock4<A, B, C, D, R>): MockExpect<[A, B, C, D], R> {
+  new MockExpect<[A, B, C, D], R>(m)
+}

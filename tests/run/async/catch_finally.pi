@@ -11,7 +11,9 @@ println(r)
 println(await Promise.resolve(5).catch((e) => 0))
 println(await Promise.resolve("v").finally(() => println("finally ran")))
 try {
-  const t = await Promise.reject<string>(new Error("nope")).finally(() => println("finally on rejection"))
+  const t = await Promise.reject<string>(new Error("nope")).finally(
+    () => println("finally on rejection")
+  )
   println(t)
 } catch (e) {
   println(`still rejects: ${e.message}`)

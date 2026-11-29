@@ -12,7 +12,9 @@ async function handle(req: Request): Promise<Response> throws TypeError {
 
 const server = await serve({ port: 0 }, handle)
 const conn = await connect(server.addr.port)
-await conn.writeText("GET /a HTTP/1.1\r\nHost: x\r\n\r\nGET /b HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+await conn.writeText(
+  "GET /a HTTP/1.1\r\nHost: x\r\n\r\nGET /b HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
+)
 const text = await conn.text()
 conn.close()
 const n = text.split("HTTP/1.1 200 OK").length - 1

@@ -57,6 +57,16 @@ typedef struct Tls {
     struct Tls *next;
 } Tls;
 
+/* A handshake running on a thread of its own (`pico_tls_start`), and whether its socket was
+ * closed meanwhile: then the handshake's thread closes it when it ends (#334). Under
+ * `table_lock`; kept apart from the session, which a failed handshake frees. */
+typedef struct Handshake {
+    int fd;
+    int close_pending;
+    struct Handshake *next;
+} Handshake;
+static Handshake *handshakes;
+
 static pthread_mutex_t table_lock = PTHREAD_MUTEX_INITIALIZER;
 static Tls *sessions;
 static pthread_once_t psa_once = PTHREAD_ONCE_INIT;
@@ -114,6 +124,9 @@ static int set_nonblocking(int fd, int on) {
     return ioctlsocket((SOCKET)fd, FIONBIO, &v) == 0 ? 0 : -1;
 }
 
+static void sock_close_now(int fd) { closesocket((SOCKET)fd); }
+static void sock_wake(int fd) { shutdown((SOCKET)fd, SD_BOTH); }
+
 /* Waits (up to 100 ms: a shutdown doesn't end a WSAPoll) for what Mbed TLS asked for. */
 static void wait_for(int fd, int r) {
     WSAPOLLFD p = {(SOCKET)fd, (short)(r == MBEDTLS_ERR_SSL_WANT_WRITE ? POLLOUT : POLLIN), 0};
@@ -121,6 +134,10 @@ static void wait_for(int fd, int r) {
 }
 #else
 enum { E_INTR = EINTR, E_AGAIN = EAGAIN, E_RESET = ECONNRESET, E_PIPE = EPIPE };
+
+static void sock_close_now(int fd) { close(fd); }
+/* (Ends a `poll` on the socket in another thread, which a `close` doesn't: macOS waits on.) */
+static void sock_wake(int fd) { shutdown(fd, SHUT_RDWR); }
 
 static int sock_error(void) { return errno == EWOULDBLOCK ? EAGAIN : errno; }
 
@@ -477,12 +494,50 @@ int pico_tls_step(int fd, char *err, size_t errcap) {
 int pico_tls_start(int fd, int mode, const char *host, const char *pem1, size_t n1,
                   const char *pem2, size_t n2, char *err, size_t errcap) {
     if (pico_tls_begin(fd, mode, host, pem1, n1, pem2, n2, err, errcap) < 0) return -1;
+    Handshake h = {fd, 0, NULL};
+    pthread_mutex_lock(&table_lock);
+    h.next = handshakes;
+    handshakes = &h;
+    pthread_mutex_unlock(&table_lock);
+    int r;
     for (;;) {
-        int r = pico_tls_step(fd, err, errcap);
-        if (r <= 0) return r;
+        r = pico_tls_step(fd, err, errcap);
+        if (r <= 0) break;
         wait_for(fd, r == 1 ? MBEDTLS_ERR_SSL_WANT_READ : MBEDTLS_ERR_SSL_WANT_WRITE);
     }
+    pthread_mutex_lock(&table_lock);
+    Handshake **p = &handshakes;
+    while (*p && *p != &h) p = &(*p)->next;
+    if (*p) *p = h.next;
+    int pending = h.close_pending;
+    pthread_mutex_unlock(&table_lock);
+#if defined(__wasi__)
+    (void)pending; /* (no handshake threads) */
+#else
+    if (pending) {
+        /* Closed while it ran (a fetch's `connectTimeout`, an abort): the close happens now
+         * (a failed handshake has already dropped the session). */
+        tls_drop(fd);
+        sock_close_now(fd);
+        snprintf(err, errcap, "TLS: the connection was closed during the handshake");
+        return -1;
+    }
+#endif
+    return r;
 }
+
+#if !defined(__wasi__)
+int pico_tls_close_or_defer(int fd) {
+    pthread_mutex_lock(&table_lock);
+    Handshake *h = handshakes;
+    while (h && h->fd != fd) h = h->next;
+    int defer = h != NULL;
+    if (h) h->close_pending = 1;
+    pthread_mutex_unlock(&table_lock);
+    if (defer) sock_wake(fd);
+    return defer;
+}
+#endif
 
 ptrdiff_t pico_tls_try_read(int fd, void *buf, size_t n) {
     Tls *t = find(fd);

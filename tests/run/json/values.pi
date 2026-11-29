@@ -28,7 +28,9 @@
 class Tree {
   constructor(public name: string, public children: Tree[], public weight: f64?) {}
 }
-const t = JSON.parse<Tree>('{"name":"root","children":[{"name":"a","children":[],"weight":1.5},{"name":"b","children":[{"name":"c","children":[]}]}]}')
+const t = JSON.parse<Tree>(
+  '{"name":"root","children":[{"name":"a","children":[],"weight":1.5},{"name":"b","children":[{"name":"c","children":[]}]}]}'
+)
 println(t.children[1].children[0].name)
 println(JSON.stringify(t))
 

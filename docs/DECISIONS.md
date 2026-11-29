@@ -90,127 +90,128 @@ stated, the reasoning. Entries are grouped by topic, and the spec chapters hold 
 ## Round 2 (spec review)
 | # | Topic | Decision |
 |---|-------|----------|
+| 57 | Docs | Markdown: `PLAN.md` and `PROGRESS.md` at the repo root; `docs/DECISIONS.md` and `docs/spec/NN-chapter.md`. |
 | 58 | Member access | **Implicit members** inside methods (`x` means `this.x` unless a local shadows it), as in Java/C#/Kotlin. `this.` is still allowed. |
 | 59 | Literal suffixes | `10u8`, `1.5f32`, etc. |
 | 60 | Nullable shorthand | `T?` is shorthand for `T \| null`. |
 | 61 | Distinct aliases | `type Meters = distinct f64` creates a new nominal type with zero runtime cost. |
 | 62 | char | A separate `char` type (Unicode scalar value). |
+| 63 | Format specs | Python/Rust-style mini-language after the top-level `:` in `${…}`: fill, align, sign, `#`, `0`, width, precision, type (`d x X o b e E f % ?`). |
 | 64 | Char literals | No special syntax: a one-character string literal (`'a'` or `"a"`) has type `char` when the expected type is `char`, otherwise `string`. |
 | 65 | Multiline strings | Triple-delimited `'''…'''`, `"""…"""` and ```` ```…``` ````, all indent-stripped. Only the backtick form interpolates. |
+| 66 | Regex literals | JS-style `/…/flags` regex literals, validated at compile time. |
 | 67 | String kinds | Only backtick strings interpolate `${…}`. `'…'` and `"…"` have no interpolation but process escapes (`\n`, `\u{…}`), as in JS. |
 | 68 | Structs & GC | Structs may hold GC references (traced wherever they live). `@pod struct` enforces plain data (primitives/pod structs only) for FFI and GPU buffers. |
-| 69 | Equality protocols | Methods `equals`, `hashCode`, `compareTo` (interfaces `Equatable`, `Hashable`, `Comparable`). Structs, enums and tuples derive them automatically; classes opt in with `@derive(Eq, Hash, Ord)`. |
-| 66 | Regex literals | JS-style `/…/flags` regex literals, validated at compile time. |
-| 63 | Format specs | Python/Rust-style mini-language after the top-level `:` in `${…}`: fill, align, sign, `#`, `0`, width, precision, type (`d x X o b e E f % ?`). |
 
 ## Round 5 (expressions & control flow)
 | # | Topic | Decision |
 |---|-------|----------|
+| 69 | Equality protocols | Methods `equals`, `hashCode`, `compareTo` (interfaces `Equatable`, `Hashable`, `Comparable`). Structs, enums and tuples derive them automatically; classes opt in with `@derive(Eq, Hash, Ord)`. |
 | 70 | Loops | C-style `for(;;)`, `for-of`, `while`, `do-while`, and `loop` with `break value`. **No labeled** break/continue. |
 | 71 | if without else | Used as a value it has type `T?` (null when the condition is false). |
 | 72 | Match features | Guards (`if`), or-patterns and ranges, as-bindings (`c as Rect { w, h }`), `is` patterns with bindings and narrowing. |
-| 73 | Operators | Keep `++`/`--` and all compound assignments, including `??=`, `&&=` and `\|\|=`. |
 
 ## Round 6 (functions)
 | # | Topic | Decision |
 |---|-------|----------|
+| 73 | Operators | Keep `++`/`--` and all compound assignments, including `??=`, `&&=` and `\|\|=`. |
 | 74 | Closure capture | By value for `const`, by reference for `let`. Semantics identical to JS; a captured `let` is boxed only when a closure captures it. |
 | 75 | Named args | Any parameter can be passed by name; positional arguments come first. Parameter names are part of the API. |
 | 76 | Overloading | Real overloading by parameter types, resolved statically (most specific wins, ambiguity is an error). |
-| 77 | Rest params | `...args: T[]` and spread `f(...arr)`. |
 
 ## Round 7 (classes & interfaces)
 | # | Topic | Decision |
 |---|-------|----------|
+| 77 | Rest params | `...args: T[]` and spread `f(...arr)`. |
 | 78 | Open/final | Classes can be extended by default (`final class` prevents it). Methods are **final by default** and must be `virtual` to be overridden (C#-style). |
 | 79 | Override | The `override` keyword is required. |
 | 80 | Default methods | Interfaces can have default method implementations, which replace mixins. |
-| 81 | Constructors | TS `constructor`, overloadable, with delegation via `this(...)` and parameter properties. |
 
 ## Round 8 (open questions in ch. 3–6)
 | # | Topic | Decision |
 |---|-------|----------|
+| 81 | Constructors | TS `constructor`, overloadable, with delegation via `this(...)` and parameter properties. |
 | 82 | Overridable keyword | `virtual`. |
 | 83 | Sealed | No `sealed` classes. Exhaustiveness comes from enums and unions only. |
 | 84 | private | Class-private: accessible only inside the class body. |
-| 85 | Globals | Only `const` at module level; module-level `let` is forbidden. Mutable state lives in objects passed explicitly. |
 
 ## Round 9 (scripts & errors)
 | # | Topic | Decision |
 |---|-------|----------|
+| 85 | Globals | Only `const` at module level; module-level `let` is forbidden. Mutable state lives in objects passed explicitly. |
 | 86 | Script body | In the **entry module**, top-level code behaves like the body of `main()`: `let` is allowed, and those bindings are locals that other modules can't see or export. Library modules allow only `const`. |
 | 87 | Throwables | Subclasses of the built-in `Error` class (amended by #150: structs/enums implementing `Throwable` too). |
 | 88 | try expression | `try … catch …` is an expression, e.g. `const n = try parse(s) catch (e: ParseError) 0`. |
 | 89 | Error unions | `throws A \| B`; typed `catch` clauses narrow the union. (`try?`/`try!` were added later, see #141.) |
 | 90 | Stack traces | Always captured on throw and on panic. |
-| 91 | Throws inference | *(Confirmed in round 17)* Private functions and lambdas may omit `throws` (inferred); exported functions must declare it. |
 
 ## Round 10 (modules & packages)
 | # | Topic | Decision |
 |---|-------|----------|
+| 91 | Throws inference | *(Confirmed in round 17)* Private functions and lambdas may omit `throws` (inferred); exported functions must declare it. |
 | 92 | Manifest | `project.json` (JSON, package.json-like). |
 | 93 | Package sources | A central pico registry plus git URLs. |
 | 94 | Specifiers | Extensionless relative imports: `./util` resolves `util.pi`, then `util/index.pi`. |
-| 95 | Stdlib access | Common names are global (print/println, assert, panic, Math, JSON, Map, Set, Array, Promise, Error); the rest is imported from `std/…`. |
 
 ## Round 11 (memory & concurrency)
 | # | Topic | Decision |
 |---|-------|----------|
+| 95 | Stdlib access | Common names are global (print/println, assert, panic, Math, JSON, Map, Set, Array, Promise, Error); the rest is imported from `std/…`. |
 | 96 | Messages | Deep-copied into the receiver's heap. The compiler enforces **Sendable** (no closures, handles, pointers). |
 | 97 | Worker API | Web Worker-like: `new Worker<In, Out>("./job")`, `postMessage`/`onmessage`, the same API on every target. |
 | 98 | Arenas | Both a safe scoped `arena { … }` block (compiler forbids escapes) and an explicit `Arena` object inside `unsafe`. |
-| 99 | Event loop | Implicit, like Node; top-level `await`; the process exits when nothing is pending. |
 
 ## Round 12 (comptime, decorators, reflection, cleanup)
 | # | Topic | Decision |
 |---|-------|----------|
+| 99 | Event loop | Implicit, like Node; top-level `await`; the process exits when nothing is pending. |
 | 100 | Comptime marking | Both automatic constant folding and an explicit `comptime` keyword (consts, blocks, params, `comptime if`). |
 | 101 | Decorator powers | Add members, wrap/register functions, validate (emit diagnostics). They **can't** generate new top-level declarations. |
 | 102 | Reflection cost | Whole-program, on demand: metadata only for types that can reach a reflection call. |
-| 103 | Cleanup | TS `using` with `Disposable`/`AsyncDisposable`. No `defer`. |
 
 ## Round 13 (interop)
 | # | Topic | Decision |
 |---|-------|----------|
+| 103 | Cleanup | TS `using` with `Disposable`/`AsyncDisposable`. No `defer`. |
 | 104 | FFI safety | FFI calls using only primitives, `@pod` structs and `string` are safe. Anything with pointers or callbacks needs `unsafe`. |
 | 105 | C strings | A `string` in an `extern` signature is auto-converted to a temporary NUL-terminated copy. |
 | 106 | JS calls | Both: typed imports through `.d.ts` (`js:` specifiers) and a dynamic `JsValue` escape hatch. |
-| 107 | .d.ts mapping | Best effort: classes/interfaces become nominal handles, simple value shapes are converted to structs, everything else becomes `JsValue`. |
 
 ## Round 14 (stdlib & tooling)
 | # | Topic | Decision |
 |---|-------|----------|
+| 107 | .d.ts mapping | Best effort: classes/interfaces become nominal handles, simple value shapes are converted to structs, everything else becomes `JsValue`. |
 | 108 | Stdlib style | Web/Deno-compatible: fetch, URL, Request/Response, Web Streams, timers, Web Crypto shape; `std/*` covers the rest. |
 | 109 | I/O | **Async only**, with no `*Sync` variants. Scripts use top-level `await`. |
 | 110 | Tests | Vitest-like `describe/test/expect` in `*.test.pi` files. |
-| 111 | Formatter | A few options (indent, lineWidth, quotes, semicolons) under `fmt` in `project.json`. |
 
 ## Round 15 (targets)
 | # | Topic | Decision |
 |---|-------|----------|
+| 111 | Formatter | A few options (indent, lineWidth, quotes, semicolons) under `fmt` in `project.json`. |
 | 112 | Target names | LLVM triples, with short aliases (`windows-x64`, …). |
 | 113 | Linking | Dynamic system libc on every platform; bundled stubs and lld make cross-compiling work without SDKs. |
 | 114 | Windows | MinGW (GNU) ABI. |
-| 115 | Min OS | Modern only: macOS 13+, Windows 10+, Linux 5.x / glibc 2.31. |
 
 ## Round 16 (open questions, part 1)
 | # | Topic | Decision |
 |---|-------|----------|
+| 115 | Min OS | Modern only: macOS 13+, Windows 10+, Linux 5.x / glibc 2.31. |
 | 116 | compareTo | Returns `i32` (negative, zero or positive), as with JS sort comparators. |
 | 117 | Enum patterns | Both positional `Circle(r)` and named `Circle { r }`. |
 | 118 | Interface methods | Implementing an interface method doesn't make it virtual; subclasses can override it only if it's marked `virtual`. |
-| 119 | Meta API | Both quasi-quote code templates (`${}` splicing, parsed and type-checked) and an AST builder API in `std/meta`. |
 
 ## Round 17 (open questions, part 2)
 | # | Topic | Decision |
 |---|-------|----------|
+| 119 | Meta API | Both quasi-quote code templates (`${}` splicing, parsed and type-checked) and an AST builder API in `std/meta`. |
 | 120 | Script functions | Named `function`s in the entry file can use top-level `let`s (closures, as in JS scripts). |
 | 121 | Weak refs | `WeakRef`, `WeakMap`, `WeakSet` and `FinalizationRegistry` (JS-compatible, non-deterministic). |
-| 122 | Package versions | Semver-compatible versions unify; different majors can coexist (Cargo-style). |
 
 ## Round 18 (open questions, part 3)
 | # | Topic | Decision |
 |---|-------|----------|
+| 122 | Package versions | Semver-compatible versions unify; different majors can coexist (Cargo-style). |
 | 123 | Transferables | `postMessage(msg, transfer: [buf])` moves `ArrayBuffer`-like byte buffers without copying; the sender's handle becomes detached. Messages are otherwise deep-copied. |
 | 124 | Inline workers | `new Worker((job: Job) => …)` from a **capture-free** function. |
 | 125 | Pools | `parallelMap` and worker pools in the stdlib. |
@@ -220,70 +221,69 @@ stated, the reasoning. Entries are grouped by topic, and the spec chapters hold 
 | 129 | Vector math | `Vec2/3/4`, `Mat4`, `Quat` ship in `std/math`. |
 | 130 | musl | Extra `*-linux-musl` targets for fully static single-file binaries. |
 | 131 | C export | `@export("c")` builds pico shared/static libraries with a generated `.h`. |
-| 132 | Debugging | DWARF (CodeView/PDB on Windows) plus a DAP debug adapter for VS Code. |
 
 ## Round 19 (open questions, part 4)
 | # | Topic | Decision |
 |---|-------|----------|
+| 132 | Debugging | DWARF (CodeView/PDB on Windows) plus a DAP debug adapter for VS Code. |
 | 133 | Pointer-sized ints | `isize`/`usize` exist for FFI and unsafe code. `.length` and indices are `int` (i64), which is JS-friendly. |
 | 134 | String indexing | `s[i]` returns a `char` (code point). It's O(n), sped up by a cached index; `s.bytes()` gives raw UTF-8. |
 | 135 | Formatter semicolons | Keep the `semicolons` option. |
-| 136 | Structs to JS | Structs cross into JS as plain object copies; classes become handle classes. |
 
 ## Round 20 (open questions, part 5)
 | # | Topic | Decision |
 |---|-------|----------|
+| 136 | Structs to JS | Structs cross into JS as plain object copies; classes become handle classes. |
 | 137 | Async generators | `async function*` and `for await (… of …)`. |
 | 138 | Destructuring defaults | `const { port = 8080 } = opts`, also in parameters. |
 | 139 | Block comments | Not nested (as in JS). |
 | 140 | Tuple spread | `f(...pair)` spreads a tuple into fixed-arity parameters. |
 | 141 | try sugar | `try? e` turns an error into `null` (type `T?`); `try! e` turns an error into a panic. |
 | 142 | switch case lists | `case "build" \| "b":`, the same or-pattern as `match`. |
-| 143 | readonly methods | The `readonly` method modifier marks methods callable through `immutable T`; the compiler checks they don't mutate. |
 
 ## Round 21 (open questions, part 6)
 | # | Topic | Decision |
 |---|-------|----------|
+| 143 | readonly methods | The `readonly` method modifier marks methods callable through `immutable T`; the compiler checks they don't mutate. |
 | 144 | Package names | Scoped names are required: `scope/name` (e.g. `padcom/http-router`). |
 | 145 | Workspaces | `"workspace": ["packages/*"]` in the root `project.json`, with one shared lockfile. |
 | 146 | Overloads + defaults | Allowed; only calls that are actually ambiguous are errors. |
-| 147 | Tail calls | `return tailcall f(…)` is guaranteed (LLVM `musttail`); if it can't be honored, that's a compile error. |
 
 ## Round 22 (closing open questions, part 1)
 | # | Topic | Decision |
 |---|-------|----------|
+| 147 | Tail calls | `return tailcall f(…)` is guaranteed (LLVM `musttail`); if it can't be honored, that's a compile error. |
 | 148 | Lockfile | `project.lock`. |
 | 149 | Regex vs `/` | The JS rule: `/` starts a regex literal only where an expression can begin. |
 | 150 | Lightweight errors | Structs and enums can be thrown when they `implement Throwable`. `Error` subclasses remain the default; lightweight throwables don't capture a stack trace, which is what makes them cheap. |
 | 151 | Release traces | Release binaries keep raw addresses. `pico symbolize` maps them using a separate debug file (`.dbg` / `.pdb` / `.dSYM`). Debug builds are symbolized in-process. |
 | 152 | Comptime limits | 10M evaluation steps by default, configurable with `@comptimeLimit(n)`. |
-| 153 | Comptime diagnostics | `decl.error/warn/note(msg, span?)`, attached to source spans. |
 
 ## Round 23 (closing open questions, part 2)
 | # | Topic | Decision |
 |---|-------|----------|
+| 153 | Comptime diagnostics | `decl.error/warn/note(msg, span?)`, attached to source spans. |
 | 154 | no-gc strings | `str` slices (pointer + length) and `StrBuf<N>` fixed buffers, or arena allocation. In `--no-gc`, only lightweight `Throwable`s can be thrown. |
 | 155 | glibc version | Given as a triple suffix: `x86_64-unknown-linux-gnu.2.35`. The default is 2.31. |
 | 156 | Mobile | Android (`aarch64-linux-android`) and iOS (`aarch64-apple-ios`) come after v1. |
 | 157 | C++ | Out of scope; use `extern "C"` shims. |
 | 158 | Benchmarks | `bench()` in `std/test`, run by `pico bench`. |
-| 159 | Worker call | Function workers support `await w.call(arg)`; file workers use `postMessage`. |
 
 ## Round 24 (stdlib matrix)
 | # | Topic | Decision |
 |---|-------|----------|
+| 159 | Worker call | Function workers support `await w.call(arg)`; file workers use `postMessage`. |
 | 160 | WASI workers | No workers on `wasm32-wasi` (wasi-threads is unstable). |
-| 161 | External processes | A single cross-platform `Command` API in `std/process` (spawn, pipes, exit status, kill, env, cwd), available wherever the platform supports it. Today that's all native targets. It's a compile error on `wasm32-browser`; on `wasm32-wasi` it's unavailable until WASI gains process support. |
 
 ## Round 25 (registry)
 | # | Topic | Decision |
 |---|-------|----------|
-| 162 | Registry | A git-backed index hosted on GitHub (like the crates.io index). Entries point at tagged git sources with content hashes. A web UI can come later. |
+| 161 | External processes | A single cross-platform `Command` API in `std/process` (spawn, pipes, exit status, kill, env, cwd), available wherever the platform supports it. Today that's all native targets. It's a compile error on `wasm32-browser`; on `wasm32-wasi` it's unavailable until WASI gains process support. |
 
 ## Spec format
 | # | Topic | Decision |
 |---|-------|----------|
-| 57 | Docs | Markdown: `PLAN.md` and `PROGRESS.md` at the repo root; `docs/DECISIONS.md` and `docs/spec/NN-chapter.md`. |
+| 162 | Registry | A git-backed index hosted on GitHub (like the crates.io index). Entries point at tagged git sources with content hashes. A web UI can come later. |
 
 ## Implementation decisions
 Made while building the compiler. Entries marked fill gaps in the spec and are
@@ -332,7 +332,7 @@ waiting for the author's review.
 | 201 | Iterators and generators (provisional, P3.23) | Until generic interfaces exist, `Iterator<T>` is a core-library class wrapping a step function `() => T?` (`null`: done; it stays done), so a `T` that is itself nullable can't be iterated faithfully yet. Lazy adapters on it: `map`, `filter`, `take`, `skip`, `zip`, `enumerate`, plus `toArray`, `forEach` and `iterator()` (itself); callbacks can't throw yet. `Iterable<T>` is structural for now: `for-of` accepts an `Iterator<T>` or any class/struct with an `iterator(): Iterator<T>` method (arrays, `Map` (entries as `[K, V]` tuples), `Set`). `function* g(…): Iterator<T> { … }` (and `*method()`) needs the declared return type and becomes `new Iterator(step)`; the step function is a closure whose environment also holds its frame (the state and every local), entered through a dispatch on the state, saving the frame and returning at each `yield v`; `return` (no value) or falling off the end finishes it. `yield*`, `yield` as a value, and sent values aren't supported. Also: comparing anything with `null` is allowed, `return`/`break` joins make `T` + `null` into `T?`, and an untyped lambda takes its result type from the expected function type. |
 | 202 | Modules (provisional, P3.24) | The driver loads the entry file and, depth-first in import order, every module it imports (`./x` → `x.pi`, else `x/index.pi`; `std/x` → the bundled `stdlib/x.pi`, overridable with `PICO_STDLIB`; package specifiers are E0341 until `project.json`). Library modules' top-level code runs once, before the importer's, in that order; the entry runs last. Each module has its own top-level names (private unless `export`ed); a name resolves to the module's own declaration, then its imports (followed through re-exports), then the core library. Supported: `import { a, b as c }`, `import * as ns` (`ns.f(…)`, `ns.CONST`, types `ns.T`), `export` on declarations and `const`s, `export { a as b }`, `export { a } from`, `export * from`. Importing a name a module doesn't export is E0340. Import cycles are fine for declarations; a top-level initializer that reads a global of a module still waiting on this one is E0339. Module-level `let` outside the entry is E0338. Not yet: panic locations inside non-entry modules (MIR locations carry no file), `ns.Type { … }` literals and `new ns.Class()`, packages. |
 | 203 | Lightweight throwables (provisional, P3.20b) | `interface Throwable { message(): string }` is in the core library. Structs implement it as usual; enums may declare `implements Throwable` without methods (enum methods don't exist yet) and their message is their debug form (`ParseFail.Unexpected(ch: 'z', at: 9)`). Thrown values travel boxed (one allocation, unlike the spec's "no allocation": a fixed-size inline slot is a later optimization) with a per-type tag beside the pending-exception slot (0: an `Error` object); no stack trace is captured. `catch (e: T)` for a throwable type tests the tag and matches by value (patterns with fields work); `catch (e)` and `catch (e: Error)` catch `Error`s only; `catch (_)`, `try?` and `try!` catch everything. Throwable types appear in `throws` and in inference like classes, covered only by themselves. Uncaught: `uncaught <Type>: <message>`. Generic throwable structs aren't supported. |
-| 204 | Destructuring and spread (provisional, P3.25) | Destructuring is desugared in the resolver. Object patterns `{ x, y: py, port = 8080 }` read fields from a temporary; a default applies when the field is `null` (`field ?? default`). Array/tuple patterns read elements by index; `[first, ...rest]` takes `rest = xs.slice(i)` (arrays only, last position only, E0318 otherwise). Destructured parameters (functions, methods, lambdas) get a hidden name and are destructured at the start of the body. `[a, b] = value` evaluates `value` first, then assigns each element (so `[a, b] = [b, a]` swaps). Array spread `[...a, x, ...b]` builds a new array (`a.concat([x]).concat(b)`; `[...a]` copies). Not yet: `...rest` in object patterns (needs anonymous object types; the §4.1 example's `...rest` is the one part not covered), defaults in array patterns, object destructuring assignment. |
+| 204 | Destructuring and spread (provisional, P3.25) | Destructuring is desugared in the resolver. Object patterns `{ x, y: py, port = 8080 }` read fields from a temporary; a default applies when the field is `null` (`field ?? default`). Array/tuple patterns read elements by index; `[first, ...rest]` takes `rest = xs.slice(i)` (arrays only, last position only, E0318 otherwise). Destructured parameters (functions, methods, lambdas) get a hidden name and are destructured at the start of the body. `[a, b] = value` evaluates `value` first, then assigns each element (so `[a, b] = [b, a]` swaps). Array spread `[...a, x, ...b]` builds a new array (`a.concat([x]).concat(b)`; `[...a]` copies). Object `...rest` came later (decision 373). Not yet: defaults in array patterns, object destructuring assignment. |
 | 205 | `using` (provisional, P3.26) | `using x = init` desugars to `const x = init` and a `try { rest of the block } finally { x?.dispose() }`, so resources are disposed in reverse order on every way out: normal end, `return`/`break`/`continue`, exceptions and panics (through the `finally` guards). A `null` value is skipped. Any value with a `dispose()` method qualifies (structurally); the core library's `interface Disposable { dispose(): void }` exists for `implements`. An exception thrown by `dispose()` replaces the one in flight (no `SuppressedError` yet). `await using` comes with async (P5.3); `using` at a module's top level isn't supported yet. |
 | 206 | GC roots and type maps (provisional, P4.1) | Precise roots through a **shadow stack**: a function whose locals hold references keeps them in one frame `{ prev, map, locals… }` linked from `pico_gc_top`, zeroed and pushed at entry, popped before `return` and `tailcall`; panic guards save and restore the top. The frame map names each root and gives its offset and layout. Globals that hold references (and the pending-exception slot) form a table the entry function registers. Type maps (`PicoLayout`) list the byte offsets of reference words in one element; a heap object of n bytes holds n / size elements (array storage). Enum payload words are listed too (the variant decides what they hold), so the collector validates every candidate pointer against the heap and accepts interior pointers; nothing moves. Collections happen only at **safepoints** (function entry and loop headers check `pico_gc_requested`), never inside an allocation, so runtime functions and partially evaluated statements never see one. `std/gc` exports `gc` (static `collect`, `collectYoung`, `pause`, `resume`, `stats`, `dumpRoots`) and `GcStats`, over `__gc_*` builtins; the interpreter implements `dumpRoots` the same way and has no collector (statistics are zero). `dumpRoots()` prints the non-null named roots per active function, innermost first, then globals; enum payloads and closure environments aren't listed (the interpreter can't tell a closure without captures from one with). |
 | 207 | Mark-sweep heap (provisional, P4.2) | The native heap is 64 KiB blocks: small objects (up to 8 KiB with their 16-byte header) live in cells of 27 size classes, bump-allocated in fresh blocks and from swept free lists afterwards; larger objects get their own block run. A hash table from block number to block validates pointers (interior ones too). A full, non-moving, precise mark-sweep collection runs at a safepoint once the bytes in use reach a threshold (twice what survived the last collection, at least 8 MiB); empty blocks are reused (16 spares) or returned to the system. `PICO_GC_STRESS=1` collects at every safepoint after an allocation; the golden harness runs every native fixture that way too. One heap per process until threads exist (P5.5). |
@@ -501,4 +501,8 @@ waiting for the author's review.
 | 370 | Mocks in std/test (#70) | pico has no callable objects or variadic generics, so a mock can't be a function and an object holding its calls at once (Vitest's `vi.fn`). The user chose (2026-11-28) `mock(impl)`: overloads by arity (0–4 parameters) return `Mock0<R>` … `Mock4<A, B, C, D, R>`, each extending `MockCalls<P, R>` (the recording: `calls: P[]`, `results: R[]`, `callCount`, `returns`, `returnsOnce`, `reset`) with a `readonly fn` of the mocked type; `P` is the argument, a tuple for two or more, `void` for none. `expect(m)` has one overload per `MockN` (an exact class beats `expect<T extends object>`; `MockCalls` itself, a base, lost to it) and returns `MockExpect<P, R>`: `toHaveBeenCalled`, `…Times`, `…With`, `toHaveBeenLastCalledWith`, `toHaveReturnedWith`, by debug form like `toEqual`, and `.not`. Not done: interface mocks (`mockOf<I>()`, comptime codegen), and `impl` with `throws`. |
 | 371 | `pico test --coverage` (#70) | Lines and branches with lcov (the user's choice, 2026-11-28). A MIR pass (`pico_mir::coverage`, after lowering, when `pico run` sees `PICO_COVERAGE=<dir>`) counts the program's own functions (not `track_caller`, i.e. core and `std/`; not files under the stdlib directory or `*.test.pi`): each block with a source line starts with a `CovHit(id, count)` call (the block's code moves to a new block, so predecessors don't change), and each edge of a `Branch` gets its own counter block (exact counts per way). Blocks ending in `return` now carry the return's location (`BasicBlock::term_loc`), so `return` lines and functions that only return count. Native code calls `pico_cov_hit` in the C runtime (counters allocated at the first hit, atomic increments, written at exit to `<dir>/<pid>.counts` naming the executable, whose map `<exe>.covmap` the driver writes next to it); the interpreter counts in a process-wide table and writes its counts and map after the run; WasmGC and WASI leave counters out. `pico test` merges the runs by source file and line (a branch by its line and place on it, since each test file is a program of its own), prints lines and branches per file, and writes `coverage/lcov.info`. The instrumented MIR has its own cache key (the key hashes the MIR). Generic functions never instantiated don't appear (no MIR). |
 | 372 | Test isolation stays processes (#70) | The box asked for worker-based isolation. Each test file already runs as its own process, in parallel (`-j`): a crash, a panic outside a test, `exit` or a leaked global ends only that file. Workers would start faster but share one process, so any of those would end every file. Decided 2026-11-28: not doing it. |
+| 373 | Anonymous object types and object `...rest` (#53) | The user's call (2026-11-26): structural `{ a: int, b: string }` types inferred from literals. pico has no structural layout of its own, so each set of field names is one generic struct the resolver makes on first use (`{a, b}<A, B>`, one type parameter per field, interned by the sorted names): two anonymous types are the same exactly when names and field types are, and generic inference gives an untyped literal's field types. A literal `{ … }` with only name keys builds that struct when nothing else is expected (a struct, a `Map`, a discriminated union and the other existing cases still win). Fields are in name order, so `${v:?}` and `JSON.stringify` list keys sorted, not in source order as JS would. `const { a, ...rest } = v` binds `rest` to the anonymous object of `v`'s other fields (non-private ones for a class instance), copied (HIR `RestOf`); its field names are only known after type checking, so when that struct doesn't exist yet the checker asks for it (`Types::anon_requests`) and the driver resolves and checks once more with it made up front (`Modules::anon_shapes`): only programs that use such a rest pay the second pass. Completes decision 204's object patterns. Not done: structural width subtyping (a `Point` isn't a `{ x, y }`), spreads into anonymous literals. |
+| 374 | `match` on an enum as a decision tree (#53) | Arms were tested one after another, each reading the tag and comparing it again (LLVM often folded that in release builds; the interpreter and debug builds paid for it). MIR gains `Terminator::Switch { value, cases, otherwise }` (LLVM `switch`, nested `if`s on WasmGC, a lookup in the interpreter; constant switches fold to a `goto`). A `match` on an enum whose arms are variant patterns, or-patterns of them, `_` or bindings (two or more of them variant tests) reads the tag once and switches to one block per variant, which tries only the arms that can match that variant, in source order, without testing the tag again (their fields' patterns as before); each arm's body is lowered once and shared. A guard is lowered once, so a guarded arm must be for one variant; anything else (literals, nullable scrutinees, unions, `unknown`) keeps the sequential form. Coverage (371) counts each case of a `Switch` as a way of a branch. |
+| 375 | The formatter breaks lines, spaces operators, adds and removes semicolons, adds blank lines (#79) | Still token-based (decision 265), so each rule is what tokens can decide safely. **Operators:** one space around a binary operator (one after an operand: a name, a literal, `)` except a condition's, `]`, `}`); `<`, `>`, `>>`, `>>>` and `..` are kept as written (comparisons and generics look alike: `A<B<C>>` ends in `>>`), and so is an operator's name after `operator`. **Long lines:** a line over `lineWidth` breaks after the opening bracket of its outermost non-empty bracket pair that opens and closes on it (the widest at that depth; never a condition's `if (`/`for (`/`while (`, whose `(` can't end a line), after each comma directly inside it (not one inside a generic's `<…>`), and before the closing bracket; then the file is laid out again, up to ten rounds for nested brackets. No trailing comma is added. **Semicolons:** only at line ends in blocks of statements (not `match`/`switch` arms, `class`/`struct`/`enum`/`interface` bodies or object and type literals, told by what comes before the `{`), and only where the next line doesn't close the block: a block's last statement keeps or lacks its `;`, since that decides the block's value. `semicolons: true` adds one after a line ending an operand unless the next line continues the expression, it's a decorator's line, or it ends a condition whose body is on the next line. Checked on the repository: adding them to every test fixture changed no program's output, and taking them out again gave the original files. **Blank lines:** when the `blankLines` rule is on, `pico fmt` applies its fixes and lays the file out again. `pico fmt` now finds the `project.json` of a file given by a bare relative name (`pico fmt a.pi` looked in `""`). The repository's sources were reformatted with it (77 files; `tests/fail` unchanged, so diagnostic positions stay). |
 | 376 | Web Crypto: RSA, Ed25519, key formats, wrapKey/unwrapKey, deriveKey (#69) | The user's call (2026-11-29, revised): reuse the bundled Mbed TLS rather than writing RSA in pico, and vendor ref10-derived Ed25519 (`third_party/ed25519`, orlp/ed25519 under zlib: compact, RFC 8032 test vectors pass) since Mbed TLS 3.6 has no EdDSA. New `pico_crypto_op` kinds: 19 RSA key pair, 20/21 RSA sign/verify (PKCS#1 v1.5, PSS), 22/23 RSA-OAEP, 24/25 EC keys to/from PKCS#8 and SPKI, 26 AES-KW (RFC 3394), 27 Ed25519, 28 RSA components (JWK). RSA keys are held as DER (private PKCS#8, public SPKI) and parsed per operation; Mbed TLS writes PKCS#1/SEC1, so the runtime wraps them in a PKCS#8 PrivateKeyInfo itself. Ed25519 (and X25519) DER is a fixed prefix plus the 32 bytes, done in pico; so is an EC public key's SPKI. JWK (`JsonWebKey`, `exportKey("jwk", …)` and `importKey("jwk", …)` overloads) is pico over base64url; it's serialized by hand without unset members (`JSON.stringify` writes `null`s, which a JWK can't have), so a JWK fits RSA-OAEP wrapping. `wrapKey`/`unwrapKey` export then encrypt (AES-KW, AES-GCM/CBC/CTR, RSA-OAEP) and decrypt then import, checking `wrapKey`/`unwrapKey` usages instead of `encrypt`/`decrypt`; `deriveKey` is `deriveBits` (an HMAC key's default length: its hash's block size) then a raw import. Checked against OpenSSL: it reads the exported PKCS#8/SPKI keys (RSA, P-384, Ed25519) and verifies their RSA and Ed25519 signatures. Still to do: crypto on the WasmGC backend (WebCrypto there). |
+| 377 | Anonymous objects are shared references (#53, supersedes 373's value semantics) | 373 made each anonymous object type a generic *struct*, so an object was copied when assigned or passed: a function's `o.count += 1` wasn't seen by its caller, unlike TypeScript, which code ported from TS (drone-configurator) would hit silently. The user's call (2026-11-29): they're objects shared by reference, as in JavaScript. The resolver now makes each one a generic *class* (same interning by sorted field names, so structural typing is unchanged); a literal or a `...rest` is a new object (`Rvalue::New` and its fields), assignment and passing share it, mutation is seen by every holder, and `==` is identity, as `===` in JS. `...rest` stays a shallow copy (its fields' objects are shared), as in JS. Shown and written as JSON as before. |
