@@ -213,7 +213,9 @@ function __nfcPair(a: int, b: int): int {
   if (a >= 0x1100 && a < 0x1100 + 19 && b >= 0x1161 && b < 0x1161 + 21) {
     return 0xAC00 + ((a - 0x1100) * 21 + (b - 0x1161)) * 28
   }
-  if (a >= 0xAC00 && a < 0xAC00 + 11172 && (a - 0xAC00) % 28 == 0 && b > 0x11A7 && b < 0x11A7 + 28) {
+  if (a >= 0xAC00 && a < 0xAC00 + 11172 && (
+    a - 0xAC00
+  ) % 28 == 0 && b > 0x11A7 && b < 0x11A7 + 28) {
     return a + (b - 0x11A7)
   }
   return __idna().compose.get(a * 0x110000 + b) ?? -1
@@ -340,7 +342,9 @@ function __idnaValidLabel(label: int[], bidiDomain: bool): bool {
     if (n[i] != label[i]) return false
   }
   // Without CheckHyphens, a label still can't start with "xn--".
-  if (label.length >= 4 && label[0] == 120 && label[1] == 110 && label[2] == 45 && label[3] == 45) return false
+  if (label.length >= 4 && label[0] == 120 && label[1] == 110 && label[2] == 45 && label[
+    3
+  ] == 45) return false
   if (__idnaIsMark(label[0])) return false
   for (const c of label) {
     if (c == 46) return false
@@ -357,7 +361,9 @@ function __idnaValidLabel(label: int[], bidiDomain: bool): bool {
     if (j < 0 || (__idnaJoin(label[j]) != "L" && __idnaJoin(label[j]) != "D")) return false
     let k = i + 1
     while (k < label.length && __idnaJoin(label[k]) == "T") k += 1
-    if (k >= label.length || (__idnaJoin(label[k]) != "R" && __idnaJoin(label[k]) != "D")) return false
+    if (k >= label.length || (
+      __idnaJoin(label[k]) != "R" && __idnaJoin(label[k]) != "D"
+    )) return false
   }
   // CheckBidi (RFC 5893), in a domain with right-to-left labels.
   if (bidiDomain) {
@@ -372,10 +378,14 @@ function __idnaValidLabel(label: int[], bidiDomain: bool): bool {
     for (const c of label) {
       const b = __idnaBidi(c)
       if (rtl) {
-        if (!(b == "R" || b == "AL" || b == "AN" || b == "EN" || b == "ES" || b == "CS" || b == "ET" || b == "ON" || b == "BN" || b == "NSM")) return false
+        if (!(
+          b == "R" || b == "AL" || b == "AN" || b == "EN" || b == "ES" || b == "CS" || b == "ET" || b == "ON" || b == "BN" || b == "NSM"
+        )) return false
         if (b == "EN") en = true
         if (b == "AN") an = true
-      } else if (!(b == "L" || b == "EN" || b == "ES" || b == "CS" || b == "ET" || b == "ON" || b == "BN" || b == "NSM")) {
+      } else if (!(
+        b == "L" || b == "EN" || b == "ES" || b == "CS" || b == "ET" || b == "ON" || b == "BN" || b == "NSM"
+      )) {
         return false
       }
     }
@@ -464,7 +474,15 @@ function __domainToAscii(domain: string): string? {
   }
   for (let i = 0; i < decoded.length; i++) {
     const l = decoded[i]
-    const wasPuny = labels[i].length >= 4 && labels[i][0] == 120 && labels[i][1] == 110 && labels[i][2] == 45 && labels[i][3] == 45
+    const wasPuny = labels[i].length >= 4 && labels[i][0] == 120 && labels[i][1] == 110 && labels[
+      i
+    ][
+      2
+    ] == 45 && labels[
+      i
+    ][
+      3
+    ] == 45
     if (!__idnaValidLabel(l, bidiDomain)) {
       // (A Punycode label's decoded text gets the checks; it can't start with "xn--" itself.)
       failed = true

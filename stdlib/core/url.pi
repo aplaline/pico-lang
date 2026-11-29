@@ -569,8 +569,8 @@ class URL {
           }
         }
       } else {
-        // An opaque host: kept, percent-encoded.
-        host = __decode(host, false).toLowerCase()
+        // An opaque host: kept as written (case too), percent-encoded.
+        host = __decode(host, false)
         for (const c of host) {
           if (c == ' ' || c == '#' || c == '%' || c == '/' || c == ':' || c == '<' || c == '>' || c == '?' || c == '@' || c == '[' || c == '\\' || c == ']' || c == '^' || c == '|') {
             this.fail(input)

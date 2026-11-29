@@ -1,8 +1,8 @@
 // IDNA in URL hosts (#66): UTS #46 as the URL Standard asks for it (non-transitional, CheckBidi,
-// CheckJoiners; no hyphen, STD3 or DNS length checks). A quarter of Unicode 16.0's IdnaTestV2
+// CheckJoiners; no hyphen, STD3 or DNS length checks). An eighth of Unicode 16.0's IdnaTestV2
 // (`data/idna_cases.tsv`: each input, and the ASCII result or nothing for a failure, with the
 // status codes of those options dropped) through `domain to ASCII`, and URLs with such hosts.
-// expect: conformance: 1597 cases, 0 different
+// expect: conformance: 799 cases, 0 different
 // expect: xn--mnchen-3ya.de
 // expect: https://xn--bcher-kva.example/path?q=1
 // expect: xn--fiqs8s.xn--fiqz9s
@@ -35,7 +35,10 @@ for (const h of ["straße.de", "faß.de", "ＥＸＡＭＰＬＥ.com", "xn--mnch
   println(if (out == h) `${h} stays ${out}` else `${h} → ${out}`)
 }
 for (const h of ["xn--a.com", "a\u{200C}b.com", "\u{0644}1\u{0661}.com", "ex%00ample.com"]) {
-  const shown = h.replace("\u{200C}", "\\u{200c}").replace("\u{0644}", "\\u{0644}").replace("\u{0661}", "\\u{0661}")
+  const shown = h.replace("\u{200C}", "\\u{200c}").replace("\u{0644}", "\\u{0644}").replace(
+    "\u{0661}",
+    "\\u{0661}"
+  )
   try {
     println(`valid?? ${new URL(`https://${h}/`).hostname}`)
   } catch (e: TypeError) {

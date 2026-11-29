@@ -157,9 +157,13 @@ pub(crate) fn write(
 /// object caching it, which only code that reads the data creates (globals are there anyway;
 /// dead code is gone by then, so only programs that use the data have it).
 fn uses_unicode_data(map: &str) -> bool {
-    ["pico.classinfo.__UniData", "pico.classinfo.__IntlData", "pico.classinfo.__IdnaData"]
-        .iter()
-        .any(|sym| map.contains(sym))
+    [
+        "pico.classinfo.__UniData",
+        "pico.classinfo.__IntlData",
+        "pico.classinfo.__IdnaData",
+    ]
+    .iter()
+    .any(|sym| map.contains(sym))
 }
 
 /// Whether the map names `path` as a whole: followed by what ends a path there (`:(.text)`,
