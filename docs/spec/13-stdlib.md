@@ -65,7 +65,7 @@ const users = await res.json<User[]>()        // typed, generated like JSON.pars
 | `std/meta` | decorator/comptime API (§11) |
 | `std/js` | `JsValue`, `js.global` (wasm32-browser) |
 | `std/test` | `describe`, `test`, `expect`, mocks (§14) |
-| `std/math` | vectors/matrices (`Vec2/3/4`, `Mat4`, `Quat` with operator overloads), bigint, random |
+| `std/math` | vectors/matrices (`Vec2/3/4`, `Mat3`, `Mat4`, `Quat`, and `f32` ones, with operator overloads), bigint, random |
 | `std/collections` | `Deque`, `PriorityQueue`, `SortedMap`, `SortedSet`, `MultiMap`, `LinkedList`, `LruCache`, `BitSet` |
 | `std/encoding` | base64, hex, utf-16, csv, toml |
 | `std/fmt` | `Formattable`, padding/number formatting helpers, `wrap` |
@@ -458,10 +458,18 @@ included, both rejecting with an `AbortError` whose `cause` says what timed out;
 `content-length` is larger and as soon as a chunked or unsized body passes it (#136). The
 response body is read whole before `fetch` resolves. `ResponseInit` `{ status,
 statusText, headers }`; a body (`BodyInit`) is a `string` (`text/plain;charset=UTF-8`), a
-`Uint8Array`, a `ReadableStream<Uint8Array>` (sent chunked) or `URLSearchParams` (form
-encoded). Bodies have `body` (a stream), `bodyUsed`, `bytes()`, `arrayBuffer()`, `text()` and
-`json<T>()` (as `JSON.parse<T>`), each readable once; `clone()` on a `Request` or `Response`
-copies it before then (a streamed body is split with `tee`), and throws a `TypeError` after. `Response.json<T>(data, init)` and
+`Uint8Array`, a `ReadableStream<Uint8Array>` (sent chunked), `URLSearchParams` (form
+encoded) or `FormData` (`multipart/form-data` with a random boundary; #66). Bodies have `body` (a
+stream), `bodyUsed`, `bytes()`, `arrayBuffer()`, `text()`, `json<T>()` (as `JSON.parse<T>`) and
+`formData()` (a multipart or form-encoded body: text fields as `string`s, file fields as
+`File`s), each readable once; `clone()` on a `Request` or `Response`
+copies it before then (a streamed body is split with `tee`), and throws a `TypeError` after.
+`FormData` (Web shape: `append(name, value)` with a string, or a `Blob` and a file name,
+`set`, `get`, `getAll`, `has`, `delete`, `keys`, `values`, `entries`, iteration) holds
+`FormDataEntryValue = string | File`; `File` is a `Blob` with `name` and `lastModified`
+(`new File(parts, name, { type, lastModified })`). Names and file names are sent with `"`, CR
+and LF percent-encoded and text values with CR LF line breaks, as browsers send them.
+`Response.json<T>(data, init)` (`data` may be an object literal: an anonymous object, #53) and
 `Response.redirect(url, status = 302)` build responses; `ok`, `status`, `statusText`, `url`,
 `redirected`. Header fields are a `HeadersInit = [string, string][] | Map<string, string> |
 Headers`, so a map literal works where they're expected, as in JS: `fetch(url, { headers: {
@@ -688,7 +696,12 @@ statics `of`, `zero`, `one`, `unitX`…), `Quat` (`fromAxisAngle`, `fromEuler`, 
 `fromColumnMajor`, `translation`, `scaling`, `rotation(axis, angle)`, `rotationX/Y/Z`,
 `fromQuat`, `perspective`, `orthographic`, `lookAt`, `*` with a `Mat4` or `Vec4`,
 `transformPoint`, `transformDirection`, `transpose`, `determinant`, `invert(): Mat4?`,
-`toArray`). `BigInt` is an arbitrary-precision integer class (`BigInt.of(n)`, `BigInt.parse(s,
+`toArray`) and `Mat3` (#60: 2D transforms on `Vec2` points and directions: `translation`,
+`scaling`, `rotation(angle)`; `fromMat4`, `normalMatrix(m4)`, `*` with a `Mat3` or `Vec3`,
+`transpose`, `determinant`, `invert(): Mat3?`). The same in `f32`: `Vec2f`, `Vec3f`, `Vec4f`,
+`Mat3f`, `Mat4f` (shown in `f32`'s own shortest form; no `f32` quaternion: `Mat4f.rotation` is
+direct). `BigInt` is an arbitrary-precision integer class (literals `10n`; multiplication
+Karatsuba past 32 limbs, division Knuth's algorithm D) (`BigInt.of(n)`, `BigInt.parse(s,
 radix)` throwing `SyntaxError`, `+ - * / %` truncating like JavaScript, `& | ^` and `not()` on two's complement values of any
 width, `shiftLeft(n)`/`shiftRight(n)` (JavaScript's `<<`/`>>`, rounding down; #60), `pow`, `abs`,
 `compareTo`, `equals`, `toInt`, `toNumber`, `toString()`, `toStringRadix(r)`). `Random` is a
@@ -738,14 +751,21 @@ combining marks; 2 for East Asian wide characters and emoji). Decision 344.
 Both the `crypto` global and `std/crypto` run on Mbed TLS (3.6 LTS, vendored in
 `third_party/mbedtls`), natively and in the interpreter alike. The global follows Web Crypto:
 `getRandomValues(u8)` (at most 65536 bytes), `randomUUID()` and `subtle`. `subtle` has
-`digest`, `importKey`/`exportKey` (`"raw"` only), `generateKey` (HMAC, AES-GCM, AES-CBC, AES-CTR; ECDSA P-256/P-384
-and ECDH P-256/P-384/X25519 key pairs), `sign`/`verify` (HMAC; ECDSA with `r ‖ s` signatures),
-`encrypt`/`decrypt` (AES-GCM, 128-bit tags; AES-CBC with `iv` and PKCS#7 padding, a wrong padding
-rejecting as `AuthenticationFailed`; AES-CTR with `counter` and its `length` in bits, #69) and `deriveBits` (ECDH, HKDF, PBKDF2). Algorithm
+`digest`, `importKey`/`exportKey` (`"raw"`, `"pkcs8"`, `"spki"` and `"jwk"`, a `JsonWebKey`; #69),
+`generateKey` (HMAC, AES-GCM, AES-CBC, AES-CTR, AES-KW; ECDSA P-256/P-384, ECDH
+P-256/P-384/X25519, Ed25519 and RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP (`modulusLength` 1024 to
+8192, `publicExponent`, `hash`) key pairs), `sign`/`verify` (HMAC; ECDSA with `r ‖ s` signatures;
+Ed25519; RSASSA-PKCS1-v1_5 and RSA-PSS with `saltLength`), `encrypt`/`decrypt` (AES-GCM, 128-bit
+tags; AES-CBC with `iv` and PKCS#7 padding, a wrong padding rejecting as `AuthenticationFailed`;
+AES-CTR with `counter` and its `length` in bits; RSA-OAEP with `label`), `deriveBits` and
+`deriveKey` (ECDH, HKDF, PBKDF2), and `wrapKey`/`unwrapKey` (any format; AES-KW, AES-GCM/CBC/CTR or
+RSA-OAEP). RSA and the DER formats run on Mbed TLS; Ed25519 is the vendored ref10-derived
+`third_party/ed25519` (Mbed TLS has no EdDSA); a JWK is written without its unset members. Algorithm
 parameters are one struct, `Algorithm`, built from object literals (`{ name: "AES-GCM", iv }`).
 Results are `Uint8Array`s, failures reject with `CryptoError` (`kind`: `InvalidArgument`,
 `InvalidAccess`, `AuthenticationFailed`, `Internal`), and `CryptoKey` holds its bytes. A key's
-`usages` are enforced (`sign`, `verify`, `encrypt`, `decrypt`, `deriveBits`; another use is
+`usages` are enforced (`sign`, `verify`, `encrypt`, `decrypt`, `deriveBits`, `deriveKey`,
+`wrapKey`, `unwrapKey`; another use is
 `InvalidAccess`), and a raw ECDSA/ECDH public key must be a point on its curve.
 
 `std/crypto` is synchronous: `digest(alg, data)` and `hmac(alg, key, data)` (SHA-1, SHA-224,
@@ -755,4 +775,4 @@ hashes (`createHash(alg)`: `update(data)` any number of times, then `digest()` o
 ciphertext then the tag) and `open` (which throws `CryptoError` when the data doesn't
 authenticate), `EcKeyPair.generate(curve)` / `fromPrivateKey`, with `sign(hash, message)`
 (deterministic ECDSA, RFC 6979) and `agree(peerPublic)` (ECDH), `ecdsaVerify`,
-`timingSafeEqual` and `randomBytes`. Ed25519 and RSA aren't available yet.
+`timingSafeEqual` and `randomBytes`. Ed25519 and RSA are `crypto.subtle`'s only (above).

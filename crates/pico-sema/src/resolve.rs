@@ -4228,7 +4228,10 @@ impl Resolver {
             format!("cannot find `{name}` in this scope"),
         )
         .primary(span, "not found");
-        if let Some(s) = self.suggest(name) {
+        if name == "BigInt" {
+            // (Also what a `10n` literal needs, #60.)
+            d = d.help("`BigInt` (and `10n` literals) come from `std/math`: `import { BigInt } from \"std/math\"`");
+        } else if let Some(s) = self.suggest(name) {
             d = d.help(format!("a name with a similar spelling exists: `{s}`"));
         }
         self.diags.push(d);

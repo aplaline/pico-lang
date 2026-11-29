@@ -85,6 +85,7 @@ impl<'a> Lexer<'a> {
             TokenKind::Ident(_)
             | TokenKind::Int { .. }
             | TokenKind::Float { .. }
+            | TokenKind::BigInt(_)
             | TokenKind::Str(_)
             | TokenKind::Template(_)
             | TokenKind::TemplateTail { .. }
@@ -353,6 +354,26 @@ impl<'a> Lexer<'a> {
             self.bump();
         }
         let suffix_text = &self.src[suffix_start..self.pos];
+        // `10n`: a `bigint` literal (#60), any size; its digits go to `BigInt.parse`.
+        if suffix_text == "n" {
+            if is_float {
+                self.error(
+                    codes::INVALID_NUMBER,
+                    "a bigint literal is an integer",
+                    suffix_start,
+                    self.pos,
+                    "not allowed on a float literal",
+                );
+            }
+            let prefix = match radix {
+                16 => "0x",
+                8 => "0o",
+                2 => "0b",
+                _ => "",
+            };
+            self.push(TokenKind::BigInt(format!("{prefix}{text}")), start);
+            return;
+        }
         let mut suffix = None;
         if !suffix_text.is_empty() {
             match NumSuffix::parse(suffix_text) {
