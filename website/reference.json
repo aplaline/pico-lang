@@ -48,6 +48,7 @@
     "Iterator": "core#Iterator",
     "JSON": "core#JSON",
     "JsonError": "core#JsonError",
+    "JsonWebKey": "core#JsonWebKey",
     "KeyAlgorithm": "core#KeyAlgorithm",
     "Listener": "core#Listener",
     "Map": "core#Map",
@@ -454,7 +455,7 @@
               "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const params: Algorithm = { name: \"AES-GCM\", iv: crypto.getRandomValues(new Uint8Array(12)) }\n  const sealed = await crypto.subtle.encrypt(params, key, new TextEncoder().encode(\"hi\"))\n  println(sealed.length)   // 18 (2 bytes of ciphertext + a 16-byte tag)\n}"
             }
           ],
-          "source": "core/crypto.pi:228",
+          "source": "core/crypto.pi:234",
           "members": [
             {
               "name": "name",
@@ -462,7 +463,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"AES-GCM\"</code>, <code>\"HMAC\"</code>, <code>\"ECDSA\"</code>, <code>\"ECDH\"</code>, <code>\"HKDF\"</code>, <code>\"PBKDF2\"</code>; any\ncase), or, for <code>digest</code>, the hash's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:231",
+              "source": "core/crypto.pi:237",
               "members": []
             },
             {
@@ -471,7 +472,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …) for HMAC, ECDSA, HKDF and PBKDF2. HMAC falls back on the key's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:233",
+              "source": "core/crypto.pi:239",
               "members": []
             },
             {
@@ -480,7 +481,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve for <code>generateKey</code> and <code>importKey</code> of ECDSA (<code>\"P-256\"</code>, <code>\"P-384\"</code>) and ECDH keys\n(also <code>\"X25519\"</code>).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:236",
+              "source": "core/crypto.pi:242",
               "members": []
             },
             {
@@ -489,7 +490,7 @@
               "signature": "length?: int",
               "doc": "<p>The key length in bits for <code>generateKey</code> (AES-GCM: 128, 192 or 256; HMAC: 256 unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:238",
+              "source": "core/crypto.pi:244",
               "members": []
             },
             {
@@ -498,7 +499,7 @@
               "signature": "iv?: Uint8Array",
               "doc": "<p>AES-GCM's nonce (required; 12 bytes is usual), or AES-CBC's initialization vector (16\nbytes).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:241",
+              "source": "core/crypto.pi:247",
               "members": []
             },
             {
@@ -507,7 +508,7 @@
               "signature": "counter?: Uint8Array",
               "doc": "<p>AES-CTR's initial counter block (16 bytes); <code>length</code> is then how many of its rightmost\nbits count up (#69).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:244",
+              "source": "core/crypto.pi:250",
               "members": []
             },
             {
@@ -516,7 +517,7 @@
               "signature": "additionalData?: Uint8Array",
               "doc": "<p>AES-GCM's authenticated, unencrypted data (none unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:246",
+              "source": "core/crypto.pi:252",
               "members": []
             },
             {
@@ -525,7 +526,7 @@
               "signature": "tagLength?: int",
               "doc": "<p>AES-GCM's tag length in bits: only 128 (the default) is supported.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:248",
+              "source": "core/crypto.pi:254",
               "members": []
             },
             {
@@ -534,7 +535,7 @@
               "signature": "public?: CryptoKey",
               "doc": "<p>ECDH's peer public key, for <code>deriveBits</code>.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:250",
+              "source": "core/crypto.pi:256",
               "members": []
             },
             {
@@ -543,7 +544,7 @@
               "signature": "salt?: Uint8Array",
               "doc": "<p>The HKDF or PBKDF2 salt (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:252",
+              "source": "core/crypto.pi:258",
               "members": []
             },
             {
@@ -552,7 +553,7 @@
               "signature": "info?: Uint8Array",
               "doc": "<p>HKDF's context info (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:254",
+              "source": "core/crypto.pi:260",
               "members": []
             },
             {
@@ -561,7 +562,43 @@
               "signature": "iterations?: int",
               "doc": "<p>PBKDF2's iteration count.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:256",
+              "source": "core/crypto.pi:262",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>RSA key generation: the modulus's length in bits (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:264",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>RSA key generation: the public exponent (big-endian; 65537 when not given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:266",
+              "members": []
+            },
+            {
+              "name": "saltLength",
+              "kind": "field",
+              "signature": "saltLength?: int",
+              "doc": "<p>RSA-PSS: the salt's length in bytes.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:268",
+              "members": []
+            },
+            {
+              "name": "label",
+              "kind": "field",
+              "signature": "label?: Uint8Array",
+              "doc": "<p>RSA-OAEP: the label (empty unless given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:270",
               "members": []
             }
           ]
@@ -1405,7 +1442,7 @@
               "code": "const id = crypto.randomUUID()\nprintln(id.length)   // 36\nconst bytes = crypto.getRandomValues(new Uint8Array(4))\nprintln(bytes.length)   // 4"
             }
           ],
-          "source": "core/crypto.pi:693",
+          "source": "core/crypto.pi:1419",
           "members": [
             {
               "name": "subtle",
@@ -1413,7 +1450,7 @@
               "signature": "subtle: SubtleCrypto",
               "doc": "<p>Web Crypto's asynchronous operations (keys, signatures, encryption, derivation).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:695",
+              "source": "core/crypto.pi:1421",
               "members": []
             },
             {
@@ -1427,7 +1464,7 @@
                   "code": "const nonce = crypto.getRandomValues(new Uint8Array(12))\nprintln(nonce.length)   // 12 (random bytes, different each run)"
                 }
               ],
-              "source": "core/crypto.pi:705",
+              "source": "core/crypto.pi:1431",
               "members": []
             },
             {
@@ -1441,7 +1478,7 @@
                   "code": "const id = crypto.randomUUID()\nprintln(id)          // e.g. 1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed\nprintln(id[14])      // 4 (the version)"
                 }
               ],
-              "source": "core/crypto.pi:720",
+              "source": "core/crypto.pi:1446",
               "members": []
             }
           ]
@@ -1544,7 +1581,7 @@
                   "code": "const alg: KeyAlgorithm = { name: \"HMAC\", hash: \"SHA-256\", length: 128 }\nconst key = new CryptoKey(\"secret\", true, alg, [\"sign\", \"verify\"], new Uint8Array(16))\nprintln(key.extractable)   // true\nprintln(key.type)          // secret"
                 }
               ],
-              "source": "core/crypto.pi:175",
+              "source": "core/crypto.pi:177",
               "members": []
             }
           ]
@@ -1560,7 +1597,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDH\", namedCurve: \"X25519\" }, false, [\"deriveBits\"])\nif (pair is CryptoKeyPair) {\n  println(pair.publicKey.type)    // public\n  println(pair.privateKey.type)   // private\n}"
             }
           ],
-          "source": "core/crypto.pi:269",
+          "source": "core/crypto.pi:323",
           "members": [
             {
               "name": "publicKey",
@@ -1568,7 +1605,7 @@
               "signature": "publicKey: CryptoKey",
               "doc": "<p>The public key (always extractable).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:271",
+              "source": "core/crypto.pi:325",
               "members": []
             },
             {
@@ -1577,7 +1614,7 @@
               "signature": "privateKey: CryptoKey",
               "doc": "<p>The private key (extractable as <code>generateKey</code> was told).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:273",
+              "source": "core/crypto.pi:327",
               "members": []
             }
           ]
@@ -4106,6 +4143,165 @@
           ]
         },
         {
+          "name": "JsonWebKey",
+          "kind": "struct",
+          "signature": "struct JsonWebKey",
+          "doc": "<p>A key in JSON Web Key form (RFC 7517; <code>exportKey(\"jwk\", …)</code>, <code>importKey(\"jwk\", …)</code>, #69):\n<code>kty</code> <code>\"oct\"</code> (<code>k</code>), <code>\"EC\"</code> (<code>crv</code>, <code>x</code>, <code>y</code>, <code>d</code>), <code>\"RSA\"</code> (<code>n</code>, <code>e</code>, <code>d</code>, <code>p</code>, <code>q</code>, <code>dp</code>,\n<code>dq</code>, <code>qi</code>) or <code>\"OKP\"</code> (Ed25519: <code>crv</code>, <code>x</code>, <code>d</code>); the values are base64url.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const key = await crypto.subtle.importKey(\"raw\", new Uint8Array(16), \"AES-GCM\", true, [\"encrypt\"])\nconst jwk = await crypto.subtle.exportKey(\"jwk\", key)\nprintln(jwk.kty)   // oct\nprintln(jwk.k)     // AAAAAAAAAAAAAAAAAAAAAA"
+            }
+          ],
+          "source": "core/crypto.pi:284",
+          "members": [
+            {
+              "name": "kty",
+              "kind": "field",
+              "signature": "kty: string",
+              "doc": "<p>The key type: <code>\"oct\"</code>, <code>\"EC\"</code>, <code>\"RSA\"</code> or <code>\"OKP\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:286",
+              "members": []
+            },
+            {
+              "name": "crv",
+              "kind": "field",
+              "signature": "crv?: string",
+              "doc": "<p>The curve (<code>\"P-256\"</code>, <code>\"P-384\"</code>, <code>\"Ed25519\"</code>).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:288",
+              "members": []
+            },
+            {
+              "name": "x",
+              "kind": "field",
+              "signature": "x?: string",
+              "doc": "<p>An EC or OKP public key's x (and EC's y) coordinate.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:290",
+              "members": []
+            },
+            {
+              "name": "y",
+              "kind": "field",
+              "signature": "y?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:291",
+              "members": []
+            },
+            {
+              "name": "d",
+              "kind": "field",
+              "signature": "d?: string",
+              "doc": "<p>A private key's private part (EC, OKP: the scalar or seed; RSA: the private exponent).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:293",
+              "members": []
+            },
+            {
+              "name": "n",
+              "kind": "field",
+              "signature": "n?: string",
+              "doc": "<p>RSA: the modulus and public exponent, then the private key's primes and CRT values.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:295",
+              "members": []
+            },
+            {
+              "name": "e",
+              "kind": "field",
+              "signature": "e?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:296",
+              "members": []
+            },
+            {
+              "name": "p",
+              "kind": "field",
+              "signature": "p?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:297",
+              "members": []
+            },
+            {
+              "name": "q",
+              "kind": "field",
+              "signature": "q?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:298",
+              "members": []
+            },
+            {
+              "name": "dp",
+              "kind": "field",
+              "signature": "dp?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:299",
+              "members": []
+            },
+            {
+              "name": "dq",
+              "kind": "field",
+              "signature": "dq?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:300",
+              "members": []
+            },
+            {
+              "name": "qi",
+              "kind": "field",
+              "signature": "qi?: string",
+              "doc": "",
+              "examples": [],
+              "source": "core/crypto.pi:301",
+              "members": []
+            },
+            {
+              "name": "k",
+              "kind": "field",
+              "signature": "k?: string",
+              "doc": "<p>A secret key's bytes.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:303",
+              "members": []
+            },
+            {
+              "name": "alg",
+              "kind": "field",
+              "signature": "alg?: string",
+              "doc": "<p>The algorithm (<code>\"A256GCM\"</code>, <code>\"HS256\"</code>, <code>\"RS256\"</code>, …), when known.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:305",
+              "members": []
+            },
+            {
+              "name": "ext",
+              "kind": "field",
+              "signature": "ext?: bool",
+              "doc": "<p>Whether the key may be exported again.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:307",
+              "members": []
+            },
+            {
+              "name": "keyOps",
+              "kind": "field",
+              "signature": "@json.name(\"key_ops\") keyOps?: string[]",
+              "doc": "<p>The key's usages.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:309",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "KeyAlgorithm",
           "kind": "struct",
           "signature": "struct KeyAlgorithm",
@@ -4116,7 +4312,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const alg: KeyAlgorithm = pair.publicKey.algorithm\n  println(alg.name)         // ECDSA\n  println(alg.namedCurve)   // P-256\n}"
             }
           ],
-          "source": "core/crypto.pi:202",
+          "source": "core/crypto.pi:204",
           "members": [
             {
               "name": "name",
@@ -4124,7 +4320,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"HMAC\"</code>, <code>\"AES-GCM\"</code>, …).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:204",
+              "source": "core/crypto.pi:206",
               "members": []
             },
             {
@@ -4133,7 +4329,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …), for HMAC keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:206",
+              "source": "core/crypto.pi:208",
               "members": []
             },
             {
@@ -4142,7 +4338,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve (<code>\"P-256\"</code>, <code>\"P-384\"</code>, <code>\"X25519\"</code>), for ECDSA and ECDH keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:208",
+              "source": "core/crypto.pi:210",
               "members": []
             },
             {
@@ -4151,7 +4347,25 @@
               "signature": "length?: int",
               "doc": "<p>The key's length in bits, for secret keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:210",
+              "source": "core/crypto.pi:212",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>The modulus's length in bits, for RSA keys (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:214",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>The public exponent (big-endian bytes), for RSA keys.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:216",
               "members": []
             }
           ]
@@ -7169,7 +7383,7 @@
               "code": "import { hex } from \"std/encoding\"\n\nconst digest = await crypto.subtle.digest(\"SHA-1\", new TextEncoder().encode(\"abc\"))\nprintln(hex.encode(digest))   // a9993e364706816aba3e25717850c26c9cd0d89d"
             }
           ],
-          "source": "core/crypto.pi:321",
+          "source": "core/crypto.pi:375",
           "members": [
             {
               "name": "digest",
@@ -7182,35 +7396,35 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst data = new TextEncoder().encode(\"hello\")\nconst hash = await crypto.subtle.digest(\"SHA-256\", data)\nprintln(hex.encode(hash))   // 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
                 }
               ],
-              "source": "core/crypto.pi:333",
+              "source": "core/crypto.pi:387",
               "members": []
             },
             {
               "name": "importKey",
               "kind": "method",
               "signature": "async importKey( format: string, keyData: Uint8Array, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
-              "doc": "<p>A key from raw bytes (<code>format</code> must be <code>\"raw\"</code>): a secret key for HMAC (needs <code>hash</code>), AES-GCM\n(16, 24 or 32 bytes), HKDF or PBKDF2, or, for ECDSA/ECDH (needs <code>namedCurve</code>), a public key\n(an uncompressed point on the curve; always extractable).</p>\n",
+              "doc": "<p>A key from <code>keyData</code> in <code>format</code> (#69): <code>\"raw\"</code>, a secret key for HMAC (needs <code>hash</code>), AES\n(16, 24 or 32 bytes; AES-KW too), HKDF or PBKDF2, or a public ECDSA/ECDH (needs\n<code>namedCurve</code>: an uncompressed point on the curve) or Ed25519 key (always extractable);\n<code>\"pkcs8\"</code> a private and <code>\"spki\"</code> a public RSA (RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP: needs\n<code>hash</code>), EC or Ed25519 key (<code>\"jwk\"</code> has an overload of its own).</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(hex.encode(tag))   // 8b5f48702995c1598c573db1e21866a9b825d4a794d169d7060a03605796360b"
                 }
               ],
-              "source": "core/crypto.pi:355",
+              "source": "core/crypto.pi:411",
               "members": []
             },
             {
               "name": "exportKey",
               "kind": "method",
               "signature": "async exportKey(format: string, key: CryptoKey): Promise<Uint8Array> throws CryptoError",
-              "doc": "<p>A copy of <code>key</code>'s bytes (<code>format</code> must be <code>\"raw\"</code>); rejects for a key that is neither\nextractable nor public.</p>\n",
+              "doc": "<p><code>key</code> in <code>format</code> (#69): <code>\"raw\"</code> (secret keys, EC points, Ed25519 public keys), <code>\"pkcs8\"</code>\n(private RSA, EC, Ed25519 and X25519 keys) or <code>\"spki\"</code> (their public keys); <code>\"jwk\"</code> has\nan overload of its own. Rejects for a key that is neither extractable nor public.</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (key is CryptoKey) {\n  const raw = await crypto.subtle.exportKey(\"raw\", key)\n  println(raw.length)   // 32\n}"
                 }
               ],
-              "source": "core/crypto.pi:411",
+              "source": "core/crypto.pi:447",
               "members": []
             },
             {
@@ -7224,7 +7438,7 @@
                   "code": "const aes = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, false, [\"encrypt\", \"decrypt\"])\nmatch (aes) {\n  k: CryptoKey => println(`${k.algorithm.name} ${k.algorithm.length}`),   // AES-GCM 128\n  p: CryptoKeyPair => println(\"a key pair\"),\n}"
                 }
               ],
-              "source": "core/crypto.pi:427",
+              "source": "core/crypto.pi:462",
               "members": []
             },
             {
@@ -7238,7 +7452,7 @@
                   "code": "const enc = new TextEncoder()\nconst pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const data = enc.encode(\"release-1.0.tar.gz\")\n  const sig = await crypto.subtle.sign({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.privateKey, data)\n  println(sig.length)   // 64 (r ‖ s)\n  println(await crypto.subtle.verify({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.publicKey, sig, data))   // true\n}"
                 }
               ],
-              "source": "core/crypto.pi:469",
+              "source": "core/crypto.pi:531",
               "members": []
             },
             {
@@ -7252,7 +7466,7 @@
                   "code": "const enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\", \"verify\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"message\")))    // true\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"tampered\")))   // false"
                 }
               ],
-              "source": "core/crypto.pi:502",
+              "source": "core/crypto.pi:585",
               "members": []
             },
             {
@@ -7266,7 +7480,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  println(sealed.length)   // 30 (14 bytes of ciphertext + a 16-byte tag)\n}"
                 }
               ],
-              "source": "core/crypto.pi:537",
+              "source": "core/crypto.pi:643",
               "members": []
             },
             {
@@ -7280,7 +7494,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  const plain = await crypto.subtle.decrypt({ name: \"AES-GCM\", iv }, key, sealed)\n  println(new TextDecoder().decode(plain))   // attack at dawn\n}"
                 }
               ],
-              "source": "core/crypto.pi:574",
+              "source": "core/crypto.pi:665",
               "members": []
             },
             {
@@ -7294,7 +7508,77 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst pw = await crypto.subtle.importKey(\"raw\", enc.encode(\"password\"), \"PBKDF2\", false, [\"deriveBits\"])\nconst bits = await crypto.subtle.deriveBits({ name: \"PBKDF2\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), iterations: 1000 }, pw, 128)\nprintln(hex.encode(bits))   // 632c2812e46d4604102ba7618e9d6d7d\nconst ikm = await crypto.subtle.importKey(\"raw\", enc.encode(\"input key\"), \"HKDF\", false, [\"deriveBits\"])\nconst okm = await crypto.subtle.deriveBits({ name: \"HKDF\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), info: enc.encode(\"context\") }, ikm, 128)\nprintln(hex.encode(okm))    // 49060e83486a86844130609b08a2c02c"
                 }
               ],
-              "source": "core/crypto.pi:614",
+              "source": "core/crypto.pi:689",
+              "members": []
+            },
+            {
+              "name": "exportKey",
+              "kind": "method",
+              "signature": "async exportKey(format: \"jwk\", key: CryptoKey): Promise<JsonWebKey> throws CryptoError",
+              "doc": "<p>A key as a JSON Web Key (#69): secret keys as <code>\"oct\"</code>, EC keys as <code>\"EC\"</code>, RSA keys as\n<code>\"RSA\"</code>, Ed25519 and X25519 keys as <code>\"OKP\"</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const pair = await crypto.subtle.generateKey({ name: \"Ed25519\" }, true, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const jwk = await crypto.subtle.exportKey(\"jwk\", pair.publicKey)\n  println(`${jwk.kty} ${jwk.crv}`)   // OKP Ed25519\n}"
+                }
+              ],
+              "source": "core/crypto.pi:708",
+              "members": []
+            },
+            {
+              "name": "importKey",
+              "kind": "method",
+              "signature": "async importKey( format: \"jwk\", keyData: JsonWebKey, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key from a JSON Web Key (#69); <code>algorithm</code> says what it's for, as for the other formats.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const jwk: JsonWebKey = { kty: \"oct\", k: \"AAAAAAAAAAAAAAAAAAAAAA\" }\nconst key = await crypto.subtle.importKey(\"jwk\", jwk, \"AES-GCM\", false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 128"
+                }
+              ],
+              "source": "core/crypto.pi:721",
+              "members": []
+            },
+            {
+              "name": "wrapKey",
+              "kind": "method",
+              "signature": "async wrapKey( format: string, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: Algorithm | string ): Promise<Uint8Array> throws CryptoError",
+              "doc": "<p><code>key</code> exported in <code>format</code> (<code>\"raw\"</code>, <code>\"pkcs8\"</code>, <code>\"spki\"</code>, <code>\"jwk\"</code>) and encrypted with\n<code>wrappingKey</code> (#69): AES-KW (<code>\"AES-KW\"</code>), AES-GCM, AES-CBC, AES-CTR or RSA-OAEP. The\nwrapping key needs the <code>\"wrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 256 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, true, [\"encrypt\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  println(wrapped.length)   // 24\n}"
+                }
+              ],
+              "source": "core/crypto.pi:748",
+              "members": []
+            },
+            {
+              "name": "unwrapKey",
+              "kind": "method",
+              "signature": "async unwrapKey( format: string, wrappedKey: Uint8Array, unwrappingKey: CryptoKey, unwrapAlgorithm: Algorithm | string, unwrappedKeyAlgorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>The key <code>wrapKey</code> wrapped, decrypted with <code>unwrappingKey</code> and imported (#69); the\nunwrapping key needs the <code>\"unwrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 128 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  const again = await crypto.subtle.unwrapKey(\"raw\", wrapped, kek, \"AES-KW\", { name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\n  println(again.algorithm.name)   // HMAC\n}"
+                }
+              ],
+              "source": "core/crypto.pi:787",
+              "members": []
+            },
+            {
+              "name": "deriveKey",
+              "kind": "method",
+              "signature": "async deriveKey( algorithm: Algorithm, baseKey: CryptoKey, derivedKeyAlgorithm: Algorithm, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key derived from <code>baseKey</code> (ECDH, HKDF, PBKDF2, as for <code>deriveBits</code>) for\n<code>derivedKeyAlgorithm</code> (AES or HMAC; its length from it, #69). The base key needs the\n<code>\"deriveKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const base = await crypto.subtle.importKey(\"raw\", new TextEncoder().encode(\"password\"), \"PBKDF2\", false, [\"deriveKey\"])\nconst params: Algorithm = { name: \"PBKDF2\", hash: \"SHA-256\", salt: new Uint8Array(16), iterations: 1000 }\nconst key = await crypto.subtle.deriveKey(params, base, { name: \"AES-GCM\", length: 256 }, false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 256"
+                }
+              ],
+              "source": "core/crypto.pi:840",
               "members": []
             }
           ]
@@ -13671,7 +13955,7 @@
                   "code": "const alg: KeyAlgorithm = { name: \"HMAC\", hash: \"SHA-256\", length: 128 }\nconst key = new CryptoKey(\"secret\", true, alg, [\"sign\", \"verify\"], new Uint8Array(16))\nprintln(key.extractable)   // true\nprintln(key.type)          // secret"
                 }
               ],
-              "source": "core/crypto.pi:175",
+              "source": "core/crypto.pi:177",
               "members": []
             }
           ]
@@ -13687,7 +13971,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const alg: KeyAlgorithm = pair.publicKey.algorithm\n  println(alg.name)         // ECDSA\n  println(alg.namedCurve)   // P-256\n}"
             }
           ],
-          "source": "core/crypto.pi:202",
+          "source": "core/crypto.pi:204",
           "members": [
             {
               "name": "name",
@@ -13695,7 +13979,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"HMAC\"</code>, <code>\"AES-GCM\"</code>, …).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:204",
+              "source": "core/crypto.pi:206",
               "members": []
             },
             {
@@ -13704,7 +13988,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …), for HMAC keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:206",
+              "source": "core/crypto.pi:208",
               "members": []
             },
             {
@@ -13713,7 +13997,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve (<code>\"P-256\"</code>, <code>\"P-384\"</code>, <code>\"X25519\"</code>), for ECDSA and ECDH keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:208",
+              "source": "core/crypto.pi:210",
               "members": []
             },
             {
@@ -13722,7 +14006,25 @@
               "signature": "length?: int",
               "doc": "<p>The key's length in bits, for secret keys.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:210",
+              "source": "core/crypto.pi:212",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>The modulus's length in bits, for RSA keys (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:214",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>The public exponent (big-endian bytes), for RSA keys.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:216",
               "members": []
             }
           ]
@@ -13738,7 +14040,7 @@
               "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const params: Algorithm = { name: \"AES-GCM\", iv: crypto.getRandomValues(new Uint8Array(12)) }\n  const sealed = await crypto.subtle.encrypt(params, key, new TextEncoder().encode(\"hi\"))\n  println(sealed.length)   // 18 (2 bytes of ciphertext + a 16-byte tag)\n}"
             }
           ],
-          "source": "core/crypto.pi:228",
+          "source": "core/crypto.pi:234",
           "members": [
             {
               "name": "name",
@@ -13746,7 +14048,7 @@
               "signature": "name: string",
               "doc": "<p>The algorithm's name (<code>\"AES-GCM\"</code>, <code>\"HMAC\"</code>, <code>\"ECDSA\"</code>, <code>\"ECDH\"</code>, <code>\"HKDF\"</code>, <code>\"PBKDF2\"</code>; any\ncase), or, for <code>digest</code>, the hash's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:231",
+              "source": "core/crypto.pi:237",
               "members": []
             },
             {
@@ -13755,7 +14057,7 @@
               "signature": "hash?: string",
               "doc": "<p>The hash (<code>\"SHA-256\"</code>, …) for HMAC, ECDSA, HKDF and PBKDF2. HMAC falls back on the key's.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:233",
+              "source": "core/crypto.pi:239",
               "members": []
             },
             {
@@ -13764,7 +14066,7 @@
               "signature": "namedCurve?: string",
               "doc": "<p>The curve for <code>generateKey</code> and <code>importKey</code> of ECDSA (<code>\"P-256\"</code>, <code>\"P-384\"</code>) and ECDH keys\n(also <code>\"X25519\"</code>).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:236",
+              "source": "core/crypto.pi:242",
               "members": []
             },
             {
@@ -13773,7 +14075,7 @@
               "signature": "length?: int",
               "doc": "<p>The key length in bits for <code>generateKey</code> (AES-GCM: 128, 192 or 256; HMAC: 256 unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:238",
+              "source": "core/crypto.pi:244",
               "members": []
             },
             {
@@ -13782,7 +14084,7 @@
               "signature": "iv?: Uint8Array",
               "doc": "<p>AES-GCM's nonce (required; 12 bytes is usual), or AES-CBC's initialization vector (16\nbytes).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:241",
+              "source": "core/crypto.pi:247",
               "members": []
             },
             {
@@ -13791,7 +14093,7 @@
               "signature": "counter?: Uint8Array",
               "doc": "<p>AES-CTR's initial counter block (16 bytes); <code>length</code> is then how many of its rightmost\nbits count up (#69).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:244",
+              "source": "core/crypto.pi:250",
               "members": []
             },
             {
@@ -13800,7 +14102,7 @@
               "signature": "additionalData?: Uint8Array",
               "doc": "<p>AES-GCM's authenticated, unencrypted data (none unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:246",
+              "source": "core/crypto.pi:252",
               "members": []
             },
             {
@@ -13809,7 +14111,7 @@
               "signature": "tagLength?: int",
               "doc": "<p>AES-GCM's tag length in bits: only 128 (the default) is supported.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:248",
+              "source": "core/crypto.pi:254",
               "members": []
             },
             {
@@ -13818,7 +14120,7 @@
               "signature": "public?: CryptoKey",
               "doc": "<p>ECDH's peer public key, for <code>deriveBits</code>.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:250",
+              "source": "core/crypto.pi:256",
               "members": []
             },
             {
@@ -13827,7 +14129,7 @@
               "signature": "salt?: Uint8Array",
               "doc": "<p>The HKDF or PBKDF2 salt (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:252",
+              "source": "core/crypto.pi:258",
               "members": []
             },
             {
@@ -13836,7 +14138,7 @@
               "signature": "info?: Uint8Array",
               "doc": "<p>HKDF's context info (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:254",
+              "source": "core/crypto.pi:260",
               "members": []
             },
             {
@@ -13845,7 +14147,43 @@
               "signature": "iterations?: int",
               "doc": "<p>PBKDF2's iteration count.</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:256",
+              "source": "core/crypto.pi:262",
+              "members": []
+            },
+            {
+              "name": "modulusLength",
+              "kind": "field",
+              "signature": "modulusLength?: int",
+              "doc": "<p>RSA key generation: the modulus's length in bits (#69).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:264",
+              "members": []
+            },
+            {
+              "name": "publicExponent",
+              "kind": "field",
+              "signature": "publicExponent?: Uint8Array",
+              "doc": "<p>RSA key generation: the public exponent (big-endian; 65537 when not given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:266",
+              "members": []
+            },
+            {
+              "name": "saltLength",
+              "kind": "field",
+              "signature": "saltLength?: int",
+              "doc": "<p>RSA-PSS: the salt's length in bytes.</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:268",
+              "members": []
+            },
+            {
+              "name": "label",
+              "kind": "field",
+              "signature": "label?: Uint8Array",
+              "doc": "<p>RSA-OAEP: the label (empty unless given).</p>\n",
+              "examples": [],
+              "source": "core/crypto.pi:270",
               "members": []
             }
           ]
@@ -13861,7 +14199,7 @@
               "code": "const pair = await crypto.subtle.generateKey({ name: \"ECDH\", namedCurve: \"X25519\" }, false, [\"deriveBits\"])\nif (pair is CryptoKeyPair) {\n  println(pair.publicKey.type)    // public\n  println(pair.privateKey.type)   // private\n}"
             }
           ],
-          "source": "core/crypto.pi:269",
+          "source": "core/crypto.pi:323",
           "members": [
             {
               "name": "publicKey",
@@ -13869,7 +14207,7 @@
               "signature": "publicKey: CryptoKey",
               "doc": "<p>The public key (always extractable).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:271",
+              "source": "core/crypto.pi:325",
               "members": []
             },
             {
@@ -13878,7 +14216,7 @@
               "signature": "privateKey: CryptoKey",
               "doc": "<p>The private key (extractable as <code>generateKey</code> was told).</p>\n",
               "examples": [],
-              "source": "core/crypto.pi:273",
+              "source": "core/crypto.pi:327",
               "members": []
             }
           ]
@@ -13894,7 +14232,7 @@
               "code": "import { hex } from \"std/encoding\"\n\nconst digest = await crypto.subtle.digest(\"SHA-1\", new TextEncoder().encode(\"abc\"))\nprintln(hex.encode(digest))   // a9993e364706816aba3e25717850c26c9cd0d89d"
             }
           ],
-          "source": "core/crypto.pi:321",
+          "source": "core/crypto.pi:375",
           "members": [
             {
               "name": "digest",
@@ -13907,35 +14245,35 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst data = new TextEncoder().encode(\"hello\")\nconst hash = await crypto.subtle.digest(\"SHA-256\", data)\nprintln(hex.encode(hash))   // 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
                 }
               ],
-              "source": "core/crypto.pi:333",
+              "source": "core/crypto.pi:387",
               "members": []
             },
             {
               "name": "importKey",
               "kind": "method",
               "signature": "async importKey( format: string, keyData: Uint8Array, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
-              "doc": "<p>A key from raw bytes (<code>format</code> must be <code>\"raw\"</code>): a secret key for HMAC (needs <code>hash</code>), AES-GCM\n(16, 24 or 32 bytes), HKDF or PBKDF2, or, for ECDSA/ECDH (needs <code>namedCurve</code>), a public key\n(an uncompressed point on the curve; always extractable).</p>\n",
+              "doc": "<p>A key from <code>keyData</code> in <code>format</code> (#69): <code>\"raw\"</code>, a secret key for HMAC (needs <code>hash</code>), AES\n(16, 24 or 32 bytes; AES-KW too), HKDF or PBKDF2, or a public ECDSA/ECDH (needs\n<code>namedCurve</code>: an uncompressed point on the curve) or Ed25519 key (always extractable);\n<code>\"pkcs8\"</code> a private and <code>\"spki\"</code> a public RSA (RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP: needs\n<code>hash</code>), EC or Ed25519 key (<code>\"jwk\"</code> has an overload of its own).</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(hex.encode(tag))   // 8b5f48702995c1598c573db1e21866a9b825d4a794d169d7060a03605796360b"
                 }
               ],
-              "source": "core/crypto.pi:355",
+              "source": "core/crypto.pi:411",
               "members": []
             },
             {
               "name": "exportKey",
               "kind": "method",
               "signature": "async exportKey(format: string, key: CryptoKey): Promise<Uint8Array> throws CryptoError",
-              "doc": "<p>A copy of <code>key</code>'s bytes (<code>format</code> must be <code>\"raw\"</code>); rejects for a key that is neither\nextractable nor public.</p>\n",
+              "doc": "<p><code>key</code> in <code>format</code> (#69): <code>\"raw\"</code> (secret keys, EC points, Ed25519 public keys), <code>\"pkcs8\"</code>\n(private RSA, EC, Ed25519 and X25519 keys) or <code>\"spki\"</code> (their public keys); <code>\"jwk\"</code> has\nan overload of its own. Rejects for a key that is neither extractable nor public.</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (key is CryptoKey) {\n  const raw = await crypto.subtle.exportKey(\"raw\", key)\n  println(raw.length)   // 32\n}"
                 }
               ],
-              "source": "core/crypto.pi:411",
+              "source": "core/crypto.pi:447",
               "members": []
             },
             {
@@ -13949,7 +14287,7 @@
                   "code": "const aes = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, false, [\"encrypt\", \"decrypt\"])\nmatch (aes) {\n  k: CryptoKey => println(`${k.algorithm.name} ${k.algorithm.length}`),   // AES-GCM 128\n  p: CryptoKeyPair => println(\"a key pair\"),\n}"
                 }
               ],
-              "source": "core/crypto.pi:427",
+              "source": "core/crypto.pi:462",
               "members": []
             },
             {
@@ -13963,7 +14301,7 @@
                   "code": "const enc = new TextEncoder()\nconst pair = await crypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, false, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const data = enc.encode(\"release-1.0.tar.gz\")\n  const sig = await crypto.subtle.sign({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.privateKey, data)\n  println(sig.length)   // 64 (r ‖ s)\n  println(await crypto.subtle.verify({ name: \"ECDSA\", hash: \"SHA-256\" }, pair.publicKey, sig, data))   // true\n}"
                 }
               ],
-              "source": "core/crypto.pi:469",
+              "source": "core/crypto.pi:531",
               "members": []
             },
             {
@@ -13977,7 +14315,7 @@
                   "code": "const enc = new TextEncoder()\nconst key = await crypto.subtle.importKey(\"raw\", enc.encode(\"secret\"), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\", \"verify\"])\nconst tag = await crypto.subtle.sign(\"HMAC\", key, enc.encode(\"message\"))\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"message\")))    // true\nprintln(await crypto.subtle.verify(\"HMAC\", key, tag, enc.encode(\"tampered\")))   // false"
                 }
               ],
-              "source": "core/crypto.pi:502",
+              "source": "core/crypto.pi:585",
               "members": []
             },
             {
@@ -13991,7 +14329,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  println(sealed.length)   // 30 (14 bytes of ciphertext + a 16-byte tag)\n}"
                 }
               ],
-              "source": "core/crypto.pi:537",
+              "source": "core/crypto.pi:643",
               "members": []
             },
             {
@@ -14005,7 +14343,7 @@
                   "code": "const key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 256 }, false, [\"encrypt\", \"decrypt\"])\nif (key is CryptoKey) {\n  const iv = crypto.getRandomValues(new Uint8Array(12))\n  const sealed = await crypto.subtle.encrypt({ name: \"AES-GCM\", iv }, key, new TextEncoder().encode(\"attack at dawn\"))\n  const plain = await crypto.subtle.decrypt({ name: \"AES-GCM\", iv }, key, sealed)\n  println(new TextDecoder().decode(plain))   // attack at dawn\n}"
                 }
               ],
-              "source": "core/crypto.pi:574",
+              "source": "core/crypto.pi:665",
               "members": []
             },
             {
@@ -14019,7 +14357,77 @@
                   "code": "import { hex } from \"std/encoding\"\n\nconst enc = new TextEncoder()\nconst pw = await crypto.subtle.importKey(\"raw\", enc.encode(\"password\"), \"PBKDF2\", false, [\"deriveBits\"])\nconst bits = await crypto.subtle.deriveBits({ name: \"PBKDF2\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), iterations: 1000 }, pw, 128)\nprintln(hex.encode(bits))   // 632c2812e46d4604102ba7618e9d6d7d\nconst ikm = await crypto.subtle.importKey(\"raw\", enc.encode(\"input key\"), \"HKDF\", false, [\"deriveBits\"])\nconst okm = await crypto.subtle.deriveBits({ name: \"HKDF\", hash: \"SHA-256\", salt: enc.encode(\"salt\"), info: enc.encode(\"context\") }, ikm, 128)\nprintln(hex.encode(okm))    // 49060e83486a86844130609b08a2c02c"
                 }
               ],
-              "source": "core/crypto.pi:614",
+              "source": "core/crypto.pi:689",
+              "members": []
+            },
+            {
+              "name": "exportKey",
+              "kind": "method",
+              "signature": "async exportKey(format: \"jwk\", key: CryptoKey): Promise<JsonWebKey> throws CryptoError",
+              "doc": "<p>A key as a JSON Web Key (#69): secret keys as <code>\"oct\"</code>, EC keys as <code>\"EC\"</code>, RSA keys as\n<code>\"RSA\"</code>, Ed25519 and X25519 keys as <code>\"OKP\"</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const pair = await crypto.subtle.generateKey({ name: \"Ed25519\" }, true, [\"sign\", \"verify\"])\nif (pair is CryptoKeyPair) {\n  const jwk = await crypto.subtle.exportKey(\"jwk\", pair.publicKey)\n  println(`${jwk.kty} ${jwk.crv}`)   // OKP Ed25519\n}"
+                }
+              ],
+              "source": "core/crypto.pi:708",
+              "members": []
+            },
+            {
+              "name": "importKey",
+              "kind": "method",
+              "signature": "async importKey( format: \"jwk\", keyData: JsonWebKey, algorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key from a JSON Web Key (#69); <code>algorithm</code> says what it's for, as for the other formats.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const jwk: JsonWebKey = { kty: \"oct\", k: \"AAAAAAAAAAAAAAAAAAAAAA\" }\nconst key = await crypto.subtle.importKey(\"jwk\", jwk, \"AES-GCM\", false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 128"
+                }
+              ],
+              "source": "core/crypto.pi:721",
+              "members": []
+            },
+            {
+              "name": "wrapKey",
+              "kind": "method",
+              "signature": "async wrapKey( format: string, key: CryptoKey, wrappingKey: CryptoKey, wrapAlgorithm: Algorithm | string ): Promise<Uint8Array> throws CryptoError",
+              "doc": "<p><code>key</code> exported in <code>format</code> (<code>\"raw\"</code>, <code>\"pkcs8\"</code>, <code>\"spki\"</code>, <code>\"jwk\"</code>) and encrypted with\n<code>wrappingKey</code> (#69): AES-KW (<code>\"AES-KW\"</code>), AES-GCM, AES-CBC, AES-CTR or RSA-OAEP. The\nwrapping key needs the <code>\"wrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 256 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"AES-GCM\", length: 128 }, true, [\"encrypt\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  println(wrapped.length)   // 24\n}"
+                }
+              ],
+              "source": "core/crypto.pi:748",
+              "members": []
+            },
+            {
+              "name": "unwrapKey",
+              "kind": "method",
+              "signature": "async unwrapKey( format: string, wrappedKey: Uint8Array, unwrappingKey: CryptoKey, unwrapAlgorithm: Algorithm | string, unwrappedKeyAlgorithm: Algorithm | string, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>The key <code>wrapKey</code> wrapped, decrypted with <code>unwrappingKey</code> and imported (#69); the\nunwrapping key needs the <code>\"unwrapKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const kek = await crypto.subtle.generateKey({ name: \"AES-KW\", length: 128 }, false, [\"wrapKey\", \"unwrapKey\"])\nconst key = await crypto.subtle.generateKey({ name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\nif (kek is CryptoKey && key is CryptoKey) {\n  const wrapped = await crypto.subtle.wrapKey(\"raw\", key, kek, \"AES-KW\")\n  const again = await crypto.subtle.unwrapKey(\"raw\", wrapped, kek, \"AES-KW\", { name: \"HMAC\", hash: \"SHA-256\" }, true, [\"sign\"])\n  println(again.algorithm.name)   // HMAC\n}"
+                }
+              ],
+              "source": "core/crypto.pi:787",
+              "members": []
+            },
+            {
+              "name": "deriveKey",
+              "kind": "method",
+              "signature": "async deriveKey( algorithm: Algorithm, baseKey: CryptoKey, derivedKeyAlgorithm: Algorithm, extractable: bool, usages: string[] ): Promise<CryptoKey> throws CryptoError",
+              "doc": "<p>A key derived from <code>baseKey</code> (ECDH, HKDF, PBKDF2, as for <code>deriveBits</code>) for\n<code>derivedKeyAlgorithm</code> (AES or HMAC; its length from it, #69). The base key needs the\n<code>\"deriveKey\"</code> usage.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const base = await crypto.subtle.importKey(\"raw\", new TextEncoder().encode(\"password\"), \"PBKDF2\", false, [\"deriveKey\"])\nconst params: Algorithm = { name: \"PBKDF2\", hash: \"SHA-256\", salt: new Uint8Array(16), iterations: 1000 }\nconst key = await crypto.subtle.deriveKey(params, base, { name: \"AES-GCM\", length: 256 }, false, [\"encrypt\"])\nprintln(key.algorithm.length)   // 256"
+                }
+              ],
+              "source": "core/crypto.pi:840",
               "members": []
             }
           ]
