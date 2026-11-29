@@ -568,7 +568,10 @@ and `index` -1), `matchAll(re): RegExpMatch[]`, `search(re): int`. A replacement
 `$&`, `$1`…`$99`, `$<name>`, `` $` ``, `$'` and `$$`, or a function `(m: RegExpMatch) => string`.
 
 ## 13.8 Time
-`std/time` follows Temporal, with exact times in `int` nanoseconds (so instants span 1678–2262):
+`std/time` follows Temporal. Instants are whole seconds and nanoseconds, so they span Temporal's
+range, 100 000 000 days either side of 1970 (#61; `epochNanoseconds` panics beyond 1678–2262,
+where an `int` can't hold it); durations' exact parts are `int` nanoseconds (about 292 years, and
+`Instant.since` beyond that gives 24-hour days and the rest):
 
 - `Duration` (#61): calendar `years`, `months`, `weeks`, `days` and an exact part
   (`nanoseconds`), all one sign (`ofSeconds(n)`, `ofMilliseconds(n)`, …, `ofDays(n)` as calendar
