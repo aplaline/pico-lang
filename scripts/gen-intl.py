@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Generates the locale data of stdlib/core/intl.pi (#61) from CLDR JSON (cldr-json 48:
+cldr-dates-full main/<locale>/ca-gregorian.json and cldr-core supplemental/timeData.json):
+`gen-intl.py <cldr dir> stdlib/core/intl_data.pi` (the CLDR dir holding each locale's
+ca-gregorian.json, timeZoneNames.json and numbers.json, and timeData.json, metaZones.json and
+tz-bcp47.json from cldr-core and cldr-bcp47). Each locale is one array of strings (see `__intlData`)."""
+import json, sys, os
+
+cldr, out = sys.argv[1], sys.argv[2]
+LOCALES = ["en", "en-GB", "de", "fr", "es", "it", "pl", "pt", "nl", "ja"]
+# The region whose hour cycle a bare language uses (CLDR's likely subtags).
+REGION = {"en": "US", "en-GB": "GB", "de": "DE", "fr": "FR", "es": "ES", "it": "IT", "pl": "PL", "pt": "BR", "nl": "NL", "ja": "JP"}
+
+def ascii(d, k):
+    """`d[k]` with U+202F and U+00A0 (no-break spaces) as U+0020, as V8 prints them."""
+    return d[k].replace("\u202f", " ").replace("\u00a0", " ")
+
+time_data = json.load(open(os.path.join(cldr, "timeData.json")))["supplemental"]["timeData"]
+rows = []
+for loc in LOCALES:
+    g = json.load(open(os.path.join(cldr, loc, "ca-gregorian.json")))["main"][loc]["dates"]["calendars"]["gregorian"]
+    a = []
+    for ctx in ("format", "stand-alone"):
+        for w in ("wide", "abbreviated", "narrow"):
+            m = g["months"][ctx][w]
+            a += [m[str(i)] for i in range(1, 13)]
+    keys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+    for ctx in ("format", "stand-alone"):
+        for w in ("wide", "abbreviated", "narrow", "short"):
+            d = g["days"][ctx][w]
+            a += [d[k] for k in keys]
+    for w in ("abbreviated", "wide", "narrow"):
+        p = g["dayPeriods"]["format"][w]
+        a += [ascii(p, "am"), ascii(p, "pm")]
+    for k in ("full", "long", "medium", "short"):
+        a.append(ascii(g["dateFormats"], k))
+    for k in ("full", "long", "medium", "short"):
+        a.append(ascii(g["timeFormats"], k))
+    for k in ("full", "long", "medium", "short"):
+        a.append(g["dateTimeFormats"][k])
+    at = g.get("dateTimeFormats-atTime", {}).get("standard", {})
+    for k in ("full", "long", "medium", "short"):
+        a.append(at.get(k, g["dateTimeFormats"][k]))
+    e = g["eras"]["eraAbbr"]
+    a += [e["0"], e["1"]]
+    a.append(time_data[REGION[loc]]["_preferred"])
+    nums = json.load(open(os.path.join(cldr, loc, "numbers.json")))["main"][loc]["numbers"]
+    a.append(nums["symbols-numberSystem-latn"]["decimal"])
+    af = g["dateTimeFormats"]["availableFormats"]
+    for k in sorted(af):
+        if "-alt-" in k or "-count-" in k or "W" in k or "w" in k or "Q" in k or "B" in k or "v" in k:
+            continue
+        a += [k, ascii(af, k)]
+    rows.append((loc, a))
+
+def lit(s):
+    return json.dumps(s, ensure_ascii=False)
+
+# Zones: each one's current metazone (the last `usesMetazone` without an end).
+mi = json.load(open(os.path.join(cldr, "metaZones.json")))["supplemental"]["metaZones"]["metazoneInfo"]["timezone"]
+zone_mz = {}
+def walk_zones(d, path):
+    for k, v in d.items():
+        if isinstance(v, list):
+            cur = [u["usesMetazone"]["_mzone"] for u in v if "_to" not in u["usesMetazone"]]
+            if cur:
+                zone_mz[path + k] = cur[-1]
+        else:
+            walk_zones(v, path + k + "/")
+walk_zones(mi, "")
+# IANA ids for CLDR's (`Asia/Calcutta` is `Asia/Kolkata`): every alias maps the same way.
+tz = json.load(open(os.path.join(cldr, "tz-bcp47.json")))["keyword"]["u"]["tz"]
+for v in tz.values():
+    if not isinstance(v, dict) or not v.get("_alias"):
+        continue
+    ids = v["_alias"].split()
+    mz = next((zone_mz[i] for i in ids if i in zone_mz), None)
+    if mz:
+        for i in ids:
+            zone_mz.setdefault(i, mz)
+
+def zone_names(loc):
+    """Per locale: [gmtFormat, hourFormat, then for each metazone or zone override: id, long
+    standard, long daylight, short standard, short daylight]."""
+    z = json.load(open(os.path.join(cldr, loc, "timeZoneNames.json")))["main"][loc]["dates"]["timeZoneNames"]
+    a = [z["gmtFormat"], z["hourFormat"]]
+    for mz, v in sorted(z.get("metazone", {}).items()):
+        lg = v.get("long", {})
+        sh = v.get("short", {})
+        a += [mz, lg.get("standard", ""), lg.get("daylight", ""), sh.get("standard", ""), sh.get("daylight", "")]
+    def walk(d, path):
+        for k, v in d.items():
+            if isinstance(v, dict) and ("long" in v or "short" in v):
+                lg = v.get("long", {})
+                sh = v.get("short", {})
+                yield ["@" + path + k, lg.get("standard", ""), lg.get("daylight", ""), sh.get("standard", ""), sh.get("daylight", "")]
+            elif isinstance(v, dict):
+                yield from walk(v, path + k + "/")
+    for row in walk(z.get("zone", {}), ""):
+        a += row
+    return a
+
+o = []
+o.append("// Locale data for `Intl.DateTimeFormat` and `toLocale…String` (#61), generated by")
+o.append("// scripts/gen-intl.py from CLDR 48 (Unicode License v3): don't edit. Ten locales, embedded")
+o.append("// and paid for only by programs that format dates for a locale. Layout of each array: months")
+o.append("// (format then stand-alone; wide, abbreviated, narrow: 72), weekdays from Sunday (format")
+o.append("// then stand-alone; wide, abbreviated, narrow, short: 56), AM/PM (abbreviated, wide, narrow:")
+o.append("// 6), date, time, date-time and at-time formats (full, long, medium, short: 16), the BC/AD")
+o.append("// abbreviations (2), the preferred hour cycle (1), the decimal separator (1), then")
+o.append("// skeleton/pattern pairs.")
+o.append("")
+o.append("/// The locales with data, best first for a language.")
+o.append("const __INTL_LOCALES = [" + ", ".join(lit(l) for l, _ in rows) + "]")
+o.append("")
+o.append("/// The data of a locale from `__INTL_LOCALES`.")
+o.append("function __intlData(tag: string): string[] {")
+o.append("  match (tag) {")
+for loc, a in rows:
+    o.append(f"    {lit(loc)} => [")
+    line = "      "
+    for s in a:
+        piece = lit(s) + ", "
+        if len(line) + len(piece) > 100:
+            o.append(line.rstrip())
+            line = "      "
+        line += piece
+    o.append(line.rstrip())
+    o.append("    ],")
+o.append("    _ => [],")
+o.append("  }")
+o.append("}")
+o.append("")
+o.append("/// Each IANA zone's metazone now (`zone=metazone`, sorted by zone).")
+o.append("const __INTL_METAZONES = [")
+line = "  "
+for k, v in sorted(zone_mz.items()):
+    piece = lit(f"{k}={v}") + ", "
+    if len(line) + len(piece) > 100:
+        o.append(line.rstrip())
+        line = "  "
+    line += piece
+o.append(line.rstrip())
+o.append("]")
+o.append("")
+o.append("/// A locale's zone names: its GMT and hour formats, then for each metazone (or `@zone`")
+o.append("/// override) the id, long standard, long daylight, short standard and short daylight names.")
+o.append("function __intlZoneNames(tag: string): string[] {")
+o.append("  match (tag) {")
+for loc, _ in rows:
+    o.append(f"    {lit(loc)} => [")
+    line = "      "
+    for x in zone_names(loc):
+        piece = lit(x) + ", "
+        if len(line) + len(piece) > 100:
+            o.append(line.rstrip())
+            line = "      "
+        line += piece
+    o.append(line.rstrip())
+    o.append("    ],")
+o.append("    _ => [],")
+o.append("  }")
+o.append("}")
+open(out, "w").write("\n".join(o) + "\n")
+print(f"{len(rows)} locales, {sum(len(a) for _, a in rows)} strings")

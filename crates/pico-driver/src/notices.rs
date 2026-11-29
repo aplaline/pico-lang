@@ -14,6 +14,8 @@ pub(crate) enum Part {
     MbedTls,
     /// DEFLATE (WebSocket compression).
     Miniz,
+    /// Unicode data: regex property classes (UCD) and Intl formats (CLDR), #61 #62.
+    Unicode,
     Musl,
     Mingw,
     WasiLibc,
@@ -25,6 +27,7 @@ pub(crate) enum Part {
 const PICO: &str = include_str!("../../../LICENSE");
 const MBEDTLS: &str = include_str!("../../../third_party/mbedtls/LICENSE");
 const MINIZ: &str = include_str!("../../../third_party/miniz/LICENSE");
+const UNICODE: &str = include_str!("../../../third_party/unicode/LICENSE");
 const MUSL: &str = include_str!("../../../third_party/musl/COPYRIGHT");
 const MINGW: &str = include_str!("../../../third_party/zig-libc/mingw/COPYING");
 const WASI_LIBC: &str = include_str!("../../../third_party/zig-libc/wasi/LICENSE");
@@ -68,6 +71,7 @@ impl Part {
             Part::Pico => "Pico (the runtime and the standard library), MIT",
             Part::MbedTls => "Mbed TLS 3.6, Apache-2.0 (chosen of Apache-2.0 OR GPL-2.0-or-later)",
             Part::Miniz => "miniz 3.1.2, MIT",
+            Part::Unicode => "Unicode data (UCD 16.0, CLDR 48), Unicode License v3",
             Part::Musl => "musl libc, MIT",
             Part::Mingw => "mingw-w64 (the CRT, ZPL-2.1, and winpthreads, MIT)",
             Part::WasiLibc => {
@@ -86,6 +90,7 @@ impl Part {
             Part::Pico => vec![("LICENSE", PICO)],
             Part::MbedTls => vec![("LICENSE", MBEDTLS)],
             Part::Miniz => vec![("LICENSE", MINIZ)],
+            Part::Unicode => vec![("LICENSE", UNICODE)],
             Part::Musl => vec![("COPYRIGHT", MUSL)],
             Part::Mingw => vec![("COPYING", MINGW), ("winpthreads", WINPTHREADS)],
             Part::WasiLibc => vec![
@@ -134,10 +139,21 @@ pub(crate) fn write(
             parts.push(*part);
         }
     }
+    if uses_unicode_data(&text) {
+        parts.push(Part::Unicode);
+    }
     parts.sort();
     parts.dedup();
     std::fs::write(notices, render(&parts))
         .map_err(|e| format!("cannot write {}: {e}", notices.display()))
+}
+
+/// Whether the program has the Unicode data (#61, #62): the map names one of the functions
+/// holding it (dead code is gone by then, so only programs that use it do).
+fn uses_unicode_data(map: &str) -> bool {
+    ["pico.__uniTable", "pico.__intlData", "pico.__intlZoneNames"]
+        .iter()
+        .any(|sym| map.contains(sym))
 }
 
 /// Whether the map names `path` as a whole: followed by what ends a path there (`:(.text)`,
@@ -182,6 +198,13 @@ mod tests {
         assert!(!mentions(map, Path::new("/c/mbedtls_ssl.o")));
         assert!(mentions(map, Path::new("/c/libm.a")));
         assert!(!mentions(map, Path::new("/c/lib")));
+    }
+
+    #[test]
+    fn unicode_data_by_its_functions() {
+        assert!(uses_unicode_data("  0x1000 0x40 4 pico.__intlData\n"));
+        assert!(uses_unicode_data("0x2000\t_pico.__uniTable\n"));
+        assert!(!uses_unicode_data("  0x1000 0x40 4 pico.__RClass.add\n"));
     }
 
     #[test]

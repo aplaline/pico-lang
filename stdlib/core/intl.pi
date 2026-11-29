@@ -1,0 +1,529 @@
+// `Intl.DateTimeFormat` and the `toLocale…String` methods (#61): JavaScript's options over
+// CLDR's patterns for ten locales (`<core>/intl_data.pi`). A pattern comes from the locale's
+// date/time styles or, for fields, from its skeletons (CLDR's availableFormats, as ICU's
+// pattern generator picks them: the closest skeleton, field widths adjusted).
+
+/// What `Intl.DateTimeFormat` and `toLocale…String` show (#61): JavaScript's options. Styles
+/// (`"full"`, `"long"`, `"medium"`, `"short"`) can't be mixed with fields.
+///
+/// @example
+/// ```ts
+/// const d = new Date(Date.UTC(2024, 2, 10, 13, 5))
+/// println(d.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }))   // March 10, 2024
+/// println(d.toLocaleString("de-DE", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "UTC" }))   // Sonntag, 13:05
+/// ```
+struct DateTimeFormatOptions {
+  /// `"full"`, `"long"`, `"medium"` or `"short"`.
+  dateStyle?: string
+  /// `"full"`, `"long"`, `"medium"` or `"short"`.
+  timeStyle?: string
+  /// `"long"`, `"short"` or `"narrow"`.
+  weekday?: string
+  /// `"long"`, `"short"` or `"narrow"` (AD/BC).
+  era?: string
+  /// `"numeric"` or `"2-digit"`.
+  year?: string
+  /// `"numeric"`, `"2-digit"`, `"long"`, `"short"` or `"narrow"`.
+  month?: string
+  /// `"numeric"` or `"2-digit"`.
+  day?: string
+  /// `"numeric"` or `"2-digit"`.
+  hour?: string
+  /// `"numeric"` or `"2-digit"`.
+  minute?: string
+  /// `"numeric"` or `"2-digit"`.
+  second?: string
+  /// 1–3 digits of the second's fraction.
+  fractionalSecondDigits?: int
+  /// A 12-hour clock (or not), over the locale's.
+  hour12?: bool
+  /// `"h11"`, `"h12"`, `"h23"` or `"h24"`.
+  hourCycle?: string
+  /// An IANA zone (`"Europe/Warsaw"`, `"UTC"`); the local zone by default.
+  timeZone?: string
+  /// `"short"` (`CET`, `GMT+1`), `"long"` (`Central European Standard Time`),
+  /// `"shortOffset"` (`GMT+1`) or `"longOffset"` (`GMT+01:00`).
+  timeZoneName?: string
+}
+
+/// The locale of the environment (`LC_ALL`, `LC_TIME`, `LANG`), else `en-US`.
+function __intlDefaultLocale(): string {
+  for (const name of ["LC_ALL", "LC_TIME", "LANG"]) {
+    const v = __envVar(name) ?? ""
+    if (v.length > 0 && v != "C" && v != "POSIX" && !v.startsWith("C.")) {
+      return v.split(".")[0].split("@")[0].replace("_", "-")
+    }
+  }
+  return "en-US"
+}
+
+/// `tag` canonicalized (`pl_pl` → `pl-PL`) and the data locale for it (`__INTL_LOCALES`).
+function __intlResolve(tag: string): string[] {
+  const parts = tag.replace("_", "-").split("-")
+  const lang = parts[0].toLowerCase()
+  let region = ""
+  for (let i = 1; i < parts.length; i++) {
+    if (parts[i].length == 2) region = parts[i].toUpperCase()
+  }
+  const canon = if (region.length > 0) `${lang}-${region}` else lang
+  if (lang == "en" && region != "" && region != "US") {
+    // (en-001 and its regions use day-month order and a 24-hour clock in CLDR: en-GB's data.)
+    if ("GB IE AU NZ IN ZA SG MT".includes(region)) return [canon, "en-GB"]
+  }
+  for (const l of __INTL_LOCALES) {
+    if (l == lang) return [canon, l]
+  }
+  return ["en-US", "en"]
+}
+
+/// A compiled format: the locale, its data and the pattern the options pick.
+class __DateTimeFormat {
+  public locale: string
+  public data: string[]
+  public dataLocale: string
+  public pattern: string = ""
+  public timeZone: string? = null
+  public timeZoneName: string = ""
+  public hourCycle: string = ""
+
+  /// `required` and `defaults` are JavaScript's ToDateTimeOptions: without a field of the
+  /// `required` kind (`"any"`, `"date"`, `"time"`), the `defaults` show (`"date"`, `"time"`,
+  /// `"all"`, or `"ym"`/`"md"` for a year-month or month-day).
+  constructor(locales: string?, options: DateTimeFormatOptions?, required: string, defaults: string) {
+    const o = options ?? DateTimeFormatOptions {}
+    const r = __intlResolve(locales ?? __intlDefaultLocale())
+    this.locale = r[0]
+    this.dataLocale = r[1]
+    this.data = __intlData(r[1])
+    this.timeZone = o.timeZone
+    this.timeZoneName = o.timeZoneName ?? ""
+    this.pattern = this.choose(o, required, defaults)
+  }
+
+  /// The hour letter: the options' cycle, else the locale's.
+  hourLetter(o: DateTimeFormatOptions): string {
+    const hc = o.hourCycle ?? ""
+    if (o.hour12 != null) {
+      const twelve = o.hour12 ?? false
+      if (!twelve) return "H"
+      return if (this.data[152] == "K" || hc == "h11") "K" else "h"
+    }
+    if (hc == "h11") return "K"
+    if (hc == "h12") return "h"
+    if (hc == "h23") return "H"
+    if (hc == "h24") return "k"
+    return this.data[152]
+  }
+
+  choose(o: DateTimeFormatOptions, required: string, defaults: string): string {
+    const styles = ["full", "long", "medium", "short"]
+    const ds = o.dateStyle ?? ""
+    const ts = o.timeStyle ?? ""
+    if (ds.length > 0 || ts.length > 0) {
+      const di = styles.indexOf(ds)
+      const ti = styles.indexOf(ts)
+      if ((ds.length > 0 && di < 0) || (ts.length > 0 && ti < 0)) panic(`Intl.DateTimeFormat: invalid style ${ds}${ts}`)
+      let tp = if (ti >= 0) this.data[138 + ti] else ""
+      if (ti >= 0 && (o.hour12 != null || o.hourCycle != null)) {
+        // Another hour cycle: the style's fields, as wide as it has them, through the
+        // skeletons (ICU: `HH:mm:ss` on a 12-hour clock is `hh:mm:ss a`).
+        const h = this.hourLetter(o)
+        const twelve = h == "h" || h == "K"
+        const had = tp.includes("h") || tp.includes("K")
+        if (twelve != had) {
+          const zone = if (tp.includes("zzzz")) " zzzz" else if (tp.includes("z")) " z" else ""
+          const width = __intlCount(tp, if (had) "hK" else "Hk")
+          let sk = __intlRepeat(h, width) + __intlRepeat("m", __intlCount(tp, "m"))
+          if (tp.includes("s")) sk = sk + __intlRepeat("s", __intlCount(tp, "s"))
+          tp = this.bySkeleton(sk) + zone
+        }
+      }
+      if (di < 0) return tp
+      const dp = this.data[134 + di]
+      if (ti < 0) return dp
+      const glue = this.data[146 + di]
+      return glue.replace("{1}", dp).replace("{0}", tp)
+    }
+    let date = ""
+    let time = ""
+    const wd = o.weekday ?? ""
+    const mo = o.month ?? ""
+    const any = o.era != null || o.weekday != null || o.year != null || o.month != null || o.day != null
+    const anyTime = o.hour != null || o.minute != null || o.second != null || o.fractionalSecondDigits != null
+    const need = (required == "date" && !any) || (required == "time" && !anyTime) || (required == "any" && !any && !anyTime)
+    if (need) {
+      if (defaults == "date" || defaults == "all") date = "yMd"
+      if (defaults == "ym") date = "yM"
+      if (defaults == "md") date = "Md"
+      if (defaults == "time" || defaults == "all") time = `${this.hourLetter(o)}ms`
+    }
+    if (any || anyTime) {
+      if (o.era != null) date = date + "G"
+      if (o.year != null) date = date + (if (o.year == "2-digit") "yy" else "y")
+      if (o.month != null) {
+        date = date + match (mo) {
+          "2-digit" => "MM",
+          "long" => "MMMM",
+          "short" => "MMM",
+          "narrow" => "MMMMM",
+          _ => "M",
+        }
+      }
+      if (o.weekday != null) date = date + (if (wd == "long") "EEEE" else if (wd == "narrow") "EEEEE" else "E")
+      if (o.day != null) date = date + (if (o.day == "2-digit") "dd" else "d")
+      const h = this.hourLetter(o)
+      if (o.hour != null) time = time + (if (o.hour == "2-digit") h + h else h)
+      if (o.minute != null) time = time + (if (o.minute == "2-digit") "mm" else "m")
+      if (o.second != null) time = time + (if (o.second == "2-digit") "ss" else "s")
+    }
+    let tp = if (time.length > 0) this.bySkeleton(time) else ""
+    const fd = o.fractionalSecondDigits ?? 0
+    if (fd > 0 && tp.includes("s")) {
+      // (ICU then gives each number the width asked for: `9:30:00,250`.)
+      tp = __intlNarrow(tp, time)
+      const i = tp.lastIndexOf("s")
+      tp = tp.slice(0, i + 1) + this.data[153] + "SSS".slice(0, if (fd > 3) 3 else fd) + tp.slice(i + 1)
+    }
+    if (this.timeZoneName.length > 0 && tp.length > 0) tp = tp + " " + (if (this.timeZoneName == "long") "zzzz" else if (this.timeZoneName == "longOffset") "OOOO" else if (this.timeZoneName == "shortOffset") "O" else "z")
+    if (date.length == 0) return tp
+    // A weekday with a time and nothing else: CLDR has `Ehm`-like skeletons.
+    if (time.length > 0 && fd == 0 && this.timeZoneName.length == 0 && (date == "E" || date == "EEEE" || date == "EEEEE")) {
+      const both = this.find(__intlKey(`E${time}`))
+      if (both != null) return this.widen(both ?? "", date + time)
+    }
+    const dp = this.bySkeleton(date)
+    if (tp.length == 0) return dp
+    const long = mo == "long" || mo == "narrow"
+    const style = if (long && wd.length > 0) 0 else if (long) 1 else if (mo == "short") 2 else 3
+    return this.data[146 + style].replace("{1}", dp).replace("{0}", tp)
+  }
+
+  /// The pattern for `skeleton` (letters in CLDR's order): the locale's skeleton with the same
+  /// fields (a long month falling back to a short one), its widths widened to the request's.
+  bySkeleton(skeleton: string): string {
+    // An exact skeleton is used as it is (es `MMdd` is `d/M`).
+    const exact = this.find(skeleton)
+    if (exact != null) return exact ?? ""
+    // `K`/`k` cycles use the `h`/`H` skeletons with their letter.
+    if (skeleton.includes("K") || skeleton.includes("k")) {
+      const p = this.bySkeleton(skeleton.replace("K", "h").replace("K", "h").replace("k", "H").replace("k", "H"))
+      return p.replace("hh", "KK").replace("h", "K").replace("HH", "kk").replace("H", "k")
+    }
+    const key = __intlKey(skeleton)
+    // Candidates, closest first: long weekdays have skeletons of their own in some locales
+    // (`yMMMEEEEd`), and a long month falls back to a short one.
+    const keys: string[] = []
+    if (skeleton.includes("EEEE") && !skeleton.includes("EEEEE")) keys.push(key.replace("E", "EEEE"))
+    keys.push(key)
+    let p: string? = null
+    for (const k of keys) {
+      if (p == null) p = this.find(k)
+      if (p == null && k.includes("MMMM")) p = this.find(k.replace("MMMM", "MMM"))
+    }
+    if (p == null && key.includes("y") && key.includes("d") && key.includes("E")) p = this.find(key.replace("E", ""))
+    if (p == null) {
+      // No skeleton has these fields together: each field alone, joined by spaces.
+      let out = ""
+      for (const f of __intlFields(skeleton)) {
+        const one = this.find(__intlKey(f)) ?? f
+        out = if (out.length == 0) one else out + " " + one
+      }
+      p = out
+    }
+    return this.widen(p ?? "", skeleton)
+  }
+
+  find(key: string): string? {
+    let i = 154
+    while (i + 1 < this.data.length) {
+      if (this.data[i] == key) return this.data[i + 1]
+      i += 2
+    }
+    return null
+  }
+
+  /// `pattern` with each field as wide as `skeleton` asks (numbers are never narrowed: `HH`
+  /// stays two digits).
+  widen(pattern: string, skeleton: string): string {
+    const want = new Map<string, int>()
+    for (const f of __intlFields(skeleton)) want.set(__intlFamily(f[0]), f.length)
+    let out = ""
+    let i = 0
+    while (i < pattern.length) {
+      const c = pattern[i]
+      if (c == '\'') {
+        let j = i + 1
+        while (j < pattern.length && pattern[j] != '\'') j += 1
+        out = out + pattern.slice(i, j + 1)
+        i = j + 1
+        continue
+      }
+      let k = 1
+      while (i + k < pattern.length && pattern[i + k] == c) k += 1
+      const run = pattern.slice(i, i + k)
+      i += k
+      const fam = __intlFamily(c)
+      const w = want.get(fam) ?? 0
+      if (fam == "E" && w > 0) {
+        // Weekdays: as wide as asked (`ccc` from a skeleton keeps stand-alone forms).
+        out = out + __intlRepeat(`${c}`, if (w < 3) 3 else w)
+      } else if (fam == "M" && w > 0) {
+        // Only within a kind: a numeric month the locale chose for a name stays numeric (`y年M月`).
+        if ((w >= 3) == (k >= 3)) out = out + __intlRepeat(`${c}`, if (w > k) w else k) else out = out + run
+      } else if (w > k && (fam == "y" || fam == "d" || fam == "h")) {
+        out = out + __intlRepeat(`${c}`, w)
+      } else {
+        out = out + run
+      }
+    }
+    return out
+  }
+
+  /// `y-mo-d h:mi:s.ns` (weekday `dow`, 0 = Sunday) at `offset` seconds from UTC in zone
+  /// `zone` (an IANA id, `UTC`, or `""` for a plain value) with `dst`.
+  public render(
+    y: int,
+    mo: int,
+    d: int,
+    h: int,
+    mi: int,
+    s: int,
+    ns: int,
+    dow: int,
+    offset: int,
+    zone: string,
+    dst: bool
+  ): string {
+    const p = this.pattern
+    const a = this.data
+    let out = ""
+    let i = 0
+    while (i < p.length) {
+      const c = p[i]
+      if (c == '\'') {
+        if (i + 1 < p.length && p[i + 1] == '\'') {
+          out = out + "'"
+          i += 2
+          continue
+        }
+        let j = i + 1
+        while (j < p.length && p[j] != '\'') j += 1
+        out = out + p.slice(i + 1, j)
+        i = j + 1
+        continue
+      }
+      if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
+        out = out + `${c}`
+        i += 1
+        continue
+      }
+      let k = 1
+      while (i + k < p.length && p[i + k] == c) k += 1
+      i += k
+      const twelve = if (h % 12 == 0) 12 else h % 12
+      out = out + match (c) {
+        'G' => if (y <= 0) a[150] else a[151],
+        'y' => if (k == 2) __pad(__floorMod(y, 100), 2) else __pad(y, k),
+        'M' => __intlMonth(a, mo, k, 0),
+        'L' => __intlMonth(a, mo, k, 36),
+        'E' => __intlDay(a, dow, if (k < 3) 3 else k, 72),
+        'c' => if (k <= 2) `${if (dow == 0) 7 else dow}` else __intlDay(a, dow, k, 100),
+        'd' => __pad(d, k),
+        'h' => __pad(twelve, k),
+        'K' => __pad(h % 12, k),
+        'H' => __pad(h, k),
+        'k' => __pad(if (h == 0) 24 else h, k),
+        'm' => __pad(mi, k),
+        's' => __pad(s, k),
+        'S' => __pad(ns, 9).slice(0, if (k > 9) 9 else k),
+        'a' | 'b' | 'B' => a[(if (k == 4) 130 else if (k == 5) 132 else 128) + (if (h < 12) 0 else 1)],
+        'z' => __intlZone(this.dataLocale, zone, offset, dst, k >= 4),
+        'O' => __intlGmt(this.dataLocale, offset, k >= 4),
+        _ => "",
+      }
+    }
+    return out
+  }
+}
+
+/// How many of `letters` `pattern` has.
+function __intlCount(pattern: string, letters: string): int {
+  let n = 0
+  for (const c of pattern) {
+    if (letters.includes(`${c}`)) n += 1
+  }
+  return n
+}
+
+/// `pattern`'s hours, minutes and seconds as wide as `skeleton` asks, narrower too.
+function __intlNarrow(pattern: string, skeleton: string): string {
+  let out = pattern
+  for (const f of __intlFields(skeleton)) {
+    const c = f[0]
+    if (c == 'h' || c == 'H' || c == 'K' || c == 'k') {
+      out = out.replace(`${c}${c}`, f)
+    }
+  }
+  return out
+}
+
+function __intlRepeat(s: string, n: int): string {
+  let out = ""
+  for (let i = 0; i < n; i++) out = out + s
+  return out
+}
+
+/// Which field a pattern letter is (stand-alone and format forms together).
+function __intlFamily(c: char): string {
+  match (c) {
+    'L' => "M",
+    'c' | 'e' => "E",
+    'H' | 'K' | 'k' => "h",
+    _ => `${c}`,
+  }
+}
+
+/// A skeleton's fields (`yMMMd` → `y`, `MMM`, `d`).
+function __intlFields(skeleton: string): string[] {
+  const out: string[] = []
+  let i = 0
+  while (i < skeleton.length) {
+    let k = 1
+    while (i + k < skeleton.length && skeleton[i + k] == skeleton[i]) k += 1
+    out.push(skeleton.slice(i, i + k))
+    i += k
+  }
+  return out
+}
+
+/// The availableFormats key for a skeleton: numeric widths as one letter, names as `MMM` or
+/// `MMMM`, weekdays as `E`.
+function __intlKey(skeleton: string): string {
+  let key = ""
+  for (const f of __intlFields(skeleton)) {
+    const c = f[0]
+    if (c == 'M') {
+      // (A narrow month is closest to an abbreviated one.)
+      key = key + (if (f.length <= 2) "M" else if (f.length == 4) "MMMM" else "MMM")
+    } else {
+      key = key + `${c}`
+    }
+  }
+  return key
+}
+
+function __intlMonth(a: string[], mo: int, k: int, base: int): string {
+  if (k == 1) return `${mo}`
+  if (k == 2) return __pad(mo, 2)
+  const w = if (k == 3) 12 else if (k == 4) 0 else 24
+  return a[base + w + mo - 1]
+}
+
+function __intlDay(a: string[], dow: int, k: int, base: int): string {
+  const w = if (k == 3) 7 else if (k == 4) 0 else if (k == 5) 14 else 21
+  return a[base + w + dow]
+}
+
+/// `GMT+1`, `GMT+5:30`, `UTC−4` (short) or `GMT+01:00` (long) in the locale's GMT format.
+function __intlGmt(loc: string, offset: int, long: bool): string {
+  const names = __intlZoneNames(loc)
+  if (offset == 0 && !long) return names[0].replace("{0}", "") + "+0"
+  if (offset == 0) return names[0].replace("{0}", names[1].split(";")[0].replace("HH", "00").replace("mm", "00"))
+  const hf = names[1].split(";")
+  const neg = offset < 0
+  const sign = if (neg) hf[1].slice(0, 1) else hf[0].slice(0, 1)
+  const abs = if (neg) -offset else offset
+  const h = abs / 3600
+  const m = (abs / 60) % 60
+  const text = if (long) `${sign}${__pad(h, 2)}:${__pad(m, 2)}` else if (m == 0) `${sign}${h}` else `${sign}${h}:${__pad(m, 2)}`
+  return names[0].replace("{0}", text)
+}
+
+/// The zone's name in the locale: the zone's own, else its metazone's (`CET`, `Central European
+/// Standard Time`), else the GMT form.
+function __intlZone(loc: string, zone: string, offset: int, dst: bool, long: bool): string {
+  if (zone.length == 0) return __intlGmt(loc, offset, long)
+  const names = __intlZoneNames(loc)
+  const id = if (zone == "UTC" || zone == "Etc/UTC" || zone == "Etc/GMT") "@Etc/UTC" else "@" + zone
+  const col = (if (long) 1 else 3) + (if (dst) 1 else 0)
+  let i = 2
+  while (i + 4 < names.length) {
+    if (names[i] == id && names[i + col].length > 0) return names[i + col]
+    i += 5
+  }
+  // (A binary search: the list is sorted by zone.)
+  const key = `${zone}=`
+  let lo = 0
+  let hi = __INTL_METAZONES.length - 1
+  let mz = ""
+  while (lo <= hi) {
+    const mid = (lo + hi) / 2
+    const e = __INTL_METAZONES[mid]
+    if (e.startsWith(key)) {
+      mz = e.slice(key.length)
+      break
+    }
+    if (e < key) lo = mid + 1 else hi = mid - 1
+  }
+  if (mz.length > 0) {
+    i = 2
+    while (i + 4 < names.length) {
+      if (names[i] == mz) {
+        const n = names[i + col]
+        if (n.length > 0) return n
+        break
+      }
+      i += 5
+    }
+  }
+  return __intlGmt(loc, offset, long)
+}
+
+/// The first of `locales` with data (else the first; none: the environment's).
+function __intlPick(locales: string | string[] | null): string? {
+  match (locales) {
+    s: string => s,
+    list: string[] => {
+      for (const l of list) {
+        if (__intlResolve(l)[0] != "en-US" || l.toLowerCase().startsWith("en")) return l
+      }
+      return if (list.length > 0) list[0] else null
+    },
+    null => null,
+  }
+}
+
+/// The zone a format shows instants in: its `timeZone`, else `fallback`, else the local one.
+function __intlZoneOf(f: __DateTimeFormat, fallback: __Zone?): __Zone {
+  const id = f.timeZone ?? ""
+  if (id.length == 0) return fallback ?? __localZone()
+  if (id == "UTC" || id == "Etc/UTC" || id == "Etc/GMT" || id == "GMT") return __Zone.fixed("UTC", 0, "UTC")
+  const z = __zoneNamed(id)
+  if (z == null) panic(`Intl.DateTimeFormat: invalid time zone ${id}`)
+  return z ?? __localZone()
+}
+
+/// The instant `s` seconds and `ns` nanoseconds after 1970 formatted by `f`.
+function __intlFormatInstant(f: __DateTimeFormat, s: int, ns: int, fallback: __Zone?): string {
+  const z = __intlZoneOf(f, fallback)
+  const off = z.offsetAt(s)
+  const local = s + off
+  const days = __floorDiv(local, 86400)
+  const c = __civilFromDays(days)
+  const t = local - days * 86400
+  return f.render(c[0], c[1], c[2], t / 3600, (t / 60) % 60, t % 60, ns, __weekday(days), off, z.id, z.isDstAt(s))
+}
+
+/// A wall-clock date and time (no zone) formatted by `f`.
+function __intlFormatPlain(f: __DateTimeFormat, y: int, mo: int, d: int, h: int, mi: int, s: int, ns: int): string {
+  const dow = __weekday(__daysFromCivil(y, mo, d))
+  return f.render(y, mo, d, h, mi, s, ns, dow, 0, "", false)
+}
+
+/// A `Date` (milliseconds since 1970) in a locale.
+function __intlFormatDate(t: number, locales: string | string[] | null, options: DateTimeFormatOptions?, required: string, defaults: string): string {
+  if (t != t) return "Invalid Date"
+  const f = new __DateTimeFormat(__intlPick(locales), options, required, defaults)
+  const ms = Math.floor(t) as int
+  return __intlFormatInstant(f, __floorDiv(ms, 1000), __floorMod(ms, 1000) * 1000000, null)
+}

@@ -43,6 +43,12 @@ fn notices_list_what_is_linked_in() {
     assert!(hello.contains("Permission is hereby granted"), "{hello}");
     assert!(!hello.contains("Mbed TLS"), "{hello}");
     assert!(!hello.contains("musl"), "{hello}");
+    assert!(!hello.contains("Unicode"), "{hello}");
+
+    // Unicode data (#61) only where it's used: here a locale format.
+    let intl = build(&d, "println(new Date(0).toLocaleDateString(\"de\"))\n", "intl", None);
+    assert!(intl.contains("- Unicode data (UCD 16.0, CLDR 48), Unicode License v3\n"), "{intl}");
+    assert!(intl.contains("UNICODE LICENSE V3"), "{intl}");
 
     let crypto = build(
         &d,

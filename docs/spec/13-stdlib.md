@@ -57,7 +57,8 @@ const users = await res.json<User[]>()        // typed, generated like JSON.pars
 | `std/posix` | `open`, `fcntl`, `ioctl`, `close`, `dup`, `isatty`, `read`, `write`, `errno`, `errnoMessage`, `O_*`, `F_*`, `E*` (Linux, macOS) |
 | `std/regex` | `RegExp` (also produced by regex literals) |
 | `std/crypto` | hashes, HMAC, AEAD, signatures (Web Crypto shape) |
-| `std/time` | `Instant`, `Duration`, `DateTime`, time zones (Temporal-inspired) |
+| `std/time` | `Instant`, `Duration`, `DateTime`, time zones, plain dates and times (Temporal) |
+| `std/intl` | `DateTimeFormat` (JavaScript's `Intl.DateTimeFormat`, #61) |
 | `std/gc` | GC control (§9) |
 | `std/worker` | `self` inside workers (§10) |
 | `std/reflect` | runtime reflection (§11) |
@@ -626,6 +627,26 @@ where an `int` can't hold it); durations' exact parts are `int` nanoseconds (abo
 - Calendars: ISO 8601 only. `[u-ca=iso8601]` annotations are accepted, other calendars are a
   `RangeError`. Plain types reject a UTC designator (`Z`) and ignore offsets and zones in what
   they parse. No leap seconds (as in Temporal and POSIX time): `:60` doesn't parse.
+
+Locale formats (#61) follow JavaScript's `Intl.DateTimeFormat` over CLDR 48 data for ten
+locales: en (en-US), en-GB (also en-IE, -AU, -NZ, -IN, -ZA, -SG, -MT), de, fr, es, it, pl, pt
+(pt-BR), nl and ja. Another locale uses en-US; `pl_PL.UTF-8`-style tags are canonicalized; the
+default is the environment's (`LC_ALL`, `LC_TIME`, `LANG`), else en-US. `std/intl`'s
+`DateTimeFormat(locales, options)` has `format(d)` (a `Date`, `Instant`, `DateTime` in its own
+zone, or a plain value's fields), `resolvedOptions()` and `supportedLocalesOf`; `import * as Intl
+from "std/intl"` reads as JavaScript. `Date` has `toLocaleString`, `toLocaleDateString` and
+`toLocaleTimeString`, and the `std/time` types have `toLocaleString`. The options are
+JavaScript's `DateTimeFormatOptions` (`dateStyle`/`timeStyle`, or `weekday`, `era`, `year`,
+`month`, `day`, `hour`, `minute`, `second`, `fractionalSecondDigits`, with `hour12`/`hourCycle`,
+`timeZone` and `timeZoneName` `short`/`long`/`shortOffset`/`longOffset`), with its default
+rules (ToDateTimeOptions). A pattern comes from the locale's styles or from its skeletons, as
+ICU's pattern generator picks them, and output matches V8's for these locales (checked against
+Node 26 / ICU 78 on 6 670 combinations of locale, options, zone and date), V8's plain spaces
+included. Zone names come from CLDR's metazones (`CET`, `Central European Standard Time`,
+`Mitteleuropäische Normalzeit`) with the GMT form otherwise (`GMT+1`, `UTC−4` in French). The
+Gregorian calendar and Latin digits only; no `formatToParts`, `formatRange`, `dayPeriod` or
+number formats. The data (150 KB, Unicode License v3: listed in the notices file of a program
+that has it) is paid for only by programs that format for a locale.
 
 The `Date` global is JavaScript's: a `number` of milliseconds (`NaN` when invalid) seen in
 local time or UTC, with the same constructor forms, getters, setters, `Date.UTC`, `Date.parse`

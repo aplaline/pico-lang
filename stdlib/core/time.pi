@@ -1242,6 +1242,45 @@ class Date {
     return `${__dayName(this.getDay() as int)} ${__monthName(this.getMonth() as int)} ${__pad(this.getDate() as int, 2)} ${this.__yearText(y)}`
   }
 
+  /// The date and time in a locale (#61): `Intl.DateTimeFormat`'s rules and CLDR's patterns
+  /// for `locales` (the first one with data: en, en-GB, de, fr, es, it, pl, pt, nl, ja; the
+  /// environment's locale by default) and `options` (the local zone unless `timeZone`).
+  ///
+  /// @example
+  /// ```ts
+  /// const d = new Date(Date.UTC(2024, 2, 10, 13, 5, 9))
+  /// println(d.toLocaleString("en-US", { timeZone: "UTC" }))   // 3/10/2024, 1:05:09 PM
+  /// println(d.toLocaleString("de-DE", { timeZone: "Europe/Berlin" }))   // 10.3.2024, 14:05:09
+  /// println(d.toLocaleString("ja-JP", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Tokyo" }))   // 2024年3月10日日曜日 22:05
+  /// ```
+  public toLocaleString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+    __intlFormatDate(this.t, locales, options, "any", "all")
+  }
+
+  /// The date in a locale (as `toLocaleString`, a date unless `options` ask for fields).
+  ///
+  /// @example
+  /// ```ts
+  /// const d = new Date(Date.UTC(2024, 2, 10, 13, 5))
+  /// println(d.toLocaleDateString("en-GB", { timeZone: "UTC" }))   // 10/03/2024
+  /// println(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }))   // dimanche 10 mars
+  /// ```
+  public toLocaleDateString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+    __intlFormatDate(this.t, locales, options, "date", "date")
+  }
+
+  /// The time in a locale (as `toLocaleString`, a time unless `options` ask for fields).
+  ///
+  /// @example
+  /// ```ts
+  /// const d = new Date(Date.UTC(2024, 2, 10, 13, 5))
+  /// println(d.toLocaleTimeString("en-US", { timeZone: "UTC" }))   // 1:05:00 PM
+  /// println(d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }))   // 13:05
+  /// ```
+  public toLocaleTimeString(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null): string {
+    __intlFormatDate(this.t, locales, options, "time", "time")
+  }
+
   /// `12:30:00 GMT+0100 (CET)`
   ///
   /// @example
