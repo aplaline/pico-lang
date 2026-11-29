@@ -8,6 +8,7 @@ pub mod resolve;
 pub mod throws;
 pub mod ty;
 pub mod typeck;
+mod unicode_names;
 
 pub use resolve::{Import, Modules, resolve, resolve_modules};
 pub use ty::{FloatTy, IntTy, LitVal, Ty};
