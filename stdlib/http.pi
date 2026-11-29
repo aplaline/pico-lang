@@ -1,5 +1,5 @@
-// `std/http`: an HTTP/1.1 server (spec §13.2, Deno.serve-shaped). Each request is read whole,
-// handed to the handler as a `Request`, and its `Response` written back (`Content-Length`, or
+// `std/http`: an HTTP/1.1 server (spec §13.2, Deno.serve-shaped). Each request is handed to
+// the handler as a `Request` once its head arrives (its body streams in as it's read, #66), and its `Response` written back (`Content-Length`, or
 // chunked for a stream body); connections are kept alive between requests unless either side
 // says `Connection: close`.
 
@@ -178,21 +178,59 @@ async function __serveConn(server: HttpServer, conn: Conn): Promise<void> {
         keepAlive = version == "HTTP/1.1" && (
           connection == null || connection.toLowerCase() != "close"
         )
-        const body = await r.body(h.headers, false)
         const host = h.headers.get("host")
         const authority = if (host != null) host else `${server.addr.hostname}:${server.addr.port}`
-        const hasBody = body.length > 0 && method != "GET" && method != "HEAD"
-        const req = new Request(`http://${authority}${h.second}`, {
-          method,
-          headers: h.headers,
-          body: if (hasBody) body else null,
-        })
+        // The body streams to the handler as it arrives (#66).
+        const te = h.headers.get("transfer-encoding")
+        const cl = (h.headers.get("content-length") ?? "").trim()
+        const framed = (
+          te != null && te.toLowerCase().includes("chunked")
+        ) || (cl.length > 0 && cl != "0")
+        let bodyDone = true
+        let bodyClean = true
+        let stream: ReadableStream<Uint8Array>? = null
+        if (framed && method != "GET" && method != "HEAD") {
+          bodyDone = false
+          stream = r.bodyStream(h.headers, false, null, (clean: bool) => {
+            bodyDone = true
+            bodyClean = clean
+          })
+        } else if (framed) {
+          // (A body a GET or HEAD can't have: read past it.)
+          await r.body(h.headers, false);
+        }
+        const url = `http://${authority}${h.second}`
+        const given = stream
+        const req = if (given != null) {
+          new Request(url, { method, headers: h.headers, body: given })
+        } else {
+          new Request(url, { method, headers: h.headers })
+        }
         try {
           const f = server.__handler
           res = await f(req)
         } catch (e) {
           res = __plain(500)
         }
+        // What the handler left of the body is read and dropped, so the connection can carry
+        // the next request (unless the handler still holds a reader: then it closes).
+        const left = stream
+        if (!bodyDone && left != null) {
+          if (left.locked) {
+            keepAlive = false
+          } else {
+            try {
+              const rd = left.getReader()
+              loop {
+                const piece = await rd.read()
+                if (piece.done) break
+              }
+            } catch (e) {
+              keepAlive = false
+            }
+          }
+        }
+        if (!bodyClean) keepAlive = false
       } catch (e) {
         res = __plain(400)
         keepAlive = false

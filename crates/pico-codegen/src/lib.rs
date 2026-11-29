@@ -4906,8 +4906,22 @@ fn used_classes(p: &pico_mir::Program) -> Vec<bool> {
 pub fn export_symbol(e: &pico_mir::mir::Export) -> String {
     match e.abi {
         pico_sema::hir::ExportAbi::Js => format!("pico_js_{}", e.name),
+        // (A struct by value: the wrapper takes pointers and a C shim of the export's own name
+        // calls it, #76.)
+        pico_sema::hir::ExportAbi::C if export_takes_struct(e) => {
+            format!("__pico_export_{}", e.name)
+        }
         pico_sema::hir::ExportAbi::C => e.name.clone(),
     }
+}
+
+/// Whether a C export passes a struct by value (then a C shim is its symbol, #76).
+pub fn export_takes_struct(e: &pico_mir::mir::Export) -> bool {
+    e.params
+        .iter()
+        .map(|(_, t)| t)
+        .chain(std::iter::once(&e.ret))
+        .any(|t| matches!(t, pico_sema::ty::Ty::Struct(..)))
 }
 
 #[cfg(test)]
