@@ -29,6 +29,7 @@ source_filename = "test.pi"
 @pico.global.__uniData = internal thread_local global ptr null
 @pico.global.__zoneCache = internal thread_local global ptr null
 @pico.global.performance = internal thread_local global %pico.Performance zeroinitializer
+@pico.global.__intlCache = internal thread_local global ptr null
 @pico.global.__mathRng = internal thread_local global ptr null
 @pico.global.__ED25519_SPKI = internal thread_local global ptr null
 @pico.global.__ED25519_PKCS8 = internal thread_local global ptr null
@@ -44,20 +45,19 @@ source_filename = "test.pi"
 @pico.global.Float64Array.BYTES_PER_ELEMENT = internal thread_local global i64 0
 @pico_gc_requested = external thread_local global i32
 @pico.cstr = private unnamed_addr constant [16 x i8] c"integer overflow"
-@pico.cstr.83 = private unnamed_addr constant [7 x i8] c"test.pi"
+@pico.cstr.84 = private unnamed_addr constant [7 x i8] c"test.pi"
 @pico_site_file = external thread_local global ptr
 @pico_site_file_len = external thread_local global i64
 @pico_site_line = external thread_local global i32
 @pico_site_col = external thread_local global i32
 @pico.str = private constant { i64, i64, i64, i64, [24 x i8] } { i64 24, i64 24, i64 -1, i64 0, [24 x i8] c"302a300506032b6570032100" }, align 8
-@pico.str.84 = private constant { i64, i64, i64, i64, [32 x i8] } { i64 32, i64 32, i64 -1, i64 0, [32 x i8] c"302e020100300506032b657004220420" }, align 8
-@pico.str.85 = private constant { i64, i64, i64, i64, [24 x i8] } { i64 24, i64 24, i64 -1, i64 0, [24 x i8] c"302a300506032b656e032100" }, align 8
-@pico.str.86 = private constant { i64, i64, i64, i64, [32 x i8] } { i64 32, i64 32, i64 -1, i64 0, [32 x i8] c"302e020100300506032b656e04220420" }, align 8
-@pico.str.87 = private constant { i64, i64, i64, i64, [52 x i8] } { i64 52, i64 52, i64 -1, i64 0, [52 x i8] c"3059301306072a8648ce3d020106082a8648ce3d030107034200" }, align 8
-@pico.str.88 = private constant { i64, i64, i64, i64, [46 x i8] } { i64 46, i64 46, i64 -1, i64 0, [46 x i8] c"3076301006072a8648ce3d020106052b81040022036200" }, align 8
-@pico.str.89 = private constant { i64, i64, i64, i64, [4 x i8] } { i64 4, i64 4, i64 -1, i64 0, [4 x i8] c"done" }, align 8
+@pico.str.85 = private constant { i64, i64, i64, i64, [32 x i8] } { i64 32, i64 32, i64 -1, i64 0, [32 x i8] c"302e020100300506032b657004220420" }, align 8
+@pico.str.86 = private constant { i64, i64, i64, i64, [24 x i8] } { i64 24, i64 24, i64 -1, i64 0, [24 x i8] c"302a300506032b656e032100" }, align 8
+@pico.str.87 = private constant { i64, i64, i64, i64, [32 x i8] } { i64 32, i64 32, i64 -1, i64 0, [32 x i8] c"302e020100300506032b656e04220420" }, align 8
+@pico.str.88 = private constant { i64, i64, i64, i64, [52 x i8] } { i64 52, i64 52, i64 -1, i64 0, [52 x i8] c"3059301306072a8648ce3d020106082a8648ce3d030107034200" }, align 8
+@pico.str.89 = private constant { i64, i64, i64, i64, [46 x i8] } { i64 46, i64 46, i64 -1, i64 0, [46 x i8] c"3076301006072a8648ce3d020106052b81040022036200" }, align 8
+@pico.str.90 = private constant { i64, i64, i64, i64, [4 x i8] } { i64 4, i64 4, i64 -1, i64 0, [4 x i8] c"done" }, align 8
 @pico.layout = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
-@pico.layout.90 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
 @pico.layout.91 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
 @pico.layout.92 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
 @pico.layout.93 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
@@ -69,7 +69,9 @@ source_filename = "test.pi"
 @pico.layout.99 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
 @pico.layout.100 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
 @pico.layout.101 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
-@pico.gc_globals = internal thread_local global { i64, [18 x { ptr, ptr, ptr }] } zeroinitializer
+@pico.layout.102 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
+@pico.layout.103 = private constant { i64, i32, i32, [1 x i32] } { i64 8, i32 1, i32 0, [1 x i32] zeroinitializer }, align 8
+@pico.gc_globals = internal thread_local global { i64, [19 x { ptr, ptr, ptr }] } zeroinitializer
 
 define internal i64 @pico.fib(i64 %0) {
 start:
@@ -132,7 +134,7 @@ gc.continue:                                      ; preds = %gc.collect, %start
   br label %bb0
 
 panic:                                            ; preds = %bb2
-  call void @pico_panic(ptr @pico.cstr, i64 16, ptr @pico.cstr.83, i64 7, i32 3, i32 25)
+  call void @pico_panic(ptr @pico.cstr, i64 16, ptr @pico.cstr.84, i64 7, i32 3, i32 25)
   unreachable
 
 ok:                                               ; preds = %bb2
@@ -143,7 +145,7 @@ ok:                                               ; preds = %bb2
   br label %bb4
 
 panic1:                                           ; preds = %bb4
-  call void @pico_panic(ptr @pico.cstr, i64 16, ptr @pico.cstr.83, i64 7, i32 3, i32 38)
+  call void @pico_panic(ptr @pico.cstr, i64 16, ptr @pico.cstr.84, i64 7, i32 3, i32 38)
   unreachable
 
 ok2:                                              ; preds = %bb4
@@ -154,7 +156,7 @@ ok2:                                              ; preds = %bb4
   br label %bb5
 
 panic3:                                           ; preds = %bb5
-  call void @pico_panic(ptr @pico.cstr, i64 16, ptr @pico.cstr.83, i64 7, i32 3, i32 21)
+  call void @pico_panic(ptr @pico.cstr, i64 16, ptr @pico.cstr.84, i64 7, i32 3, i32 21)
   unreachable
 
 ok4:                                              ; preds = %bb5
@@ -256,61 +258,64 @@ gc.continue:                                      ; preds = %gc.collect, %start
 
 define void @pico_entry() {
 start:
-  store i64 18, ptr @pico.gc_globals, align 4
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 0, i32 0), align 8
-  store ptr @pico.layout, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 0, i32 1), align 8
-  store ptr @pico.global.__finalizationRegistries, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 0, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 1, i32 0), align 8
-  store ptr @pico.layout.90, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 1, i32 1), align 8
-  store ptr @pico.global.__reactivity, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 1, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 2, i32 0), align 8
-  store ptr @pico.layout.91, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 2, i32 1), align 8
-  store ptr @pico.global.__loop, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 2, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 3, i32 0), align 8
-  store ptr @pico.layout.92, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 3, i32 1), align 8
-  store ptr @pico.global.__buffers, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 3, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 4, i32 0), align 8
-  store ptr @pico.layout.93, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 4, i32 1), align 8
-  store ptr @pico.global.__pool, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 4, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 5, i32 0), align 8
-  store ptr @pico.layout.94, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 5, i32 1), align 8
-  store ptr @pico.global.__rCompiledCache, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 5, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 6, i32 0), align 8
-  store ptr @pico.layout.95, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 6, i32 1), align 8
-  store ptr @pico.global.__uniClasses, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 6, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 7, i32 0), align 8
-  store ptr @pico.layout.96, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 7, i32 1), align 8
-  store ptr @pico.global.__uniFolds, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 7, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 8, i32 0), align 8
-  store ptr @pico.layout.97, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 8, i32 1), align 8
-  store ptr @pico.global.__uniOrbits, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 8, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 9, i32 0), align 8
-  store ptr @pico.layout.98, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 9, i32 1), align 8
-  store ptr @pico.global.__uniData, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 9, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 0), align 8
-  store ptr @pico.layout.99, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 1), align 8
-  store ptr @pico.global.__zoneCache, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 0), align 8
-  store ptr @pico.layout.100, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 1), align 8
-  store ptr @pico.global.__mathRng, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 0), align 8
-  store ptr @pico.layout.101, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 1), align 8
-  store ptr @pico.global.__ED25519_SPKI, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 13, i32 0), align 8
-  store ptr @pico.layout.101, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 13, i32 1), align 8
-  store ptr @pico.global.__ED25519_PKCS8, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 13, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 14, i32 0), align 8
-  store ptr @pico.layout.101, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 14, i32 1), align 8
-  store ptr @pico.global.__X25519_SPKI, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 14, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 15, i32 0), align 8
-  store ptr @pico.layout.101, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 15, i32 1), align 8
-  store ptr @pico.global.__X25519_PKCS8, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 15, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 16, i32 0), align 8
-  store ptr @pico.layout.101, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 16, i32 1), align 8
-  store ptr @pico.global.__P256_SPKI, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 16, i32 2), align 8
-  store ptr null, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 17, i32 0), align 8
-  store ptr @pico.layout.101, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 17, i32 1), align 8
-  store ptr @pico.global.__P384_SPKI, ptr getelementptr ({ i64, [18 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 17, i32 2), align 8
+  store i64 19, ptr @pico.gc_globals, align 4
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 0, i32 0), align 8
+  store ptr @pico.layout, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 0, i32 1), align 8
+  store ptr @pico.global.__finalizationRegistries, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 0, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 1, i32 0), align 8
+  store ptr @pico.layout.91, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 1, i32 1), align 8
+  store ptr @pico.global.__reactivity, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 1, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 2, i32 0), align 8
+  store ptr @pico.layout.92, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 2, i32 1), align 8
+  store ptr @pico.global.__loop, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 2, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 3, i32 0), align 8
+  store ptr @pico.layout.93, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 3, i32 1), align 8
+  store ptr @pico.global.__buffers, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 3, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 4, i32 0), align 8
+  store ptr @pico.layout.94, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 4, i32 1), align 8
+  store ptr @pico.global.__pool, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 4, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 5, i32 0), align 8
+  store ptr @pico.layout.95, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 5, i32 1), align 8
+  store ptr @pico.global.__rCompiledCache, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 5, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 6, i32 0), align 8
+  store ptr @pico.layout.96, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 6, i32 1), align 8
+  store ptr @pico.global.__uniClasses, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 6, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 7, i32 0), align 8
+  store ptr @pico.layout.97, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 7, i32 1), align 8
+  store ptr @pico.global.__uniFolds, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 7, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 8, i32 0), align 8
+  store ptr @pico.layout.98, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 8, i32 1), align 8
+  store ptr @pico.global.__uniOrbits, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 8, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 9, i32 0), align 8
+  store ptr @pico.layout.99, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 9, i32 1), align 8
+  store ptr @pico.global.__uniData, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 9, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 0), align 8
+  store ptr @pico.layout.100, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 1), align 8
+  store ptr @pico.global.__zoneCache, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 0), align 8
+  store ptr @pico.layout.101, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 1), align 8
+  store ptr @pico.global.__intlCache, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 0), align 8
+  store ptr @pico.layout.102, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 1), align 8
+  store ptr @pico.global.__mathRng, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 13, i32 0), align 8
+  store ptr @pico.layout.103, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 13, i32 1), align 8
+  store ptr @pico.global.__ED25519_SPKI, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 13, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 14, i32 0), align 8
+  store ptr @pico.layout.103, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 14, i32 1), align 8
+  store ptr @pico.global.__ED25519_PKCS8, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 14, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 15, i32 0), align 8
+  store ptr @pico.layout.103, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 15, i32 1), align 8
+  store ptr @pico.global.__X25519_SPKI, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 15, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 16, i32 0), align 8
+  store ptr @pico.layout.103, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 16, i32 1), align 8
+  store ptr @pico.global.__X25519_PKCS8, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 16, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 17, i32 0), align 8
+  store ptr @pico.layout.103, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 17, i32 1), align 8
+  store ptr @pico.global.__P256_SPKI, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 17, i32 2), align 8
+  store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 18, i32 0), align 8
+  store ptr @pico.layout.103, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 18, i32 1), align 8
+  store ptr @pico.global.__P384_SPKI, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 18, i32 2), align 8
   call void @pico_gc_set_globals(ptr @pico.gc_globals)
   %t0 = alloca %pico.Performance, align 8
   %t1 = alloca %pico.SubtleCrypto, align 8
@@ -321,7 +326,7 @@ start:
   br i1 %0, label %gc.collect, label %gc.continue
 
 bb0:                                              ; preds = %gc.continue
-  store ptr @pico.cstr.83, ptr @pico_site_file, align 8
+  store ptr @pico.cstr.84, ptr @pico_site_file, align 8
   store i64 7, ptr @pico_site_file_len, align 4
   store i32 2, ptr @pico_site_line, align 4
   store i32 1, ptr @pico_site_col, align 4
@@ -329,7 +334,7 @@ bb0:                                              ; preds = %gc.continue
   br label %bb1
 
 bb1:                                              ; preds = %bb0
-  store ptr @pico.cstr.83, ptr @pico_site_file, align 8
+  store ptr @pico.cstr.84, ptr @pico_site_file, align 8
   store i64 7, ptr @pico_site_file_len, align 4
   store i32 2, ptr @pico_site_line, align 4
   store i32 1, ptr @pico_site_col, align 4
@@ -337,7 +342,7 @@ bb1:                                              ; preds = %bb0
   br label %bb2
 
 bb2:                                              ; preds = %bb1
-  store ptr @pico.cstr.83, ptr @pico_site_file, align 8
+  store ptr @pico.cstr.84, ptr @pico_site_file, align 8
   store i64 7, ptr @pico_site_file_len, align 4
   store i32 2, ptr @pico_site_line, align 4
   store i32 1, ptr @pico_site_col, align 4
@@ -345,7 +350,7 @@ bb2:                                              ; preds = %bb1
   br label %bb3
 
 bb3:                                              ; preds = %bb2
-  store ptr @pico.cstr.83, ptr @pico_site_file, align 8
+  store ptr @pico.cstr.84, ptr @pico_site_file, align 8
   store i64 7, ptr @pico_site_file_len, align 4
   store i32 2, ptr @pico_site_line, align 4
   store i32 1, ptr @pico_site_col, align 4
@@ -353,7 +358,7 @@ bb3:                                              ; preds = %bb2
   br label %bb4
 
 bb4:                                              ; preds = %bb3
-  store ptr @pico.cstr.83, ptr @pico_site_file, align 8
+  store ptr @pico.cstr.84, ptr @pico_site_file, align 8
   store i64 7, ptr @pico_site_file_len, align 4
   store i32 2, ptr @pico_site_line, align 4
   store i32 1, ptr @pico_site_col, align 4
@@ -383,13 +388,14 @@ bb5:                                              ; preds = %bb4
   store %pico.Performance undef, ptr %t0, align 1
   %1 = load %pico.Performance, ptr %t0, align 1
   store %pico.Performance %1, ptr @pico.global.performance, align 1
+  store ptr null, ptr @pico.global.__intlCache, align 8
   store ptr null, ptr @pico.global.__mathRng, align 8
   store ptr @pico.str, ptr @pico.global.__ED25519_SPKI, align 8
-  store ptr @pico.str.84, ptr @pico.global.__ED25519_PKCS8, align 8
-  store ptr @pico.str.85, ptr @pico.global.__X25519_SPKI, align 8
-  store ptr @pico.str.86, ptr @pico.global.__X25519_PKCS8, align 8
-  store ptr @pico.str.87, ptr @pico.global.__P256_SPKI, align 8
-  store ptr @pico.str.88, ptr @pico.global.__P384_SPKI, align 8
+  store ptr @pico.str.85, ptr @pico.global.__ED25519_PKCS8, align 8
+  store ptr @pico.str.86, ptr @pico.global.__X25519_SPKI, align 8
+  store ptr @pico.str.87, ptr @pico.global.__X25519_PKCS8, align 8
+  store ptr @pico.str.88, ptr @pico.global.__P256_SPKI, align 8
+  store ptr @pico.str.89, ptr @pico.global.__P384_SPKI, align 8
   store %pico.SubtleCrypto undef, ptr %t1, align 1
   %2 = load %pico.SubtleCrypto, ptr %t1, align 1
   %3 = insertvalue %pico.Crypto undef, %pico.SubtleCrypto %2, 0
@@ -407,7 +413,7 @@ bb6:                                              ; preds = %bb5
   br label %bb7
 
 bb7:                                              ; preds = %bb6
-  call void @pico_print_string(ptr @pico.str.89)
+  call void @pico_print_string(ptr @pico.str.90)
   call void @pico_print_newline()
   br label %bb8
 

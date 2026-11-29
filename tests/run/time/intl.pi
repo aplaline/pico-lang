@@ -1,0 +1,629 @@
+// Locale formats (#61): Intl.DateTimeFormat, Date.toLocale*String and toLocaleString on the
+// std/time types, for ten locales, zones with DST and zone names; expected output from Node 26
+// (ICU 78, CLDR 48), the same data.
+// expect: 3/10/2024
+// expect: 7/4/2024
+// expect: 3/10/2024
+// expect: 7/5/2024
+// expect: 3/10/2024
+// expect: 7/4/2024
+// expect: 3/10/2024
+// expect: 7/5/2024
+// expect: Sunday, March 10, 2024 at 1:05:09 PM Coordinated Universal Time
+// expect: Thursday, July 4, 2024 at 11:59:00 PM Coordinated Universal Time
+// expect: Sunday, March 10, 2024 at 2:05:09 PM Central European Standard Time
+// expect: Friday, July 5, 2024 at 1:59:00 AM Central European Summer Time
+// expect: Sunday, March 10, 2024 at 9:05:09 AM Eastern Daylight Time
+// expect: Thursday, July 4, 2024 at 7:59:00 PM Eastern Daylight Time
+// expect: Sunday, March 10, 2024 at 6:35:09 PM India Standard Time
+// expect: Friday, July 5, 2024 at 5:29:00 AM India Standard Time
+// expect: 10 March 2024 at 13:05
+// expect: 4 July 2024 at 23:59
+// expect: 10 March 2024 at 14:05
+// expect: 5 July 2024 at 01:59
+// expect: 10 March 2024 at 09:05
+// expect: 4 July 2024 at 19:59
+// expect: 10 March 2024 at 18:35
+// expect: 5 July 2024 at 05:29
+// expect: 10.03.2024, 13:05:09
+// expect: 04.07.2024, 23:59:00
+// expect: 10.03.2024, 14:05:09
+// expect: 05.07.2024, 01:59:00
+// expect: 10.03.2024, 09:05:09
+// expect: 04.07.2024, 19:59:00
+// expect: 10.03.2024, 18:35:09
+// expect: 05.07.2024, 05:29:00
+// expect: dimanche 10 mars 2024
+// expect: jeudi 4 juillet 2024
+// expect: dimanche 10 mars 2024
+// expect: vendredi 5 juillet 2024
+// expect: dimanche 10 mars 2024
+// expect: jeudi 4 juillet 2024
+// expect: dimanche 10 mars 2024
+// expect: vendredi 5 juillet 2024
+// expect: 10 mar, 13:05
+// expect: 4 jul, 23:59
+// expect: 10 mar, 14:05
+// expect: 5 jul, 1:59
+// expect: 10 mar, 9:05
+// expect: 4 jul, 19:59
+// expect: 10 mar, 18:35
+// expect: 5 jul, 5:29
+// expect: 13:05:09 UTC
+// expect: 23:59:00 UTC
+// expect: 14:05:09 CET
+// expect: 01:59:00 CEST
+// expect: 09:05:09 GMT-4
+// expect: 19:59:00 GMT-4
+// expect: 18:35:09 GMT+5:30
+// expect: 05:29:00 GMT+5:30
+// expect: marzec 2024
+// expect: lipiec 2024
+// expect: marzec 2024
+// expect: lipiec 2024
+// expect: marzec 2024
+// expect: lipiec 2024
+// expect: marzec 2024
+// expect: lipiec 2024
+// expect: 10/03/2024, 13:05
+// expect: 04/07/2024, 23:59
+// expect: 10/03/2024, 14:05
+// expect: 05/07/2024, 01:59
+// expect: 10/03/2024, 09:05
+// expect: 04/07/2024, 19:59
+// expect: 10/03/2024, 18:35
+// expect: 05/07/2024, 05:29
+// expect: zo, 13:05 UTC
+// expect: do, 23:59 UTC
+// expect: zo, 14:05 CET
+// expect: vr, 01:59 CEST
+// expect: zo, 09:05 EDT
+// expect: do, 19:59 EDT
+// expect: zo, 18:35 GMT+5:30
+// expect: vr, 05:29 GMT+5:30
+// expect: 2024年3月10日日曜日 13:05:09 UTC
+// expect: 2024年7月4日木曜日 23:59:00 UTC
+// expect: 2024年3月10日日曜日 14:05:09 GMT+1
+// expect: 2024年7月5日金曜日 1:59:00 GMT+2
+// expect: 2024年3月10日日曜日 9:05:09 GMT-4
+// expect: 2024年7月4日木曜日 19:59:00 GMT-4
+// expect: 2024年3月10日日曜日 18:35:09 GMT+5:30
+// expect: 2024年7月5日金曜日 5:29:00 GMT+5:30
+// expect: 午後1:05
+// expect: 午後11:59
+// expect: 午後2:05
+// expect: 午前1:59
+// expect: 午前9:05
+// expect: 午後7:59
+// expect: 午後6:35
+// expect: 午前5:29
+// expect: 13:05 Coordinated Universal Time
+// expect: 23:59 Coordinated Universal Time
+// expect: 14:05 Central European Standard Time
+// expect: 01:59 Central European Summer Time
+// expect: 09:05 Eastern Daylight Time
+// expect: 19:59 Eastern Daylight Time
+// expect: 18:35 India Standard Time
+// expect: 05:29 India Standard Time
+// expect: 13:05:09,45
+// expect: 23:59:00,00
+// expect: 14:05:09,45
+// expect: 1:59:00,00
+// expect: 9:05:09,45
+// expect: 19:59:00,00
+// expect: 18:35:09,45
+// expect: 5:29:00,00
+// expect: 13 h UTC+0
+// expect: 23 h UTC+0
+// expect: 14 h UTC+1
+// expect: 01 h UTC+2
+// expect: 09 h UTC−4
+// expect: 19 h UTC−4
+// expect: 18 h UTC+5:30
+// expect: 05 h UTC+5:30
+// expect: 2024 Anno Domini
+// expect: 2024 Anno Domini
+// expect: 2024 Anno Domini
+// expect: 2024 Anno Domini
+// expect: 2024 Anno Domini
+// expect: 2024 Anno Domini
+// expect: 2024 Anno Domini
+// expect: 2024 Anno Domini
+// expect: 3/10/2024, 2:05:09 PM
+// expect: 10.3.2024, 14:05:09
+// expect: 2024/3/10 14:05:09
+// expect: 3/10/2024
+// expect: 10.3.2024
+// expect: 2024/3/10
+// expect: 2:05:09 PM
+// expect: 14:05:09
+// expect: 14:05:09
+// expect: 10/03/2024, 13:05:09
+// expect: Invalid Date
+// expect: 10.03.2024, 13:05:00
+// expect: Mar 10, 2024, 1:05:00 PM GMT+1
+// expect: 9:05 PM
+// expect: 10/03/2024, 13:05:00
+// expect: jueves, 4 de julio de 2024
+// expect: 6:30:00 PM
+// expect: 4 juillet 2024 à 09:05
+// expect: luglio 2024
+// expect: 24 december
+// expect: pl-PL gregory Europe/Warsaw d MMM y 1 sty 2025
+// expect: pl-PL en-AU ja
+import * as Intl from "std/intl"
+import {
+  DateTime,
+  Instant,
+  PlainDate,
+  PlainDateTime,
+  PlainMonthDay,
+  PlainTime,
+  PlainYearMonth
+} from "std/time"
+
+const instants = [
+  new Date(Date.UTC(2024, 2, 10, 13, 5, 9, 450)),
+  new Date(Date.UTC(2024, 6, 4, 23, 59, 0, 0))
+]
+for (const d of instants) println(new Intl.DateTimeFormat("en-US", { timeZone: "UTC" }).format(d))
+for (const d of instants) println(
+  new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    { dateStyle: "full", timeStyle: "full", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    { dateStyle: "full", timeStyle: "full", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    { dateStyle: "full", timeStyle: "full", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    { dateStyle: "full", timeStyle: "full", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-GB",
+    { dateStyle: "long", timeStyle: "short", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-GB",
+    { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-GB",
+    { dateStyle: "long", timeStyle: "short", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-GB",
+    { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    { dateStyle: "medium", timeStyle: "medium", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    { dateStyle: "medium", timeStyle: "medium", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    { dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "America/New_York"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "es-ES",
+    { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "es-ES",
+    {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "Europe/Warsaw"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "es-ES",
+    {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "America/New_York"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "es-ES",
+    { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("it-IT", { timeStyle: "long", timeZone: "UTC" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("it-IT", { timeStyle: "long", timeZone: "Europe/Warsaw" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("it-IT", { timeStyle: "long", timeZone: "America/New_York" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("it-IT", { timeStyle: "long", timeZone: "Asia/Kolkata" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric", timeZone: "UTC" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "pl-PL",
+    { month: "long", year: "numeric", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "pl-PL",
+    { month: "long", year: "numeric", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "pl-PL",
+    { month: "long", year: "numeric", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "pt-BR",
+    { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "pt-BR",
+    { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "pt-BR",
+    { dateStyle: "short", timeStyle: "short", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "pt-BR",
+    { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "nl-NL",
+    { weekday: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "nl-NL",
+    {
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+      timeZone: "Europe/Warsaw"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "nl-NL",
+    {
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+      timeZone: "America/New_York"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "nl-NL",
+    {
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+      timeZone: "Asia/Kolkata"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { dateStyle: "full", timeStyle: "long", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { dateStyle: "full", timeStyle: "long", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { dateStyle: "full", timeStyle: "long", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { dateStyle: "full", timeStyle: "long", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "ja-JP",
+    { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "long", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "long",
+      timeZone: "Europe/Warsaw"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "long",
+      timeZone: "America/New_York"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-US",
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "long",
+      timeZone: "Asia/Kolkata"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 2,
+      timeZone: "UTC"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 2,
+      timeZone: "Europe/Warsaw"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 2,
+      timeZone: "America/New_York"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "de-DE",
+    {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 2,
+      timeZone: "Asia/Kolkata"
+    }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { timeZoneName: "shortOffset", hour: "numeric", timeZone: "UTC" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { timeZoneName: "shortOffset", hour: "numeric", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { timeZoneName: "shortOffset", hour: "numeric", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { timeZoneName: "shortOffset", hour: "numeric", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat("en-GB", { era: "long", year: "numeric", timeZone: "UTC" }).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-GB",
+    { era: "long", year: "numeric", timeZone: "Europe/Warsaw" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-GB",
+    { era: "long", year: "numeric", timeZone: "America/New_York" }
+  ).format(d)
+)
+for (const d of instants) println(
+  new Intl.DateTimeFormat(
+    "en-GB",
+    { era: "long", year: "numeric", timeZone: "Asia/Kolkata" }
+  ).format(d)
+)
+println(instants[0].toLocaleString("en-US", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleString("de-DE", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleString("ja-JP", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleDateString("en-US", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleDateString("de-DE", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleDateString("ja-JP", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleTimeString("en-US", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleTimeString("de-DE", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleTimeString("ja-JP", { timeZone: "Europe/Warsaw" }))
+println(instants[0].toLocaleString(["xx-XX", "it-IT"], { timeZone: "UTC" }))
+println(new Date("garbage").toLocaleString("en-US"))
+// std/time values (the plain ones have no zone; a DateTime keeps its own)
+const dt = DateTime.of(2024, 3, 10, 13, 5, 0, 0, "Europe/Warsaw")
+println(dt.toLocaleString("pl-PL"))
+println(dt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "long" }))
+println(dt.toLocaleString("en-US", { timeStyle: "short", timeZone: "Asia/Tokyo" }))
+println(Instant.parse("2024-03-10T13:05:00Z").toLocaleString("en-GB", { timeZone: "UTC" }))
+println(PlainDate.of(2024, 7, 4).toLocaleString("es-ES", { dateStyle: "full" }))
+println(PlainTime.of(18, 30).toLocaleString("en-US"))
+println(
+  PlainDateTime.of(2024, 7, 4, 9, 5).toLocaleString(
+    "fr-FR",
+    { dateStyle: "long", timeStyle: "short" }
+  )
+)
+println(PlainYearMonth.of(2024, 7).toLocaleString("it-IT", { month: "long", year: "numeric" }))
+println(PlainMonthDay.of(12, 24).toLocaleString("nl-NL", { month: "long", day: "numeric" }))
+const f = new Intl.DateTimeFormat("pl_pl", { dateStyle: "medium", timeZone: "Europe/Warsaw" })
+const r = f.resolvedOptions()
+println(`${r.locale} ${r.calendar} ${r.timeZone} ${r.pattern} ${f.format(PlainDate.of(2025, 1, 1))}`)
+println(Intl.DateTimeFormat.supportedLocalesOf(["pl_pl", "xx", "en-AU", "ja"]).join(" "))
