@@ -35,11 +35,19 @@ async function main(): Promise<void> throws CryptoError {
   const s = crypto.subtle
   println(`digest ${hx.encode(await s.digest("SHA-256", enc.encode("abc")))}`)
 
-  const hk = await s.importKey("raw", enc.encode("Jefe"), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"])
+  const hk = await s.importKey(
+    "raw",
+    enc.encode("Jefe"),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  )
   const tag = await s.sign("HMAC", hk, enc.encode("what do ya want for nothing?"))
   println(`HMAC ${hx.encode(tag)} ${await s.verify("HMAC", hk, tag, enc.encode("what do ya want for nothing?"))} ${await s.verify("HMAC", hk, tag, enc.encode("x"))}`)
 
-  const aes = secret(await s.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]))
+  const aes = secret(
+    await s.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"])
+  )
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const ct = await s.encrypt({ name: "AES-GCM", iv: iv }, aes, enc.encode("hello"))
   println(`AES-GCM ${ct.length} ${try! new TextDecoder().decode(await s.decrypt({ name: "AES-GCM", iv: iv }, aes, ct))}`)
@@ -50,7 +58,9 @@ async function main(): Promise<void> throws CryptoError {
     println(`decrypt rejected: ${e.kind}`)
   }
 
-  const ec = pair(await s.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]))
+  const ec = pair(
+    await s.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"])
+  )
   const sig = await s.sign({ name: "ECDSA", hash: "SHA-256" }, ec.privateKey, enc.encode("data"))
   println(`ECDSA ${sig.length} ${await s.verify({ name: "ECDSA", hash: "SHA-256" }, ec.publicKey, sig, enc.encode("data"))}`)
 
@@ -62,7 +72,13 @@ async function main(): Promise<void> throws CryptoError {
 
   const pw = await s.importKey("raw", enc.encode("password"), "PBKDF2", false, ["deriveBits"])
   println(`PBKDF2 ${hx.encode(await s.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("salt"), iterations: 1 }, pw, 256))}`)
-  const ikm = await s.importKey("raw", h("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"), "HKDF", false, ["deriveBits"])
+  const ikm = await s.importKey(
+    "raw",
+    h("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"),
+    "HKDF",
+    false,
+    ["deriveBits"]
+  )
   println(`HKDF ${hx.encode(await s.deriveBits({ name: "HKDF", hash: "SHA-256", salt: h("000102030405060708090a0b0c"), info: h("f0f1f2f3f4f5f6f7f8f9") }, ikm, 336))}`)
 }
 main()

@@ -177,7 +177,15 @@ export function formatInt(n: int, spec: string = ""): string {
   // |i64::MIN| doesn't fit an int: format it from its text.
   const minText = "9223372036854775808"
   const radix = if (f.kind == "x" || f.kind == "X") 16 else if (f.kind == "o") 8 else if (f.kind == "b") 2 else 10
-  const body = if (n == -9223372036854775807 - 1 && radix == 10) minText else if (n == -9223372036854775807 - 1) __radix(-(n + 1), radix, f.kind == "X").slice(0, -1) + "0" else __radix(if (neg) -n else n, radix, f.kind == "X")
+  const body = if (n == -9223372036854775807 - 1 && radix == 10) minText else if (n == -9223372036854775807 - 1) __radix(
+    -(n + 1),
+    radix,
+    f.kind == "X"
+  ).slice(0, -1) + "0" else __radix(
+    if (neg) -n else n,
+    radix,
+    f.kind == "X"
+  )
   const prefix = if (!f.alternate || radix == 10) "" else if (radix == 16) "0x" else if (radix == 8) "0o" else "0b"
   const head = f.__sign(neg) + prefix
   f.pad(head + body, true, head.length)

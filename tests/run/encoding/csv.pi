@@ -35,6 +35,9 @@ try {
 } catch (e: SyntaxError) {
   println(`after quote: ${e.message}`)
 }
-const out = csv.stringify([["id", "note"], ["1", "a, \"b\""], ["2", " padded "], ["3", "plain"]], { lineEnding: "|" })
+const out = csv.stringify(
+  [["id", "note"], ["1", "a, \"b\""], ["2", " padded "], ["3", "plain"]],
+  { lineEnding: "|" }
+)
 println(out)
 println(`round trip: ${csv.stringify(csv.parse(text)) == text}`)

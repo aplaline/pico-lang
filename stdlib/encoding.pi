@@ -165,7 +165,11 @@ export class Csv {
     for (const row of rows) {
       const fields: string[] = []
       for (const f of row) {
-        const quote = f.includes(sep) || f.includes("\"") || f.includes("\n") || f.includes("\r") || (f.length > 0 && (f.startsWith(" ") || f.endsWith(" ")))
+        const quote = f.includes(sep) || f.includes("\"") || f.includes("\n") || f.includes(
+          "\r"
+        ) || (
+          f.length > 0 && (f.startsWith(" ") || f.endsWith(" "))
+        )
         fields.push(if (quote) `"${f.replaceAll("\"", "\"\"")}"` else f)
       }
       out.push(fields.join(sep) + end)

@@ -15,8 +15,22 @@
 import { Duration, Instant } from "std/time"
 
 function main(): void throws RangeError {
-  for (const mode of ["floor", "ceil", "trunc", "expand", "halfFloor", "halfCeil", "halfTrunc", "halfExpand", "halfEven"]) {
-    const r = (n: int): int throws RangeError => new Duration(n).round("nanosecond", mode, 10).nanoseconds
+  for (const mode of [
+    "floor",
+    "ceil",
+    "trunc",
+    "expand",
+    "halfFloor",
+    "halfCeil",
+    "halfTrunc",
+    "halfExpand",
+    "halfEven"
+  ]) {
+    const r = (n: int): int throws RangeError => new Duration(n).round(
+      "nanosecond",
+      mode,
+      10
+    ).nanoseconds
     println(`${mode} ${r(25)} ${r(-25)} ${r(26)} ${r(-26)}`)
   }
   const d = Duration.ofMilliseconds(1500)

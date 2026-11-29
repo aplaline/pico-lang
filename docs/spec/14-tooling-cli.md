@@ -122,9 +122,15 @@ A Prettier-like style with **a few options**, set in `project.json`:
 { "fmt": { "indent": 2, "lineWidth": 100, "quotes": "double", "semicolons": false } }
 ```
 `pico fmt --check` lists the files that aren't formatted and fails if there are any. The formatter
-rewrites only the whitespace between tokens (comments are kept): indentation, spacing around
-commas and brackets, blank lines and quotes; it doesn't break long lines or change semicolons
-yet, and skips files with syntax errors. Decision 265.
+works on tokens (comments are kept, files with syntax errors are skipped): indentation, spacing
+around commas, brackets and binary operators (`a+b` is `a + b`; `<`/`>`, `>>` and `..` are kept
+as written, since tokens can't tell a comparison from a generic), blank lines and quotes. A line
+longer than `lineWidth` breaks at its outermost bracket that opens and closes on it (not a
+condition's `if (…)`): one item per line between the brackets. With `semicolons: false` a `;`
+that ends a statement line goes, and with `true` one is added, but only where the statement
+isn't its block's last (whose value the `;` would change) and only in blocks of statements
+(not `match` arms, type bodies or literals). When the `blankLines` lint rule is on, `pico fmt`
+adds the blank lines it asks for. Decisions 265, 375.
 
 ## 14.5 Debugging
 Debug builds (`pico build` without `--release`) emit DWARF (CodeView on Windows): a line table
@@ -282,4 +288,4 @@ each `&&`, `||` and `??`. A closure counts as a function of its own and adds not
 function around it.
 
 `if` and `match` in expression position (`const x = if (c) 1 else 2`) don't need a blank line.
-`pico fmt` doesn't insert the blank lines. The standard library follows the rules that are on by default (a test lints it). Decisions 277, 331, 332, 333.
+`pico fmt` inserts them when the rule is on (decision 375). The standard library follows the rules that are on by default (a test lints it). Decisions 277, 331, 332, 333.

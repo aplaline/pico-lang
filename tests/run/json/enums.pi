@@ -36,7 +36,11 @@ println(`round trip: ${JSON.stringify(back) == text}`)
 const c = back[0].color
 const s = back[1].shape
 println(`${c:?} ${match (s) { Circle(r) => "Circle", Square(side) => "Square", Empty() => "Empty" }}`)
-for (const bad of [`{"name":"x","shape":{"Empty":{}},"color":"Purple"}`, `{"name":"x","shape":{"Empty":{},"Circle":{"r":1}},"color":"Red"}`, `{"name":"x","shape":{"Circle":{}},"color":"Red"}`]) {
+for (const bad of [
+  `{"name":"x","shape":{"Empty":{}},"color":"Purple"}`,
+  `{"name":"x","shape":{"Empty":{},"Circle":{"r":1}},"color":"Red"}`,
+  `{"name":"x","shape":{"Circle":{}},"color":"Red"}`
+]) {
   try {
     const item = JSON.parse<Item>(bad)
     println(`parsed: ${item.name}`)

@@ -11,7 +11,7 @@ const __windows = comptime (target.os == "windows")
 function __cwd(): string {
   const job = __io(105, 0, 0, 0, "", "")
   const dir = __io_text(job)
-  __io(104, job, 0, 0, "", "");
+  __io(104, job, 0, 0, "", "")
   return dir
 }
 

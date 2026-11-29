@@ -79,7 +79,14 @@ export function userDirs(vars: Map<string, string>, os: string = platform): User
   const home = absolute(vars, "HOME", false)
   if (os == "macos") {
     const support = under(home, "Library/Application Support")
-    return { home, data: support, localData: support, cache: under(home, "Library/Caches"), config: support, state: null }
+    return {
+      home,
+      data: support,
+      localData: support,
+      cache: under(home, "Library/Caches"),
+      config: support,
+      state: null
+    }
   }
   const data = absolute(vars, "XDG_DATA_HOME", false) ?? under(home, ".local/share")
   return {

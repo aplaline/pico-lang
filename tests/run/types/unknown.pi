@@ -39,7 +39,15 @@ function describe(u: unknown): string {
 }
 
 const maybe: string? = null
-const values: unknown[] = [42, "hi", maybe, new Dog("Rex"), new Animal("Tom"), Point { x: 1, y: 2 }, 2.5]
+const values: unknown[] = [
+  42,
+  "hi",
+  maybe,
+  new Dog("Rex"),
+  new Animal("Tom"),
+  Point { x: 1, y: 2 },
+  2.5
+]
 for (const v of values) println(describe(v))
 const u: unknown = "text"
 println(`${u is string} ${u is int}`)

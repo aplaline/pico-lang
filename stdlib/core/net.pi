@@ -131,7 +131,10 @@ function __netResolved<T>(value: T): Promise<T, NetError> {
 
 /// The bytes of a view as a buffer handle starting at its first byte.
 function __netBytesOf(data: Uint8Array): ArrayBuffer {
-  if (data.byteOffset == 0) data.buffer else data.buffer.slice(data.byteOffset, data.byteOffset + data.length)
+  if (data.byteOffset == 0) data.buffer else data.buffer.slice(
+    data.byteOffset,
+    data.byteOffset + data.length
+  )
 }
 
 /// A received buffer (`r` its handle, `r2` its length) as bytes.
@@ -289,7 +292,7 @@ class Conn implements AsyncIterable<Uint8Array, NetError> {
   finishIfDone(): void {
     if (done && writeShut && !shut) {
       shut = true
-      __io(120, fd, 2, 0, "", "");
+      __io(120, fd, 2, 0, "", "")
       release()
     }
   }
@@ -318,7 +321,12 @@ class Conn implements AsyncIterable<Uint8Array, NetError> {
   /// system's roots and `pem` (extra trusted certificates), 1 a client that doesn't check,
   /// 2 a server with certificate chain `pem` and private key `key`. Fails with a
   /// `TlsError` saying why.
-  public __startTls(mode: int, host: string, pem: string, key: string = ""): Promise<void, NetError> {
+  public __startTls(
+    mode: int,
+    host: string,
+    pem: string,
+    key: string = ""
+  ): Promise<void, NetError> {
     const p = new Promise<void, NetError>()
     const peer = this.name
     __ioSubmit(36, fd, mode, 0, host, pem + "\u{0}" + key, (job: int) => {
@@ -362,7 +370,7 @@ class Conn implements AsyncIterable<Uint8Array, NetError> {
     __netJob<Uint8Array?>(20, fd, n, 0, "", "", name, (res: __NetResult) => {
       this.reading = false
       if (res.r2 == 0) {
-        __buf_op(2, res.r, 0, 0);
+        __buf_op(2, res.r, 0, 0)
         this.done = true
         this.finishIfDone()
         this.release()
@@ -491,7 +499,9 @@ class Conn implements AsyncIterable<Uint8Array, NetError> {
   /// listener.close()
   /// ```
   public write(data: Uint8Array): Promise<int, NetError> {
-    add({ bytes: __netBytesOf(data), count: data.length, text: "", p: new Promise<int, NetError>() })
+    add(
+      { bytes: __netBytesOf(data), count: data.length, text: "", p: new Promise<int, NetError>() }
+    )
   }
 
   /// Writes `text` as UTF-8; the count of bytes written.
@@ -625,11 +635,11 @@ class Conn implements AsyncIterable<Uint8Array, NetError> {
       head = 0
       if (closing == 1 && !writeShut) {
         writeShut = true
-        __io(120, fd, 1, 0, "", "");
+        __io(120, fd, 1, 0, "", "")
         finishIfDone()
       } else if (closing == 2 && !shut) {
         shut = true
-        __io(120, fd, 2, 0, "", "");
+        __io(120, fd, 2, 0, "", "")
         release()
       }
       return
@@ -658,7 +668,10 @@ class Conn implements AsyncIterable<Uint8Array, NetError> {
 }
 
 /// Reads the next chunk of `conn` into a stream.
-async function __netPullConn(conn: Conn, c: ReadableStreamDefaultController<Uint8Array>): Promise<void> throws NetError {
+async function __netPullConn(
+  conn: Conn,
+  c: ReadableStreamDefaultController<Uint8Array>
+): Promise<void> throws NetError {
   const chunk = await conn.read()
   if (chunk == null) {
     c.close()
@@ -668,7 +681,10 @@ async function __netPullConn(conn: Conn, c: ReadableStreamDefaultController<Uint
 }
 
 /// `l.accept()` once `prev` (the accept before it) has settled, however it did.
-async function __acceptAfter(l: Listener, prev: Promise<Conn?, NetError>): Promise<Conn?> throws NetError {
+async function __acceptAfter(
+  l: Listener,
+  prev: Promise<Conn?, NetError>
+): Promise<Conn?> throws NetError {
   try {
     await prev
   } catch (_e: NetError) {}
@@ -719,7 +735,7 @@ class Listener implements AsyncIterable<Conn, NetError> {
   release(): void {
     if (closed && !accepting && !released) {
       released = true
-      __io(121, fd, 0, 0, "", "");
+      __io(121, fd, 0, 0, "", "")
       if (addr.port < 0) {
         // A Unix-domain socket's file goes with it, as in Node.js.
         __ioSubmit(7, 0, 0, 0, addr.hostname, "", (_job: int) => {})
@@ -755,11 +771,14 @@ class Listener implements AsyncIterable<Conn, NetError> {
       return after
     }
     accepting = true
-    const job = __netJob<Conn?>(31, fd, 0, 0, "", "", __netShow(addr.hostname, addr.port), (res: __NetResult) => {
+    const job = __netJob<Conn?>(31, fd, 0, 0, "", "", __netShow(
+      addr.hostname,
+      addr.port
+    ), (res: __NetResult) => {
       this.accepting = false
       if (this.closed) {
         // (The connection that woke it up.)
-        __io(121, res.r, 0, 0, "", "");
+        __io(121, res.r, 0, 0, "", "")
         this.release()
         return null
       }
@@ -836,7 +855,11 @@ class Listener implements AsyncIterable<Conn, NetError> {
     if (accepting) {
       // Wakes the accept up with a connection of our own.
       const unix = addr.port < 0
-      __ioSubmit(32, addr.port, 0, if (unix) 1 else 0, if (unix) addr.hostname else __netReach(addr), "", (job: int) => {
+      __ioSubmit(32, addr.port, 0, if (unix) 1 else 0, if (unix) addr.hostname else __netReach(
+        addr
+      ), "", (
+        job: int
+      ) => {
         const r = __io(102, job, 0, 0, "", "")
         if (r >= 0) {
           __io(121, r, 0, 0, "", "");
@@ -860,7 +883,9 @@ class Listener implements AsyncIterable<Conn, NetError> {
 /// listener.close()
 /// ```
 function __netListen(port: int = 0, hostname: string = "127.0.0.1"): Promise<Listener, NetError> {
-  __netJob<Listener>(30, port, 0, 0, hostname, "", __netShow(hostname, port), (res: __NetResult) => {
+  __netJob<Listener>(30, port, 0, 0, hostname, "", __netShow(hostname, port), (
+    res: __NetResult
+  ) => {
     const f = __io_text(res.job).split(" ")
     new Listener(res.r, __netAddr(f, 0))
   })
@@ -1013,7 +1038,13 @@ class UdpSocket {
   }
 
   /// Sets socket option `which` (`pico_io` op 170, #214); throws what the system says.
-  option(which: int, value: int, group: string, iface: string, about: string): void throws NetError {
+  option(
+    which: int,
+    value: int,
+    group: string,
+    iface: string,
+    about: string
+  ): void throws NetError {
     if (closed) {
       panic(`the socket on ${__netShow(addr.hostname, addr.port)} is closed`)
     }
@@ -1107,7 +1138,13 @@ class UdpSocket {
     }
   }
 
-  sendJob(handle: int, count: int, text: string, port: int, hostname: string): Promise<int, NetError> {
+  sendJob(
+    handle: int,
+    count: int,
+    text: string,
+    port: int,
+    hostname: string
+  ): Promise<int, NetError> {
     if (closed) {
       panic(`the socket on ${__netShow(addr.hostname, addr.port)} is closed`)
     }
@@ -1184,10 +1221,13 @@ class UdpSocket {
       panic(`the socket on ${__netShow(addr.hostname, addr.port)} is already receiving`)
     }
     receiving = true
-    __netJob<Datagram?>(33, fd, n, 0, "", "", __netShow(addr.hostname, addr.port), (res: __NetResult) => {
+    __netJob<Datagram?>(33, fd, n, 0, "", "", __netShow(
+      addr.hostname,
+      addr.port
+    ), (res: __NetResult) => {
       this.receiving = false
       if (this.closed) {
-        __buf_op(2, res.r, 0, 0);
+        __buf_op(2, res.r, 0, 0)
         this.release()
         return null
       }
@@ -1279,7 +1319,7 @@ struct NetworkInterface {
 function __netInterfaces(): NetworkInterface[] {
   const job = __io(171, 0, 0, 0, "", "")
   const text = __io_text(job)
-  __io(104, job, 0, 0, "", "");
+  __io(104, job, 0, 0, "", "")
   const out: NetworkInterface[] = []
   for (const line of text.split("\n")) {
     const f = line.split("\t")
@@ -1309,9 +1349,15 @@ function __netInterfaces(): NetworkInterface[] {
 /// println(socket.addr.port > 0)   // true
 /// socket.close()
 /// ```
-function __netBind(port: int = 0, hostname: string = "127.0.0.1", options: BindOptions? = null): Promise<UdpSocket, NetError> {
+function __netBind(
+  port: int = 0,
+  hostname: string = "127.0.0.1",
+  options: BindOptions? = null
+): Promise<UdpSocket, NetError> {
   const reuse = options != null && options.reuseAddress == true
-  __netJob<UdpSocket>(30, port, if (reuse) 2 else 1, 0, hostname, "", __netShow(hostname, port), (res: __NetResult) => {
+  __netJob<UdpSocket>(30, port, if (reuse) 2 else 1, 0, hostname, "", __netShow(hostname, port), (
+    res: __NetResult
+  ) => {
     const f = __io_text(res.job).split(" ")
     new UdpSocket(res.r, __netAddr(f, 0))
   })

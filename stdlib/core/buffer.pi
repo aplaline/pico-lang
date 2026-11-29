@@ -53,7 +53,7 @@ class ArrayBuffer {
     __reclaimBuffers(byteLength)
     this.__handle = handle
     this.byteLength = byteLength
-    __buf_op(5, byteLength, 0, 0);  // the collector counts it (#90)
+    __buf_op(5, byteLength, 0, 0)  // the collector counts it (#90)
     __bufferRegistry().registerWithToken(this, this.__handle, this)
   }
 
@@ -90,7 +90,11 @@ class ArrayBuffer {
     const z = if (e != null) this.clampIndex(e) else this.byteLength
     const b = if (z < a) a else z
     // One copy of the range (`__buf_op` 3); nothing to copy (or a detached buffer): a new one.
-    if (b == a) new ArrayBuffer(0) else new ArrayBuffer(__buf_op(3, this.__handle, a, b - a), b - a, true)
+    if (b == a) new ArrayBuffer(0) else new ArrayBuffer(
+      __buf_op(3, this.__handle, a, b - a),
+      b - a,
+      true
+    )
   }
 
   /// `i` clamped to `0..byteLength`, a negative one counted from the end.
@@ -371,7 +375,7 @@ class Uint8Array {
   /// ```
   public set(i: int, value: int): void {
     this.check(i)
-    __buf_op(21, this.buffer.__handle, this.byteOffset + i, value);
+    __buf_op(21, this.buffer.__handle, this.byteOffset + i, value)
     if (__reactivity_on()) __triggerObject(this.buffer)
   }
 
@@ -693,7 +697,9 @@ class Int32Array {
   public get(i: int): int {
     this.check(i)
     if (__reactivity_on()) __trackObject(this.buffer)
-    unsafe { unsafe.cast<i32>(__buf_op(14, this.buffer.__handle, this.byteOffset + i * 4, 0) as u32) as int }
+    unsafe {
+      unsafe.cast<i32>(__buf_op(14, this.buffer.__handle, this.byteOffset + i * 4, 0) as u32) as int
+    }
   }
 
   /// Sets the element at `i` to `value`'s low 32 bits (wrapping); panics if `i` is out of bounds.
@@ -708,7 +714,7 @@ class Int32Array {
   /// ```
   public set(i: int, value: int): void {
     this.check(i)
-    __buf_op(24, this.buffer.__handle, this.byteOffset + i * 4, value);
+    __buf_op(24, this.buffer.__handle, this.byteOffset + i * 4, value)
     if (__reactivity_on()) __triggerObject(this.buffer)
   }
 
@@ -843,7 +849,7 @@ class Uint32Array {
   /// ```
   public set(i: int, value: int): void {
     this.check(i)
-    __buf_op(24, this.buffer.__handle, this.byteOffset + i * 4, value);
+    __buf_op(24, this.buffer.__handle, this.byteOffset + i * 4, value)
     if (__reactivity_on()) __triggerObject(this.buffer)
   }
 
@@ -962,7 +968,9 @@ class Float32Array {
   public get(i: int): f32 {
     this.check(i)
     if (__reactivity_on()) __trackObject(this.buffer)
-    unsafe { unsafe.cast<f32>(__buf_op(14, this.buffer.__handle, this.byteOffset + i * 4, 0) as u32) }
+    unsafe {
+      unsafe.cast<f32>(__buf_op(14, this.buffer.__handle, this.byteOffset + i * 4, 0) as u32)
+    }
   }
 
   /// Sets the element at `i` to `value`; panics if `i` is out of bounds.
@@ -975,7 +983,12 @@ class Float32Array {
   /// ```
   public set(i: int, value: f32): void {
     this.check(i)
-    __buf_op(24, this.buffer.__handle, this.byteOffset + i * 4, unsafe { unsafe.cast<u32>(value) as int });
+    __buf_op(
+      24,
+      this.buffer.__handle,
+      this.byteOffset + i * 4,
+      unsafe { unsafe.cast<u32>(value) as int }
+    )
     if (__reactivity_on()) __triggerObject(this.buffer)
   }
 
@@ -1107,7 +1120,7 @@ class Float64Array {
   /// ```
   public set(i: int, value: f64): void {
     this.check(i)
-    __buf_op(28, this.buffer.__handle, this.byteOffset + i * 8, unsafe { unsafe.cast<i64>(value) });
+    __buf_op(28, this.buffer.__handle, this.byteOffset + i * 8, unsafe { unsafe.cast<i64>(value) })
     if (__reactivity_on()) __triggerObject(this.buffer)
   }
 
@@ -1156,7 +1169,13 @@ class DataView {
     this.buffer = buffer
     this.byteOffset = byteOffset
     const n = byteLength
-    this.count = if (n != null) __viewSpan(buffer, byteOffset, n, 1, "DataView") else __viewRest(buffer, byteOffset, 1, "DataView")
+    this.count = if (n != null) __viewSpan(
+      buffer,
+      byteOffset,
+      n,
+      1,
+      "DataView"
+    ) else __viewRest(buffer, byteOffset, 1, "DataView")
   }
 
   /// A view of the same bytes as `view`.
@@ -1475,7 +1494,9 @@ function __f16ToF64(h: int): f64 {
     const v = (m as f64) * 0.000000059604644775390625
     return if (sign != 0) -v else v
   }
-  const bits = if (e == 0x1f) sign | (0x7ff << 52) | (m << 42) else sign | ((e - 15 + 1023) << 52) | (m << 42)
+  const bits = if (e == 0x1f) sign | (0x7ff << 52) | (m << 42) else sign | (
+    (e - 15 + 1023) << 52
+  ) | (m << 42)
   unsafe { unsafe.cast<f64>(bits) }
 }
 

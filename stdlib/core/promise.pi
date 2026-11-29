@@ -735,7 +735,9 @@ class AsyncIterator<T, E extends Throwable = never> implements AsyncIterable<T, 
 /// An `AsyncIterator` over what `next` gives until it gives `null`: what a type with its own
 /// `next()` (a stream, a socket, a watcher) returns from `asyncIterator()`, so it's an
 /// `AsyncIterable` (#51). Lazy: `next` is called once per value asked for.
-async function* __asyncOf<T, E extends Throwable>(next: () => Promise<T?, E>): AsyncIterator<T> throws E {
+async function* __asyncOf<T, E extends Throwable>(
+  next: () => Promise<T?, E>
+): AsyncIterator<T> throws E {
   while (true) {
     const v = await next()
     if (v == null) {
