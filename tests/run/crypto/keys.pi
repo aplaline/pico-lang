@@ -1,0 +1,191 @@
+// Web Crypto keys and algorithms (#69): Ed25519 (RFC 8032 test 1), AES-KW (RFC 3394 4.1),
+// RSASSA-PKCS1-v1_5, RSA-PSS and RSA-OAEP keys in pkcs8, spki and jwk, wrapKey/unwrapKey
+// with a JWK, EC keys in every format, and deriveKey over X25519.
+// expect: e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b
+// expect: OKP Ed25519 11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
+// expect: true
+// expect: false
+// expect: 1fa68b0a8112b447aef34bd8fb5a7b829d3e862371d2cfe5
+// expect: 00112233445566778899aabbccddeeff
+// expect: RSASSA-PKCS1-v1_5 256 true false
+// expect: 2048 010001 true
+// expect: RSA RS256 AQAB
+// expect: true
+// expect: RSA-PSS 256 true false
+// expect: 2048 010001 true
+// expect: RSA PS256 AQAB
+// expect: true
+// expect: 256 secret
+// expect: true
+// expect: true
+// expect: EC P-256 true
+// expect: true
+const enc = new TextEncoder()
+const hex = new Hex()
+function k(x: CryptoKey | CryptoKeyPair): CryptoKeyPair {
+  match (x) {
+    p: CryptoKeyPair => p
+    _ => panic("not a pair")
+  }
+}
+function s(x: CryptoKey | CryptoKeyPair): CryptoKey {
+  match (x) {
+    c: CryptoKey => c
+    _ => panic("not a key")
+  }
+}
+const subtle = crypto.subtle
+// Ed25519: RFC 8032 test 1
+const p8hex = "302e020100300506032b6570042204209d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+const edPriv = await subtle.importKey("pkcs8", hex.decode(p8hex), "Ed25519", true, ["sign"])
+const sig = await subtle.sign("Ed25519", edPriv, new Uint8Array(0))
+println(hex.encode(sig))
+const edJwk = await subtle.exportKey("jwk", edPriv)
+println(`${edJwk.kty} ${edJwk.crv} ${edJwk.x}`)
+const edPub = await subtle.importKey(
+  "jwk",
+  JsonWebKey { kty: "OKP", crv: "Ed25519", x: edJwk.x },
+  "Ed25519",
+  true,
+  ["verify"]
+)
+println(await subtle.verify("Ed25519", edPub, sig, new Uint8Array(0)))
+println(await subtle.verify("Ed25519", edPub, sig, Uint8Array.from([1])))
+// AES-KW: RFC 3394 4.1
+const kek = await subtle.importKey(
+  "raw",
+  hex.decode("000102030405060708090A0B0C0D0E0F"),
+  "AES-KW",
+  false,
+  ["wrapKey", "unwrapKey"]
+)
+const data = await subtle.importKey(
+  "raw",
+  hex.decode("00112233445566778899AABBCCDDEEFF"),
+  "AES-GCM",
+  true,
+  ["encrypt"]
+)
+const wrapped = await subtle.wrapKey("raw", data, kek, "AES-KW")
+println(hex.encode(wrapped))
+const back = await subtle.unwrapKey("raw", wrapped, kek, "AES-KW", "AES-GCM", true, ["encrypt"])
+println(hex.encode(await subtle.exportKey("raw", back)))
+// RSA
+for (const name of ["RSASSA-PKCS1-v1_5", "RSA-PSS"]) {
+  const pair = k(
+    await subtle.generateKey(
+      { name: name, modulusLength: 2048, hash: "SHA-256" },
+      true,
+      ["sign", "verify"]
+    )
+  )
+  const params: Algorithm = { name: name, saltLength: 32 }
+  const sg = await subtle.sign(params, pair.privateKey, enc.encode("hello"))
+  println(`${name} ${sg.length} ${await subtle.verify(params, pair.publicKey, sg, enc.encode("hello"))} ${await subtle.verify(params, pair.publicKey, sg, enc.encode("hellp"))}`)
+  const p8 = await subtle.exportKey("pkcs8", pair.privateKey)
+  const spki = await subtle.exportKey("spki", pair.publicKey)
+  const priv2 = await subtle.importKey("pkcs8", p8, { name: name, hash: "SHA-256" }, true, ["sign"])
+  const pub2 = await subtle.importKey(
+    "spki",
+    spki,
+    { name: name, hash: "SHA-256" },
+    true,
+    ["verify"]
+  )
+  println(`${priv2.algorithm.modulusLength} ${hex.encode(pub2.algorithm.publicExponent ?? new Uint8Array(0))} ${await subtle.verify(params, pub2, await subtle.sign(params, priv2, enc.encode("x")), enc.encode("x"))}`)
+  const jwk = await subtle.exportKey("jwk", pair.privateKey)
+  println(`${jwk.kty} ${jwk.alg} ${jwk.e}`)
+  const priv3 = await subtle.importKey("jwk", jwk, { name: name, hash: "SHA-256" }, true, ["sign"])
+  println(
+    await subtle.verify(
+      params,
+      pair.publicKey,
+      await subtle.sign(params, priv3, enc.encode("y")),
+      enc.encode("y")
+    )
+  )
+}
+const oaep = k(
+  await subtle.generateKey(
+    { name: "RSA-OAEP", modulusLength: 2048, hash: "SHA-256" },
+    true,
+    ["encrypt", "decrypt", "wrapKey", "unwrapKey"]
+  )
+)
+const ct = await subtle.encrypt(
+  { name: "RSA-OAEP", label: enc.encode("l") },
+  oaep.publicKey,
+  enc.encode("secret")
+)
+println(`${ct.length} ${new TextDecoder().decode(await subtle.decrypt({ name: "RSA-OAEP", label: enc.encode("l") }, oaep.privateKey, ct))}`)
+const hm = s(await subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, true, ["sign"]))
+const wj = await subtle.wrapKey("jwk", hm, oaep.publicKey, "RSA-OAEP")
+const hm2 = await subtle.unwrapKey(
+  "jwk",
+  wj,
+  oaep.privateKey,
+  "RSA-OAEP",
+  { name: "HMAC", hash: "SHA-256" },
+  true,
+  ["sign"]
+)
+println(
+  hex.encode(await subtle.exportKey("raw", hm2)) == hex.encode(await subtle.exportKey("raw", hm))
+)
+// EC formats
+const ec = k(
+  await subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])
+)
+const ep8 = await subtle.exportKey("pkcs8", ec.privateKey)
+const espki = await subtle.exportKey("spki", ec.publicKey)
+const ecPriv = await subtle.importKey(
+  "pkcs8",
+  ep8,
+  { name: "ECDSA", namedCurve: "P-256" },
+  true,
+  ["sign"]
+)
+const ecPub = await subtle.importKey(
+  "spki",
+  espki,
+  { name: "ECDSA", namedCurve: "P-256" },
+  true,
+  ["verify"]
+)
+const esig = await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, ecPriv, enc.encode("m"))
+println(await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, ecPub, esig, enc.encode("m")))
+const ejwk = await subtle.exportKey("jwk", ec.privateKey)
+const ecPriv2 = await subtle.importKey(
+  "jwk",
+  ejwk,
+  { name: "ECDSA", namedCurve: "P-256" },
+  true,
+  ["sign"]
+)
+println(`${ejwk.kty} ${ejwk.crv} ${await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, ec.publicKey, await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, ecPriv2, enc.encode("n")), enc.encode("n"))}`)
+// X25519 pkcs8 roundtrip
+const xa = k(
+  await subtle.generateKey(
+    { name: "ECDH", namedCurve: "X25519" },
+    true,
+    ["deriveBits", "deriveKey"]
+  )
+)
+const xb = k(await subtle.generateKey({ name: "ECDH", namedCurve: "X25519" }, true, ["deriveBits"]))
+const xa2 = await subtle.importKey(
+  "pkcs8",
+  await subtle.exportKey("pkcs8", xa.privateKey),
+  { name: "ECDH", namedCurve: "X25519" },
+  true,
+  ["deriveKey"]
+)
+const dk = await subtle.deriveKey(
+  { name: "ECDH", public: xb.publicKey },
+  xa2,
+  { name: "AES-GCM", length: 256 },
+  true,
+  ["encrypt"]
+)
+const d1 = await subtle.exportKey("raw", dk)
+const d2 = await subtle.deriveBits({ name: "ECDH", public: xa.publicKey }, xb.privateKey, 256)
+println(hex.encode(d1) == hex.encode(d2))

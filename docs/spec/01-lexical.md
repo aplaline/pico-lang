@@ -49,12 +49,16 @@ Details of the rule:
 sql`SELECT * FROM t WHERE id = ${id}`    // tagged template
 true  false  null
 10u8  300i16  1.5f32  2f64              // literal suffixes
+123456789012345678901234567890n  0xffn   // bigint literals: `std/math`'s `BigInt` (#60)
 /\d+(\.\d+)?/g                           // regex literal, validated at compile time
                                          // (`/` starts a regex only where an expression can begin)
 ```
 A `/` starts a regex literal unless the previous token ends an expression: an identifier, a
 literal, `)`, `]`, `this`, `super`, `null`, `true`, `false`, or a postfix `!`/`++`/`--` after one
 of those. After `}`, `/` starts a regex.
+
+An integer literal with the suffix `n` is a `BigInt` of any size (`10n` is
+`BigInt.parse("10")`, any radix prefix kept), so `BigInt` must be imported from `std/math`.
 
 Untyped numeric literals take their type from context. With no context, an integer literal is
 `int` (i64) and a float literal is `number` (f64).

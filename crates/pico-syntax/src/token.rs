@@ -146,6 +146,8 @@ pub enum TokenKind {
     Str(String),
     /// A template without substitutions: `` `text` ``.
     Template(String),
+    /// `10n`, `0xffn`: a `bigint` literal (its digits, with the radix prefix; #60).
+    BigInt(String),
     /// `` `text${ ``
     TemplateHead(String),
     /// `}text${`. `spec` is the format spec of the substitution that just ended.
@@ -176,6 +178,7 @@ impl TokenKind {
             TokenKind::Kw(k) => format!("keyword `{}`", k.as_str()),
             TokenKind::Int { .. } => "integer literal".into(),
             TokenKind::Float { .. } => "float literal".into(),
+            TokenKind::BigInt(_) => "bigint literal".into(),
             TokenKind::Str(_) => "string literal".into(),
             TokenKind::Template(_)
             | TokenKind::TemplateHead(_)

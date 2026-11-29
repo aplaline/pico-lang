@@ -14,6 +14,8 @@ pub(crate) enum Part {
     MbedTls,
     /// DEFLATE (WebSocket compression).
     Miniz,
+    /// Ed25519 signatures (`std/crypto`, #69).
+    Ed25519,
     /// Unicode data: regex property classes (UCD) and Intl formats (CLDR), #61 #62.
     Unicode,
     /// The Encoding Standard's index tables (`TextDecoder`'s legacy encodings, #63).
@@ -29,6 +31,7 @@ pub(crate) enum Part {
 const PICO: &str = include_str!("../../../LICENSE");
 const MBEDTLS: &str = include_str!("../../../third_party/mbedtls/LICENSE");
 const MINIZ: &str = include_str!("../../../third_party/miniz/LICENSE");
+const ED25519: &str = include_str!("../../../third_party/ed25519/LICENSE");
 const UNICODE: &str = include_str!("../../../third_party/unicode/LICENSE");
 const WHATWG_ENCODING: &str = include_str!("../../../third_party/whatwg-encoding/LICENSE");
 const MUSL: &str = include_str!("../../../third_party/musl/COPYRIGHT");
@@ -74,6 +77,7 @@ impl Part {
             Part::Pico => "Pico (the runtime and the standard library), MIT",
             Part::MbedTls => "Mbed TLS 3.6, Apache-2.0 (chosen of Apache-2.0 OR GPL-2.0-or-later)",
             Part::Miniz => "miniz 3.1.2, MIT",
+            Part::Ed25519 => "Ed25519 (orlp/ed25519, from ref10), zlib",
             Part::Unicode => "Unicode data (UCD 16.0, CLDR 48), Unicode License v3",
             Part::WhatwgEncoding => "WHATWG Encoding Standard index tables, CC BY 4.0",
             Part::Musl => "musl libc, MIT",
@@ -94,6 +98,7 @@ impl Part {
             Part::Pico => vec![("LICENSE", PICO)],
             Part::MbedTls => vec![("LICENSE", MBEDTLS)],
             Part::Miniz => vec![("LICENSE", MINIZ)],
+            Part::Ed25519 => vec![("LICENSE", ED25519)],
             Part::Unicode => vec![("LICENSE", UNICODE)],
             Part::WhatwgEncoding => vec![("LICENSE", WHATWG_ENCODING)],
             Part::Musl => vec![("COPYRIGHT", MUSL)],

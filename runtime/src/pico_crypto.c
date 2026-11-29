@@ -18,6 +18,16 @@
  *  1600 update [handle, data]
  *  1700 finish [handle] → digest (the context is freed)
  *  1800 free [handle] (a hash that's never finished)
+ *  1900 RSA key pair [bits:u32, public exponent] → [pkcs8, spki]            (#69: RSA, key
+ *  20xx RSA sign [hash:u32, salt:u32, pkcs8, message]: 1 PKCS#1 v1.5, 2 PSS    formats, AES-KW,
+ *  21xx RSA verify [hash:u32, salt:u32, spki, message, signature] → 1 byte      Ed25519)
+ *  2200 RSA-OAEP encrypt [hash:u32, label, spki, plaintext]
+ *  2300 RSA-OAEP decrypt [hash:u32, label, pkcs8, ciphertext]
+ *  24xx EC key (curve xx) to DER [private, public] → [pkcs8, spki]
+ *  25xx DER to a key: 1 pkcs8, 2 spki [der] → [type:u32, curve or bits:u32, a, b]
+ *  26xx AES-KW: 1 wrap, 2 unwrap [key-encryption key, data]
+ *  27xx Ed25519: 1 public key of [seed], 2 sign [seed, message], 3 verify [public, message, sig]
+ *  28xx RSA components: 1 of [pkcs8], 2 of [spki], 3 [n, e, d, p, q] → [pkcs8, spki], 4 [n, e]
  */
 #define _POSIX_C_SOURCE 200809L /* clock_gettime (WASI) */
 #include "pico_crypto.h"
@@ -59,8 +69,15 @@ int mbedtls_hardware_poll(void *data, unsigned char *output, size_t len, size_t 
 #include "mbedtls/hkdf.h"
 #include "mbedtls/md.h"
 #include "mbedtls/pkcs5.h"
+#include "mbedtls/asn1write.h"
+#include "mbedtls/nist_kw.h"
+#include "mbedtls/oid.h"
+#include "mbedtls/pk.h"
+#include "mbedtls/rsa.h"
 
-#define MAX_FIELDS 6
+#include "ed25519.h"
+
+#define MAX_FIELDS 8
 
 typedef struct {
     const uint8_t *p;
@@ -159,6 +176,123 @@ static int read_public(mbedtls_ecp_group_id id, mbedtls_ecp_keypair *kp, Field f
         return -1;
     }
     return mbedtls_ecp_check_pubkey(&kp->MBEDTLS_PRIVATE(grp), &kp->MBEDTLS_PRIVATE(Q)) ? -1 : 0;
+}
+
+/* ---- RSA and key formats (#69) ---- */
+
+/* Output buffers of several fields: `count` fields of `ps[i]`, `ns[i]` bytes. */
+static void put_fields(uint8_t **out, size_t *out_len, int count, const uint8_t *const *ps,
+                       const size_t *ns) {
+    size_t total = 0;
+    for (int i = 0; i < count; i++) total += 4 + ns[i];
+    uint8_t *o = alloc(total);
+    size_t at = 0;
+    for (int i = 0; i < count; i++) {
+        put_field(o + at, ps[i], ns[i]);
+        at += 4 + ns[i];
+    }
+    *out = o;
+    *out_len = total;
+}
+
+static void put_bytes(uint8_t **out, size_t *out_len, const uint8_t *p, size_t n) {
+    uint8_t *o = alloc(n);
+    memcpy(o, p, n);
+    *out = o;
+    *out_len = n;
+}
+
+#define DER_CAP 8192
+
+/* `inner` (a PKCS#1 RSAPrivateKey or a SEC1 ECPrivateKey, as Mbed TLS writes them) wrapped
+ * as a PKCS#8 PrivateKeyInfo: what WebCrypto's "pkcs8" format is. Written backwards from
+ * `buf + cap`; returns the length (the DER ends at `buf + cap`), or -1. */
+static int pkcs8_wrap(const uint8_t *inner, size_t n, mbedtls_pk_type_t type,
+                      mbedtls_ecp_group_id gid, uint8_t *buf, size_t cap) {
+    unsigned char *p = buf + cap;
+    size_t len = 0, alen = 0;
+    int r;
+#define ADD(total, x)                                                                          \
+    do {                                                                                       \
+        if ((r = (x)) < 0) return -1;                                                          \
+        total += (size_t)r;                                                                    \
+    } while (0)
+    /* privateKey OCTET STRING */
+    ADD(len, mbedtls_asn1_write_raw_buffer(&p, buf, inner, n));
+    ADD(len, mbedtls_asn1_write_len(&p, buf, n));
+    ADD(len, mbedtls_asn1_write_tag(&p, buf, MBEDTLS_ASN1_OCTET_STRING));
+    /* privateKeyAlgorithm: rsaEncryption with NULL parameters, or ecPublicKey and the curve */
+    if (type == MBEDTLS_PK_RSA) {
+        ADD(alen, mbedtls_asn1_write_null(&p, buf));
+        ADD(alen, mbedtls_asn1_write_oid(&p, buf, MBEDTLS_OID_PKCS1_RSA,
+                                         MBEDTLS_OID_SIZE(MBEDTLS_OID_PKCS1_RSA)));
+    } else {
+        const char *oid;
+        size_t olen;
+        if (mbedtls_oid_get_oid_by_ec_grp(gid, &oid, &olen)) return -1;
+        ADD(alen, mbedtls_asn1_write_oid(&p, buf, oid, olen));
+        ADD(alen, mbedtls_asn1_write_oid(&p, buf, MBEDTLS_OID_EC_ALG_UNRESTRICTED,
+                                         MBEDTLS_OID_SIZE(MBEDTLS_OID_EC_ALG_UNRESTRICTED)));
+    }
+    ADD(alen, mbedtls_asn1_write_len(&p, buf, alen));
+    ADD(alen, mbedtls_asn1_write_tag(&p, buf, MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE));
+    len += alen;
+    /* version 0, then the PrivateKeyInfo SEQUENCE around it all */
+    ADD(len, mbedtls_asn1_write_int(&p, buf, 0));
+    ADD(len, mbedtls_asn1_write_len(&p, buf, len));
+    ADD(len, mbedtls_asn1_write_tag(&p, buf, MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE));
+#undef ADD
+    return (int)len;
+}
+
+/* `pk`'s private key as PKCS#8 and its public key as SPKI, as two output fields. */
+static int64_t put_pk_pair(mbedtls_pk_context *pk, mbedtls_ecp_group_id gid, uint8_t **out,
+                           size_t *out_len) {
+    uint8_t *inner = alloc(DER_CAP), *p8 = alloc(DER_CAP), *spki = alloc(DER_CAP);
+    int64_t result = 0;
+    int ilen = mbedtls_pk_write_key_der(pk, inner, DER_CAP);
+    int plen = ilen > 0 ? pkcs8_wrap(inner + DER_CAP - ilen, (size_t)ilen, mbedtls_pk_get_type(pk),
+                                     gid, p8, DER_CAP)
+                        : -1;
+    int slen = mbedtls_pk_write_pubkey_der(pk, spki, DER_CAP);
+    if (ilen <= 0 || plen <= 0 || slen <= 0) {
+        result = -3;
+    } else {
+        const uint8_t *ps[2] = {p8 + DER_CAP - plen, spki + DER_CAP - slen};
+        size_t ns[2] = {(size_t)plen, (size_t)slen};
+        put_fields(out, out_len, 2, ps, ns);
+    }
+    mbedtls_platform_zeroize(inner, DER_CAP);
+    mbedtls_platform_zeroize(p8, DER_CAP);
+    free(inner);
+    free(p8);
+    free(spki);
+    return result;
+}
+
+/* Parses a PKCS#8 private key (`private`) or an SPKI public key into `pk`. */
+static int parse_pk(mbedtls_pk_context *pk, int private, Field der) {
+    if (private) {
+        return mbedtls_pk_parse_key(pk, der.p, der.n, NULL, 0, mbedtls_ctr_drbg_random, rng());
+    }
+    return mbedtls_pk_parse_public_key(pk, der.p, der.n);
+}
+
+/* An RSA key in `der` (PKCS#8 or SPKI), ready for `padding` with `md`. */
+static mbedtls_rsa_context *rsa_of(mbedtls_pk_context *pk, int private, Field der, int padding,
+                                   mbedtls_md_type_t md) {
+    if (parse_pk(pk, private, der) || mbedtls_pk_get_type(pk) != MBEDTLS_PK_RSA) return NULL;
+    mbedtls_rsa_context *rsa = mbedtls_pk_rsa(*pk);
+    if (mbedtls_rsa_set_padding(rsa, padding, md)) return NULL;
+    return rsa;
+}
+
+/* A big-endian unsigned integer's bytes, without leading zeros (at least one byte). */
+static size_t mpi_bytes(const mbedtls_mpi *x, uint8_t *buf, size_t cap) {
+    size_t n = mbedtls_mpi_size(x);
+    if (n == 0) n = 1;
+    if (n > cap || mbedtls_mpi_write_binary(x, buf, n)) return 0;
+    return n;
 }
 
 int64_t pico_crypto_op(int64_t op, const uint8_t *in, size_t n, uint8_t **out, size_t *out_len) {
@@ -542,6 +676,305 @@ int64_t pico_crypto_op(int64_t op, const uint8_t *in, size_t n, uint8_t **out, s
             return 0;
         }
         return -1;
+    }
+    case 19: { /* RSA key pair: [modulus bits:u32, public exponent (big-endian)] → [pkcs8, spki] */
+        if (!fields(in, n, f, 2) || f[1].n == 0 || f[1].n > 4) return -1;
+        uint32_t bits = u32_of(f[0]);
+        int e = 0;
+        for (size_t i = 0; i < f[1].n; i++) e = e << 8 | f[1].p[i];
+        if (bits < 1024 || bits > 8192 || bits % 8 || e < 3 || e % 2 == 0) return -1;
+        mbedtls_pk_context pk;
+        mbedtls_pk_init(&pk);
+        int64_t result = -3;
+        if (mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_RSA)) == 0 &&
+            mbedtls_rsa_gen_key(mbedtls_pk_rsa(pk), mbedtls_ctr_drbg_random, rng(), bits, e) ==
+                0) {
+            result = put_pk_pair(&pk, MBEDTLS_ECP_DP_NONE, out, out_len);
+        }
+        mbedtls_pk_free(&pk);
+        return result;
+    }
+    case 20:   /* RSA sign: alg 1 PKCS#1 v1.5, 2 PSS; [hash:u32, salt length:u32, pkcs8, message] */
+    case 21: { /* RSA verify: the same with [hash, salt length, spki, message, signature] → 1 byte */
+        int sign = kind == 20, pss = alg == 2;
+        if ((alg != 1 && alg != 2) || !fields(in, n, f, sign ? 4 : 5)) return -1;
+        mbedtls_md_type_t md = md_of(u32_of(f[0]));
+        const mbedtls_md_info_t *info = mbedtls_md_info_from_type(md);
+        if (!info) return -1;
+        uint8_t hash[MBEDTLS_MD_MAX_SIZE];
+        if (mbedtls_md(info, f[3].p, f[3].n, hash)) return -3;
+        unsigned hlen = mbedtls_md_get_size(info);
+        int salt = (int)u32_of(f[1]);
+        mbedtls_pk_context pk;
+        mbedtls_pk_init(&pk);
+        mbedtls_rsa_context *rsa = rsa_of(&pk, sign, f[2], pss ? MBEDTLS_RSA_PKCS_V21 : MBEDTLS_RSA_PKCS_V15,
+                                          pss ? md : MBEDTLS_MD_NONE);
+        int64_t result = 0;
+        if (!rsa) {
+            result = -1;
+        } else if (sign) {
+            size_t klen = mbedtls_rsa_get_len(rsa);
+            uint8_t *o = alloc(klen);
+            int r = pss ? mbedtls_rsa_rsassa_pss_sign_ext(rsa, mbedtls_ctr_drbg_random, rng(), md,
+                                                          hlen, hash, salt, o)
+                        : mbedtls_rsa_pkcs1_sign(rsa, mbedtls_ctr_drbg_random, rng(), md, hlen,
+                                                 hash, o);
+            if (r) {
+                free(o);
+                result = -3;
+            } else {
+                *out = o;
+                *out_len = klen;
+            }
+        } else {
+            int valid = f[4].n == mbedtls_rsa_get_len(rsa) &&
+                        (pss ? mbedtls_rsa_rsassa_pss_verify_ext(rsa, md, hlen, hash, md, salt,
+                                                                 f[4].p)
+                             : mbedtls_rsa_pkcs1_verify(rsa, md, hlen, hash, f[4].p)) == 0;
+            uint8_t v = (uint8_t)valid;
+            put_bytes(out, out_len, &v, 1);
+        }
+        mbedtls_pk_free(&pk);
+        return result;
+    }
+    case 22:   /* RSA-OAEP encrypt: [hash:u32, label, spki, plaintext] → ciphertext */
+    case 23: { /* RSA-OAEP decrypt: [hash:u32, label, pkcs8, ciphertext] → plaintext (-2: fails) */
+        int enc = kind == 22;
+        if (!fields(in, n, f, 4)) return -1;
+        mbedtls_md_type_t md = md_of(u32_of(f[0]));
+        if (!mbedtls_md_info_from_type(md)) return -1;
+        mbedtls_pk_context pk;
+        mbedtls_pk_init(&pk);
+        mbedtls_rsa_context *rsa = rsa_of(&pk, !enc, f[2], MBEDTLS_RSA_PKCS_V21, md);
+        int64_t result = 0;
+        if (!rsa) {
+            result = -1;
+        } else {
+            size_t klen = mbedtls_rsa_get_len(rsa);
+            uint8_t *o = alloc(klen);
+            size_t olen = klen;
+            int r = enc ? mbedtls_rsa_rsaes_oaep_encrypt(rsa, mbedtls_ctr_drbg_random, rng(),
+                                                         f[1].p, f[1].n, f[3].n, f[3].p, o)
+                        : (f[3].n == klen
+                               ? mbedtls_rsa_rsaes_oaep_decrypt(rsa, mbedtls_ctr_drbg_random,
+                                                                rng(), f[1].p, f[1].n, &olen,
+                                                                f[3].p, o, klen)
+                               : -1);
+            if (r) {
+                free(o);
+                result = enc ? -1 : -2;
+            } else {
+                *out = o;
+                *out_len = olen;
+            }
+        }
+        mbedtls_pk_free(&pk);
+        return result;
+    }
+    case 24: { /* EC key to DER: alg = curve; [private, public] → [pkcs8, spki] */
+        mbedtls_ecp_group_id id = curve_of(alg);
+        if ((id != MBEDTLS_ECP_DP_SECP256R1 && id != MBEDTLS_ECP_DP_SECP384R1) ||
+            !fields(in, n, f, 2)) {
+            return -1;
+        }
+        mbedtls_pk_context pk;
+        mbedtls_pk_init(&pk);
+        int64_t result = -1;
+        if (mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_ECKEY)) == 0) {
+            mbedtls_ecp_keypair *kp = mbedtls_pk_ec(pk);
+            if (mbedtls_ecp_read_key(id, kp, f[0].p, f[0].n) == 0 &&
+                mbedtls_ecp_point_read_binary(&kp->MBEDTLS_PRIVATE(grp), &kp->MBEDTLS_PRIVATE(Q),
+                                              f[1].p, f[1].n) == 0 &&
+                mbedtls_ecp_check_pub_priv(kp, kp, mbedtls_ctr_drbg_random, rng()) == 0) {
+                result = put_pk_pair(&pk, id, out, out_len);
+            }
+        }
+        mbedtls_pk_free(&pk);
+        return result;
+    }
+    case 25: { /* DER to a key: alg 1 pkcs8, 2 spki; [der] → [type (1 RSA, 2 EC):u32, curve or
+                * modulus bits:u32, a, b]: EC private and public bytes (no private from SPKI);
+                * RSA pkcs8 (empty from SPKI) and spki */
+        int private = alg == 1;
+        if ((alg != 1 && alg != 2) || !fields(in, n, f, 1)) return -1;
+        mbedtls_pk_context pk;
+        mbedtls_pk_init(&pk);
+        int64_t result = -1;
+        if (parse_pk(&pk, private, f[0]) == 0) {
+            uint8_t ty[4] = {0}, info[4] = {0};
+            if (mbedtls_pk_get_type(&pk) == MBEDTLS_PK_RSA) {
+                ty[0] = 1;
+                uint32_t bits = (uint32_t)mbedtls_pk_get_bitlen(&pk);
+                info[0] = (uint8_t)bits;
+                info[1] = (uint8_t)(bits >> 8);
+                uint8_t *pair = NULL;
+                size_t plen = 0;
+                if (private) {
+                    if (put_pk_pair(&pk, MBEDTLS_ECP_DP_NONE, &pair, &plen) == 0) {
+                        Field g[2];
+                        if (fields(pair, plen, g, 2)) {
+                            const uint8_t *ps[4] = {ty, info, g[0].p, g[1].p};
+                            size_t ns[4] = {4, 4, g[0].n, g[1].n};
+                            put_fields(out, out_len, 4, ps, ns);
+                            result = 0;
+                        }
+                        mbedtls_platform_zeroize(pair, plen);
+                        free(pair);
+                    }
+                } else {
+                    uint8_t *spki = alloc(DER_CAP);
+                    int slen = mbedtls_pk_write_pubkey_der(&pk, spki, DER_CAP);
+                    if (slen > 0) {
+                        const uint8_t *ps[4] = {ty, info, spki, spki + DER_CAP - slen};
+                        size_t ns[4] = {4, 4, 0, (size_t)slen};
+                        put_fields(out, out_len, 4, ps, ns);
+                        result = 0;
+                    }
+                    free(spki);
+                }
+            } else if (mbedtls_pk_get_type(&pk) == MBEDTLS_PK_ECKEY) {
+                mbedtls_ecp_keypair *kp = mbedtls_pk_ec(pk);
+                mbedtls_ecp_group_id id = kp->MBEDTLS_PRIVATE(grp).id;
+                int curve = id == MBEDTLS_ECP_DP_SECP256R1 ? 1 : id == MBEDTLS_ECP_DP_SECP384R1 ? 2 : 0;
+                if (curve) {
+                    ty[0] = 2;
+                    info[0] = (uint8_t)curve;
+                    uint8_t d[66], q[1 + 2 * 66];
+                    size_t dlen = 0, qlen = 0;
+                    if (private) {
+                        size_t clen = id == MBEDTLS_ECP_DP_SECP256R1 ? 32 : 48;
+                        if (mbedtls_ecp_write_key_ext(kp, &dlen, d, clen) != 0 || dlen != clen) {
+                            dlen = 0;
+                        }
+                        /* (A PKCS#8 key may leave its public key out: computed.) */
+                        if (mbedtls_ecp_is_zero(&kp->MBEDTLS_PRIVATE(Q))) {
+                            mbedtls_ecp_mul(&kp->MBEDTLS_PRIVATE(grp), &kp->MBEDTLS_PRIVATE(Q),
+                                            &kp->MBEDTLS_PRIVATE(d), &kp->MBEDTLS_PRIVATE(grp).G,
+                                            mbedtls_ctr_drbg_random, rng());
+                        }
+                    }
+                    if ((!private || dlen) && write_public(kp, q, sizeof q, &qlen) == 0) {
+                        const uint8_t *ps[4] = {ty, info, d, q};
+                        size_t ns[4] = {4, 4, dlen, qlen};
+                        put_fields(out, out_len, 4, ps, ns);
+                        result = 0;
+                    }
+                    mbedtls_platform_zeroize(d, sizeof d);
+                }
+            }
+        }
+        mbedtls_pk_free(&pk);
+        return result;
+    }
+    case 26: { /* AES-KW (RFC 3394): alg 1 wrap, 2 unwrap; [key-encryption key, data] (-2: fails) */
+        int wrap = alg == 1;
+        if ((alg != 1 && alg != 2) || !fields(in, n, f, 2)) return -1;
+        if (f[0].n != 16 && f[0].n != 24 && f[0].n != 32) return -1;
+        if (f[1].n < (wrap ? 16 : 24) || f[1].n % 8) return -1;
+        mbedtls_nist_kw_context kw;
+        mbedtls_nist_kw_init(&kw);
+        size_t cap = f[1].n + 8, olen = 0;
+        uint8_t *o = alloc(cap);
+        int r = mbedtls_nist_kw_setkey(&kw, MBEDTLS_CIPHER_ID_AES, f[0].p, (unsigned)f[0].n * 8, wrap);
+        if (r == 0) {
+            r = wrap ? mbedtls_nist_kw_wrap(&kw, MBEDTLS_KW_MODE_KW, f[1].p, f[1].n, o, &olen, cap)
+                     : mbedtls_nist_kw_unwrap(&kw, MBEDTLS_KW_MODE_KW, f[1].p, f[1].n, o, &olen, cap);
+        }
+        mbedtls_nist_kw_free(&kw);
+        if (r) {
+            free(o);
+            return wrap ? -3 : -2;
+        }
+        *out = o;
+        *out_len = olen;
+        return 0;
+    }
+    case 27: { /* Ed25519: alg 1 public key of [seed] → 32 bytes; 2 sign [seed, message] →
+                * 64 bytes; 3 verify [public, message, signature] → 1 byte */
+        uint8_t pub[32], priv[64];
+        if (alg == 1 || alg == 2) {
+            if (!fields(in, n, f, alg == 1 ? 1 : 2) || f[0].n != 32) return -1;
+            ed25519_create_keypair(pub, priv, f[0].p);
+            if (alg == 1) {
+                put_bytes(out, out_len, pub, 32);
+            } else {
+                uint8_t sig[64];
+                ed25519_sign(sig, f[1].p, f[1].n, pub, priv);
+                put_bytes(out, out_len, sig, 64);
+            }
+            mbedtls_platform_zeroize(priv, sizeof priv);
+            return 0;
+        }
+        if (alg != 3 || !fields(in, n, f, 3) || f[0].n != 32) return -1;
+        uint8_t v = (uint8_t)(f[2].n == 64 && ed25519_verify(f[2].p, f[1].p, f[1].n, f[0].p));
+        put_bytes(out, out_len, &v, 1);
+        return 0;
+    }
+    case 28: { /* RSA components (JWK): alg 1 of [pkcs8] → [n, e, d, p, q, dp, dq, qi]; 2 of
+                * [spki] → [n, e]; 3 [n, e, d, p, q] → [pkcs8, spki]; 4 [n, e] → spki */
+        mbedtls_pk_context pk;
+        mbedtls_pk_init(&pk);
+        int64_t result = -1;
+        if (alg == 1 || alg == 2) {
+            if (fields(in, n, f, 1) && parse_pk(&pk, alg == 1, f[0]) == 0 &&
+                mbedtls_pk_get_type(&pk) == MBEDTLS_PK_RSA) {
+                mbedtls_rsa_context *rsa = mbedtls_pk_rsa(pk);
+                mbedtls_mpi v[8];
+                for (int i = 0; i < 8; i++) mbedtls_mpi_init(&v[i]);
+                /* n, p, q, d, e, then dp, dq, qi */
+                int r = mbedtls_rsa_export(rsa, &v[0], alg == 1 ? &v[3] : NULL,
+                                           alg == 1 ? &v[4] : NULL, alg == 1 ? &v[2] : NULL,
+                                           &v[1]);
+                if (r == 0 && alg == 1) {
+                    r = mbedtls_rsa_export_crt(rsa, &v[5], &v[6], &v[7]);
+                }
+                if (r == 0) {
+                    int count = alg == 1 ? 8 : 2;
+                    uint8_t *buf = alloc(8 * 1024);
+                    const uint8_t *ps[8];
+                    size_t ns[8];
+                    size_t at = 0;
+                    for (int i = 0; i < count; i++) {
+                        ns[i] = mpi_bytes(&v[i], buf + at, 1024);
+                        ps[i] = buf + at;
+                        at += 1024;
+                    }
+                    put_fields(out, out_len, count, ps, ns);
+                    mbedtls_platform_zeroize(buf, 8 * 1024);
+                    free(buf);
+                    result = 0;
+                }
+                for (int i = 0; i < 8; i++) mbedtls_mpi_free(&v[i]);
+            }
+        } else if (alg == 3 || alg == 4) {
+            int private = alg == 3;
+            if (fields(in, n, f, private ? 5 : 2) &&
+                mbedtls_pk_setup(&pk, mbedtls_pk_info_from_type(MBEDTLS_PK_RSA)) == 0) {
+                mbedtls_rsa_context *rsa = mbedtls_pk_rsa(pk);
+                int r = private ? mbedtls_rsa_import_raw(rsa, f[0].p, f[0].n, f[3].p, f[3].n,
+                                                         f[4].p, f[4].n, f[2].p, f[2].n, f[1].p,
+                                                         f[1].n)
+                                : mbedtls_rsa_import_raw(rsa, f[0].p, f[0].n, NULL, 0, NULL, 0,
+                                                         NULL, 0, f[1].p, f[1].n);
+                if (r == 0 && mbedtls_rsa_complete(rsa) == 0 &&
+                    (private ? mbedtls_rsa_check_privkey(rsa) : mbedtls_rsa_check_pubkey(rsa)) ==
+                        0) {
+                    if (private) {
+                        result = put_pk_pair(&pk, MBEDTLS_ECP_DP_NONE, out, out_len);
+                    } else {
+                        uint8_t *spki = alloc(DER_CAP);
+                        int slen = mbedtls_pk_write_pubkey_der(&pk, spki, DER_CAP);
+                        if (slen > 0) {
+                            put_bytes(out, out_len, spki + DER_CAP - slen, (size_t)slen);
+                            result = 0;
+                        }
+                        free(spki);
+                    }
+                }
+            }
+        }
+        mbedtls_pk_free(&pk);
+        return result;
     }
     default: return -1;
     }

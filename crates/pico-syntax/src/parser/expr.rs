@@ -589,6 +589,35 @@ impl Parser {
                 self.bump();
                 mk(lit(Lit::Float { value, suffix }), start)
             }
+            // `10n` is `try! BigInt.parse("10")`: `BigInt` from `std/math` must be in scope (#60).
+            TokenKind::BigInt(digits) => {
+                self.bump();
+                let big = mk(ExprKind::Ident("BigInt".into()), start);
+                let parse = mk(
+                    ExprKind::Member {
+                        object: Box::new(big),
+                        prop: Ident {
+                            name: "parse".into(),
+                            span: start,
+                        },
+                        optional: false,
+                    },
+                    start,
+                );
+                let call = mk(
+                    ExprKind::Call {
+                        callee: Box::new(parse),
+                        type_args: Vec::new(),
+                        args: vec![Arg {
+                            name: None,
+                            spread: false,
+                            value: mk(lit(Lit::Str(digits)), start),
+                        }],
+                    },
+                    start,
+                );
+                mk(ExprKind::TryBang(Box::new(call)), start)
+            }
             TokenKind::Str(s) => {
                 self.bump();
                 mk(lit(Lit::Str(s)), start)
