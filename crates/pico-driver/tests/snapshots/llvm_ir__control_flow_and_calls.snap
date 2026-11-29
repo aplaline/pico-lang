@@ -27,9 +27,9 @@ source_filename = "test.pi"
 @pico.global.__uniFolds = internal thread_local global ptr null
 @pico.global.__uniOrbits = internal thread_local global ptr null
 @pico.global.__uniData = internal thread_local global ptr null
-@pico.global.__idnaCache = internal thread_local global ptr null
 @pico.global.__zoneCache = internal thread_local global ptr null
 @pico.global.performance = internal thread_local global %pico.Performance zeroinitializer
+@pico.global.__intlCache = internal thread_local global ptr null
 @pico.global.__mathRng = internal thread_local global ptr null
 @pico.global.__ED25519_SPKI = internal thread_local global ptr null
 @pico.global.__ED25519_PKCS8 = internal thread_local global ptr null
@@ -291,10 +291,10 @@ start:
   store ptr @pico.global.__uniData, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 9, i32 2), align 8
   store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 0), align 8
   store ptr @pico.layout.100, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 1), align 8
-  store ptr @pico.global.__idnaCache, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 2), align 8
+  store ptr @pico.global.__zoneCache, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 10, i32 2), align 8
   store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 0), align 8
   store ptr @pico.layout.101, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 1), align 8
-  store ptr @pico.global.__zoneCache, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 2), align 8
+  store ptr @pico.global.__intlCache, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 11, i32 2), align 8
   store ptr null, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 0), align 8
   store ptr @pico.layout.102, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 1), align 8
   store ptr @pico.global.__mathRng, ptr getelementptr ({ i64, [19 x { ptr, ptr, ptr }] }, ptr @pico.gc_globals, i32 0, i32 1, i32 12, i32 2), align 8
@@ -384,11 +384,11 @@ bb5:                                              ; preds = %bb4
   store ptr null, ptr @pico.global.__uniFolds, align 8
   store ptr null, ptr @pico.global.__uniOrbits, align 8
   store ptr null, ptr @pico.global.__uniData, align 8
-  store ptr null, ptr @pico.global.__idnaCache, align 8
   store ptr null, ptr @pico.global.__zoneCache, align 8
   store %pico.Performance undef, ptr %t0, align 1
   %1 = load %pico.Performance, ptr %t0, align 1
   store %pico.Performance %1, ptr @pico.global.performance, align 1
+  store ptr null, ptr @pico.global.__intlCache, align 8
   store ptr null, ptr @pico.global.__mathRng, align 8
   store ptr @pico.str, ptr @pico.global.__ED25519_SPKI, align 8
   store ptr @pico.str.85, ptr @pico.global.__ED25519_PKCS8, align 8

@@ -183,6 +183,10 @@ const CORE_DATA: &[(&str, &str)] = &[
         "data/idna.txt",
         include_str!("../../../stdlib/core/data/idna.txt"),
     ),
+    (
+        "data/intl.txt",
+        include_str!("../../../stdlib/core/data/intl.txt"),
+    ),
 ];
 
 /// `comptime.readFile(path)`: only relative paths that stay inside the package root, or the
