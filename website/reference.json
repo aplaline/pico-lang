@@ -783,7 +783,7 @@
               "code": "class Session implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"session closed\")\n  }\n}\n\nasync function run(): Promise<void> {\n  await using s = new Session()\n  println(\"working\")   // working\n}                      // session closed\n\nawait run()"
             }
           ],
-          "source": "core/promise.pi:798",
+          "source": "core/promise.pi:815",
           "members": [
             {
               "name": "disposeAsync",
@@ -796,7 +796,7 @@
                   "code": "class Upload implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"upload finished\")\n  }\n}\n\nconst u = new Upload()\nawait u.disposeAsync()   // upload finished"
                 }
               ],
-              "source": "core/promise.pi:812",
+              "source": "core/promise.pi:829",
               "members": []
             }
           ]
@@ -812,7 +812,7 @@
               "code": "async function* count(n: int): AsyncIterator<int> {\n  for (let i = 1; i <= n; i++) yield i\n}\n\nasync function sum(xs: AsyncIterable<int>): Promise<int> {\n  let n = 0\n  for await (const x of xs) n += x\n  n\n}\nprintln(await sum(count(3)))   // 6"
             }
           ],
-          "source": "core/promise.pi:545",
+          "source": "core/promise.pi:562",
           "members": [
             {
               "name": "asyncIterator",
@@ -825,7 +825,7 @@
                   "code": "async function* two(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst xs: AsyncIterable<string> = two()\nprintln(await xs.asyncIterator().next())   // a"
                 }
               ],
-              "source": "core/promise.pi:558",
+              "source": "core/promise.pi:575",
               "members": []
             }
           ]
@@ -841,7 +841,7 @@
               "code": "async function* countdown(n: int): AsyncIterator<int> {\n  for (let i = n; i > 0; i--) {\n    yield i\n  }\n}\n\nfor await (const i of countdown(3)) {\n  println(i)   // 3, 2, 1\n}"
             }
           ],
-          "source": "core/promise.pi:578",
+          "source": "core/promise.pi:595",
           "members": [
             {
               "name": "constructor",
@@ -854,7 +854,7 @@
                   "code": "// `async function*` makes the iterators that produce values; this one is empty.\nconst it = new AsyncIterator<int>()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:598",
+              "source": "core/promise.pi:615",
               "members": []
             },
             {
@@ -868,7 +868,7 @@
                   "code": "async function* letters(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst it = letters()\nprintln(await it.next())   // a\nprintln(await it.next())   // b\nprintln(await it.next())   // null"
                 }
               ],
-              "source": "core/promise.pi:630",
+              "source": "core/promise.pi:647",
               "members": []
             },
             {
@@ -882,7 +882,7 @@
                   "code": "async function* one(): AsyncIterator<int> {\n  yield 1\n}\n\nconst it = one()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:654",
+              "source": "core/promise.pi:671",
               "members": []
             }
           ]
@@ -6276,7 +6276,7 @@
                   "code": "const p = Promise.resolve(1)\nprintln(p.settled)   // true\nprintln(new Promise<int>().settled)   // false"
                 }
               ],
-              "source": "core/promise.pi:199",
+              "source": "core/promise.pi:216",
               "members": []
             },
             {
@@ -6290,7 +6290,7 @@
                   "code": "const doubled = Promise.resolve(21).then((n) => n * 2)\nprintln(await doubled)   // 42"
                 }
               ],
-              "source": "core/promise.pi:210",
+              "source": "core/promise.pi:227",
               "members": []
             },
             {
@@ -6304,7 +6304,7 @@
                   "code": "const p = Promise.reject<int>(new Error(\"offline\"))\nconst value = await p.catch((e) => {\n  println(e.message)   // offline\n  return 0\n})\nprintln(value)   // 0"
                 }
               ],
-              "source": "core/promise.pi:234",
+              "source": "core/promise.pi:251",
               "members": []
             },
             {
@@ -6318,7 +6318,7 @@
                   "code": "const p = Promise.resolve(\"done\").finally(() => println(\"cleaning up\"))\nprintln(await p)   // cleaning up, then: done"
                 }
               ],
-              "source": "core/promise.pi:254",
+              "source": "core/promise.pi:271",
               "members": []
             },
             {
@@ -6332,7 +6332,7 @@
                   "code": "const p = Promise.resolve(\"cached\")\nprintln(await p)   // cached"
                 }
               ],
-              "source": "core/promise.pi:274",
+              "source": "core/promise.pi:291",
               "members": []
             },
             {
@@ -6346,7 +6346,7 @@
                   "code": "const p = Promise.reject<int>(new Error(\"not found\"))\ntry {\n  println(await p)\n} catch (e: Error) {\n  println(e.message)   // not found\n}"
                 }
               ],
-              "source": "core/promise.pi:291",
+              "source": "core/promise.pi:308",
               "members": []
             },
             {
@@ -6360,7 +6360,7 @@
                   "code": "import { delay } from \"std/timers\"\n\nasync function square(n: int): Promise<int> throws AbortError {\n  await delay(n)\n  return n * n\n}\n\nconst all = await Promise.all([square(3), square(1), square(2)])\nprintln(all.join(\", \"))   // 9, 1, 4"
                 }
               ],
-              "source": "core/promise.pi:311",
+              "source": "core/promise.pi:328",
               "members": []
             },
             {
@@ -6374,7 +6374,7 @@
                   "code": "import { delay } from \"std/timers\"\n\nasync function after(ms: int, label: string): Promise<string> throws AbortError {\n  await delay(ms)\n  return label\n}\n\nprintln(await Promise.race([after(50, \"slow\"), after(5, \"fast\")]))   // fast"
                 }
               ],
-              "source": "core/promise.pi:355",
+              "source": "core/promise.pi:372",
               "members": []
             },
             {
@@ -6388,7 +6388,7 @@
                   "code": "const r = Promise.withResolvers<int, Error>()\nsetTimeout(() => r.resolve(7), 10)\nprintln(await r.promise)   // 7"
                 }
               ],
-              "source": "core/promise.pi:378",
+              "source": "core/promise.pi:395",
               "members": []
             },
             {
@@ -6402,7 +6402,7 @@
                   "code": "const results = await Promise.allSettled([Promise.resolve(1), Promise.reject<int>(new Error(\"boom\"))])\nfor (const r of results) {\n  println(r.status)   // fulfilled, then: rejected\n}\nprintln(results[1].reason!.message)   // boom"
                 }
               ],
-              "source": "core/promise.pi:392",
+              "source": "core/promise.pi:409",
               "members": []
             }
           ]
@@ -6418,7 +6418,7 @@
               "code": "const r = Promise.withResolvers<string, Error>()\nr.resolve(\"ready\")\nprintln(await r.promise)   // ready"
             }
           ],
-          "source": "core/promise.pi:434",
+          "source": "core/promise.pi:451",
           "members": [
             {
               "name": "promise",
@@ -6426,7 +6426,7 @@
               "signature": "public readonly promise: Promise<T, E>",
               "doc": "<p>The pending promise.</p>\n",
               "examples": [],
-              "source": "core/promise.pi:436",
+              "source": "core/promise.pi:453",
               "members": []
             },
             {
@@ -6440,7 +6440,7 @@
                   "code": "const r = new PromiseWithResolvers<int, Error>(new Promise<int, Error>())\nr.resolve(5)\nprintln(await r.promise)   // 5"
                 }
               ],
-              "source": "core/promise.pi:444",
+              "source": "core/promise.pi:461",
               "members": []
             },
             {
@@ -6454,7 +6454,7 @@
                   "code": "const r = Promise.withResolvers<int, Error>()\nr.resolve(1)\nr.resolve(2)               // ignored: the first call wins\nprintln(await r.promise)   // 1"
                 }
               ],
-              "source": "core/promise.pi:457",
+              "source": "core/promise.pi:474",
               "members": []
             },
             {
@@ -6468,7 +6468,7 @@
                   "code": "const r = Promise.withResolvers<int, Error>()\nr.reject(new Error(\"cancelled\"))\ntry {\n  println(await r.promise)\n} catch (e: Error) {\n  println(e.message)   // cancelled\n}"
                 }
               ],
-              "source": "core/promise.pi:473",
+              "source": "core/promise.pi:490",
               "members": []
             }
           ]
@@ -8220,7 +8220,7 @@
               "code": "const [a, b] = await Promise.allSettled([Promise.resolve(10), Promise.reject<int>(new Error(\"bad\"))])\nprintln(`${a.status} ${a.value}`)            // fulfilled 10\nprintln(`${b.status} ${b.reason!.message}`)  // rejected bad"
             }
           ],
-          "source": "core/promise.pi:487",
+          "source": "core/promise.pi:504",
           "members": [
             {
               "name": "status",
@@ -8228,7 +8228,7 @@
               "signature": "status: string",
               "doc": "<p><code>\"fulfilled\"</code> or <code>\"rejected\"</code>.</p>\n",
               "examples": [],
-              "source": "core/promise.pi:489",
+              "source": "core/promise.pi:506",
               "members": []
             },
             {
@@ -8237,7 +8237,7 @@
               "signature": "value: T?",
               "doc": "<p>The value, if it was fulfilled (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:491",
+              "source": "core/promise.pi:508",
               "members": []
             },
             {
@@ -8246,7 +8246,7 @@
               "signature": "reason: Error?",
               "doc": "<p>The error, if it was rejected (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:493",
+              "source": "core/promise.pi:510",
               "members": []
             }
           ]

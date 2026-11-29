@@ -110,6 +110,41 @@ pub struct Export {
     pub abi: pico_sema::hir::ExportAbi,
     pub params: Vec<(String, Ty)>,
     pub ret: Ty,
+    /// The WasmGC build's wrapper (JavaScript): structs by value.
+    pub gc_wrapper: Option<FnId>,
+    /// An async function's value type (`Promise<T>`'s `T`): the wrappers take the id of the
+    /// JavaScript promise first and return the pico one, which settles it (#77).
+    pub promise: Option<Ty>,
+    /// An async export's promise type, by key: the `promise_value` export that reads its value.
+    pub promise_key: Option<usize>,
+    /// Reads the value of a settled promise of type key `.0` (its first parameter): what the
+    /// JavaScript promise resolves with. Not on `app`.
+    pub promise_value: Option<usize>,
+    /// A handle class's member (#77): the class's name, the member's, and its kind. `params`
+    /// starts with `this` then.
+    pub member: Option<(String, String, MemberKind)>,
+    /// An operation on the arrays of element key `.0` shared with JavaScript (#77): not on
+    /// `app`, the glue's array proxies call it. `params`' first is the array (but `New`'s).
+    pub array: Option<(usize, ArrayOp)>,
+}
+
+/// What an array proxy's operation is.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ArrayOp {
+    New,
+    Len,
+    Get,
+    Set,
+    Push,
+    Truncate,
+}
+
+/// What a handle class's member is on the JavaScript side.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MemberKind {
+    Method,
+    Getter,
+    Setter,
 }
 
 /// A class's runtime metadata: its base class and its vtable (empty for structs).
