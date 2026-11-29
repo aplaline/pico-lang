@@ -659,7 +659,7 @@ Node 26 / ICU 78 on 6 670 combinations of locale, options, zone and date), V8's 
 included. Zone names come from CLDR's metazones (`CET`, `Central European Standard Time`,
 `Mitteleuropäische Normalzeit`) with the GMT form otherwise (`GMT+1`, `UTC−4` in French). The
 Gregorian calendar and Latin digits only; no `formatToParts`, `formatRange`, `dayPeriod` or
-number formats. The data (150 KB, Unicode License v3: listed in the notices file of a program
+number formats. The data (110 KB, `stdlib/core/data/intl.txt`, Unicode License v3: listed in the notices file of a program
 that has it) is paid for only by programs that format for a locale.
 
 The `Date` global is JavaScript's: a `number` of milliseconds (`NaN` when invalid) seen in

@@ -1,5 +1,6 @@
 // `Intl.DateTimeFormat` and the `toLocale…String` methods (#61): JavaScript's options over
-// CLDR's patterns for ten locales (`<core>/intl_data.pi`). A pattern comes from the locale's
+// CLDR's patterns for ten locales (`<core>/data/intl.txt`, embedded by the compiler and read
+// once, on first use). A pattern comes from the locale's
 // date/time styles or, for fields, from its skeletons (CLDR's availableFormats, as ICU's
 // pattern generator picks them: the closest skeleton, field widths adjusted).
 
@@ -57,7 +58,7 @@ function __intlDefaultLocale(): string {
   return "en-US"
 }
 
-/// `tag` canonicalized (`pl_pl` → `pl-PL`) and the data locale for it (`__INTL_LOCALES`).
+/// `tag` canonicalized (`pl_pl` → `pl-PL`) and the data locale for it (`__intlLocales()`).
 function __intlResolve(tag: string): string[] {
   const parts = tag.replace("_", "-").split("-")
   const lang = parts[0].toLowerCase()
@@ -70,7 +71,7 @@ function __intlResolve(tag: string): string[] {
     // (en-001 and its regions use day-month order and a 24-hour clock in CLDR: en-GB's data.)
     if ("GB IE AU NZ IN ZA SG MT".includes(region)) return [canon, "en-GB"]
   }
-  for (const l of __INTL_LOCALES) {
+  for (const l of __intlLocales()) {
     if (l == lang) return [canon, l]
   }
   return ["en-US", "en"]
@@ -454,11 +455,12 @@ function __intlZone(loc: string, zone: string, offset: int, dst: bool, long: boo
   // (A binary search: the list is sorted by zone.)
   const key = `${zone}=`
   let lo = 0
-  let hi = __INTL_METAZONES.length - 1
+  const metazones = __intl().metazones
+  let hi = metazones.length - 1
   let mz = ""
   while (lo <= hi) {
     const mid = (lo + hi) / 2
-    const e = __INTL_METAZONES[mid]
+    const e = metazones[mid]
     if (e.startsWith(key)) {
       mz = e.slice(key.length)
       break
@@ -527,3 +529,48 @@ function __intlFormatDate(t: number, locales: string | string[] | null, options:
   const ms = Math.floor(t) as int
   return __intlFormatInstant(f, __floorDiv(ms, 1000), __floorMod(ms, 1000) * 1000000, null)
 }
+
+/// The locale data, read from the embedded file on first use.
+class __IntlData {
+  public locales: string[] = []
+  public data: Map<string, string[]> = new Map<string, string[]>()
+  public zones: Map<string, string[]> = new Map<string, string[]>()
+  public metazones: string[] = []
+
+  constructor() {}
+}
+
+let __intlCache: __IntlData? = null
+
+function __intl(): __IntlData {
+  const known = __intlCache
+  if (known != null) return known
+  const d = new __IntlData()
+  const text = comptime comptime.readFile("<core>/data/intl.txt")
+  for (const line of text.split("\n")) {
+    if (line.length == 0 || line.startsWith("#")) continue
+    const f = line.split("\t")
+    const tag = f[0]
+    const rest = f.slice(1)
+    if (tag == "L") {
+      d.locales = rest
+    } else if (tag == "D") {
+      d.data.set(f[1], f.slice(2))
+    } else if (tag == "Z") {
+      d.zones.set(f[1], f.slice(2))
+    } else if (tag == "M") {
+      d.metazones = rest
+    }
+  }
+  __intlCache = d
+  return d
+}
+
+/// The locales with data.
+function __intlLocales(): string[] { return __intl().locales }
+
+/// The data of a locale from `__intlLocales()`: see the data file's header for its layout.
+function __intlData(tag: string): string[] { return __intl().data.get(tag) ?? [] }
+
+/// A locale's zone names (see the data file's header).
+function __intlZoneNames(tag: string): string[] { return __intl().zones.get(tag) ?? [] }
