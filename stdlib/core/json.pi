@@ -757,11 +757,17 @@ function __jsThrow(name: string, message: string): void {
 // ---- Arrays shared with JavaScript (#77): what the glue's live array proxies call, per element
 // type (they're instantiated for each one that crosses).
 
-function __jsArrNew<T>(): T[] { [] }
+function __jsArrNew<T>(): T[] {
+  return []
+}
 
-function __jsArrLen<T>(a: T[]): int { a.length }
+function __jsArrLen<T>(a: T[]): int {
+  return a.length
+}
 
-function __jsArrGet<T>(a: T[], i: int): T { a[i] }
+function __jsArrGet<T>(a: T[], i: int): T {
+  return a[i]
+}
 
 function __jsArrSet<T>(a: T[], i: int, v: T): void {
   a[i] = v;
