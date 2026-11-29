@@ -1,0 +1,4 @@
+// A `bigint` literal is a `BigInt` from `std/math`, which has to be imported (#60).
+// error: E0201
+// at: 4:11
+const x = 10n
