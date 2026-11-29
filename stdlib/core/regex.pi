@@ -130,16 +130,194 @@ class __RClass {
     }
   }
 
+  /// (The ranges sorted and merged, for a binary search: classes from Unicode properties
+  /// have thousands, #62. Done on the first lookup.)
+  sorted: bool = false
+
+  /// Sorts and merges the ranges.
+  public compact(): void {
+    const n = this.los.length
+    const idx: int[] = []
+    for (let i = 0; i < n; i++) idx.push(i)
+    idx.sort((x: int, y: int) => this.los[x] - this.los[y])
+    const los: int[] = []
+    const his: int[] = []
+    for (const i of idx) {
+      const lo = this.los[i]
+      const hi = this.his[i]
+      const m = los.length
+      if (m > 0 && lo <= his[m - 1] + 1) {
+        if (hi > his[m - 1]) his[m - 1] = hi
+      } else {
+        los.push(lo)
+        his.push(hi)
+      }
+    }
+    this.los = los
+    this.his = his
+    this.sorted = true
+  }
+
   public has(c: int): bool {
+    if (!this.sorted) this.compact()
+    let lo = 0
+    let hi = this.los.length - 1
     let found = false
-    for (let i = 0; i < this.los.length; i++) {
-      if (c >= this.los[i] && c <= this.his[i]) {
+    while (lo <= hi) {
+      const mid = (lo + hi) / 2
+      if (c < this.los[mid]) {
+        hi = mid - 1
+      } else if (c > this.his[mid]) {
+        lo = mid + 1
+      } else {
         found = true
         break
       }
     }
     return found != this.neg
   }
+
+  /// Adds every range of `o` (its negation not applied).
+  public addAll(o: __RClass): void {
+    for (let i = 0; i < o.los.length; i++) this.add(o.los[i], o.his[i])
+  }
+}
+
+/// A `v`-mode class's contents (#62): code points, and strings of several.
+class __RSet {
+  public cls: __RClass = new __RClass()
+  public strs: int[][] = []
+
+  constructor() {}
+
+  public union(o: __RSet): void {
+    this.cls.addAll(o.cls)
+    for (const s of o.strs) this.strs.push(s)
+  }
+
+  public intersect(o: __RSet): __RSet {
+    const out = new __RSet()
+    this.cls.compact()
+    o.cls.compact()
+    let j = 0
+    for (let i = 0; i < this.cls.los.length; i++) {
+      const lo = this.cls.los[i]
+      const hi = this.cls.his[i]
+      while (j < o.cls.los.length && o.cls.his[j] < lo) j += 1
+      let k = j
+      while (k < o.cls.los.length && o.cls.los[k] <= hi) {
+        const a = if (lo > o.cls.los[k]) lo else o.cls.los[k]
+        const b = if (hi < o.cls.his[k]) hi else o.cls.his[k]
+        if (a <= b) out.cls.add(a, b)
+        k += 1
+      }
+    }
+    for (const s of this.strs) {
+      if (__rHasStr(o.strs, s)) out.strs.push(s)
+    }
+    return out
+  }
+
+  public subtract(o: __RSet): __RSet {
+    const out = new __RSet()
+    const keep = new __RClass()
+    keep.complementOf(o.cls)
+    const tmp = new __RSet()
+    tmp.cls = keep
+    const both = this.intersect(tmp)
+    out.cls = both.cls
+    for (const s of this.strs) {
+      if (!__rHasStr(o.strs, s)) out.strs.push(s)
+    }
+    return out
+  }
+}
+
+function __rHasStr(list: int[][], s: int[]): bool {
+  for (const t of list) {
+    if (t.length != s.length) continue
+    let same = true
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] != s[i]) {
+        same = false
+        break
+      }
+    }
+    if (same) return true
+  }
+  return false
+}
+
+/// Compiled patterns, by flags and source (`RegExp.__compile`, #62).
+let __rCompiledCache: Map<string, __RCompiled>? = null
+
+/// The decoded Unicode property classes, by table key (`gc:Lu`, …).
+let __uniClasses: Map<string, __RClass>? = null
+
+/// The class of Unicode property table `key` (`__uniTable`'s encoding: base-36 gaps and
+/// lengths), decoded once.
+function __uniClass(key: string): __RClass {
+  const cache = __uniClasses ?? new Map<string, __RClass>()
+  __uniClasses = cache
+  const known = cache.get(key)
+  if (known != null) return known
+  const cls = new __RClass()
+  const parts = __uniTable(key).split(" ")
+  let prev = -1
+  let i = 0
+  while (i + 1 < parts.length) {
+    const lo = prev + 1 + (int.parse(parts[i], 36) ?? 0)
+    const hi = lo + (int.parse(parts[i + 1], 36) ?? 0)
+    cls.add(lo, hi)
+    prev = hi
+    i += 2
+  }
+  cls.compact()
+  cache.set(key, cls)
+  return cls
+}
+
+/// Simple case folding (#62): code point to what it folds to, and each fold's orbit (the
+/// code points folding to it, itself included). Decoded once.
+let __uniFolds: Map<int, int>? = null
+let __uniOrbits: Map<int, int[]>? = null
+
+function __uniLoadFolds(): void {
+  if (__uniFolds != null) return
+  const folds = new Map<int, int>()
+  const orbits = new Map<int, int[]>()
+  const parts = __UNI_FOLD.split(" ")
+  let c = 0
+  let i = 0
+  while (i + 1 < parts.length) {
+    c += int.parse(parts[i], 36) ?? 0
+    const t = int.parse(parts[i + 1], 36) ?? 0
+    folds.set(c, t)
+    const o = orbits.get(t) ?? [t]
+    o.push(c)
+    orbits.set(t, o)
+    i += 2
+  }
+  __uniFolds = folds
+  __uniOrbits = orbits
+}
+
+/// `c` simply case-folded (ECMAScript's Canonicalize with `u` or `v`).
+function __uniFold(c: int): int {
+  __uniLoadFolds()
+  return (__uniFolds ?? new Map<int, int>()).get(c) ?? c
+}
+
+/// The code points that fold as `c` does (`c` itself included).
+function __uniOrbit(c: int): int[] {
+  __uniLoadFolds()
+  return (__uniOrbits ?? new Map<int, int[]>()).get(__uniFold(c)) ?? [c]
+}
+
+/// `c` canonicalized for case-insensitive matching: simple case folding with `u`/`v` (#62),
+/// else the single-code-point lowercase (as before).
+function __rCanon(c: int, unicode: bool): int {
+  return if (unicode) __uniFold(c) else __rLower(c)
 }
 
 function __rIsWord(c: int): bool {
@@ -506,6 +684,15 @@ class __RParser {
       }
       return -1
     }
+    // `\p{L}`, `\P{Script=Greek}`: Unicode properties, with `u` or `v` (#62).
+    if ((c == 112 || c == 80) && (this.flags.includes("u") || this.flags.includes("v"))) {
+      const base = __uniClass(this.property())
+      const k = cls
+      if (k != null) {
+        if (c == 112) k.addAll(base) else k.complementOf(base)
+      }
+      return -1
+    }
     if (c == 110) return 10
     if (c == 114) return 13
     if (c == 116) return 9
@@ -556,6 +743,45 @@ class __RParser {
     return -1
   }
 
+  /// A property's table key, after `\p`: `{Name}`, `{Name=Value}` (General_Category/gc,
+  /// Script/sc, Script_Extensions/scx), or a lone General_Category value or binary property.
+  property(): string throws SyntaxError {
+    if (!this.eat(123)) this.fail("Invalid property name")
+    let name = ""
+    let value = ""
+    let eq = false
+    while (true) {
+      const c = this.peek()
+      if (c < 0) this.fail("Invalid property name")
+      this.i += 1
+      if (c == 125) break
+      if (c == 61 && !eq) {
+        eq = true
+        continue
+      }
+      const ok = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95
+      if (!ok) this.fail("Invalid property name")
+      if (eq) value = `${value}${c as u32 as char}` else name = `${name}${c as u32 as char}`
+    }
+    let key = ""
+    if (eq) {
+      if (name == "General_Category" || name == "gc") {
+        key = __uniGc(value)
+      } else if (name == "Script" || name == "sc") {
+        const s = __uniSc(value)
+        if (s != "") key = `sc:${s}`
+      } else if (name == "Script_Extensions" || name == "scx") {
+        const s = __uniSc(value)
+        if (s != "") key = `scx:${s}`
+      }
+    } else {
+      key = __uniGc(name)
+      if (key == "") key = __uniBin(name)
+    }
+    if (key == "") this.fail("Invalid property name")
+    return key
+  }
+
   escape(): __RNode throws SyntaxError {
     const c = this.peek()
     if (c == 98) {
@@ -600,6 +826,8 @@ class __RParser {
   }
 
   charClass(): __RNode throws SyntaxError {
+    // (`v`: class set expressions, #62.)
+    if (this.flags.includes("v")) return this.classSetNode()
     const cls = new __RClass()
     cls.neg = this.eat(94)
     while (true) {
@@ -631,6 +859,111 @@ class __RParser {
     return n
   }
 
+  /// A `v`-mode class (after its `[`): `&&` intersections, `--` subtractions, nested classes
+  /// and `\q{…}` strings (#62); strings match first, longest first, then the code points.
+  classSetNode(): __RNode throws SyntaxError {
+    const neg = this.eat(94)
+    const set = this.classSetContents()
+    if (neg && set.strs.length > 0) this.fail("Negated character class may contain strings")
+    set.cls.neg = neg
+    const n = new __RNode(2)
+    n.cls = set.cls
+    if (set.strs.length == 0) return n
+    const alt = new __RNode(4)
+    const strs = set.strs.slice(0)
+    strs.sort((x: int[], y: int[]) => y.length - x.length)
+    for (const s of strs) {
+      const seq = new __RNode(3)
+      for (const c of s) seq.kids.push(this.lit(c))
+      alt.kids.push(seq)
+    }
+    alt.kids.push(n)
+    return alt
+  }
+
+  /// The operands of a `v`-mode class up to its `]`: a union, or operands joined by one kind
+  /// of `&&` or `--` (mixing them needs brackets).
+  classSetContents(): __RSet throws SyntaxError {
+    if (this.eat(93)) return new __RSet()
+    let acc = this.classSetOperand()
+    const isOp = (op: int): bool => this.peek() == op && this.i + 1 < this.p.length && this.p[
+      this.i + 1
+    ] == op
+    const op = if (isOp(38)) 38 else if (isOp(45)) 45 else 0
+    if (op == 0) {
+      while (!this.eat(93)) {
+        if (this.peek() < 0) this.fail("Unterminated character class")
+        if (isOp(38) || isOp(45)) this.fail("Invalid set operation in character class")
+        acc.union(this.classSetOperand())
+      }
+      return acc
+    }
+    while (!this.eat(93)) {
+      if (!isOp(op)) this.fail("Invalid set operation in character class")
+      this.i += 2
+      const b = this.classSetOperand()
+      if (op == 38) acc = acc.intersect(b) else acc = acc.subtract(b)
+    }
+    return acc
+  }
+
+  /// One `v`-mode class operand: a nested class, `\q{…}`, a class escape, a character or a
+  /// range.
+  classSetOperand(): __RSet throws SyntaxError {
+    const c = this.peek()
+    if (c < 0) this.fail("Unterminated character class")
+    if (c == 91) {
+      this.i += 1
+      const neg = this.eat(94)
+      const inner = this.classSetContents()
+      if (!neg) return inner
+      if (inner.strs.length > 0) this.fail("Negated character class may contain strings")
+      const out = new __RSet()
+      out.cls.complementOf(inner.cls)
+      return out
+    }
+    if (c == 92 && this.i + 1 < this.p.length && this.p[this.i + 1] == 113) {
+      // `\q{ab|c}`: strings (single characters are code points).
+      this.i += 2
+      if (!this.eat(123)) this.fail("Invalid escape")
+      const out = new __RSet()
+      let cur: int[] = []
+      while (true) {
+        const d = this.peek()
+        if (d < 0) this.fail("Unterminated character class")
+        this.i += 1
+        if (d == 125 || d == 124) {
+          if (cur.length == 1) out.cls.add(cur[0], cur[0]) else out.strs.push(cur)
+          cur = []
+          if (d == 125) break
+          continue
+        }
+        if (d == 92) {
+          const e = this.escapeChar(null, true)
+          if (e < 0) this.fail("Invalid escape")
+          cur.push(e)
+        } else {
+          cur.push(d)
+        }
+      }
+      return out
+    }
+    const out = new __RSet()
+    const lo = this.classAtom(out.cls)
+    if (lo < 0) return out
+    // A range, `a-z` (not the `--` operator).
+    if (this.peek() == 45 && !(this.i + 1 < this.p.length && this.p[this.i + 1] == 45)) {
+      this.i += 1
+      const hi = this.classAtom(out.cls)
+      if (hi < 0) this.fail("Invalid character class")
+      if (hi < lo) this.fail("Range out of order in character class")
+      out.cls.add(lo, hi)
+    } else {
+      out.cls.add(lo, lo)
+    }
+    return out
+  }
+
   /// One class member: its code point, or -1 for a class escape added to `cls`.
   classAtom(cls: __RClass): int throws SyntaxError {
     const c = this.peek()
@@ -656,6 +989,8 @@ class __RProgram {
   public icase: bool
   public dotAll: bool
   public multiline: bool
+  /// `u` or `v`: case-insensitive matching by simple case folding (#62).
+  public unicode: bool = false
 
   constructor(icase: bool, dotAll: bool, multiline: bool) {
     this.icase = icase
@@ -676,7 +1011,7 @@ class __RProgram {
   public compile(n: __RNode): void {
     const k = n.kind
     if (k == 0) {
-      this.emit(0, if (this.icase) __rLower(n.c) else n.c, 0);
+      this.emit(0, if (this.icase) __rCanon(n.c, this.unicode) else n.c, 0);
     } else if (k == 1) {
       this.emit(1, if (this.dotAll) 1 else 0, 0);
     } else if (k == 2) {
@@ -695,7 +1030,7 @@ class __RProgram {
         if (i < n.kids.length - 1) {
           const split = this.emit(3, 0, 0)
           this.a[split] = split + 1
-          this.compile(n.kids[i]);
+          this.compile(n.kids[i])
           jumps.push(this.emit(4, 0, 0))
           this.b[split] = this.op.length
         } else {
@@ -707,8 +1042,8 @@ class __RProgram {
       }
     } else if (k == 5) {
       if (n.idx >= 0) {
-        this.emit(5, n.idx * 2, 0);
-        this.compile(n.kids[0]);
+        this.emit(5, n.idx * 2, 0)
+        this.compile(n.kids[0])
         this.emit(5, n.idx * 2 + 1, 0);
       } else {
         this.compile(n.kids[0]);
@@ -727,8 +1062,8 @@ class __RProgram {
       this.emit(10, n.idx, 0);
     } else if (k == 12) {
       const look = this.emit(11, (if (n.neg) 1 else 0) + (if (n.behind) 2 else 0), 0)
-      this.compile(n.kids[0]);
-      this.emit(12, 0, 0);
+      this.compile(n.kids[0])
+      this.emit(12, 0, 0)
       this.b[look] = this.op.length
     }
   }
@@ -750,10 +1085,10 @@ class __RProgram {
       const r = this.regs
       this.regs += 1
       const top = this.emit(3, 0, 0)
-      this.emit(13, r, 0);
-      this.body(n);
-      this.emit(14, r, 0);
-      this.emit(4, top, 0);
+      this.emit(13, r, 0)
+      this.body(n)
+      this.emit(14, r, 0)
+      this.emit(4, top, 0)
       const end = this.op.length
       if (n.greedy) {
         this.a[top] = top + 1
@@ -803,7 +1138,7 @@ class __RMachine {
     const f: int[] = []
     if (prog.icase) {
       for (const c of input) {
-        f.push(__rLower(c))
+        f.push(__rCanon(c, prog.unicode))
       }
     }
     this.folded = f
@@ -834,6 +1169,13 @@ class __RMachine {
       return true
     }
     if (this.prog.icase) {
+      if (this.prog.unicode) {
+        // Any code point that folds as `c` does (#62).
+        for (const o of __uniOrbit(c)) {
+          if (o != c && cls.has(o)) return true
+        }
+        return false
+      }
       const lo = __rLower(c)
       const up = __rUpper(c)
       return (lo != c && cls.has(lo)) || (up != c && cls.has(up))
@@ -910,7 +1252,9 @@ class __RMachine {
           this.caps[p.a[pc]] = sp
           pc += 1
         } else if (op == 6) {
-          if (sp == 0 || (p.a[pc] == 1 && __rIsLineEnd(this.input[sp - 1]))) pc += 1 else alive = false
+          if (sp == 0 || (
+            p.a[pc] == 1 && __rIsLineEnd(this.input[sp - 1])
+          )) pc += 1 else alive = false
         } else if (op == 7) {
           if (sp == n || (p.a[pc] == 1 && __rIsLineEnd(this.input[sp]))) pc += 1 else alive = false
         } else if (op == 8 || op == 9) {
@@ -929,7 +1273,7 @@ class __RMachine {
             while (ok && k < len) {
               const a = this.input[s + k]
               const b = this.input[sp + k]
-              ok = a == b || (p.icase && __rLower(a) == __rLower(b))
+              ok = a == b || (p.icase && __rCanon(a, p.unicode) == __rCanon(b, p.unicode))
               k += 1
             }
             if (ok) {
@@ -1319,14 +1663,23 @@ class RegExp {
       throw new SyntaxError(`Invalid flags supplied to RegExp constructor '${flags}'`)
     }
     const src = if (pattern.length == 0) "(?:)" else pattern
+    // A pattern compiles once per flags (literals evaluated again reuse it, #62); the cache
+    // starts over past 256 entries (patterns built at run time).
+    const key = `${canon}/${src}`
+    const cache = __rCompiledCache ?? new Map<string, __RCompiled>()
+    __rCompiledCache = cache
+    const hit = cache.get(key)
+    if (hit != null) return hit
+    if (cache.size >= 256) cache.clear()
     const parser = new __RParser(src, flags)
     const tree = parser.parse()
     const prog = new __RProgram(canon.includes("i"), canon.includes("s"), canon.includes("m"))
+    prog.unicode = canon.includes("u") || canon.includes("v")
     prog.emit(5, 0, 0)
     prog.compile(tree)
     prog.emit(5, 1, 0)
     prog.emit(12, 0, 0)
-    return __RCompiled {
+    const compiled = __RCompiled {
       pattern: src,
       flags: canon,
       prog: prog,
@@ -1334,6 +1687,8 @@ class RegExp {
       names: parser.names,
       nameIdx: parser.nameIdx,
     }
+    cache.set(key, compiled)
+    return compiled
   }
 
   /// A regex literal (checked by the compiler, so it can't fail).
@@ -1567,7 +1922,9 @@ function __rExpand(replacement: string, m: RegExpMatch, s: string): string {
     } else if (d >= 48 && d <= 57) {
       let n = d - 48
       let used = 2
-      if (i + 2 < r.length && r[i + 2] >= 48 && r[i + 2] <= 57 && n * 10 + (r[i + 2] - 48) < m.length) {
+      if (i + 2 < r.length && r[i + 2] >= 48 && r[i + 2] <= 57 && n * 10 + (
+        r[i + 2] - 48
+      ) < m.length) {
         n = n * 10 + (r[i + 2] - 48)
         used = 3
       }
