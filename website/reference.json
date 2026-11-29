@@ -6030,7 +6030,7 @@
                   "code": "let i = 0\nconst counter = new ReadableStream<int>({\n  pull: (c) => {\n    i += 1\n    if (i <= 3) c.enqueue(i * 10) else c.close()\n  },\n}, { highWaterMark: 1 })\nfor await (const x of counter) {\n  println(x)\n}\n// 10\n// 20\n// 30"
                 }
               ],
-              "source": "core/streams.pi:887",
+              "source": "core/streams.pi:889",
               "members": []
             },
             {
@@ -6044,7 +6044,7 @@
                   "code": "const s = new ReadableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 2 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:910",
+              "source": "core/streams.pi:912",
               "members": []
             },
             {
@@ -6058,7 +6058,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 64 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:921",
+              "source": "core/streams.pi:923",
               "members": []
             },
             {
@@ -6072,7 +6072,7 @@
                   "code": "let n = 0\nconst s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    n += 1\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.fill(n)   // straight into the reader's buffer\n      req.respond(req.view.length)\n    } else {\n      c.enqueue(Uint8Array.from([n]))\n    }\n    if (n == 2) c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst got = await r.read(new Uint8Array(3))\nprintln(got.value?.join(\",\"))   // 1,1,1"
                 }
               ],
-              "source": "core/streams.pi:958",
+              "source": "core/streams.pi:960",
               "members": []
             },
             {
@@ -6086,7 +6086,7 @@
                   "code": "for await (const word of ReadableStream.from([\"red\", \"green\"])) {\n  println(word)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1013",
+              "source": "core/streams.pi:1015",
               "members": []
             },
             {
@@ -6100,7 +6100,7 @@
                   "code": "function* count(): Iterator<int> {\n  yield 1\n  yield 2\n}\nfor await (const n of ReadableStream.from(count())) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:1041",
+              "source": "core/streams.pi:1043",
               "members": []
             },
             {
@@ -6114,7 +6114,7 @@
                   "code": "async function* words(): AsyncIterator<string> {\n  yield \"red\"\n  yield \"green\"\n}\nfor await (const w of ReadableStream.from(words())) {\n  println(w)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1069",
+              "source": "core/streams.pi:1071",
               "members": []
             },
             {
@@ -6128,7 +6128,7 @@
                   "code": "const [a, b] = ReadableStream.from([1, 2]).tee()\nfor await (const x of a) {\n  println(`a ${x}`)\n}\nfor await (const x of b) {\n  println(`b ${x}`)\n}\n// a 1\n// a 2\n// b 1\n// b 2"
                 }
               ],
-              "source": "core/streams.pi:1093",
+              "source": "core/streams.pi:1095",
               "members": []
             },
             {
@@ -6142,7 +6142,7 @@
                   "code": "const s = ReadableStream.from([1])\nprintln(s.locked)   // false\nconst reader = s.getReader()\nprintln(s.locked)   // true\nreader.releaseLock()\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1151",
+              "source": "core/streams.pi:1153",
               "members": []
             },
             {
@@ -6156,7 +6156,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1, 2, 3, 4, 5]))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst a = await r.read(new Uint8Array(2))\nconst b = await r.read(new Uint8Array(8))\nconst c = await r.read(new Uint8Array(8))\nprintln(`${a.value?.join(\",\")} ${b.value?.join(\",\")} ${c.done}`)   // 1,2 3,4,5 true"
                 }
               ],
-              "source": "core/streams.pi:1173",
+              "source": "core/streams.pi:1175",
               "members": []
             },
             {
@@ -6170,7 +6170,7 @@
                   "code": "const reader = ReadableStream.from([\"x\", \"y\"]).getReader()\nwhile (true) {\n  const r = await reader.read()\n  if (r.done) break\n  println(r.value)\n}\n// x\n// y"
                 }
               ],
-              "source": "core/streams.pi:1198",
+              "source": "core/streams.pi:1200",
               "members": []
             },
             {
@@ -6184,7 +6184,7 @@
                   "code": "const s = ReadableStream.from([7, 8])\nprintln(await s.next())   // 7\nprintln(await s.next())   // 8\nprintln(await s.next())   // null"
                 }
               ],
-              "source": "core/streams.pi:1211",
+              "source": "core/streams.pi:1213",
               "members": []
             },
             {
@@ -6198,7 +6198,7 @@
                   "code": "let total = 0\nconst s = ReadableStream.from([1, 2, 3, 4])\nfor await (const n of s) {\n  total += n\n  if (n == 3) break\n}\nprintln(`${total} ${s.locked}`)   // 6 false"
                 }
               ],
-              "source": "core/streams.pi:1232",
+              "source": "core/streams.pi:1234",
               "members": []
             },
             {
@@ -6212,7 +6212,7 @@
                   "code": "const s = ReadableStream.from([1, 2, 3])\nfor await (const n of s.values({ preventCancel: true })) {\n  if (n == 1) break\n}\nprintln((await s.getReader().read()).value)   // 2"
                 }
               ],
-              "source": "core/streams.pi:1245",
+              "source": "core/streams.pi:1247",
               "members": []
             },
             {
@@ -6226,7 +6226,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (reason) => println(`cancelled: ${reason?.message}`),\n})\nawait s.cancel(new Error(\"not needed\"))   // cancelled: not needed\nprintln(await s.next())                   // null"
                 }
               ],
-              "source": "core/streams.pi:1275",
+              "source": "core/streams.pi:1277",
               "members": []
             },
             {
@@ -6240,7 +6240,7 @@
                   "code": "const lines: string[] = []\nconst sink = new WritableStream<string>({\n  write: (chunk, _c) => lines.push(chunk),\n  close: () => println(\"closed\"),\n})\nawait ReadableStream.from([\"a\", \"b\", \"c\"]).pipeTo(sink)   // closed\nprintln(lines.join(\",\"))   // a,b,c"
                 }
               ],
-              "source": "core/streams.pi:1310",
+              "source": "core/streams.pi:1313",
               "members": []
             },
             {
@@ -6254,7 +6254,7 @@
                   "code": "const upper = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.toUpperCase()),\n})\nfor await (const s of ReadableStream.from([\"hi\", \"there\"]).pipeThrough(upper)) {\n  println(s)\n}\n// HI\n// THERE"
                 }
               ],
-              "source": "core/streams.pi:1372",
+              "source": "core/streams.pi:1375",
               "members": []
             }
           ]
@@ -6530,7 +6530,7 @@
               "code": "const reader: ReadableStreamDefaultReader<int> = ReadableStream.from([1, 2]).getReader()\nprintln((await reader.read()).value)   // 1\nprintln((await reader.read()).value)   // 2\nprintln((await reader.read()).done)    // true"
             }
           ],
-          "source": "core/streams.pi:1607",
+          "source": "core/streams.pi:1614",
           "members": [
             {
               "name": "constructor",
@@ -6543,7 +6543,7 @@
                   "code": "const s = ReadableStream.from([\"only\"])\nconst reader = new ReadableStreamDefaultReader<string>(s)\nprintln(s.locked)                      // true\nprintln((await reader.read()).value)   // only"
                 }
               ],
-              "source": "core/streams.pi:1620",
+              "source": "core/streams.pi:1627",
               "members": []
             },
             {
@@ -6557,7 +6557,7 @@
                   "code": "const reader = ReadableStream.from([\"a\", \"b\"]).getReader()\nlet r = await reader.read()\nwhile (!r.done) {\n  println(r.value)\n  r = await reader.read()\n}\n// a\n// b"
                 }
               ],
-              "source": "core/streams.pi:1647",
+              "source": "core/streams.pi:1654",
               "members": []
             },
             {
@@ -6571,7 +6571,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (_reason) => println(\"source cancelled\"),\n})\nconst reader = s.getReader()\nawait reader.cancel()                 // source cancelled\nprintln((await reader.read()).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:1668",
+              "source": "core/streams.pi:1675",
               "members": []
             },
             {
@@ -6585,7 +6585,7 @@
                   "code": "const reader = ReadableStream.from([1]).getReader()\nprintln((await reader.read()).value)   // 1\nawait reader.closed\nprintln(\"closed\")                      // closed"
                 }
               ],
-              "source": "core/streams.pi:1682",
+              "source": "core/streams.pi:1689",
               "members": []
             },
             {
@@ -6599,7 +6599,7 @@
                   "code": "const s = ReadableStream.from([1, 2])\nconst first = s.getReader()\nprintln((await first.read()).value)   // 1\nfirst.releaseLock()\nconst second = s.getReader()\nprintln((await second.read()).value)  // 2"
                 }
               ],
-              "source": "core/streams.pi:1697",
+              "source": "core/streams.pi:1704",
               "members": []
             }
           ]
@@ -8194,7 +8194,7 @@
               "code": "const t = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.split(\"\").reverse().join(\"\")),\n})\nconst writer = t.writable.getWriter()\nwriter.write(\"pico\")\nwriter.close()\nfor await (const s of t.readable) {\n  println(s)   // ocip\n}"
             }
           ],
-          "source": "core/streams.pi:2598",
+          "source": "core/streams.pi:2605",
           "members": [
             {
               "name": "readable",
@@ -8202,7 +8202,7 @@
               "signature": "public readonly readable: ReadableStream<O>",
               "doc": "<p>The side the output is read from.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2600",
+              "source": "core/streams.pi:2607",
               "members": []
             },
             {
@@ -8211,7 +8211,7 @@
               "signature": "public readonly writable: WritableStream<I>",
               "doc": "<p>The side the input is written to.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2602",
+              "source": "core/streams.pi:2609",
               "members": []
             },
             {
@@ -8225,7 +8225,7 @@
                   "code": "const double = new TransformStream<int, int>({\n  transform: (n, c) => c.enqueue(n * 2),\n}, { highWaterMark: 1 }, { highWaterMark: 0 })\nfor await (const n of ReadableStream.from([1, 2, 3]).pipeThrough(double)) {\n  println(n)\n}\n// 2\n// 4\n// 6"
                 }
               ],
-              "source": "core/streams.pi:2621",
+              "source": "core/streams.pi:2628",
               "members": []
             }
           ]
@@ -8241,7 +8241,7 @@
               "code": "const t = new TransformStream<int, int>({\n  transform: (n, c: TransformStreamDefaultController<int>) => {\n    c.enqueue(n)\n    c.enqueue(n * 100)\n  },\n})\nfor await (const x of ReadableStream.from([1, 2]).pipeThrough(t)) {\n  println(x)\n}\n// 1\n// 100\n// 2\n// 200"
             }
           ],
-          "source": "core/streams.pi:2349",
+          "source": "core/streams.pi:2356",
           "members": [
             {
               "name": "constructor",
@@ -8254,7 +8254,7 @@
                   "code": "// A transform stream makes its controller and hands it to its transformer's callbacks.\nconst t = new TransformStream<string, int>({\n  transform: (s, c: TransformStreamDefaultController<int>) => c.enqueue(s.length),\n})\nfor await (const n of ReadableStream.from([\"abc\", \"de\"]).pipeThrough(t)) {\n  println(n)\n}\n// 3\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2371",
+              "source": "core/streams.pi:2378",
               "members": []
             },
             {
@@ -8268,7 +8268,7 @@
                   "code": "const t = new TransformStream<int, int>({\n  start: (c) => println(c.desiredSize),   // 2\n  transform: (n, c) => c.enqueue(n),\n}, {}, { highWaterMark: 2 })"
                 }
               ],
-              "source": "core/streams.pi:2390",
+              "source": "core/streams.pi:2397",
               "members": []
             },
             {
@@ -8282,7 +8282,7 @@
                   "code": "const words = new TransformStream<string, string>({\n  transform: (line, c) => {\n    for (const w of line.split(\" \")) c.enqueue(w)\n  },\n})\nfor await (const w of ReadableStream.from([\"to be\", \"or not\"]).pipeThrough(words)) {\n  println(w)\n}\n// to\n// be\n// or\n// not"
                 }
               ],
-              "source": "core/streams.pi:2411",
+              "source": "core/streams.pi:2418",
               "members": []
             },
             {
@@ -8296,7 +8296,7 @@
                   "code": "const strict = new TransformStream<int, int>({\n  transform: (n, c) => {\n    if (n < 0) c.error(new Error(`negative: ${n}`)) else c.enqueue(n)\n  },\n})\ntry {\n  for await (const n of ReadableStream.from([1, -2, 3]).pipeThrough(strict)) {\n    println(n)\n  }\n} catch (e) {\n  println(e.message)\n}\n// 1\n// negative: -2"
                 }
               ],
-              "source": "core/streams.pi:2438",
+              "source": "core/streams.pi:2445",
               "members": []
             },
             {
@@ -8310,7 +8310,7 @@
                   "code": "const firstTwo = new TransformStream<int, int>({\n  transform: (n, c) => {\n    c.enqueue(n)\n    if (n == 2) c.terminate()\n  },\n})\nfor await (const n of ReadableStream.from([1, 2, 3, 4]).pipeThrough(firstTwo)) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2460",
+              "source": "core/streams.pi:2467",
               "members": []
             }
           ]
@@ -8326,7 +8326,7 @@
               "code": "let count = 0\nconst transformer: Transformer<string, string> = {\n  transform: (line, c) => {\n    count += 1\n    c.enqueue(`${count}: ${line}`)\n  },\n  flush: (c) => c.enqueue(`(${count} lines)`),\n}\nfor await (const s of ReadableStream.from([\"a\", \"b\"]).pipeThrough(new TransformStream(transformer))) {\n  println(s)\n}\n// 1: a\n// 2: b\n// (2 lines)"
             }
           ],
-          "source": "core/streams.pi:2487",
+          "source": "core/streams.pi:2494",
           "members": [
             {
               "name": "start",
@@ -8334,7 +8334,7 @@
               "signature": "start?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs once, at the end of the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2489",
+              "source": "core/streams.pi:2496",
               "members": []
             },
             {
@@ -8343,7 +8343,7 @@
               "signature": "transform?: (chunk: I, c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Turns a written chunk into output (<code>c.enqueue</code>); any number of chunks, or none. Used instead\nof <code>transformAsync</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2492",
+              "source": "core/streams.pi:2499",
               "members": []
             },
             {
@@ -8352,7 +8352,7 @@
               "signature": "transformAsync?: (chunk: I, c: TransformStreamDefaultController<O>) => Promise<void, Error>",
               "doc": "<p>Like <code>transform</code>, but finishes when the promise settles; a rejection fails the writable side.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2494",
+              "source": "core/streams.pi:2501",
               "members": []
             },
             {
@@ -8361,7 +8361,7 @@
               "signature": "flush?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs when the writable side is closed, before the readable side closes (it can enqueue final\noutput).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2497",
+              "source": "core/streams.pi:2504",
               "members": []
             }
           ]
@@ -9573,7 +9573,7 @@
               "code": "const got: int[] = []\nconst sink: UnderlyingSink<int> = {\n  start: (_c) => println(\"start\"),\n  write: (chunk, _c) => got.push(chunk),\n  close: () => println(`close after ${got.length}`),\n}\nawait ReadableStream.from([1, 2, 3]).pipeTo(new WritableStream<int>(sink))\n// start\n// close after 3"
             }
           ],
-          "source": "core/streams.pi:1777",
+          "source": "core/streams.pi:1784",
           "members": [
             {
               "name": "start",
@@ -9581,7 +9581,7 @@
               "signature": "start?: (c: WritableStreamDefaultController) => void",
               "doc": "<p>Runs once, inside the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1779",
+              "source": "core/streams.pi:1786",
               "members": []
             },
             {
@@ -9590,7 +9590,7 @@
               "signature": "write?: (chunk: T, c: WritableStreamDefaultController) => void",
               "doc": "<p>Takes a chunk; the next one comes after it returns.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1781",
+              "source": "core/streams.pi:1788",
               "members": []
             },
             {
@@ -9599,7 +9599,7 @@
               "signature": "writeAsync?: (chunk: T, c: WritableStreamDefaultController) => Promise<void, Error>",
               "doc": "<p>Like <code>write</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>write</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1784",
+              "source": "core/streams.pi:1791",
               "members": []
             },
             {
@@ -9608,7 +9608,7 @@
               "signature": "close?: () => void",
               "doc": "<p>Runs after the last queued chunk is written, when the stream is closed.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1786",
+              "source": "core/streams.pi:1793",
               "members": []
             },
             {
@@ -9617,7 +9617,7 @@
               "signature": "closeAsync?: () => Promise<void, Error>",
               "doc": "<p>Like <code>close</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>close</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1789",
+              "source": "core/streams.pi:1796",
               "members": []
             },
             {
@@ -9626,7 +9626,7 @@
               "signature": "abort?: (reason: Error?) => void",
               "doc": "<p>Called with the reason when the stream is aborted (before the queued writes reject).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1791",
+              "source": "core/streams.pi:1798",
               "members": []
             }
           ]
@@ -10317,7 +10317,7 @@
               "code": "const out: string[] = []\nconst ws = new WritableStream<string>({\n  write: (chunk, _c) => out.push(chunk),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"hello\")\nawait writer.write(\"world\")\nawait writer.close()\nprintln(out.join(\" \"))   // hello world"
             }
           ],
-          "source": "core/streams.pi:1816",
+          "source": "core/streams.pi:1823",
           "members": [
             {
               "name": "constructor",
@@ -10330,7 +10330,7 @@
                   "code": "let bytes = 0\nconst counter = new WritableStream<Uint8Array>({\n  write: (chunk, _c) => {\n    bytes += chunk.length\n  },\n}, { highWaterMark: 4 })\nconst writer = counter.getWriter()\nprintln(writer.desiredSize)   // 4\nawait writer.write(new Uint8Array(10))\nawait writer.close()\nprintln(bytes)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1853",
+              "source": "core/streams.pi:1860",
               "members": []
             },
             {
@@ -10344,7 +10344,7 @@
                   "code": "const ws = new WritableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 3 }))\nprintln(ws.getWriter().desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:1876",
+              "source": "core/streams.pi:1883",
               "members": []
             },
             {
@@ -10358,7 +10358,7 @@
                   "code": "const ws = new WritableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 10 }))\nconst w = ws.getWriter()\nw.write(new Uint8Array(4))\nprintln(w.desiredSize)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1889",
+              "source": "core/streams.pi:1896",
               "members": []
             },
             {
@@ -10372,7 +10372,7 @@
                   "code": "const ws = new WritableStream<int>({})\nprintln(ws.locked)   // false\nconst writer = ws.getWriter()\nprintln(ws.locked)   // true\nwriter.releaseLock()\nprintln(ws.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1910",
+              "source": "core/streams.pi:1917",
               "members": []
             },
             {
@@ -10386,7 +10386,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`got ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"x\")   // got x"
                 }
               ],
-              "source": "core/streams.pi:1924",
+              "source": "core/streams.pi:1931",
               "members": []
             },
             {
@@ -10400,7 +10400,7 @@
                   "code": "const ws = new WritableStream<int>({\n  close: () => println(\"sink closed\"),\n})\nawait ws.close()   // sink closed"
                 }
               ],
-              "source": "core/streams.pi:1937",
+              "source": "core/streams.pi:1944",
               "members": []
             },
             {
@@ -10414,7 +10414,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`aborted: ${reason?.message}`),\n})\nawait ws.abort(new Error(\"user cancelled\"))   // aborted: user cancelled"
                 }
               ],
-              "source": "core/streams.pi:1953",
+              "source": "core/streams.pi:1960",
               "members": []
             }
           ]
@@ -10430,7 +10430,7 @@
               "code": "const sink = new WritableStream<int>({\n  write: (chunk, c: WritableStreamDefaultController) => {\n    if (chunk < 0) c.error(new Error(\"negative\"))\n  },\n})\nconst writer = sink.getWriter()\nawait writer.write(1)\ntry {\n  await writer.write(-1)\n  await writer.write(2)\n} catch (e) {\n  println(e.message)   // negative\n}"
             }
           ],
-          "source": "core/streams.pi:1723",
+          "source": "core/streams.pi:1730",
           "members": [
             {
               "name": "constructor",
@@ -10443,7 +10443,7 @@
                   "code": "// A stream makes its controller and hands it to its sink's callbacks.\nconst sink = new WritableStream<string>({\n  start: (c: WritableStreamDefaultController) => println(\"started\"),   // started\n})\nprintln(sink.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1736",
+              "source": "core/streams.pi:1743",
               "members": []
             },
             {
@@ -10457,7 +10457,7 @@
                   "code": "const sink = new WritableStream<string>({\n  write: (chunk, c) => c.error(new Error(`can't store ${chunk}`)),\n})\nconst writer = sink.getWriter()\ntry {\n  await writer.write(\"x\")\n  await writer.write(\"y\")\n} catch (e) {\n  println(e.message)   // can't store x\n}"
                 }
               ],
-              "source": "core/streams.pi:1755",
+              "source": "core/streams.pi:1762",
               "members": []
             }
           ]
@@ -10473,7 +10473,7 @@
               "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer: WritableStreamDefaultWriter<string> = ws.getWriter()\nawait writer.ready\nawait writer.write(\"one\")   // one\nawait writer.close()"
             }
           ],
-          "source": "core/streams.pi:2184",
+          "source": "core/streams.pi:2191",
           "members": [
             {
               "name": "constructor",
@@ -10486,7 +10486,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = new WritableStreamDefaultWriter<int>(ws)\nprintln(ws.locked)   // true\nawait writer.write(5)   // 5"
                 }
               ],
-              "source": "core/streams.pi:2199",
+              "source": "core/streams.pi:2206",
               "members": []
             },
             {
@@ -10500,7 +10500,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`stored ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"a\")   // stored a\nawait writer.write(\"b\")   // stored b"
                 }
               ],
-              "source": "core/streams.pi:2224",
+              "source": "core/streams.pi:2231",
               "members": []
             },
             {
@@ -10514,7 +10514,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n  close: () => println(\"done\"),\n})\nconst writer = ws.getWriter()\nwriter.write(\"last\")\nawait writer.close()\n// last\n// done"
                 }
               ],
-              "source": "core/streams.pi:2243",
+              "source": "core/streams.pi:2250",
               "members": []
             },
             {
@@ -10528,7 +10528,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`abort: ${reason?.message}`),\n})\nconst writer = ws.getWriter()\nawait writer.abort(new Error(\"stop\"))   // abort: stop"
                 }
               ],
-              "source": "core/streams.pi:2258",
+              "source": "core/streams.pi:2265",
               "members": []
             },
             {
@@ -10542,7 +10542,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = ws.getWriter()\nfor (const n of [1, 2, 3]) {\n  await writer.ready   // waits while the queue is full\n  writer.write(n)\n}\nawait writer.close()\n// 1\n// 2\n// 3"
                 }
               ],
-              "source": "core/streams.pi:2280",
+              "source": "core/streams.pi:2287",
               "members": []
             },
             {
@@ -10556,7 +10556,7 @@
                   "code": "const ws = new WritableStream<int>({}, { highWaterMark: 3 })\nconst writer = ws.getWriter()\nprintln(writer.desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:2292",
+              "source": "core/streams.pi:2299",
               "members": []
             },
             {
@@ -10570,7 +10570,7 @@
                   "code": "const ws = new WritableStream<int>({})\nconst writer = ws.getWriter()\nwriter.closed.then((_v) => println(\"closed\"))\nawait writer.close()\nawait writer.closed   // closed"
                 }
               ],
-              "source": "core/streams.pi:2306",
+              "source": "core/streams.pi:2313",
               "members": []
             },
             {
@@ -10584,7 +10584,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst first = ws.getWriter()\nawait first.write(\"from the first\")    // from the first\nfirst.releaseLock()\nconst second = ws.getWriter()\nawait second.write(\"from the second\")  // from the second"
                 }
               ],
-              "source": "core/streams.pi:2323",
+              "source": "core/streams.pi:2330",
               "members": []
             }
           ]
@@ -24015,7 +24015,7 @@
                   "code": "let i = 0\nconst counter = new ReadableStream<int>({\n  pull: (c) => {\n    i += 1\n    if (i <= 3) c.enqueue(i * 10) else c.close()\n  },\n}, { highWaterMark: 1 })\nfor await (const x of counter) {\n  println(x)\n}\n// 10\n// 20\n// 30"
                 }
               ],
-              "source": "core/streams.pi:887",
+              "source": "core/streams.pi:889",
               "members": []
             },
             {
@@ -24029,7 +24029,7 @@
                   "code": "const s = new ReadableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 2 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:910",
+              "source": "core/streams.pi:912",
               "members": []
             },
             {
@@ -24043,7 +24043,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 64 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:921",
+              "source": "core/streams.pi:923",
               "members": []
             },
             {
@@ -24057,7 +24057,7 @@
                   "code": "let n = 0\nconst s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    n += 1\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.fill(n)   // straight into the reader's buffer\n      req.respond(req.view.length)\n    } else {\n      c.enqueue(Uint8Array.from([n]))\n    }\n    if (n == 2) c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst got = await r.read(new Uint8Array(3))\nprintln(got.value?.join(\",\"))   // 1,1,1"
                 }
               ],
-              "source": "core/streams.pi:958",
+              "source": "core/streams.pi:960",
               "members": []
             },
             {
@@ -24071,7 +24071,7 @@
                   "code": "for await (const word of ReadableStream.from([\"red\", \"green\"])) {\n  println(word)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1013",
+              "source": "core/streams.pi:1015",
               "members": []
             },
             {
@@ -24085,7 +24085,7 @@
                   "code": "function* count(): Iterator<int> {\n  yield 1\n  yield 2\n}\nfor await (const n of ReadableStream.from(count())) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:1041",
+              "source": "core/streams.pi:1043",
               "members": []
             },
             {
@@ -24099,7 +24099,7 @@
                   "code": "async function* words(): AsyncIterator<string> {\n  yield \"red\"\n  yield \"green\"\n}\nfor await (const w of ReadableStream.from(words())) {\n  println(w)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1069",
+              "source": "core/streams.pi:1071",
               "members": []
             },
             {
@@ -24113,7 +24113,7 @@
                   "code": "const [a, b] = ReadableStream.from([1, 2]).tee()\nfor await (const x of a) {\n  println(`a ${x}`)\n}\nfor await (const x of b) {\n  println(`b ${x}`)\n}\n// a 1\n// a 2\n// b 1\n// b 2"
                 }
               ],
-              "source": "core/streams.pi:1093",
+              "source": "core/streams.pi:1095",
               "members": []
             },
             {
@@ -24127,7 +24127,7 @@
                   "code": "const s = ReadableStream.from([1])\nprintln(s.locked)   // false\nconst reader = s.getReader()\nprintln(s.locked)   // true\nreader.releaseLock()\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1151",
+              "source": "core/streams.pi:1153",
               "members": []
             },
             {
@@ -24141,7 +24141,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1, 2, 3, 4, 5]))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst a = await r.read(new Uint8Array(2))\nconst b = await r.read(new Uint8Array(8))\nconst c = await r.read(new Uint8Array(8))\nprintln(`${a.value?.join(\",\")} ${b.value?.join(\",\")} ${c.done}`)   // 1,2 3,4,5 true"
                 }
               ],
-              "source": "core/streams.pi:1173",
+              "source": "core/streams.pi:1175",
               "members": []
             },
             {
@@ -24155,7 +24155,7 @@
                   "code": "const reader = ReadableStream.from([\"x\", \"y\"]).getReader()\nwhile (true) {\n  const r = await reader.read()\n  if (r.done) break\n  println(r.value)\n}\n// x\n// y"
                 }
               ],
-              "source": "core/streams.pi:1198",
+              "source": "core/streams.pi:1200",
               "members": []
             },
             {
@@ -24169,7 +24169,7 @@
                   "code": "const s = ReadableStream.from([7, 8])\nprintln(await s.next())   // 7\nprintln(await s.next())   // 8\nprintln(await s.next())   // null"
                 }
               ],
-              "source": "core/streams.pi:1211",
+              "source": "core/streams.pi:1213",
               "members": []
             },
             {
@@ -24183,7 +24183,7 @@
                   "code": "let total = 0\nconst s = ReadableStream.from([1, 2, 3, 4])\nfor await (const n of s) {\n  total += n\n  if (n == 3) break\n}\nprintln(`${total} ${s.locked}`)   // 6 false"
                 }
               ],
-              "source": "core/streams.pi:1232",
+              "source": "core/streams.pi:1234",
               "members": []
             },
             {
@@ -24197,7 +24197,7 @@
                   "code": "const s = ReadableStream.from([1, 2, 3])\nfor await (const n of s.values({ preventCancel: true })) {\n  if (n == 1) break\n}\nprintln((await s.getReader().read()).value)   // 2"
                 }
               ],
-              "source": "core/streams.pi:1245",
+              "source": "core/streams.pi:1247",
               "members": []
             },
             {
@@ -24211,7 +24211,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (reason) => println(`cancelled: ${reason?.message}`),\n})\nawait s.cancel(new Error(\"not needed\"))   // cancelled: not needed\nprintln(await s.next())                   // null"
                 }
               ],
-              "source": "core/streams.pi:1275",
+              "source": "core/streams.pi:1277",
               "members": []
             },
             {
@@ -24225,7 +24225,7 @@
                   "code": "const lines: string[] = []\nconst sink = new WritableStream<string>({\n  write: (chunk, _c) => lines.push(chunk),\n  close: () => println(\"closed\"),\n})\nawait ReadableStream.from([\"a\", \"b\", \"c\"]).pipeTo(sink)   // closed\nprintln(lines.join(\",\"))   // a,b,c"
                 }
               ],
-              "source": "core/streams.pi:1310",
+              "source": "core/streams.pi:1313",
               "members": []
             },
             {
@@ -24239,7 +24239,7 @@
                   "code": "const upper = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.toUpperCase()),\n})\nfor await (const s of ReadableStream.from([\"hi\", \"there\"]).pipeThrough(upper)) {\n  println(s)\n}\n// HI\n// THERE"
                 }
               ],
-              "source": "core/streams.pi:1372",
+              "source": "core/streams.pi:1375",
               "members": []
             }
           ]
@@ -24255,7 +24255,7 @@
               "code": "const reader: ReadableStreamDefaultReader<int> = ReadableStream.from([1, 2]).getReader()\nprintln((await reader.read()).value)   // 1\nprintln((await reader.read()).value)   // 2\nprintln((await reader.read()).done)    // true"
             }
           ],
-          "source": "core/streams.pi:1607",
+          "source": "core/streams.pi:1614",
           "members": [
             {
               "name": "constructor",
@@ -24268,7 +24268,7 @@
                   "code": "const s = ReadableStream.from([\"only\"])\nconst reader = new ReadableStreamDefaultReader<string>(s)\nprintln(s.locked)                      // true\nprintln((await reader.read()).value)   // only"
                 }
               ],
-              "source": "core/streams.pi:1620",
+              "source": "core/streams.pi:1627",
               "members": []
             },
             {
@@ -24282,7 +24282,7 @@
                   "code": "const reader = ReadableStream.from([\"a\", \"b\"]).getReader()\nlet r = await reader.read()\nwhile (!r.done) {\n  println(r.value)\n  r = await reader.read()\n}\n// a\n// b"
                 }
               ],
-              "source": "core/streams.pi:1647",
+              "source": "core/streams.pi:1654",
               "members": []
             },
             {
@@ -24296,7 +24296,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (_reason) => println(\"source cancelled\"),\n})\nconst reader = s.getReader()\nawait reader.cancel()                 // source cancelled\nprintln((await reader.read()).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:1668",
+              "source": "core/streams.pi:1675",
               "members": []
             },
             {
@@ -24310,7 +24310,7 @@
                   "code": "const reader = ReadableStream.from([1]).getReader()\nprintln((await reader.read()).value)   // 1\nawait reader.closed\nprintln(\"closed\")                      // closed"
                 }
               ],
-              "source": "core/streams.pi:1682",
+              "source": "core/streams.pi:1689",
               "members": []
             },
             {
@@ -24324,7 +24324,7 @@
                   "code": "const s = ReadableStream.from([1, 2])\nconst first = s.getReader()\nprintln((await first.read()).value)   // 1\nfirst.releaseLock()\nconst second = s.getReader()\nprintln((await second.read()).value)  // 2"
                 }
               ],
-              "source": "core/streams.pi:1697",
+              "source": "core/streams.pi:1704",
               "members": []
             }
           ]
@@ -24340,7 +24340,7 @@
               "code": "const sink = new WritableStream<int>({\n  write: (chunk, c: WritableStreamDefaultController) => {\n    if (chunk < 0) c.error(new Error(\"negative\"))\n  },\n})\nconst writer = sink.getWriter()\nawait writer.write(1)\ntry {\n  await writer.write(-1)\n  await writer.write(2)\n} catch (e) {\n  println(e.message)   // negative\n}"
             }
           ],
-          "source": "core/streams.pi:1723",
+          "source": "core/streams.pi:1730",
           "members": [
             {
               "name": "constructor",
@@ -24353,7 +24353,7 @@
                   "code": "// A stream makes its controller and hands it to its sink's callbacks.\nconst sink = new WritableStream<string>({\n  start: (c: WritableStreamDefaultController) => println(\"started\"),   // started\n})\nprintln(sink.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1736",
+              "source": "core/streams.pi:1743",
               "members": []
             },
             {
@@ -24367,7 +24367,7 @@
                   "code": "const sink = new WritableStream<string>({\n  write: (chunk, c) => c.error(new Error(`can't store ${chunk}`)),\n})\nconst writer = sink.getWriter()\ntry {\n  await writer.write(\"x\")\n  await writer.write(\"y\")\n} catch (e) {\n  println(e.message)   // can't store x\n}"
                 }
               ],
-              "source": "core/streams.pi:1755",
+              "source": "core/streams.pi:1762",
               "members": []
             }
           ]
@@ -24383,7 +24383,7 @@
               "code": "const got: int[] = []\nconst sink: UnderlyingSink<int> = {\n  start: (_c) => println(\"start\"),\n  write: (chunk, _c) => got.push(chunk),\n  close: () => println(`close after ${got.length}`),\n}\nawait ReadableStream.from([1, 2, 3]).pipeTo(new WritableStream<int>(sink))\n// start\n// close after 3"
             }
           ],
-          "source": "core/streams.pi:1777",
+          "source": "core/streams.pi:1784",
           "members": [
             {
               "name": "start",
@@ -24391,7 +24391,7 @@
               "signature": "start?: (c: WritableStreamDefaultController) => void",
               "doc": "<p>Runs once, inside the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1779",
+              "source": "core/streams.pi:1786",
               "members": []
             },
             {
@@ -24400,7 +24400,7 @@
               "signature": "write?: (chunk: T, c: WritableStreamDefaultController) => void",
               "doc": "<p>Takes a chunk; the next one comes after it returns.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1781",
+              "source": "core/streams.pi:1788",
               "members": []
             },
             {
@@ -24409,7 +24409,7 @@
               "signature": "writeAsync?: (chunk: T, c: WritableStreamDefaultController) => Promise<void, Error>",
               "doc": "<p>Like <code>write</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>write</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1784",
+              "source": "core/streams.pi:1791",
               "members": []
             },
             {
@@ -24418,7 +24418,7 @@
               "signature": "close?: () => void",
               "doc": "<p>Runs after the last queued chunk is written, when the stream is closed.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1786",
+              "source": "core/streams.pi:1793",
               "members": []
             },
             {
@@ -24427,7 +24427,7 @@
               "signature": "closeAsync?: () => Promise<void, Error>",
               "doc": "<p>Like <code>close</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>close</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1789",
+              "source": "core/streams.pi:1796",
               "members": []
             },
             {
@@ -24436,7 +24436,7 @@
               "signature": "abort?: (reason: Error?) => void",
               "doc": "<p>Called with the reason when the stream is aborted (before the queued writes reject).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1791",
+              "source": "core/streams.pi:1798",
               "members": []
             }
           ]
@@ -24452,7 +24452,7 @@
               "code": "const out: string[] = []\nconst ws = new WritableStream<string>({\n  write: (chunk, _c) => out.push(chunk),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"hello\")\nawait writer.write(\"world\")\nawait writer.close()\nprintln(out.join(\" \"))   // hello world"
             }
           ],
-          "source": "core/streams.pi:1816",
+          "source": "core/streams.pi:1823",
           "members": [
             {
               "name": "constructor",
@@ -24465,7 +24465,7 @@
                   "code": "let bytes = 0\nconst counter = new WritableStream<Uint8Array>({\n  write: (chunk, _c) => {\n    bytes += chunk.length\n  },\n}, { highWaterMark: 4 })\nconst writer = counter.getWriter()\nprintln(writer.desiredSize)   // 4\nawait writer.write(new Uint8Array(10))\nawait writer.close()\nprintln(bytes)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1853",
+              "source": "core/streams.pi:1860",
               "members": []
             },
             {
@@ -24479,7 +24479,7 @@
                   "code": "const ws = new WritableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 3 }))\nprintln(ws.getWriter().desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:1876",
+              "source": "core/streams.pi:1883",
               "members": []
             },
             {
@@ -24493,7 +24493,7 @@
                   "code": "const ws = new WritableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 10 }))\nconst w = ws.getWriter()\nw.write(new Uint8Array(4))\nprintln(w.desiredSize)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1889",
+              "source": "core/streams.pi:1896",
               "members": []
             },
             {
@@ -24507,7 +24507,7 @@
                   "code": "const ws = new WritableStream<int>({})\nprintln(ws.locked)   // false\nconst writer = ws.getWriter()\nprintln(ws.locked)   // true\nwriter.releaseLock()\nprintln(ws.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1910",
+              "source": "core/streams.pi:1917",
               "members": []
             },
             {
@@ -24521,7 +24521,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`got ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"x\")   // got x"
                 }
               ],
-              "source": "core/streams.pi:1924",
+              "source": "core/streams.pi:1931",
               "members": []
             },
             {
@@ -24535,7 +24535,7 @@
                   "code": "const ws = new WritableStream<int>({\n  close: () => println(\"sink closed\"),\n})\nawait ws.close()   // sink closed"
                 }
               ],
-              "source": "core/streams.pi:1937",
+              "source": "core/streams.pi:1944",
               "members": []
             },
             {
@@ -24549,7 +24549,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`aborted: ${reason?.message}`),\n})\nawait ws.abort(new Error(\"user cancelled\"))   // aborted: user cancelled"
                 }
               ],
-              "source": "core/streams.pi:1953",
+              "source": "core/streams.pi:1960",
               "members": []
             }
           ]
@@ -24565,7 +24565,7 @@
               "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer: WritableStreamDefaultWriter<string> = ws.getWriter()\nawait writer.ready\nawait writer.write(\"one\")   // one\nawait writer.close()"
             }
           ],
-          "source": "core/streams.pi:2184",
+          "source": "core/streams.pi:2191",
           "members": [
             {
               "name": "constructor",
@@ -24578,7 +24578,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = new WritableStreamDefaultWriter<int>(ws)\nprintln(ws.locked)   // true\nawait writer.write(5)   // 5"
                 }
               ],
-              "source": "core/streams.pi:2199",
+              "source": "core/streams.pi:2206",
               "members": []
             },
             {
@@ -24592,7 +24592,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`stored ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"a\")   // stored a\nawait writer.write(\"b\")   // stored b"
                 }
               ],
-              "source": "core/streams.pi:2224",
+              "source": "core/streams.pi:2231",
               "members": []
             },
             {
@@ -24606,7 +24606,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n  close: () => println(\"done\"),\n})\nconst writer = ws.getWriter()\nwriter.write(\"last\")\nawait writer.close()\n// last\n// done"
                 }
               ],
-              "source": "core/streams.pi:2243",
+              "source": "core/streams.pi:2250",
               "members": []
             },
             {
@@ -24620,7 +24620,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`abort: ${reason?.message}`),\n})\nconst writer = ws.getWriter()\nawait writer.abort(new Error(\"stop\"))   // abort: stop"
                 }
               ],
-              "source": "core/streams.pi:2258",
+              "source": "core/streams.pi:2265",
               "members": []
             },
             {
@@ -24634,7 +24634,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = ws.getWriter()\nfor (const n of [1, 2, 3]) {\n  await writer.ready   // waits while the queue is full\n  writer.write(n)\n}\nawait writer.close()\n// 1\n// 2\n// 3"
                 }
               ],
-              "source": "core/streams.pi:2280",
+              "source": "core/streams.pi:2287",
               "members": []
             },
             {
@@ -24648,7 +24648,7 @@
                   "code": "const ws = new WritableStream<int>({}, { highWaterMark: 3 })\nconst writer = ws.getWriter()\nprintln(writer.desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:2292",
+              "source": "core/streams.pi:2299",
               "members": []
             },
             {
@@ -24662,7 +24662,7 @@
                   "code": "const ws = new WritableStream<int>({})\nconst writer = ws.getWriter()\nwriter.closed.then((_v) => println(\"closed\"))\nawait writer.close()\nawait writer.closed   // closed"
                 }
               ],
-              "source": "core/streams.pi:2306",
+              "source": "core/streams.pi:2313",
               "members": []
             },
             {
@@ -24676,7 +24676,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst first = ws.getWriter()\nawait first.write(\"from the first\")    // from the first\nfirst.releaseLock()\nconst second = ws.getWriter()\nawait second.write(\"from the second\")  // from the second"
                 }
               ],
-              "source": "core/streams.pi:2323",
+              "source": "core/streams.pi:2330",
               "members": []
             }
           ]
@@ -24692,7 +24692,7 @@
               "code": "const t = new TransformStream<int, int>({\n  transform: (n, c: TransformStreamDefaultController<int>) => {\n    c.enqueue(n)\n    c.enqueue(n * 100)\n  },\n})\nfor await (const x of ReadableStream.from([1, 2]).pipeThrough(t)) {\n  println(x)\n}\n// 1\n// 100\n// 2\n// 200"
             }
           ],
-          "source": "core/streams.pi:2349",
+          "source": "core/streams.pi:2356",
           "members": [
             {
               "name": "constructor",
@@ -24705,7 +24705,7 @@
                   "code": "// A transform stream makes its controller and hands it to its transformer's callbacks.\nconst t = new TransformStream<string, int>({\n  transform: (s, c: TransformStreamDefaultController<int>) => c.enqueue(s.length),\n})\nfor await (const n of ReadableStream.from([\"abc\", \"de\"]).pipeThrough(t)) {\n  println(n)\n}\n// 3\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2371",
+              "source": "core/streams.pi:2378",
               "members": []
             },
             {
@@ -24719,7 +24719,7 @@
                   "code": "const t = new TransformStream<int, int>({\n  start: (c) => println(c.desiredSize),   // 2\n  transform: (n, c) => c.enqueue(n),\n}, {}, { highWaterMark: 2 })"
                 }
               ],
-              "source": "core/streams.pi:2390",
+              "source": "core/streams.pi:2397",
               "members": []
             },
             {
@@ -24733,7 +24733,7 @@
                   "code": "const words = new TransformStream<string, string>({\n  transform: (line, c) => {\n    for (const w of line.split(\" \")) c.enqueue(w)\n  },\n})\nfor await (const w of ReadableStream.from([\"to be\", \"or not\"]).pipeThrough(words)) {\n  println(w)\n}\n// to\n// be\n// or\n// not"
                 }
               ],
-              "source": "core/streams.pi:2411",
+              "source": "core/streams.pi:2418",
               "members": []
             },
             {
@@ -24747,7 +24747,7 @@
                   "code": "const strict = new TransformStream<int, int>({\n  transform: (n, c) => {\n    if (n < 0) c.error(new Error(`negative: ${n}`)) else c.enqueue(n)\n  },\n})\ntry {\n  for await (const n of ReadableStream.from([1, -2, 3]).pipeThrough(strict)) {\n    println(n)\n  }\n} catch (e) {\n  println(e.message)\n}\n// 1\n// negative: -2"
                 }
               ],
-              "source": "core/streams.pi:2438",
+              "source": "core/streams.pi:2445",
               "members": []
             },
             {
@@ -24761,7 +24761,7 @@
                   "code": "const firstTwo = new TransformStream<int, int>({\n  transform: (n, c) => {\n    c.enqueue(n)\n    if (n == 2) c.terminate()\n  },\n})\nfor await (const n of ReadableStream.from([1, 2, 3, 4]).pipeThrough(firstTwo)) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2460",
+              "source": "core/streams.pi:2467",
               "members": []
             }
           ]
@@ -24777,7 +24777,7 @@
               "code": "let count = 0\nconst transformer: Transformer<string, string> = {\n  transform: (line, c) => {\n    count += 1\n    c.enqueue(`${count}: ${line}`)\n  },\n  flush: (c) => c.enqueue(`(${count} lines)`),\n}\nfor await (const s of ReadableStream.from([\"a\", \"b\"]).pipeThrough(new TransformStream(transformer))) {\n  println(s)\n}\n// 1: a\n// 2: b\n// (2 lines)"
             }
           ],
-          "source": "core/streams.pi:2487",
+          "source": "core/streams.pi:2494",
           "members": [
             {
               "name": "start",
@@ -24785,7 +24785,7 @@
               "signature": "start?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs once, at the end of the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2489",
+              "source": "core/streams.pi:2496",
               "members": []
             },
             {
@@ -24794,7 +24794,7 @@
               "signature": "transform?: (chunk: I, c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Turns a written chunk into output (<code>c.enqueue</code>); any number of chunks, or none. Used instead\nof <code>transformAsync</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2492",
+              "source": "core/streams.pi:2499",
               "members": []
             },
             {
@@ -24803,7 +24803,7 @@
               "signature": "transformAsync?: (chunk: I, c: TransformStreamDefaultController<O>) => Promise<void, Error>",
               "doc": "<p>Like <code>transform</code>, but finishes when the promise settles; a rejection fails the writable side.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2494",
+              "source": "core/streams.pi:2501",
               "members": []
             },
             {
@@ -24812,7 +24812,7 @@
               "signature": "flush?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs when the writable side is closed, before the readable side closes (it can enqueue final\noutput).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2497",
+              "source": "core/streams.pi:2504",
               "members": []
             }
           ]
@@ -24828,7 +24828,7 @@
               "code": "const t = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.split(\"\").reverse().join(\"\")),\n})\nconst writer = t.writable.getWriter()\nwriter.write(\"pico\")\nwriter.close()\nfor await (const s of t.readable) {\n  println(s)   // ocip\n}"
             }
           ],
-          "source": "core/streams.pi:2598",
+          "source": "core/streams.pi:2605",
           "members": [
             {
               "name": "readable",
@@ -24836,7 +24836,7 @@
               "signature": "public readonly readable: ReadableStream<O>",
               "doc": "<p>The side the output is read from.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2600",
+              "source": "core/streams.pi:2607",
               "members": []
             },
             {
@@ -24845,7 +24845,7 @@
               "signature": "public readonly writable: WritableStream<I>",
               "doc": "<p>The side the input is written to.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2602",
+              "source": "core/streams.pi:2609",
               "members": []
             },
             {
@@ -24859,7 +24859,7 @@
                   "code": "const double = new TransformStream<int, int>({\n  transform: (n, c) => c.enqueue(n * 2),\n}, { highWaterMark: 1 }, { highWaterMark: 0 })\nfor await (const n of ReadableStream.from([1, 2, 3]).pipeThrough(double)) {\n  println(n)\n}\n// 2\n// 4\n// 6"
                 }
               ],
-              "source": "core/streams.pi:2621",
+              "source": "core/streams.pi:2628",
               "members": []
             }
           ]
