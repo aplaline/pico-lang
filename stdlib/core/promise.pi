@@ -715,6 +715,37 @@ class AsyncIterator<T, E extends Throwable = never> implements AsyncIterable<T, 
     this.finish(null)
   }
 
+  /// What runs when a `for await` leaves early (#63), set by iterators that hold something
+  /// (a stream's reader lock).
+  public __onReturn: (() => void)? = null
+
+  /// Ends the iteration early, as JavaScript's `return()`: a `for await` that leaves by
+  /// `break`, `return` or a throw calls it (#63). Later `next()`s give the end.
+  ///
+  /// @example
+  /// ```ts
+  /// async function* naturals(): AsyncIterator<int> {
+  ///   let i = 0
+  ///   while (true) {
+  ///     i += 1
+  ///     yield i
+  ///   }
+  /// }
+  ///
+  /// const it = naturals()
+  /// for await (const n of it) {
+  ///   if (n == 2) break
+  /// }
+  /// println(await it.next())   // null
+  /// ```
+  public __return(): void {
+    if (this.finished) return
+    this.finish(null)
+    const f = this.__onReturn
+    this.__onReturn = null
+    if (f != null) f()
+  }
+
   finish(e: Error?): void {
     this.finished = true
     this.running = false
