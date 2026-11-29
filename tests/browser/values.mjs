@@ -40,4 +40,28 @@ try {
   console.log(`caught ${e.name}: ${e.message}`);
 }
 console.log(await acct.later(), app.open("cy", true).describe(), app.open("cy", true) instanceof app.Account);
+const b = app.bag();
+console.log(b === app.bag(), Array.isArray(b), b.length, JSON.stringify(b));
+b.push(3);
+b[0] = 10;
+console.log(app.bagSum());
+app.bagAdd(4);
+console.log(JSON.stringify(b), [...b].join("+"), b.map((x) => x * 2).join(","), b.includes(4));
+app.addTo(b, 5);
+b.length = 3;
+console.log(JSON.stringify(app.bag()), app.bagSum());
+const plain = [1.5, 2];
+app.doubleAll(plain);
+console.log(JSON.stringify(plain));
+const g = app.theGrid();
+g[1].push(4);
+g[0][0] = 9;
+console.log(app.gridText());
+const bs = app.boxes();
+console.log(bs.length, app.label(bs[1]), bs[0] instanceof app.Box);
+try {
+  b[10] = 1;
+} catch (e) {
+  console.log(`caught ${e.name}: ${e.message}`);
+}
 console.log("exit", await app.done);

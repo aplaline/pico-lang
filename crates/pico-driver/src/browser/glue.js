@@ -352,7 +352,9 @@ export default async function init(options = {}) {
     } catch (e) {
       depth--;
       flush();
-      if (e instanceof ArgError) throw new TypeError(e.message);
+      // (A bad argument is a TypeError for the outermost caller; an array's element is
+      // converted in a nested call, #77.)
+      if (e instanceof ArgError) throw depth > 0 ? e : new TypeError(e.message);
       if (depth > 0) throw e; // (the outermost call ends the program)
       finished = true;
       if (timer !== null) clearTimeout(timer);
@@ -408,8 +410,15 @@ export default async function init(options = {}) {
     const v = view();
     return dec.decode(u8().subarray(p + 32, p + 32 + Number(v.getBigInt64(p, true))));
   };
-  const i64 = (x) => BigInt.asIntN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(x)));
-  const u64 = (x) => BigInt.asUintN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(x)));
+  /** A number argument (or element), checked. */
+  const num = (x) => {
+    if (typeof x !== "number" && typeof x !== "bigint") {
+      throw new ArgError(`expected a number, got ${x === null ? "null" : typeof x}`);
+    }
+    return Number(x);
+  };
+  const i64 = (x) => BigInt.asIntN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(num(x))));
+  const u64 = (x) => BigInt.asUintN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(num(x))));
   /** Releases the handle's object when the handle is collected (or `free`d). */
   const handles = new FinalizationRegistry((p) => ex.pico_js_unpin(p));
   class Handle {
@@ -439,6 +448,108 @@ export default async function init(options = {}) {
     const d = Object.getOwnPropertyDescriptor(cls.prototype, name) ?? { configurable: true };
     d[kind] = f;
     Object.defineProperty(cls.prototype, name, d);
+  };
+  // ---- Arrays shared with JavaScript (#77): a pico array is a live Array-like proxy (the same
+  // proxy each time it crosses); a plain array passed in is copied in, then written back when
+  // the call returns. Its element type's operations (`arrayType`) convert each element.
+  const arrayOf = new WeakMap(); // proxy → { t, h }
+  const arrayIndex = (k) => {
+    if (typeof k !== "string") return -1;
+    const n = Number(k);
+    return Number.isInteger(n) && n >= 0 && String(n) === k ? n : -1;
+  };
+  function arrOut(t, h) {
+    const old = t.live.get(h)?.deref();
+    if (old) return old;
+    const handler = {
+      get(target, k, recv) {
+        const i = arrayIndex(k);
+        if (i >= 0) return i < t.len(h) ? t.get(h, i) : undefined;
+        if (k === "length") return t.len(h);
+        return Reflect.get(target, k, recv);
+      },
+      set(target, k, v, recv) {
+        const i = arrayIndex(k);
+        if (i >= 0) {
+          const n = t.len(h);
+          if (i < n) t.set(h, i, v);
+          else if (i === n) t.push(h, v);
+          else throw new RangeError(`a pico array has no holes: index ${i} of ${n} elements`);
+          return true;
+        }
+        if (k === "length") {
+          const n = t.len(h), m = Number(v);
+          if (m < n) t.truncate(h, m);
+          else if (m > n) throw new RangeError("a pico array has no holes: push elements instead");
+          return true;
+        }
+        return Reflect.set(target, k, v, recv);
+      },
+      has(target, k) {
+        const i = arrayIndex(k);
+        return i >= 0 ? i < t.len(h) : Reflect.has(target, k);
+      },
+      ownKeys() {
+        const n = t.len(h);
+        const keys = [];
+        for (let i = 0; i < n; i++) keys.push(String(i));
+        keys.push("length");
+        return keys;
+      },
+      getOwnPropertyDescriptor(target, k) {
+        const i = arrayIndex(k);
+        if (i >= 0) {
+          if (i >= t.len(h)) return undefined;
+          return { value: t.get(h, i), writable: true, enumerable: true, configurable: true };
+        }
+        if (k === "length") return { value: t.len(h), writable: true, enumerable: false, configurable: false };
+        return Reflect.getOwnPropertyDescriptor(target, k);
+      },
+      defineProperty(target, k, d) {
+        if (arrayIndex(k) >= 0 && "value" in d) return handler.set(target, k, d.value);
+        return Reflect.defineProperty(target, k, d);
+      },
+      deleteProperty(target, k) {
+        if (arrayIndex(k) >= 0) throw new TypeError("a pico array has no holes: its elements can't be deleted");
+        return Reflect.deleteProperty(target, k);
+      },
+    };
+    const p = new Proxy([], handler);
+    arrayOf.set(p, { t, h });
+    keepArray(t, h, p);
+    return p;
+  }
+  function arrIn(t, v, temps) {
+    const known = arrayOf.get(v);
+    if (known) {
+      if (known.t !== t) throw new ArgError("expected an array of another element type");
+      return known.h;
+    }
+    if (!Array.isArray(v)) throw new ArgError(`expected an array, got ${v === null ? "null" : typeof v}`);
+    const h = t.new();
+    holdArray(h, temps, () => {
+      const n = t.len(h);
+      v.length = 0;
+      for (let i = 0; i < n; i++) v.push(t.get(h, i));
+    });
+    for (const x of v) t.push(h, x);
+    return h;
+  }
+  const arrayType = (ops) => ({ ...ops, live: new Map() });
+  /** A proxy pins its array until it's collected. */
+  const arraysGone = new FinalizationRegistry(({ t, h }) => {
+    if (!t.live.get(h)?.deref()) t.live.delete(h);
+    ex.pico_js_unpin(h);
+  });
+  const keepArray = (t, h, p) => {
+    ex.pico_js_pin(h);
+    arraysGone.register(p, { t, h });
+    t.live.set(h, new WeakRef(p));
+  };
+  /** A copy of a plain array: pinned for the call, written back after it. */
+  const holdArray = (h, temps, back) => {
+    ex.pico_js_pin(h);
+    temps.push(back, () => ex.pico_js_unpin(h));
   };
   /** Calls an export: converts, runs the loop's due work afterwards, releases temporaries. */
   function call(f) {

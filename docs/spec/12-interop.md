@@ -216,11 +216,18 @@ await app.done                         // the exit code, once nothing is pending
 By default (the WasmGC backend is opt-in with `PICO_BACKEND=wasmgc` until it's optimised: decisions 269 and 270; it passes class instances as GC references), the module uses linear memory with the pico GC: handles keep
 their object alive until `free()` (or `[Symbol.dispose]`, or until the handle is collected).
 Numbers, `bool`, `string`, structs of those and classes cross as they are (64-bit integers as
-JS numbers; a `string?` or class `C?` is `null` or the value). Arrays, enums, other nullables
-and structs with those in them cross as JSON (#77): the glue `JSON.stringify`s an argument and
-`JSON.parse`s a result, in the forms of §11.4 (an enum's unit variant is its name, a variant
-with fields a one-key object, `{ Circle: { r: 1 } }`), and `app.d.ts` types them so; a class
-inside one can't cross (it's a handle). A function that throws (or gets bad JSON) throws a
+JS numbers; a `string?`, class `C?` or array `T[]?` is `null` or the value). **Arrays are
+shared, as in TypeScript** (#77): a pico array reaches JavaScript as a live array (a `Proxy`
+whose target is an array, so `Array.isArray`, indexing, `length`, `push`, iteration and the
+other `Array.prototype` methods work), the same one each time it crosses, and changes on either
+side are seen by the other; passing it back passes the same pico array. A plain JavaScript array
+passed in is copied into a new pico array and its contents written back when the call returns
+(so what the function did to it is seen; a later change by pico code that kept it isn't). A pico
+array has no holes: setting an index past the end, or growing `length`, throws a `RangeError`.
+Enums, other nullables and structs with those in them cross as JSON copies (#77): the glue
+`JSON.stringify`s an argument and `JSON.parse`s a result, in the forms of §11.4 (an enum's unit
+variant is its name, a variant with fields a one-key object, `{ Circle: { r: 1 } }`), and
+`app.d.ts` types them so; a class inside one can't cross (it's a handle). A function that throws (or gets bad JSON) throws a
 JavaScript `Error` whose `name` is the pico error's type; an async function returns a
 `Promise` that settles with its value (as JSON) or rejects with its error. A class JavaScript
 gets handles to has its public methods, getters and setters on the handle class (methods

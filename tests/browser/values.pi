@@ -127,3 +127,43 @@ export async function names(n: int): Promise<string[]> {
 }
 
 println("started")
+
+// Arrays are shared, as in TypeScript (#77): JavaScript gets a live proxy of a pico array.
+const kept: int[] = [1, 2]
+
+@export("js")
+export function bag(): int[] { kept }
+
+@export("js")
+export function bagSum(): int {
+  let s = 0
+  for (const x of kept) s += x
+  s
+}
+
+@export("js")
+export function bagAdd(n: int): void {
+  kept.push(n);
+}
+
+@export("js")
+export function addTo(xs: int[], n: int): void {
+  xs.push(n);
+}
+
+@export("js")
+export function doubleAll(xs: f64[]): void {
+  for (let i = 0; i < xs.length; i++) xs[i] = xs[i] * 2.0
+  xs.push(0.0);
+}
+
+const grid: int[][] = [[1, 2], [3]]
+
+@export("js")
+export function theGrid(): int[][] { grid }
+
+@export("js")
+export function gridText(): string { grid.map((r) => r.join(",")).join(";") }
+
+@export("js")
+export function boxes(): Box[] { [new Box("a"), new Box("b")] }
