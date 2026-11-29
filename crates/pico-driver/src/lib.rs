@@ -553,7 +553,6 @@ const PRELUDE: &[(&str, &str)] = &[
         "<core>/intl.pi",
         include_str!("../../../stdlib/core/intl.pi"),
     ),
-
     (
         "<core>/math.pi",
         include_str!("../../../stdlib/core/math.pi"),

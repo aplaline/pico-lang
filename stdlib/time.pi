@@ -3431,7 +3431,7 @@ export class PlainDateTime implements Formattable {
   /// ```
   public toString(): string {
     return `${__dateText(this.year, this.month, this.day)}T${__timeText(this.hour, this.minute, this.second, this.nanosecond)}`
-  
+  }
 
   /// In a locale (#61): the date and time unless `options` ask for fields.
   ///
@@ -3447,7 +3447,6 @@ export class PlainDateTime implements Formattable {
     const f = new __DateTimeFormat(__intlPick(locales), options, "any", "all")
     return __intlFormatPlain(f, this.year, this.month, this.day, this.hour, this.minute, this.second, this.nanosecond)
   }
-}
 
   /// Formatted by `pattern`, with the letters of `DateTime.format` but the zone's.
   ///

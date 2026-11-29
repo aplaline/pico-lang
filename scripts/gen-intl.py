@@ -46,6 +46,8 @@ for loc in LOCALES:
     a.append(time_data[REGION[loc]]["_preferred"])
     nums = json.load(open(os.path.join(cldr, loc, "numbers.json")))["main"][loc]["numbers"]
     a.append(nums["symbols-numberSystem-latn"]["decimal"])
+    en, er = g["eras"]["eraNames"], g["eras"]["eraNarrow"]
+    a += [en["0"], en["1"], er["0"], er["1"]]
     af = g["dateTimeFormats"]["availableFormats"]
     for k in sorted(af):
         if "-alt-" in k or "-count-" in k or "W" in k or "w" in k or "Q" in k or "B" in k or "v" in k:
@@ -113,7 +115,7 @@ o.append("# L the locales; D locale, then its strings: months (format then stand
 o.append("# narrow: 72), weekdays from Sunday (format then stand-alone; wide, abbreviated, narrow, short:")
 o.append("# 56), AM/PM (abbreviated, wide, narrow: 6), date, time, date-time and at-time formats (full,")
 o.append("# long, medium, short: 16), the BC/AD abbreviations (2), the preferred hour cycle (1), the")
-o.append("# decimal separator (1), then skeleton/pattern pairs; Z locale, then its GMT and hour formats and")
+o.append("# decimal separator (1), the BC/AD names and narrow forms (4), then skeleton/pattern pairs; Z locale, then its GMT and hour formats and")
 o.append("# for each metazone (or @zone override) its id, long standard, long daylight, short standard")
 o.append("# and short daylight names; M each IANA zone's metazone now (zone=metazone, sorted).")
 o.append(row("L", rows[0][0], [l for l, _ in rows[1:]]))

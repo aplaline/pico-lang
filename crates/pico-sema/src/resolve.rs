@@ -6519,6 +6519,9 @@ impl Resolver {
                         .get(&self.mods, n)
                         .copied()
                         .filter(|id| self.structs[id.0 as usize].is_class),
+                    ast::ExprKind::Member { .. } => self
+                        .struct_named(callee)
+                        .filter(|id| self.structs[id.0 as usize].is_class),
                     _ => None,
                 };
                 if let Some(c) = class {
@@ -7282,22 +7285,40 @@ impl Resolver {
     }
 
     fn names_class(&self, e: &ast::Expr) -> bool {
-        matches!(&e.kind, ast::ExprKind::Ident(n)
-        if !self.is_value_name(n)
-            && self.top_structs.get(&self.mods, n).is_some_and(|id| {
-                let d = &self.structs[id.0 as usize];
-                d.is_class
-                    || (!d.is_interface
-                        && (!d.static_methods.is_empty() || !d.static_getters.is_empty()))
-            }))
+        self.struct_named(e).is_some_and(|id| {
+            let d = &self.structs[id.0 as usize];
+            d.is_class
+                || (!d.is_interface
+                    && (!d.static_methods.is_empty() || !d.static_getters.is_empty()))
+        })
+    }
+
+    /// The struct or class `e` names: `Name`, or `ns.Name` through a namespace import (#61:
+    /// `new Intl.DateTimeFormat(…)`, `Intl.DateTimeFormat.supportedLocalesOf(…)`).
+    fn struct_named(&self, e: &ast::Expr) -> Option<StructId> {
+        match &e.kind {
+            ast::ExprKind::Ident(n) if !self.is_value_name(n) => {
+                self.top_structs.get(&self.mods, n).copied()
+            }
+            ast::ExprKind::Member { object, prop, .. } => {
+                let target = self.namespace(object)?;
+                let local = self.mods.exports.get(&target)?.get(&prop.name)?.clone();
+                let key = self.mods.resolve_in(
+                    target,
+                    &local,
+                    &|k| self.top_structs.map.contains_key(k),
+                    0,
+                )?;
+                self.top_structs.map.get(&key).copied()
+            }
+            _ => None,
+        }
     }
 
     /// `Class.name`: a static field or static method (checking visibility).
     fn static_member(&mut self, class: &ast::Expr, prop: &ast::Ident) -> Option<ExprKind> {
-        let ast::ExprKind::Ident(cname) = &class.kind else {
-            return None;
-        };
-        let sid = *self.top_structs.get(&self.mods, cname).expect("checked");
+        let sid = self.struct_named(class)?;
+        let cname = &self.structs[sid.0 as usize].name.clone();
         let def = &self.structs[sid.0 as usize];
         let getter = def
             .static_getters

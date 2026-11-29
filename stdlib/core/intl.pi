@@ -159,7 +159,7 @@ class __DateTimeFormat {
       if (defaults == "time" || defaults == "all") time = `${this.hourLetter(o)}ms`
     }
     if (any || anyTime) {
-      if (o.era != null) date = date + "G"
+      if (o.era != null) date = date + (if (o.era == "long") "GGGG" else if (o.era == "narrow") "GGGGG" else "G")
       if (o.year != null) date = date + (if (o.year == "2-digit") "yy" else "y")
       if (o.month != null) {
         date = date + match (mo) {
@@ -235,7 +235,7 @@ class __DateTimeFormat {
   }
 
   find(key: string): string? {
-    let i = 154
+    let i = 158
     while (i + 1 < this.data.length) {
       if (this.data[i] == key) return this.data[i + 1]
       i += 2
@@ -271,7 +271,7 @@ class __DateTimeFormat {
       } else if (fam == "M" && w > 0) {
         // Only within a kind: a numeric month the locale chose for a name stays numeric (`y年M月`).
         if ((w >= 3) == (k >= 3)) out = out + __intlRepeat(`${c}`, if (w > k) w else k) else out = out + run
-      } else if (w > k && (fam == "y" || fam == "d" || fam == "h")) {
+      } else if (w > k && (fam == "y" || fam == "d" || fam == "h" || fam == "G")) {
         out = out + __intlRepeat(`${c}`, w)
       } else {
         out = out + run
@@ -323,7 +323,7 @@ class __DateTimeFormat {
       i += k
       const twelve = if (h % 12 == 0) 12 else h % 12
       out = out + match (c) {
-        'G' => if (y <= 0) a[150] else a[151],
+        'G' => a[(if (k == 4) 154 else if (k == 5) 156 else 150) + (if (y <= 0) 0 else 1)],
         'y' => if (k == 2) __pad(__floorMod(y, 100), 2) else __pad(y, k),
         'M' => __intlMonth(a, mo, k, 0),
         'L' => __intlMonth(a, mo, k, 36),
@@ -555,9 +555,9 @@ function __intl(): __IntlData {
     if (tag == "L") {
       d.locales = rest
     } else if (tag == "D") {
-      d.data.set(f[1], f.slice(2))
+      d.data.set(f[1], f.slice(2));
     } else if (tag == "Z") {
-      d.zones.set(f[1], f.slice(2))
+      d.zones.set(f[1], f.slice(2));
     } else if (tag == "M") {
       d.metazones = rest
     }
