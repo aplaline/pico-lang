@@ -1671,7 +1671,7 @@ export struct Vec2f implements Formattable {
   ///
   /// println(Vec2f.of(3, 4).length())   // 5
   /// ```
-  length(): f32 { (Math.sqrt(x * x + y * y) as f32) }
+  length(): f32 { return Math.sqrt(x * x + y * y) as f32 }
   /// This direction with length 1 (the zero vector stays zero).
   ///
   /// @example
@@ -1693,7 +1693,7 @@ export struct Vec2f implements Formattable {
   ///
   /// println(Vec2f.of(1, 1).distance(Vec2f.of(4, 5)))   // 5
   /// ```
-  distance(o: Vec2f): f32 { (Math.sqrt((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y)) as f32) }
+  distance(o: Vec2f): f32 { return Math.sqrt((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y)) as f32 }
   /// The point `t` of the way from this to `o` (`t` isn't clamped: outside 0..1 it extrapolates).
   ///
   /// @example
@@ -1730,7 +1730,7 @@ export struct Vec2f implements Formattable {
   /// println(Vec2f.of(1, 0).angle())             // 0
   /// println(`${Vec2f.of(0, 2).angle():.4f}`)    // 1.5708
   /// ```
-  angle(): f32 { (Math.atan2(y, x) as f32) }
+  angle(): f32 { return Math.atan2(y, x) as f32 }
   /// Each component within `eps` of `o`'s.
   ///
   /// @example
@@ -1886,7 +1886,7 @@ export struct Vec3f implements Formattable {
   ///
   /// println(Vec3f.of(1, 2, 2).length())   // 3
   /// ```
-  length(): f32 { (Math.sqrt(x * x + y * y + z * z) as f32) }
+  length(): f32 { return Math.sqrt(x * x + y * y + z * z) as f32 }
   /// This direction with length 1 (the zero vector stays zero).
   ///
   /// @example
@@ -2048,7 +2048,7 @@ export struct Vec4f implements Formattable {
   ///
   /// println(Vec4f.of(1, 1, 1, 1).length())   // 2
   /// ```
-  length(): f32 { (Math.sqrt(x * x + y * y + z * z + w * w) as f32) }
+  length(): f32 { return Math.sqrt(x * x + y * y + z * z + w * w) as f32 }
   /// This vector with length 1, `w` included (the zero vector stays zero).
   ///
   /// @example

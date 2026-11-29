@@ -17866,7 +17866,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1, 0).rotate(Math.PI / 2)\nprintln(`${v:.3f}`)                       // (0.000, 1.000)\nprintln(v.approxEquals(Vec2f.of(0, 1)))    // true"
+                  "code": "import { Vec2f } from \"std/math\"\n\nconst v = Vec2f.of(1, 0).rotate((Math.PI / 2) as f32)\nprintln(`${v:.3f}`)                       // (0.000, 1.000)\nprintln(v.approxEquals(Vec2f.of(0, 1)))    // true"
                 }
               ],
               "source": "math.pi:1719",
@@ -18437,7 +18437,7 @@
           "examples": [
             {
               "caption": "",
-              "code": "import { Mat4f, Vec3f } from \"std/math\"\n\n// Scale, then rotate a quarter turn around z, then move: `a * b` applies `b` first.\nconst model = Mat4f.translation(Vec3f.of(10, 0, 0)) * Mat4f.rotationZ(Math.PI / 2) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${model.transformPoint(Vec3f.unitX):.1f}`)   // (10.0, 2.0, 0.0)"
+              "code": "import { Mat4f, Vec3f } from \"std/math\"\n\n// Scale, then rotate a quarter turn around z, then move: `a * b` applies `b` first.\nconst model = Mat4f.translation(Vec3f.of(10, 0, 0)) * Mat4f.rotationZ((Math.PI / 2) as f32) * Mat4f.scaling(Vec3f.of(2, 2, 2))\nprintln(`${model.transformPoint(Vec3f.unitX):.1f}`)   // (10.0, 2.0, 0.0)"
             }
           ],
           "source": "math.pi:2130",
@@ -18529,7 +18529,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst r = Mat4f.rotation(Vec3f.unitZ, Math.PI)\nprintln(`${r.transformPoint(Vec3f.unitX):.3f}`)   // (-1.000, 0.000, 0.000)"
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst r = Mat4f.rotation(Vec3f.unitZ, (Math.PI as f32))\nprintln(`${r.transformPoint(Vec3f.unitX):.3f}`)   // (-1.000, 0.000, 0.000)"
                 }
               ],
               "source": "math.pi:2230",
@@ -18543,7 +18543,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationX(Math.PI / 2).transformPoint(Vec3f.unitY):.3f}`)   // (0.000, 0.000, 1.000)"
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationX((Math.PI / 2) as f32).transformPoint(Vec3f.unitY):.3f}`)   // (0.000, 0.000, 1.000)"
                 }
               ],
               "source": "math.pi:2252",
@@ -18557,7 +18557,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationY(Math.PI / 2).transformPoint(Vec3f.unitZ):.3f}`)   // (1.000, 0.000, 0.000)"
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationY((Math.PI / 2) as f32).transformPoint(Vec3f.unitZ):.3f}`)   // (1.000, 0.000, 0.000)"
                 }
               ],
               "source": "math.pi:2262",
@@ -18571,7 +18571,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ(Math.PI / 2).transformPoint(Vec3f.unitX):.3f}`)   // (0.000, 1.000, 0.000)"
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ((Math.PI / 2) as f32).transformPoint(Vec3f.unitX):.3f}`)   // (0.000, 1.000, 0.000)"
                 }
               ],
               "source": "math.pi:2272",
@@ -18585,7 +18585,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst proj = Mat4f.perspective(Math.PI / 2, 16.0 / 9.0, 0.1, 100)\n// A point on the near plane maps to z = -1 in clip space, one on the far plane to 1.\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -0.1)).z:.3f}`)   // -1.000\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -100)).z:.3f}`)   // 1.000"
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst proj = Mat4f.perspective((Math.PI / 2) as f32, 16.0 / 9.0, 0.1, 100)\n// A point on the near plane maps to z = -1 in clip space, one on the far plane to 1.\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -0.1)).z:.3f}`)   // -1.000\nprintln(`${proj.transformPoint(Vec3f.of(0, 0, -100)).z:.3f}`)   // 1.000"
                 }
               ],
               "source": "math.pi:2285",
@@ -18725,7 +18725,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.rotationZ(Math.PI / 4) * Mat4f.rotationZ(-Math.PI / 4)\nprintln(m.approxEquals(Mat4f.identity))   // true"
+                  "code": "import { Mat4f, Vec3f } from \"std/math\"\n\nconst m = Mat4f.rotationZ((Math.PI / 4) as f32) * Mat4f.rotationZ(-(Math.PI / 4) as f32)\nprintln(m.approxEquals(Mat4f.identity))   // true"
                 }
               ],
               "source": "math.pi:2498",
@@ -18753,7 +18753,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat4f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ(Math.PI / 4):.2f}`)\n// [0.71, -0.71, 0.00, 0.00; 0.71, 0.71, 0.00, 0.00; 0.00, 0.00, 1.00, 0.00; 0.00, 0.00, 0.00, 1.00]"
+                  "code": "import { Mat4f } from \"std/math\"\n\nprintln(`${Mat4f.rotationZ((Math.PI / 4) as f32):.2f}`)\n// [0.71, -0.71, 0.00, 0.00; 0.71, 0.71, 0.00, 0.00; 0.00, 0.00, 1.00, 0.00; 0.00, 0.00, 0.00, 1.00]"
                 }
               ],
               "source": "math.pi:2533",
@@ -18861,7 +18861,7 @@
               "examples": [
                 {
                   "caption": "",
-                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst p = Mat3f.rotation(Math.PI / 2).transformPoint(Vec2f.of(1, 0))\nprintln(p.approxEquals(Vec2f.of(0, 1)))   // true"
+                  "code": "import { Mat3f, Vec2f } from \"std/math\"\n\nconst p = Mat3f.rotation((Math.PI / 2) as f32).transformPoint(Vec2f.of(1, 0))\nprintln(p.approxEquals(Vec2f.of(0, 1)))   // true"
                 }
               ],
               "source": "math.pi:2638",
