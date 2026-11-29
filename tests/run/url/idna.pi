@@ -1,0 +1,49 @@
+// IDNA in URL hosts (#66): UTS #46 as the URL Standard asks for it (non-transitional, CheckBidi,
+// CheckJoiners; no hyphen, STD3 or DNS length checks). An eighth of Unicode 16.0's IdnaTestV2
+// (`data/idna_cases.tsv`: each input, and the ASCII result or nothing for a failure, with the
+// status codes of those options dropped) through `domain to ASCII`, and URLs with such hosts.
+// expect: conformance: 799 cases, 0 different
+// expect: xn--mnchen-3ya.de
+// expect: https://xn--bcher-kva.example/path?q=1
+// expect: xn--fiqs8s.xn--fiqz9s
+// expect: straße.de → xn--strae-oqa.de
+// expect: faß.de → xn--fa-hia.de
+// expect: ＥＸＡＭＰＬＥ.com → example.com
+// expect: xn--mnchen-3ya.de stays xn--mnchen-3ya.de
+// expect: a.b..c stays a.b..c
+// expect: invalid: xn--a.com
+// expect: invalid: a\u{200c}b.com
+// expect: invalid: \u{0644}1\u{0661}.com
+// expect: invalid: ex%00ample.com
+// expect: http://[::1]/ keeps its IPv6 host
+// expect: foo://Example.Com/ keeps an opaque host: Example.Com
+let cases = 0
+let different = 0
+for (const line of (comptime comptime.readFile("data/idna_cases.tsv")).split("\n")) {
+  if (line.length == 0) continue
+  const tab = line.indexOf("\t")
+  cases += 1
+  if ((__domainToAscii(line.slice(0, tab)) ?? "") != line.slice(tab + 1)) different += 1
+}
+println(`conformance: ${cases} cases, ${different} different`)
+
+println(new URL("https://münchen.de/").hostname)
+println(new URL("https://Bücher.example/path?q=1").href)
+println(new URL("http://中国.中國/").hostname)
+for (const h of ["straße.de", "faß.de", "ＥＸＡＭＰＬＥ.com", "xn--mnchen-3ya.de", "a.b..c"]) {
+  const out = new URL(`https://${h}/`).hostname
+  println(if (out == h) `${h} stays ${out}` else `${h} → ${out}`)
+}
+for (const h of ["xn--a.com", "a\u{200C}b.com", "\u{0644}1\u{0661}.com", "ex%00ample.com"]) {
+  const shown = h.replace("\u{200C}", "\\u{200c}").replace("\u{0644}", "\\u{0644}").replace(
+    "\u{0661}",
+    "\\u{0661}"
+  )
+  try {
+    println(`valid?? ${new URL(`https://${h}/`).hostname}`)
+  } catch (e: TypeError) {
+    println(`invalid: ${shown}`)
+  }
+}
+println(`${new URL("http://[::1]/").href} keeps its IPv6 host`)
+println(`${new URL("foo://Example.Com/").href} keeps an opaque host: ${new URL("foo://Example.Com/").hostname}`)
