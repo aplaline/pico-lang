@@ -759,3 +759,24 @@ function __jsFromJson<T>(text: string): T throws JsonError { JSON.parse<T>(text)
 function __jsThrow(name: string, message: string): void {
   __io(145, 0, 0, 0, name, message);
 }
+
+// ---- Arrays shared with JavaScript (#77): what the glue's live array proxies call, per element
+// type (they're instantiated for each one that crosses).
+
+function __jsArrNew<T>(): T[] { [] }
+
+function __jsArrLen<T>(a: T[]): int { a.length }
+
+function __jsArrGet<T>(a: T[], i: int): T { a[i] }
+
+function __jsArrSet<T>(a: T[], i: int, v: T): void {
+  a[i] = v;
+}
+
+function __jsArrPush<T>(a: T[], v: T): void {
+  a.push(v);
+}
+
+function __jsArrTruncate<T>(a: T[], n: int): void {
+  while (a.length > n) a.pop()
+}

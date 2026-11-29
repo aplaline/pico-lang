@@ -121,6 +121,20 @@ pub struct Export {
     /// A handle class's member (#77): the class's name, the member's, and its kind. `params`
     /// starts with `this` then.
     pub member: Option<(String, String, MemberKind)>,
+    /// An operation on the arrays of element key `.0` shared with JavaScript (#77): not on
+    /// `app`, the glue's array proxies call it. `params`' first is the array (but `New`'s).
+    pub array: Option<(usize, ArrayOp)>,
+}
+
+/// What an array proxy's operation is.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ArrayOp {
+    New,
+    Len,
+    Get,
+    Set,
+    Push,
+    Truncate,
 }
 
 /// What a handle class's member is on the JavaScript side.

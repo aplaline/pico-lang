@@ -8,7 +8,7 @@
 //! objects (laid out in linear memory as the generated code lays them out), and class
 //! instances are handles that keep their object alive until they're freed or collected.
 
-use pico_mir::mir::{Export, MemberKind, Program};
+use pico_mir::mir::{ArrayOp, Export, MemberKind, Program};
 use pico_sema::hir::ExportAbi;
 use pico_sema::ty::{FloatTy, IntTy, Ty};
 use std::fmt::Write;
@@ -63,16 +63,19 @@ pub fn build(
         gc_structs: Vec::new(),
         enums: Vec::new(),
         members: Default::default(),
+        arrays: array_elems(mir),
     };
     let exports: Vec<&Export> = mir
         .exports
         .iter()
-        // (`__` exports are the library's own: std/js's callback entry.)
-        .filter(|e| e.abi == ExportAbi::Js && !e.name.starts_with("__"))
+        // (`__` exports are the library's own: std/js's callback entry; but the array
+        // proxies' operations, #77.)
+        .filter(|e| e.abi == ExportAbi::Js && (!e.name.starts_with("__") || e.array.is_some()))
         .collect();
     for e in &exports {
         g.export(e);
     }
+    g.array_types();
     let glue = GLUE
         .replace("__PICO_WASM__", &wasm)
         .replace("__PICO_BASE__", base)
@@ -121,12 +124,14 @@ pub fn build_gc(mir: &Program, out: &Path, packages: &[String]) -> Result<(), St
         gc_structs: Vec::new(),
         enums: Vec::new(),
         members: Default::default(),
+        arrays: array_elems(mir),
     };
     for e in &mir.exports {
-        if e.abi == ExportAbi::Js && !e.name.starts_with("__") {
+        if e.abi == ExportAbi::Js && (!e.name.starts_with("__") || e.array.is_some()) {
             g.export(e);
         }
     }
+    g.array_types();
     // `std/crypto` runs in a companion module (#78): Mbed TLS needs linear memory.
     let uses_crypto = {
         let live = pico_mir::mir::live_functions(mir);
@@ -176,6 +181,23 @@ struct Gen<'a> {
     enums: Vec<pico_sema::hir::EnumId>,
     /// The handle classes' members in `app.d.ts`, by class (#77).
     members: std::collections::BTreeMap<String, Vec<String>>,
+    /// The element types of the arrays shared with JavaScript, by key (#77).
+    arrays: Vec<Ty>,
+}
+
+/// The element types of the arrays shared with JavaScript, by key: from their `push`
+/// operations (`(a: T[], v: T)`).
+fn array_elems(mir: &Program) -> Vec<Ty> {
+    let mut out: Vec<(usize, Ty)> = mir
+        .exports
+        .iter()
+        .filter_map(|e| match e.array {
+            Some((k, ArrayOp::Push)) => Some((k, e.params[1].1.clone())),
+            _ => None,
+        })
+        .collect();
+    out.sort_by_key(|(k, _)| *k);
+    out.into_iter().map(|(_, t)| t).collect()
 }
 
 impl Gen<'_> {
@@ -210,8 +232,12 @@ impl Gen<'_> {
             let f = if gc { "refOf" } else { "ptrOf" };
             args.push(format!("{f}(this, {})", js_name(cls)));
         }
+        // (An array operation's array is the proxy's handle, as it is.)
+        let raw_array = matches!(e.array, Some((_, op)) if op != ArrayOp::New);
         for (k, (name, (_, t))) in params.iter().zip(&e.params[skip..]).enumerate() {
-            if e.json[k + skip] {
+            if raw_array && k == 0 {
+                args.push(name.clone());
+            } else if e.json[k + skip] {
                 let (mk, end) = if gc {
                     ("mkStr(", ")")
                 } else {
@@ -248,6 +274,9 @@ impl Gen<'_> {
             let _ = writeln!(body, "    return {load};");
         } else if matches!(e.ret, Ty::Void) {
             let _ = writeln!(body, "    {callexpr};\n    if (thrown) return;");
+        } else if matches!(e.array, Some((_, ArrayOp::New))) {
+            let _ = writeln!(body, "    const r = {callexpr};\n    if (thrown) return;");
+            let _ = writeln!(body, "    return r;");
         } else {
             let _ = writeln!(body, "    const r = {callexpr};\n    if (thrown) return;");
             let v = match (e.json_ret, gc) {
@@ -258,9 +287,16 @@ impl Gen<'_> {
             };
             let _ = writeln!(body, "    return {v};");
         }
-        let temps = if gc { "" } else { "temps" };
         let ps = params.join(", ");
-        let f = format!("({ps}) {{\n    return call(({temps}) => {{\n{body}    }});\n  }}");
+        let f = format!("({ps}) {{\n    return call((temps) => {{\n{body}    }});\n  }}");
+        if let Some((k, op)) = e.array {
+            let _ = writeln!(
+                self.js,
+                "  const arr{k}_{} = function {f};",
+                array_op_name(op)
+            );
+            return;
+        }
         let dps: Vec<String> = params
             .iter()
             .zip(&e.params[skip..])
@@ -294,9 +330,36 @@ impl Gen<'_> {
         }
     }
 
+    /// The key of array type `t`'s element type (#77).
+    fn array_key(&self, t: &Ty) -> usize {
+        let Ty::Array(e) = t else {
+            unreachable!("an array")
+        };
+        self.arrays
+            .iter()
+            .position(|x| x == &**e)
+            .expect("lowering made the array's operations")
+    }
+
+    /// The array types the proxies use: each element type's operations.
+    fn array_types(&mut self) {
+        for k in 0..self.arrays.len() {
+            let ops: Vec<String> = ["new", "len", "get", "set", "push", "truncate"]
+                .iter()
+                .map(|op| format!("{op}: arr{k}_{op}"))
+                .collect();
+            let _ = writeln!(
+                self.js,
+                "  const Arr{k} = arrayType({{ {} }});",
+                ops.join(", ")
+            );
+        }
+    }
+
     /// A JavaScript value as the WasmGC module takes it.
     fn gc_to_wasm(&mut self, t: &Ty, v: &str) -> String {
         match t {
+            Ty::Array(_) => format!("arrIn(Arr{}, {v}, temps)", self.array_key(t)),
             Ty::Nullable(inner) => {
                 let x = self.gc_to_wasm(inner, v);
                 format!("({v} == null ? null : {x})")
@@ -317,6 +380,7 @@ impl Gen<'_> {
     /// A WasmGC result as JavaScript sees it.
     fn gc_to_js(&mut self, t: &Ty, v: &str) -> String {
         match t {
+            Ty::Array(_) => format!("arrOut(Arr{}, {v})", self.array_key(t)),
             Ty::Nullable(inner) => {
                 let x = self.gc_to_js(inner, "x$");
                 format!("((x$) => (x$ === null ? null : {x}))({v})")
@@ -373,6 +437,7 @@ impl Gen<'_> {
     /// A JavaScript value as the wasm function takes it (not structs).
     fn js_to_wasm(&mut self, t: &Ty, v: &str) -> String {
         match t {
+            Ty::Array(_) => format!("arrIn(Arr{}, {v}, temps)", self.array_key(t)),
             Ty::Int(it) if it.bits() == 64 => {
                 if it.signed() {
                     format!("i64({v})")
@@ -380,7 +445,7 @@ impl Gen<'_> {
                     format!("u64({v})")
                 }
             }
-            Ty::Int(_) | Ty::Float(_) => format!("+{v}"),
+            Ty::Int(_) | Ty::Float(_) => format!("num({v})"),
             Ty::Bool => format!("({v} ? 1 : 0)"),
             Ty::Str => format!("str({v}, temps)"),
             Ty::Class(_, name, _) => {
@@ -398,6 +463,7 @@ impl Gen<'_> {
     /// A wasm result as JavaScript sees it (not structs).
     fn wasm_to_js(&mut self, t: &Ty, v: &str) -> String {
         match t {
+            Ty::Array(_) => format!("arrOut(Arr{}, {v})", self.array_key(t)),
             Ty::Int(it) if it.bits() == 64 => format!("Number({v})"),
             Ty::Int(IntTy::U32) => format!("{v} >>> 0"),
             Ty::Int(_) | Ty::Float(_) => v.to_string(),
@@ -441,7 +507,7 @@ impl Gen<'_> {
             Ty::Float(_) => format!("view().setFloat64({at}, {val}, true);"),
             Ty::Bool => format!("view().setUint8({at}, {val} ? 1 : 0);"),
             // (The pointer first: making a string may grow the memory, detaching a view.)
-            Ty::Str | Ty::Class(..) | Ty::Nullable(_) => {
+            Ty::Str | Ty::Class(..) | Ty::Nullable(_) | Ty::Array(_) => {
                 let p = self.js_to_wasm(t, val);
                 format!("{{ const p$ = {p}; view().setUint32({at}, p$, true); }}")
             }
@@ -478,7 +544,7 @@ impl Gen<'_> {
             Ty::Float(FloatTy::F32) => format!("view().getFloat32({at}, true)"),
             Ty::Float(_) => format!("view().getFloat64({at}, true)"),
             Ty::Bool => format!("view().getUint8({at}) !== 0"),
-            Ty::Str | Ty::Class(..) | Ty::Nullable(_) => {
+            Ty::Str | Ty::Class(..) | Ty::Nullable(_) | Ty::Array(_) => {
                 let p = format!("view().getUint32({at}, true)");
                 self.wasm_to_js(t, &p)
             }
@@ -674,5 +740,16 @@ fn promise_conv(t: &Ty) -> &'static str {
         "() => undefined"
     } else {
         "JSON.parse"
+    }
+}
+
+fn array_op_name(op: ArrayOp) -> &'static str {
+    match op {
+        ArrayOp::New => "new",
+        ArrayOp::Len => "len",
+        ArrayOp::Get => "get",
+        ArrayOp::Set => "set",
+        ArrayOp::Push => "push",
+        ArrayOp::Truncate => "truncate",
     }
 }

@@ -488,25 +488,32 @@ fn register_exports(cx: &mut Cx) -> Vec<(FnId, Option<FnId>)> {
             name: e.name.clone(),
             span: e.span,
             member: None,
+            array: None,
         });
     }
     // Handle classes (#77): what the JavaScript side reaches from the exports, members' types
     // included.
     let mut classes: Vec<StructId> = Vec::new();
     let mut k = 0;
-    let note = |t: &Ty, classes: &mut Vec<StructId>| {
-        let inner = match t {
-            Ty::Nullable(i) => i,
-            t => t,
-        };
-        if let Ty::Class(sid, _, args) = inner
-            && args.is_empty()
-            && !classes.contains(sid)
-            && promise_args(p, inner).is_none()
-        {
-            classes.push(*sid);
+    // (Through arrays, nullables and structs: they cross with handles in them.)
+    fn note(p: &hir::Program, t: &Ty, classes: &mut Vec<StructId>, seen: &mut Vec<StructId>) {
+        match t {
+            Ty::Nullable(i) | Ty::Array(i) => note(p, i, classes, seen),
+            Ty::Class(sid, _, args)
+                if args.is_empty() && !classes.contains(sid) && promise_args(p, t).is_none() =>
+            {
+                classes.push(*sid);
+            }
+            Ty::Struct(sid, _, args) if args.is_empty() && !seen.contains(sid) => {
+                seen.push(*sid);
+                for f in &p.struct_def(*sid).fields {
+                    note(p, &f.ty, classes, seen);
+                }
+            }
+            _ => {}
         }
-    };
+    }
+    let note = |t: &Ty, classes: &mut Vec<StructId>| note(p, t, classes, &mut Vec::new());
     for it in &cx.export_items {
         if it.abi == hir::ExportAbi::Js {
             let sig = &cx.types.sigs[it.func.0 as usize];
@@ -578,6 +585,64 @@ fn register_exports(cx: &mut Cx) -> Vec<(FnId, Option<FnId>)> {
                 name: format!("{}${tag}{name}", d.name),
                 span: d.name_span,
                 member: Some((this.clone(), name.clone(), kind, slot)),
+                array: None,
+            });
+        }
+    }
+    // Arrays shared with JavaScript (#77): each element type that crosses gets the operations
+    // the glue's proxies call.
+    fn arrays_in(p: &hir::Program, t: &Ty, out: &mut Vec<Ty>, seen: &mut Vec<StructId>) {
+        match t {
+            Ty::Array(e) => {
+                if !out.contains(e) {
+                    out.push((**e).clone());
+                }
+                arrays_in(p, e, out, seen);
+            }
+            Ty::Nullable(i) => arrays_in(p, i, out, seen),
+            Ty::Struct(sid, _, args) if args.is_empty() && !seen.contains(sid) => {
+                seen.push(*sid);
+                for f in &p.struct_def(*sid).fields {
+                    arrays_in(p, &f.ty, out, seen);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut elems: Vec<Ty> = Vec::new();
+    let mut k = 0;
+    while k < cx.export_items.len() {
+        let it = &cx.export_items[k];
+        k += 1;
+        if it.abi != hir::ExportAbi::Js || it.array.is_some() {
+            continue;
+        }
+        let sig = it.sig(cx);
+        let promised = promise_args(p, &sig.ret).is_some();
+        for t in sig.params.iter().chain((!promised).then_some(&sig.ret)) {
+            arrays_in(p, t, &mut elems, &mut Vec::new());
+        }
+    }
+    for (key, elem) in elems.iter().enumerate() {
+        use mir::ArrayOp::*;
+        for (op, f) in [
+            (New, "__jsArrNew"),
+            (Len, "__jsArrLen"),
+            (Get, "__jsArrGet"),
+            (Set, "__jsArrSet"),
+            (Push, "__jsArrPush"),
+            (Truncate, "__jsArrTruncate"),
+        ] {
+            cx.export_items.push(ExportItem {
+                func: cx.core_fn(f),
+                abi: hir::ExportAbi::Js,
+                name: format!(
+                    "__arr{key}${}",
+                    f.trim_start_matches("__jsArr").to_lowercase()
+                ),
+                span: p.func(p.entry).span,
+                member: None,
+                array: Some((key, elem.clone(), op)),
             });
         }
     }
@@ -600,7 +665,7 @@ fn exports_of(cx: &Cx, pending: Vec<(FnId, Option<FnId>)>, first_synth: u32) -> 
         .zip(&cx.export_items)
         .map(|((wrapper, gc), e)| {
             let f = p.func(e.func);
-            let sig = &cx.types.sigs[e.func.0 as usize];
+            let sig = &e.sig(cx);
             let js = e.abi == hir::ExportAbi::Js;
             let json = |t: &Ty| js && js_cross(p, t) == Ok(JsCross::Json);
             let promise = if js { promise_args(p, &sig.ret) } else { None };
@@ -629,6 +694,7 @@ fn exports_of(cx: &Cx, pending: Vec<(FnId, Option<FnId>)>, first_synth: u32) -> 
                     .member
                     .as_ref()
                     .map(|(t, name, kind, _)| (t.to_string(), name.clone(), *kind)),
+                array: e.array.as_ref().map(|(k, _, op)| (*k, *op)),
             }
         })
         .collect()
@@ -651,11 +717,12 @@ fn promise_args(p: &hir::Program, t: &Ty) -> Option<(Ty, Ty)> {
 /// How a value crosses to JavaScript (#77).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum JsCross {
-    /// As it is: numbers, `bool`, strings, class instances (handles), structs of those, and
-    /// strings and handles that may be `null`.
+    /// As it is: numbers, `bool`, strings, class instances (handles), arrays (shared: the
+    /// glue's live proxies), structs of those, and strings, handles and arrays that may be
+    /// `null`.
     Direct,
-    /// As JSON text (`JSON.stringify`/`JSON.parse` on both sides): arrays, enums, nullables
-    /// and structs with those in them.
+    /// As JSON text (`JSON.stringify`/`JSON.parse` on both sides): enums, other nullables and
+    /// structs with those in them.
     Json,
 }
 
@@ -674,8 +741,12 @@ fn js_direct(p: &hir::Program, t: &Ty, seen: &mut Vec<StructId>) -> bool {
     match t {
         Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Str => true,
         Ty::Class(_, _, args) => args.is_empty(),
+        // (Arrays are shared, through the glue's proxies: their elements cross one by one.)
+        Ty::Array(e) => has_value(e) && js_cross(p, e).is_ok(),
         Ty::Nullable(inner) => {
-            matches!(**inner, Ty::Str) || matches!(&**inner, Ty::Class(_, _, a) if a.is_empty())
+            matches!(**inner, Ty::Str)
+                || matches!(&**inner, Ty::Class(_, _, a) if a.is_empty())
+                || matches!(&**inner, Ty::Array(_)) && js_direct(p, inner, seen)
         }
         Ty::Struct(sid, _, args) if args.is_empty() => {
             if seen.contains(sid) {
@@ -737,7 +808,7 @@ impl FnBuilder<'_, '_> {
         let e = self.cx.export_items[i].clone();
         let span = e.span;
         let f = p.func(e.func);
-        let sig = self.cx.sig(e.func);
+        let sig = e.sig(self.cx);
         let js = e.abi == hir::ExportAbi::Js;
         let json = |t: &Ty| js && js_cross(p, t) == Ok(JsCross::Json);
         let by_ptr = |t: &Ty| !gc && matches!(t, Ty::Struct(..)) && !json(t);
@@ -840,7 +911,16 @@ impl FnBuilder<'_, '_> {
                 self.switch_to(next);
                 dest.map_or(Operand::Const(Const::Void), Operand::Copy)
             }
-            _ => self.call_fn_value(e.func, args, sig.ret.clone(), span),
+            _ => {
+                // (An array operation: the core function's instance for the element type.)
+                let callee = match &e.array {
+                    Some((_, elem, _)) => self
+                        .cx
+                        .instance(e.func, vec![(e.func.0, vec![elem.clone()])]),
+                    None => e.func,
+                };
+                self.call_fn_value(callee, args, sig.ret.clone(), span)
+            }
         };
         let value = if let (Some((t, err)), Some(id)) = (&promise, promise_id) {
             let pid = Operand::Copy(Place::local(id));
@@ -1136,6 +1216,30 @@ struct ExportItem {
     span: Span,
     /// A member of a handle class: the class, the member's name and kind, and its vtable slot.
     member: Option<(Ty, String, mir::MemberKind, Option<u32>)>,
+    /// An operation of the arrays of element type `.1` (key `.0`) shared with JavaScript (#77):
+    /// `func` is the core library's generic function, instantiated for the element type.
+    array: Option<(usize, Ty, mir::ArrayOp)>,
+}
+
+impl ExportItem {
+    /// The signature the wrapper calls (an array operation's for its element type).
+    fn sig(&self, cx: &Cx) -> pico_sema::FnSig {
+        let g = &cx.types.sigs[self.func.0 as usize];
+        match &self.array {
+            Some((_, elem, _)) => {
+                let args = std::slice::from_ref(elem);
+                pico_sema::FnSig {
+                    params: g
+                        .params
+                        .iter()
+                        .map(|t| t.subst(self.func.0, args))
+                        .collect(),
+                    ret: g.ret.subst(self.func.0, args),
+                }
+            }
+            None => g.clone(),
+        }
+    }
 }
 
 /// The core library's reflection functions, which calls replace with synthesized ones.
