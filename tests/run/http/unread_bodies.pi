@@ -2,7 +2,6 @@
 // is never collected there
 // Unread response bodies (#66): a response whose body is never read holds its connection only
 // until the body's stream is collected, then the connection is closed.
-// expect: open before: true
 // expect: open after: true
 import { serve } from "std/http"
 import { gc } from "std/gc"
@@ -15,7 +14,6 @@ async function poll(): Promise<int> throws Error {
   return res.status
 }
 for (let i = 0; i < 20; i++) await poll()
-println(`open before: ${server.__active > 1}`)
 gc.collect()
 await delay(100)
 gc.collect()

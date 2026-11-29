@@ -14,23 +14,24 @@ global @g8: bool // __asyncPanicsReject
 global @g9: FinalizationRegistry<i64>? // __buffers
 global @g10: i64 // __reclaimedAtCycle
 global @g11: i64 // __bytesSinceReclaim
-global @g12: __ConnPool? // __pool
-global @g13: Map<string, __Zone>? // __zoneCache
-global @g14: Performance // performance
-global @g15: __Xoshiro128? // __mathRng
-global @g16: string // __ED25519_SPKI
-global @g17: string // __ED25519_PKCS8
-global @g18: string // __X25519_SPKI
-global @g19: string // __X25519_PKCS8
-global @g20: string // __P256_SPKI
-global @g21: string // __P384_SPKI
-global @g22: Crypto // crypto
-global @g23: i8 // small
-global @g24: i64 // Uint8Array.BYTES_PER_ELEMENT
-global @g25: i64 // Int32Array.BYTES_PER_ELEMENT
-global @g26: i64 // Uint32Array.BYTES_PER_ELEMENT
-global @g27: i64 // Float32Array.BYTES_PER_ELEMENT
-global @g28: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g12: FinalizationRegistry<__BodyState>? // __bodies
+global @g13: __ConnPool? // __pool
+global @g14: Map<string, __Zone>? // __zoneCache
+global @g15: Performance // performance
+global @g16: __Xoshiro128? // __mathRng
+global @g17: string // __ED25519_SPKI
+global @g18: string // __ED25519_PKCS8
+global @g19: string // __X25519_SPKI
+global @g20: string // __X25519_PKCS8
+global @g21: string // __P256_SPKI
+global @g22: string // __P384_SPKI
+global @g23: Crypto // crypto
+global @g24: i8 // small
+global @g25: i64 // Uint8Array.BYTES_PER_ELEMENT
+global @g26: i64 // Int32Array.BYTES_PER_ELEMENT
+global @g27: i64 // Uint32Array.BYTES_PER_ELEMENT
+global @g28: i64 // Float32Array.BYTES_PER_ELEMENT
+global @g29: i64 // Float64Array.BYTES_PER_ELEMENT
 
 fn third() -> i32 {
     let _0: [i32; 3] // xs
@@ -89,31 +90,31 @@ fn fine() -> i8? {
 
 fn Uint8Array.<static>() -> void {
   bb0:
-    @g24 = const 1_i64
+    @g25 = const 1_i64
     return
 }
 
 fn Int32Array.<static>() -> void {
   bb0:
-    @g25 = const 4_i64
+    @g26 = const 4_i64
     return
 }
 
 fn Uint32Array.<static>() -> void {
   bb0:
-    @g26 = const 4_i64
+    @g27 = const 4_i64
     return
 }
 
 fn Float32Array.<static>() -> void {
   bb0:
-    @g27 = const 4_i64
+    @g28 = const 4_i64
     return
 }
 
 fn Float64Array.<static>() -> void {
   bb0:
-    @g28 = const 8_i64
+    @g29 = const 8_i64
     return
 }
 
@@ -160,21 +161,22 @@ fn <main>() -> void {
     @g9 = const null<FinalizationRegistry<i64>?>
     @g10 = const -1_i64
     @g11 = const 0_i64
-    @g12 = const null<__ConnPool?>
-    @g13 = const null<Map<string, __Zone>?>
+    @g12 = const null<FinalizationRegistry<__BodyState>?>
+    @g13 = const null<__ConnPool?>
+    @g14 = const null<Map<string, __Zone>?>
     _0 = struct#143{}
-    @g14 = _0
-    @g15 = const null<__Xoshiro128?>
-    @g16 = const "302a300506032b6570032100"
-    @g17 = const "302e020100300506032b657004220420"
-    @g18 = const "302a300506032b656e032100"
-    @g19 = const "302e020100300506032b656e04220420"
-    @g20 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
-    @g21 = const "3076301006072a8648ce3d020106052b81040022036200"
+    @g15 = _0
+    @g16 = const null<__Xoshiro128?>
+    @g17 = const "302a300506032b6570032100"
+    @g18 = const "302e020100300506032b657004220420"
+    @g19 = const "302a300506032b656e032100"
+    @g20 = const "302e020100300506032b656e04220420"
+    @g21 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
+    @g22 = const "3076301006072a8648ce3d020106052b81040022036200"
     _1 = struct#155{}
     _2 = struct#156{_1}
-    @g22 = _2
-    @g23 = const 100_i8
+    @g23 = _2
+    @g24 = const 100_i8
     _3 = call third() -> bb6
   bb6:
     _4 = ToStr(_3)
