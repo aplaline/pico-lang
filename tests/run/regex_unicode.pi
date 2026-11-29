@@ -1,0 +1,66 @@
+// Regex Unicode features (#62): property escapes (General_Category, Script, Script_Extensions,
+// binary properties), case-insensitive matching by simple case folding, `v` set operations
+// and strings, a literal compiled once in a loop, and bad property names.
+// expect: true
+// expect: false
+// expect: true
+// expect: true
+// expect: false
+// expect: _1 _2 _3
+// expect: true
+// expect: true
+// expect: true
+// expect: true
+// expect: true
+// expect: true
+// expect: false
+// expect: true
+// expect: true
+// expect: false
+// expect: true
+// expect: false
+// expect: true
+// expect: 🇵🇱,abc
+// expect: 1000
+// expect: Invalid regular expression: /\p{Nope}/v: Invalid property name
+// expect: Invalid regular expression: /\p{gc=Foo}/v: Invalid property name
+// expect: Invalid regular expression: /[^\q{ab}]/v: Negated character class may contain strings
+// Unicode property escapes (`u`/`v`)
+println(/^\p{L}+$/u.test("Ωmega"))
+println(/^\p{Lu}/u.test("éa"))
+println(/\p{Script=Greek}/u.test("abc α"))
+println(/^\p{sc=Latn}+$/u.test("Zürich"))
+println(/\P{L}/u.test("abc"))
+println("a1 b2 ç3".replace(/\p{Letter}/gu, "_"))
+println(/^\p{Emoji}$/u.test("😀"))
+println(/^[\p{N}\p{White_Space}]+$/u.test("12 ٣٤"))
+println(/\p{scx=Hira}/u.test("ー"))
+// Case folding: simple (as JavaScript)
+println(/σ/iu.test("Σ"))
+println(/ς/iu.test("Σ"))
+println(/[k]/iu.test("K"))
+println(/ß/iu.test("ss"))
+println(/ǅ/iu.test("ǆ"))
+// `v`: set operations, nested classes, strings
+println(/^[\p{L}--[a-z]]+$/v.test("ABCÉ"))
+println(/^[\p{L}--[a-z]]+$/v.test("aB"))
+println(/^[\p{L}&&\p{ASCII}]+$/v.test("abc"))
+println(/^[\p{L}&&\p{ASCII}]+$/v.test("aé"))
+println(/^[[a-c][x-z]]+$/v.test("axbz"))
+const found: string[] = []
+for (const m of "I like 🇵🇱 and abc".matchAll(/[\q{abc|🇵🇱|x}]/gv)) found.push(m[0] ?? "")
+println(found.join(","))
+// A literal in a loop compiles once (and still has its own lastIndex)
+let count = 0
+for (let i = 0; i < 1000; i++) {
+  if (/\p{Nd}/u.test(`${i}`)) count++
+}
+println(count)
+for (const p of ["\\p{Nope}", "\\p{gc=Foo}", "[^\\q{ab}]"]) {
+  try {
+    new RegExp(p, "v")
+    println("accepted?")
+  } catch (e: SyntaxError) {
+    println(e.message)
+  }
+}
