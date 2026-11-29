@@ -148,10 +148,11 @@ pub(crate) fn write(
         .map_err(|e| format!("cannot write {}: {e}", notices.display()))
 }
 
-/// Whether the program has the Unicode data (#61, #62): the map names one of the functions
-/// holding it (dead code is gone by then, so only programs that use it do).
+/// Whether the program has the Unicode data (#61, #62): the map names the global caching it
+/// (the functions reading the data use it, inlined or not; dead code is gone by then, so only
+/// programs that use the data have it).
 fn uses_unicode_data(map: &str) -> bool {
-    ["pico.__uniTable", "pico.__intlData", "pico.__intlZoneNames"]
+    ["pico.__uniData", "pico.__intlCache"]
         .iter()
         .any(|sym| map.contains(sym))
 }
@@ -202,8 +203,8 @@ mod tests {
 
     #[test]
     fn unicode_data_by_its_functions() {
-        assert!(uses_unicode_data("  0x1000 0x40 4 pico.__intlData\n"));
-        assert!(uses_unicode_data("0x2000\t_pico.__uniTable\n"));
+        assert!(uses_unicode_data("  0x1000 0x40 4 pico.__intlCache\n"));
+        assert!(uses_unicode_data("0x2000\t_pico.__uniData\n"));
         assert!(!uses_unicode_data("  0x1000 0x40 4 pico.__RClass.add\n"));
     }
 

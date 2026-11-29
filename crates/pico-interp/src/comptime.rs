@@ -171,8 +171,24 @@ pub fn take_files_read() -> Vec<std::path::PathBuf> {
     FILES_READ.with(|f| std::mem::take(&mut *f.borrow_mut()))
 }
 
-/// `comptime.readFile(path)`: only relative paths that stay inside the package root.
+/// Data files of the core library, embedded in the compiler: `comptime.readFile("<core>/…")`
+/// reads them (the Unicode and locale tables, #61 #62 #63), so they're never parsed as pico
+/// source and a program has a table only if it reaches the code reading it.
+const CORE_DATA: &[(&str, &str)] = &[(
+    "data/unicode.txt",
+    include_str!("../../../stdlib/core/data/unicode.txt"),
+)];
+
+/// `comptime.readFile(path)`: only relative paths that stay inside the package root, or the
+/// core library's data (`<core>/data/…`).
 fn read_file(root: &Path, path: &str) -> Result<String, String> {
+    if let Some(name) = path.strip_prefix("<core>/") {
+        return CORE_DATA
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, text)| (*text).to_string())
+            .ok_or_else(|| format!("comptime.readFile(\"{path}\"): no such core data file"));
+    }
     let rel = Path::new(path);
     let inside = rel
         .components()
