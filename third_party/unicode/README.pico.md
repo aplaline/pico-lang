@@ -8,5 +8,5 @@ Generated from Unicode, Inc.'s data files, under the Unicode License v3 (`LICENS
   (#61), from CLDR 48 (cldr-json) by `scripts/gen-intl.py`.
 
 The compiler embeds these files (`comptime.readFile("<core>/data/…")`). A program that contains
-their data (its linker map names `pico.__uniData` or `pico.__intlCache`, the globals caching them)
+their data (its linker map names `pico.classinfo.__UniData` or `pico.classinfo.__IntlData`, the objects caching them)
 lists this license in its notices file.
