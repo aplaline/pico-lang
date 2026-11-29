@@ -5116,11 +5116,7 @@ impl Resolver {
                 let names: Vec<String> = named.iter().map(|(n, _)| n.clone()).collect();
                 let sid = self.anon_struct(&names, t.span);
                 let args: Vec<Ty> = named.into_iter().map(|(_, t)| t).collect();
-                Ty::Struct(
-                    sid,
-                    self.structs[sid.0 as usize].name.clone().into(),
-                    args.into(),
-                )
+                self.structs[sid.0 as usize].ty_with(sid, args.into())
             }
             ast::TypeKind::Immutable(inner) => Ty::Immutable(Box::new(self.resolve_type(inner))),
             ast::TypeKind::Error => Ty::Error,
@@ -5131,15 +5127,16 @@ impl Resolver {
         }
     }
 
-    /// The anonymous struct with these field names (sorted, distinct; #53), made on first use:
-    /// generic, with one type parameter per field, so `{ a: int }` is `{a}<int>`. Two
-    /// anonymous object types are the same type when their names and field types are.
+    /// The anonymous object type with these field names (sorted, distinct; #53), made on first
+    /// use: a generic class with one type parameter per field, so `{ a: int }` is
+    /// `{a}<int>`. Two anonymous object types are the same type when their names and field
+    /// types are; being a class, an object is shared, as in JavaScript, not copied.
     pub(crate) fn anon_struct(&mut self, names: &[String], span: Span) -> StructId {
         if let Some(id) = self.anon_structs.get(names) {
             return *id;
         }
         let id = StructId(self.structs.len() as u32);
-        let mut def = StructDef::new(format!("{{{}}}", names.join(", ")), span, false);
+        let mut def = StructDef::new(format!("{{{}}}", names.join(", ")), span, true);
         for (i, n) in names.iter().enumerate() {
             def.generics.push(TypeParam {
                 name: format!("<{n}>"),
