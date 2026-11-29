@@ -7,6 +7,8 @@
 // Under Node.js, `node __PICO_BASE__.js` runs the program and exits with its exit code.
 
 const WASM = new URL("./__PICO_WASM__", import.meta.url);
+/** `std/crypto`'s companion module (#78: Mbed TLS on linear memory), or `null`. */
+const CRYPTO = __PICO_CRYPTO__;
 const FILE = __PICO_FILE__;
 const isNode = typeof process === "object" && !!process?.versions?.node;
 
@@ -73,8 +75,55 @@ async function sinks(options) {
   return { out: make(1, options.stdout), err: make(2, options.stderr) };
 }
 
+/** The crypto companion's instance: its few WASI calls (random bytes, the clock) answered
+ * here. */
+async function cryptoInstance(source) {
+  const module = await compile(source ?? new URL(CRYPTO, import.meta.url));
+  let memory;
+  const wasi = {
+    random_get(p, n) {
+      const b = new Uint8Array(memory.buffer, p, n);
+      for (let off = 0; off < n; off += 65536) crypto.getRandomValues(b.subarray(off, Math.min(n, off + 65536)));
+      return 0;
+    },
+    clock_time_get(id, precision, p) {
+      const ns = id === 0 ? BigInt(Date.now()) * 1000000n : BigInt(Math.round(performance.now() * 1e6));
+      new DataView(memory.buffer).setBigUint64(p, ns, true);
+      return 0;
+    },
+    proc_exit(code) {
+      throw new Error(`the crypto module exited (${code})`);
+    },
+    // (wasi-libc's start-up asks for preopened directories, arguments and environment.)
+    fd_prestat_get: () => 8, // EBADF: none
+    args_sizes_get(c, s) {
+      const v = new DataView(memory.buffer);
+      v.setUint32(c, 0, true);
+      v.setUint32(s, 0, true);
+      return 0;
+    },
+    environ_sizes_get(c, s) {
+      const v = new DataView(memory.buffer);
+      v.setUint32(c, 0, true);
+      v.setUint32(s, 0, true);
+      return 0;
+    },
+  };
+  const imports = {};
+  for (const imp of WebAssembly.Module.imports(module)) {
+    if (imp.kind !== "function") continue;
+    const ns = (imports[imp.module] ??= {});
+    ns[imp.name] = (imp.module === "wasi_snapshot_preview1" && wasi[imp.name]) || (() => 52); // ENOSYS
+  }
+  const instance = await WebAssembly.instantiate(module, imports);
+  memory = instance.exports.memory;
+  return instance.exports;
+}
+
 export default async function init(options = {}) {
   const module = await compile(options.module);
+  const cx = CRYPTO ? await cryptoInstance(options.cryptoModule) : null;
+  let cryptoErr = 0n;
   const { out, err } = await sinks(options);
   const enc = new TextEncoder();
   const dec = new TextDecoder();
@@ -397,8 +446,59 @@ export default async function init(options = {}) {
     });
   }
 
+  /** Weak references (#78): an ephemeron's value lives in `ephemerons` under its key, so it's
+   * held only while the key is (a value that refers to its key doesn't keep it). */
+  const ephemerons = new WeakMap();
+  const weakNew = (x) => (x === null || x === undefined ? null : new WeakRef(x));
+  const weakGet = (w) => (w instanceof WeakRef ? (w.deref() ?? null) : (w ?? null));
   const pico = {
     ...fmtSpec,
+    weak_new: weakNew,
+    weak_get: weakGet,
+    eph_new(w, v) {
+      const k = weakGet(w);
+      const token = { w };
+      if (k !== null && typeof k === "object") {
+        let m = ephemerons.get(k);
+        if (!m) ephemerons.set(k, (m = new WeakMap()));
+        m.set(token, v);
+      }
+      return token;
+    },
+    eph_get(token) {
+      if (!token) return null;
+      const k = weakGet(token.w);
+      if (k === null) return null;
+      const v = ephemerons.get(k)?.get(token);
+      return v === undefined ? null : v;
+    },
+    gc_collect: () => globalThis.gc?.(),
+    /** A `std/crypto` operation in the companion module: the bytes in, the result out. */
+    crypto_op(op, arr, n) {
+      if (!cx) throw new Error("std/crypto: the crypto module wasn't built");
+      const p = cx.malloc(Math.max(n, 1));
+      const cell = cx.malloc(8);
+      new DataView(cx.memory.buffer).setBigUint64(cell, 0n, true);
+      let b = new Uint8Array(cx.memory.buffer, p, n);
+      for (let i = 0; i < n; i++) b[i] = ex.str_byte(arr, i);
+      const e = cx.pico_crypto_op(op, p, n, cell, cell + 4);
+      cx.free(p);
+      const v = new DataView(cx.memory.buffer);
+      const out = v.getUint32(cell, true);
+      const len = v.getUint32(cell + 4, true);
+      cx.free(cell);
+      if (e !== 0n) {
+        cryptoErr = e;
+        if (out) cx.free(out);
+        return null;
+      }
+      b = new Uint8Array(cx.memory.buffer, out, len);
+      const r = ex.str_new(len);
+      for (let i = 0; i < len; i++) ex.str_put(r, i, b[i]);
+      if (out) cx.free(out);
+      return r;
+    },
+    crypto_err: () => cryptoErr,
     js_op: (op, a, b, c, s, t) => BigInt(jsOp(op, Number(a), Number(b), Number(c), s, t)),
     js_text: (h) => mk(String(val(Number(h)))),
     print_str: (r) => out.put(str(r)),

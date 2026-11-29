@@ -127,7 +127,23 @@ pub fn build_gc(mir: &Program, out: &Path, packages: &[String]) -> Result<(), St
             g.export(e);
         }
     }
+    // `std/crypto` runs in a companion module (#78): Mbed TLS needs linear memory.
+    let uses_crypto = {
+        let live = pico_mir::mir::live_functions(mir);
+        mir.fns
+            .iter()
+            .zip(&live)
+            .any(|(f, l)| *l && f.name == "__cryptoOp")
+    };
+    let crypto = if uses_crypto {
+        let path = f.wasm.with_extension("crypto.wasm");
+        crate::link::link_crypto_wasm(&path)?;
+        format!("{:?}", path.file_name().unwrap_or_default().to_string_lossy())
+    } else {
+        "null".to_string()
+    };
     let glue = GLUE_GC
+        .replace("__PICO_CRYPTO__", &crypto)
         .replace("__PICO_WASM__", &wasm)
         .replace("__PICO_BASE__", base)
         .replace("__PICO_FILE__", &format!("{:?}", mir.file))

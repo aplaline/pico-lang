@@ -41,6 +41,14 @@ fn unsupported<T>(what: impl std::fmt::Display) -> R<T> {
 /// The marker the golden harness looks for (such programs are pending, not failing).
 pub const UNSUPPORTED: &str = "not supported by the WasmGC backend yet";
 
+/// What the WasmGC backend can't do by design (#78): linear memory (raw pointers, C).
+fn needs_linear_memory<T>(what: impl std::fmt::Display) -> R<T> {
+    Err(format!(
+        "{what} needs linear memory, which the WasmGC backend doesn't have: build for a native \
+         target, wasm32-wasi, or wasm32-browser without `PICO_BACKEND=wasmgc`"
+    ))
+}
+
 /// Placeholder for values of types this backend can't represent yet.
 const ANYREF: ValType = ValType::Ref(RefType::ANYREF);
 
@@ -91,6 +99,17 @@ const IMPORTS: &[(&str, &[ValT], &[ValT])] = &[
     ("fill_random", &[ValT::Str], &[]),
     ("parse_f64", &[ValT::Str], &[ValT::F64]),
     ("ref_id", &[ValT::Any], &[ValT::I64]),
+    // Weak references (#78): a `WeakRef` of a target (or `null`), its target (or `null`); an
+    // ephemeron's token for a value held under a key's `WeakRef`, and the value.
+    ("weak_new", &[ValT::Any], &[ValT::Any]),
+    ("weak_get", &[ValT::Any], &[ValT::Any]),
+    ("eph_new", &[ValT::Any, ValT::Any], &[ValT::Any]),
+    ("eph_get", &[ValT::Any], &[ValT::Any]),
+    ("gc_collect", &[], &[]),
+    // `std/crypto` (#78): operation `op` on `n` packed bytes in the companion module; the
+    // result's bytes, or `null` and the error (`crypto_err`).
+    ("crypto_op", &[ValT::I64, ValT::Str, ValT::I32], &[ValT::Str]),
+    ("crypto_err", &[], &[ValT::I64]),
     ("math", &[ValT::I32, ValT::F64, ValT::F64], &[ValT::F64]),
     // std/js (`__io` 150–168 but 163, decision 259): op, a, b, c, s, t.
     (
@@ -509,6 +528,10 @@ enum Def {
         /// Per field: stored as `anyref` (a generic class's field whose type comes from a type
         /// parameter and is a reference: instances that differ only there share the type).
         erased: Vec<bool>,
+        /// Per field (#78): 1 a `@weak` one (a JavaScript `WeakRef`), 2 an `@ephemeron` one
+        /// (a token whose value a JavaScript `WeakMap` holds under the struct's weak key);
+        /// stored as `anyref`.
+        weak: Vec<u8>,
     },
     /// A GC array of `E`: a fixed array, or a growable array's storage.
     Raw(ValType),
@@ -671,6 +694,32 @@ impl<'p> Gen<'p> {
         }
     }
 
+    /// Field `i` of struct type `idx` (with a class's vtable field counted): 1 weak, 2 an
+    /// ephemeron, 0 neither (#78).
+    fn weak_field(&self, idx: u32, i: u32) -> u8 {
+        let r = self.reg.borrow();
+        match r.defs.get(idx as usize - 1) {
+            Some(Def::Struct { weak, class, .. }) => (i as usize)
+                .checked_sub(*class as usize)
+                .and_then(|k| weak.get(k).copied())
+                .unwrap_or(0),
+            _ => 0,
+        }
+    }
+
+    /// The struct's weak field (the key an ephemeron's value is held under), with a class's
+    /// vtable field counted.
+    fn weak_key_field(&self, idx: u32) -> Option<u32> {
+        let r = self.reg.borrow();
+        match r.defs.get(idx as usize - 1) {
+            Some(Def::Struct { weak, class, .. }) => weak
+                .iter()
+                .position(|w| *w == 1)
+                .map(|k| (k + *class as usize) as u32),
+            _ => None,
+        }
+    }
+
     /// The type index of a struct, class, tuple or range type.
     fn struct_type(&self, t: &Ty) -> u32 {
         let t = t.erase();
@@ -704,13 +753,38 @@ impl<'p> Gen<'p> {
                         base_args.clone().into(),
                     ))
                 });
+                // Weak fields (#78): JavaScript's weak references hold them (references only:
+                // an ephemeron's number can't keep anything alive).
+                let weak: Vec<u8> = fields
+                    .iter()
+                    .enumerate()
+                    .map(|(i, ft)| {
+                        // (By the type alone: asking for a field's wasm type would build the
+                        // struct being built, for a class that refers to itself.)
+                        let is_ref = !no_value(ft)
+                            && !matches!(
+                                ft.erase(),
+                                Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Char
+                            );
+                        if !is_ref {
+                            0
+                        } else if layout.weak.get(i).copied().unwrap_or(false) {
+                            1
+                        } else if layout.ephemeron.get(i).copied().unwrap_or(false) {
+                            2
+                        } else {
+                            0
+                        }
+                    })
+                    .collect();
                 let erased: Vec<bool> = layout
                     .fields
                     .iter()
                     .zip(&fields)
                     .enumerate()
                     .map(|(i, ((_, declared), ft))| {
-                        base_idx.is_some_and(|b| self.erased_field(b, i as u32 + 1))
+                        weak[i] != 0
+                            || base_idx.is_some_and(|b| self.erased_field(b, i as u32 + 1))
                             || generic
                                 && declared != ft
                                 && !matches!(
@@ -734,6 +808,7 @@ impl<'p> Gen<'p> {
                 self.register(key, |_| Def::Struct {
                     fields,
                     erased,
+                    weak,
                     class: is_class,
                     base: base_idx,
                     is_final: !is_class,
@@ -741,6 +816,7 @@ impl<'p> Gen<'p> {
             }
             Ty::Tuple(ts) => self.register(Key::Ty(t.clone()), |_| Def::Struct {
                 erased: vec![false; ts.len()],
+                weak: vec![0; ts.len()],
                 fields: ts.clone(),
                 base: None,
                 is_final: true,
@@ -748,6 +824,7 @@ impl<'p> Gen<'p> {
             }),
             Ty::Range(it) => self.register(Key::Ty(t.clone()), |_| Def::Struct {
                 erased: vec![false; 3],
+                weak: vec![0; 3],
                 fields: vec![Ty::Int(*it); 3],
                 base: None,
                 is_final: true,
@@ -1138,6 +1215,37 @@ impl<'p> Gen<'p> {
                     .global_set(j)
                     .local_get(text)
                     .global_set(j + 2);
+                s.end();
+            }
+            // `std/crypto` operation `a` on `c` bytes at `b`, in the companion module (#78): r a
+            // new buffer with the result (r2 its length), or -1 (r2 the error).
+            140 => {
+                let buf = self.buf_fn()?;
+                let bytes = self.buf_bytes_fn();
+                let res = fx.tmp(4_000_002, str_ref());
+                self.operand(fx, s, &args[1])?;
+                self.operand(fx, s, &args[2])?;
+                s.call(bytes);
+                self.operand(fx, s, &args[3])?;
+                s.i32_wrap_i64();
+                s.call(import_index("crypto_op")).local_tee(res).ref_is_null();
+                s.if_(BlockType::Empty);
+                s.i64_const(-1).global_set(j);
+                s.call(import_index("crypto_err")).global_set(j + 1);
+                s.else_();
+                s.local_get(res).array_len().i64_extend_i32_u().global_set(j + 1);
+                s.i64_const(1)
+                    .global_get(j + 1)
+                    .i64_const(0)
+                    .i64_const(0)
+                    .call(buf)
+                    .global_set(j);
+                s.global_get(j)
+                    .call(bytes)
+                    .i32_const(0)
+                    .local_get(res)
+                    .i32_const(0);
+                s.global_get(j + 1).i32_wrap_i64().array_copy(STR, STR);
                 s.end();
             }
             // The bundled tz database's zone `s` (r: a buffer, or -1; r2: its size).
@@ -2588,6 +2696,16 @@ impl<'p> Gen<'p> {
             match self.proj_prefix(fx, s, &cur, pr)? {
                 Access::Field(idx, i) => {
                     s.struct_get(idx, i);
+                    // A weak field: its target, or `null` once collected (#78).
+                    match self.weak_field(idx, i) {
+                        1 => {
+                            s.call(import_index("weak_get"));
+                        }
+                        2 => {
+                            s.call(import_index("eph_get"));
+                        }
+                        _ => {}
+                    }
                     // An erased field: back to its type (this access's: instances share it).
                     if self.erased_field(idx, i)
                         && let Some(ValType::Ref(r)) = self.wasm_ty(&self.proj_ty(&cur, pr)?)
@@ -2775,10 +2893,35 @@ impl<'p> Gen<'p> {
         }
         self.load(fx, s, &parent, false)?;
         match self.proj_prefix(fx, s, &parent_ty, last)? {
-            Access::Field(idx, i) => {
-                value(self, fx, s)?;
-                s.struct_set(idx, i);
-            }
+            Access::Field(idx, i) => match self.weak_field(idx, i) {
+                1 => {
+                    value(self, fx, s)?;
+                    s.call(import_index("weak_new"));
+                    s.struct_set(idx, i);
+                }
+                2 => {
+                    // (Held under the struct's weak key, which is set first.)
+                    match self.weak_key_field(idx) {
+                        Some(k) => {
+                            self.load(fx, s, &parent, false)?;
+                            s.struct_get(idx, k);
+                        }
+                        None => {
+                            s.ref_null(HeapType::Abstract {
+                                shared: false,
+                                ty: wasm_encoder::AbstractHeapType::Any,
+                            });
+                        }
+                    }
+                    value(self, fx, s)?;
+                    s.call(import_index("eph_new"));
+                    s.struct_set(idx, i);
+                }
+                _ => {
+                    value(self, fx, s)?;
+                    s.struct_set(idx, i);
+                }
+            },
             Access::Elem(raw) => {
                 value(self, fx, s)?;
                 s.array_set(raw);
@@ -2978,6 +3121,9 @@ impl<'p> Gen<'p> {
         loc: mir::Loc,
     ) -> R<Option<()>> {
         match rv {
+            Rvalue::PtrOffset(..) | Rvalue::RawArenaAlloc(..) | Rvalue::FnAddr(_) => {
+                return needs_linear_memory("a raw pointer (`unsafe` code)");
+            }
             Rvalue::Use(o) => {
                 self.operand(fx, s, o)?;
             }
@@ -5021,7 +5167,7 @@ impl<'p> Gen<'p> {
                 match callee {
                     Callee::Fn(f) => {
                         if self.p.externs.iter().any(|(e, _)| e == f) {
-                            return unsupported("extern \"C\" functions");
+                            return needs_linear_memory("an `extern \"C\"` function");
                         }
                         let callee_fn = &self.p.fns[f.0 as usize];
                         for (a, p) in args.iter().zip(&callee_fn.params) {
@@ -5050,11 +5196,18 @@ impl<'p> Gen<'p> {
                             s.call(import_index("print_nl"));
                         }
                     }
+                    // A full collection where the host offers one (Node.js with `--expose-gc`);
+                    // JavaScript's weak references clear between jobs (#78).
+                    Callee::Builtin(Builtin::GcCollect) => {
+                        s.call(import_index("gc_collect"));
+                    }
                     Callee::Builtin(
-                        Builtin::GcCollect
-                        | Builtin::GcCollectYoung
-                        | Builtin::GcPause
-                        | Builtin::GcResume,
+                        Builtin::GcCollectYoung | Builtin::GcPause | Builtin::GcResume,
+                    ) => {}
+                    // Arenas are plain allocation here (#78): the host collects what an
+                    // `arena { }` made (no arena memory, so no escape check either).
+                    Callee::Builtin(
+                        Builtin::ArenaEnter | Builtin::ArenaExit | Builtin::ArenaExitRescue,
                     ) => {}
                     Callee::Builtin(Builtin::ClockMs) => {
                         s.call(import_index("clock_ms"));
@@ -5130,7 +5283,7 @@ impl<'p> Gen<'p> {
                             119 => {
                                 s.i64_const(0);
                             }
-                            130 | 131 | 132 | 105 | 113 | 114 | 125 | 134 | 135 | 136 | 137 => {
+                            130 | 131 | 132 | 140 | 105 | 113 | 114 | 125 | 134 | 135 | 136 | 137 => {
                                 self.io_job(fx, s, op, args)?;
                                 s.i64_const(1);
                             }
@@ -5242,7 +5395,7 @@ impl<'p> Gen<'p> {
                         }
                         self.call_result(fx, s, dest.as_ref(), &ret)?;
                     }
-                    Callee::CPointer => return unsupported("calling a C function pointer"),
+                    Callee::CPointer => return needs_linear_memory("calling a C function pointer"),
                     Callee::Indirect => {
                         let ft = self.operand_ty(fx, &args[0])?;
                         let Ty::Fn(ps, ret, _) = ft.erase() else {
