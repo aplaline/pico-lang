@@ -24,43 +24,49 @@ global @g18: Map<string, __Zone>? // __zoneCache
 global @g19: Performance // performance
 global @g20: __IntlData? // __intlCache
 global @g21: __Xoshiro128? // __mathRng
-global @g22: Crypto // crypto
-global @g23: i64 // i
-global @g24: string // s
-global @g25: i64 // again
-global @g26: i64 // Uint8Array.BYTES_PER_ELEMENT
-global @g27: i64 // Int32Array.BYTES_PER_ELEMENT
-global @g28: i64 // Uint32Array.BYTES_PER_ELEMENT
-global @g29: i64 // Float32Array.BYTES_PER_ELEMENT
-global @g30: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g22: string // __ED25519_SPKI
+global @g23: string // __ED25519_PKCS8
+global @g24: string // __X25519_SPKI
+global @g25: string // __X25519_PKCS8
+global @g26: string // __P256_SPKI
+global @g27: string // __P384_SPKI
+global @g28: Crypto // crypto
+global @g29: i64 // i
+global @g30: string // s
+global @g31: i64 // again
+global @g32: i64 // Uint8Array.BYTES_PER_ELEMENT
+global @g33: i64 // Int32Array.BYTES_PER_ELEMENT
+global @g34: i64 // Uint32Array.BYTES_PER_ELEMENT
+global @g35: i64 // Float32Array.BYTES_PER_ELEMENT
+global @g36: i64 // Float64Array.BYTES_PER_ELEMENT
 
 fn Uint8Array.<static>() -> void {
   bb0:
-    @g26 = const 1_i64
+    @g32 = const 1_i64
     return
 }
 
 fn Int32Array.<static>() -> void {
   bb0:
-    @g27 = const 4_i64
+    @g33 = const 4_i64
     return
 }
 
 fn Uint32Array.<static>() -> void {
   bb0:
-    @g28 = const 4_i64
+    @g34 = const 4_i64
     return
 }
 
 fn Float32Array.<static>() -> void {
   bb0:
-    @g29 = const 4_i64
+    @g35 = const 4_i64
     return
 }
 
 fn Float64Array.<static>() -> void {
   bb0:
-    @g30 = const 8_i64
+    @g36 = const 8_i64
     return
 }
 
@@ -101,22 +107,28 @@ fn <main>() -> void {
     @g16 = const null<Map<i64, i64[]>?>
     @g17 = const null<__UniData?>
     @g18 = const null<Map<string, __Zone>?>
-    _0 = struct#141{}
+    _0 = struct#144{}
     @g19 = _0
     @g20 = const null<__IntlData?>
     @g21 = const null<__Xoshiro128?>
-    _1 = struct#155{}
-    _2 = struct#156{_1}
-    @g22 = _2
+    @g22 = const "302a300506032b6570032100"
+    @g23 = const "302e020100300506032b657004220420"
+    @g24 = const "302a300506032b656e032100"
+    @g25 = const "302e020100300506032b656e04220420"
+    @g26 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
+    @g27 = const "3076301006072a8648ce3d020106052b81040022036200"
+    _1 = struct#159{}
+    _2 = struct#160{_1}
+    @g28 = _2
     _3 = call max<i64>(const 1_i64, const 2_i64) -> bb6
   bb6:
-    @g23 = _3
+    @g29 = _3
     _4 = call max<string>(const "a", const "b") -> bb7
   bb7:
-    @g24 = _4
+    @g30 = _4
     _5 = call max<i64>(const 3_i64, const 4_i64) -> bb8
   bb8:
-    @g25 = _5
+    @g31 = _5
     goto bb9
   bb9:
     return
