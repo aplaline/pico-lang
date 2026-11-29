@@ -1,0 +1,168 @@
+// `std/intl` (spec §13.8, #61): JavaScript's `Intl.DateTimeFormat`, over CLDR 48 patterns for
+// ten locales (en, en-GB, de, fr, es, it, pl, pt, nl, ja; the formatter and its data are in
+// the core library, `<core>/intl.pi`, shared with `Date.toLocaleString`). Import it as
+// `import * as Intl from "std/intl"` to write `new Intl.DateTimeFormat(…)`.
+
+import {
+  DateTime,
+  Instant,
+  PlainDate,
+  PlainDateTime,
+  PlainMonthDay,
+  PlainTime,
+  PlainYearMonth
+} from "std/time"
+
+export { DateTimeFormatOptions }
+
+/// What a format settled on (`resolvedOptions()`).
+///
+/// @example
+/// ```ts
+/// import * as Intl from "std/intl"
+///
+/// const r = new Intl.DateTimeFormat("pl_PL", { timeZone: "Europe/Warsaw" }).resolvedOptions()
+/// println(`${r.locale} ${r.calendar} ${r.numberingSystem} ${r.timeZone}`)   // pl-PL gregory latn Europe/Warsaw
+/// ```
+export struct ResolvedDateTimeFormatOptions {
+  /// The locale used (`en-US` when none of those asked for has data).
+  locale: string
+  /// Always `"gregory"`.
+  calendar: string
+  /// Always `"latn"`.
+  numberingSystem: string
+  /// The zone instants are shown in (the local zone's id unless one was given).
+  timeZone: string
+  /// The CLDR pattern the options picked (`"MMM d, y"`), a pico extension.
+  pattern: string
+}
+
+/// A reusable date and time format for a locale (JavaScript's `Intl.DateTimeFormat`).
+///
+/// @example
+/// ```ts
+/// import * as Intl from "std/intl"
+/// import { PlainDate } from "std/time"
+///
+/// const f = new Intl.DateTimeFormat("de-DE", { dateStyle: "full", timeZone: "UTC" })
+/// println(f.format(new Date(Date.UTC(2024, 2, 10))))   // Sonntag, 10. März 2024
+/// println(f.format(PlainDate.of(2025, 1, 1)))          // Mittwoch, 1. Januar 2025
+/// const t = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "America/New_York" })
+/// println(t.format(new Date(Date.UTC(2024, 6, 4, 16, 0))))   // 12:00 PM EDT
+/// ```
+export class DateTimeFormat {
+  __f: __DateTimeFormat
+
+  /// A format for the first of `locales` with data (the environment's locale by default) with
+  /// `options` (a date by default).
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// const f = new Intl.DateTimeFormat(["xx-YY", "fr-FR"], { month: "long", year: "numeric", timeZone: "UTC" })
+  /// println(f.format(new Date(Date.UTC(2024, 6, 1))))   // juillet 2024
+  /// ```
+  constructor(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null) {
+    this.__f = new __DateTimeFormat(__intlPick(locales), options, "any", "date")
+  }
+
+  /// `d` (now by default) formatted: a `Date` or `Instant` in the format's zone (the local zone
+  /// unless `timeZone`), a `DateTime` in its own zone (unless `timeZone`), and the plain types
+  /// as their wall-clock fields (zone fields then show `GMT`).
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  /// import { DateTime, PlainTime } from "std/time"
+  ///
+  /// const f = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit" })
+  /// println(f.format(PlainTime.of(18, 30)))                                   // 18:30
+  /// println(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, "Asia/Tokyo")))     // 09:15
+  /// ```
+  public format(
+    d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null
+  ): string {
+    const f = this.__f
+    match (d) {
+      null => return this.format(new Date()),
+      x: Date => {
+        const t = x.getTime()
+        if (t != t) return "Invalid Date"
+        const ms = Math.floor(t) as int
+        return __intlFormatInstant(f, __floorDiv(ms, 1000), __floorMod(ms, 1000) * 1000000, null)
+      },
+      x: Instant => return __intlFormatInstant(f, x.__s, x.__ns, null),
+      x: DateTime => return __intlFormatInstant(
+        f,
+        x.instant.epochSeconds,
+        x.nanosecond,
+        x.zone.__zone
+      ),
+      x: PlainDate => return __intlFormatPlain(f, x.year, x.month, x.day, 0, 0, 0, 0),
+      x: PlainDateTime => return __intlFormatPlain(
+        f,
+        x.year,
+        x.month,
+        x.day,
+        x.hour,
+        x.minute,
+        x.second,
+        x.nanosecond
+      ),
+      x: PlainTime => return __intlFormatPlain(
+        f,
+        1970,
+        1,
+        1,
+        x.hour,
+        x.minute,
+        x.second,
+        x.nanosecond
+      ),
+      x: PlainYearMonth => return __intlFormatPlain(f, x.year, x.month, 1, 0, 0, 0, 0),
+      x: PlainMonthDay => return __intlFormatPlain(f, 1972, x.month, x.day, 0, 0, 0, 0),
+    }
+  }
+
+  /// The locale, calendar, numbering system, zone and pattern this format uses.
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// const r = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).resolvedOptions()
+  /// println(`${r.locale} ${r.timeZone} ${r.pattern}`)   // en-US UTC MMM d, y
+  /// ```
+  public resolvedOptions(): ResolvedDateTimeFormatOptions {
+    const f = this.__f
+    return ResolvedDateTimeFormatOptions {
+      locale: f.locale,
+      calendar: "gregory",
+      numberingSystem: "latn",
+      timeZone: f.timeZone ?? __localZone().id,
+      pattern: f.pattern,
+    }
+  }
+
+  /// Those of `locales` that have data, canonicalized (`pl_pl` is `pl-PL`).
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// println(Intl.DateTimeFormat.supportedLocalesOf(["pl_pl", "xx", "en-AU"]).join(" "))   // pl-PL en-AU
+  /// ```
+  public static supportedLocalesOf(locales: string | string[]): string[] {
+    const list = match (locales) {
+      s: string => [s],
+      l: string[] => l,
+    }
+    const out: string[] = []
+    for (const l of list) {
+      const r = __intlResolve(l)
+      if (r[0] != "en-US" || l.toLowerCase().startsWith("en")) out.push(r[0])
+    }
+    return out
+  }
+}

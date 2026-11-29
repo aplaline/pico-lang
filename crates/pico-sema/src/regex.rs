@@ -21,6 +21,8 @@ pub fn validate(pattern: &str, flags: &str) -> Result<(), String> {
         names: Vec::new(),
         refs: Vec::new(),
         max_backref: 0,
+        unicode: flags.contains('u') || flags.contains('v'),
+        vmode: flags.contains('v'),
     };
     p.parse()
         .map_err(|m| format!("Invalid regular expression: /{src}/{flags}: {m}"))
@@ -33,6 +35,10 @@ struct Parser {
     names: Vec<String>,
     refs: Vec<String>,
     max_backref: i64,
+    /// `u` or `v`: `\p{…}` is a property (#62).
+    unicode: bool,
+    /// `v`: class set expressions.
+    vmode: bool,
 }
 
 type R<T> = Result<T, &'static str>;
@@ -274,6 +280,10 @@ impl Parser {
         let ch = char::from_u32(c as u32).unwrap_or('\0');
         Ok(Some(match ch {
             'd' | 'D' | 'w' | 'W' | 's' | 'S' => return Ok(None),
+            'p' | 'P' if self.unicode => {
+                self.property()?;
+                return Ok(None);
+            }
             'n' => 10,
             'r' => 13,
             't' => 9,
@@ -320,6 +330,49 @@ impl Parser {
         }))
     }
 
+    /// `{Name}` or `{Name=Value}` after `\p` (as `__RParser.property`).
+    fn property(&mut self) -> R<()> {
+        use crate::unicode_names::{BINARY, GC, SCRIPTS};
+        if !self.eat('{') {
+            return Err("Invalid property name");
+        }
+        let (mut name, mut value, mut eq) = (String::new(), String::new(), false);
+        loop {
+            let c = self.peek();
+            if c < 0 {
+                return Err("Invalid property name");
+            }
+            self.i += 1;
+            let ch = char::from_u32(c as u32).unwrap_or('\0');
+            if ch == '}' {
+                break;
+            }
+            if ch == '=' && !eq {
+                eq = true;
+                continue;
+            }
+            if !(ch.is_ascii_alphanumeric() || ch == '_') {
+                return Err("Invalid property name");
+            }
+            if eq { value.push(ch) } else { name.push(ch) }
+        }
+        let has = |list: &[&str], n: &str| list.binary_search(&n).is_ok();
+        let ok = if eq {
+            match name.as_str() {
+                "General_Category" | "gc" => has(GC, &value),
+                "Script" | "sc" | "Script_Extensions" | "scx" => has(SCRIPTS, &value),
+                _ => false,
+            }
+        } else {
+            has(GC, &name) || has(BINARY, &name)
+        };
+        if ok {
+            Ok(())
+        } else {
+            Err("Invalid property name")
+        }
+    }
+
     fn escape(&mut self) -> R<Atom> {
         let c = self.peek();
         if c == 'b' as i64 || c == 'B' as i64 {
@@ -345,6 +398,13 @@ impl Parser {
     }
 
     fn char_class(&mut self) -> R<()> {
+        if self.vmode {
+            let neg = self.eat('^');
+            if self.class_set_contents()? && neg {
+                return Err("Negated character class may contain strings");
+            }
+            return Ok(());
+        }
         self.eat('^');
         loop {
             let c = self.peek();
@@ -371,6 +431,104 @@ impl Parser {
                 }
             }
         }
+    }
+
+    fn is_op(&self, op: char) -> bool {
+        self.peek() == op as i64 && self.p.get(self.i + 1) == Some(&(op as i64))
+    }
+
+    /// A `v`-mode class's operands up to `]` (as `__RParser.classSetContents`); whether it may
+    /// contain strings.
+    fn class_set_contents(&mut self) -> R<bool> {
+        if self.eat(']') {
+            return Ok(false);
+        }
+        let mut strings = self.class_set_operand()?;
+        let op = if self.is_op('&') {
+            '&'
+        } else if self.is_op('-') {
+            '-'
+        } else {
+            '\0'
+        };
+        loop {
+            if self.eat(']') {
+                return Ok(strings);
+            }
+            if self.peek() < 0 {
+                return Err("Unterminated character class");
+            }
+            if op == '\0' {
+                if self.is_op('&') || self.is_op('-') {
+                    return Err("Invalid set operation in character class");
+                }
+                strings |= self.class_set_operand()?;
+            } else {
+                if !self.is_op(op) {
+                    return Err("Invalid set operation in character class");
+                }
+                self.i += 2;
+                let b = self.class_set_operand()?;
+                // (An intersection keeps strings both have; a subtraction those of the left.)
+                if op == '&' {
+                    strings &= b;
+                }
+            }
+        }
+    }
+
+    fn class_set_operand(&mut self) -> R<bool> {
+        let c = self.peek();
+        if c < 0 {
+            return Err("Unterminated character class");
+        }
+        if c == '[' as i64 {
+            self.i += 1;
+            let neg = self.eat('^');
+            let strings = self.class_set_contents()?;
+            if neg && strings {
+                return Err("Negated character class may contain strings");
+            }
+            return Ok(strings && !neg);
+        }
+        if c == '\\' as i64 && self.p.get(self.i + 1) == Some(&('q' as i64)) {
+            self.i += 2;
+            if !self.eat('{') {
+                return Err("Invalid escape");
+            }
+            let (mut len, mut strings) = (0, false);
+            loop {
+                let d = self.peek();
+                if d < 0 {
+                    return Err("Unterminated character class");
+                }
+                self.i += 1;
+                if d == '}' as i64 || d == '|' as i64 {
+                    strings |= len != 1;
+                    len = 0;
+                    if d == '}' as i64 {
+                        return Ok(strings);
+                    }
+                    continue;
+                }
+                if d == '\\' as i64 && self.escape_char(true)?.is_none() {
+                    return Err("Invalid escape");
+                }
+                len += 1;
+            }
+        }
+        let lo = self.class_atom()?;
+        if lo.is_some() && self.peek() == '-' as i64 && !self.is_op('-') {
+            self.i += 1;
+            match (lo, self.class_atom()?) {
+                (Some(lo), Some(hi)) if hi < lo => {
+                    return Err("Range out of order in character class");
+                }
+                (Some(_), Some(_)) => {}
+                _ => return Err("Invalid character class"),
+            }
+        }
+        Ok(false)
     }
 
     fn class_atom(&mut self) -> R<Option<i64>> {
@@ -403,6 +561,41 @@ mod tests {
             r"\u{1F600}\x41\cJ",
         ] {
             assert_eq!(validate(p, "gimsuy"), Ok(()), "{p}");
+        }
+    }
+
+    #[test]
+    fn unicode_properties_and_v_sets() {
+        for (p, f) in [
+            (r"\p{L}", "u"),
+            (r"\p{Letter}", "u"),
+            (r"\p{gc=Lu}", "u"),
+            (r"\p{Script=Greek}", "u"),
+            (r"\p{scx=Hira}", "u"),
+            (r"\P{Alphabetic}", "u"),
+            (r"[\p{L}--[a-z]]", "v"),
+            (r"[\p{L}&&\p{ASCII}]", "v"),
+            (r"[[a-c][x-z]]", "v"),
+            (r"[\q{abc|d}]", "v"),
+        ] {
+            assert_eq!(validate(p, f), Ok(()), "/{p}/{f}");
+        }
+        for (p, f, why) in [
+            (r"\p{Nope}", "u", "Invalid property name"),
+            (r"\p{gc=Greek}", "u", "Invalid property name"),
+            (
+                r"[^\q{ab}]",
+                "v",
+                "Negated character class may contain strings",
+            ),
+            (
+                r"[a--b&&c]",
+                "v",
+                "Invalid set operation in character class",
+            ),
+        ] {
+            let e = validate(p, f).unwrap_err();
+            assert!(e.ends_with(why), "/{p}/{f}: {e}");
         }
     }
 
