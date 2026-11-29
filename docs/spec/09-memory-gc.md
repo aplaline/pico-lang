@@ -28,7 +28,12 @@
   can be handed to JS without copying. WASI and native targets use the pico collector.
   *Interim:* LLVM can't emit WasmGC, so until pico's own WasmGC backend exists, `wasm32-browser`
   builds use linear memory with the pico collector (as on WASI). Values then cross to JS as copies
-  or handles instead of shared GC objects.
+  or handles instead of shared GC objects. On the WasmGC backend (`PICO_BACKEND=wasmgc`, #78)
+  `arena { }` is plain allocation (the host collects it; no escape check), `gc.collect()` calls
+  the host's collector where it offers one (Node.js with `--expose-gc`), `gc.stats()` is zero,
+  `gc.dumpRoots()` prints nothing, and raw pointers and `extern "C"` are compile errors (they need
+  linear memory). `std/crypto` runs Mbed TLS in a companion linear-memory module the glue loads
+  (`app.crypto.wasm`, built when the program uses it), with the same results as other builds.
 
 ## 9.3 Weak references & finalization
 These are JS-compatible: `WeakRef<T>`, `WeakMap<K, V>`, `WeakSet<T>` and `FinalizationRegistry<T>`.
@@ -56,8 +61,12 @@ registry.unregister(owner)
 - `WeakMap` values are ephemerons (#72), as in JavaScript: a value is held only while its key
   is reachable some other way, so a value that refers to its own key doesn't keep the entry,
   and a reachable key keeps its value and what that reaches (other keys included). In the
-  interpreter, which counts references, such a cycle lives on as any cycle does; in the browser
-  build, entries are held as before (the browser's collector has no hook for them).
+  interpreter, which counts references, such a cycle lives on as any cycle does.
+- On the WasmGC backend (#78) they're JavaScript's: a `@weak` field holds a `WeakRef`, an
+  ephemeron's value lives in a `WeakMap` under its key, and finalization polls them. A
+  JavaScript `WeakRef` keeps its target until the job that made or read it ends, so a target is
+  seen to go only after an `await` (a timer, an event), never within one synchronous stretch of
+  code.
 - A popped array element isn't kept alive by the array (#72).
 - Until there is an event loop (§10), the due finalization callbacks run once the entry
   module's top-level code has finished (after a full collection); a program without a

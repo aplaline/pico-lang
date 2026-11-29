@@ -113,6 +113,23 @@ class Promise<T, E extends Throwable = never> {
     }
   }
 
+  /// Settles JavaScript promise `id` (an async `@export("js")` function's, #77) once this one
+  /// settles: the glue then reads the value (`__jsValue`), or rejects with the error.
+  public __jsSettle(id: int): void {
+    this.__onSettle(() => {
+      if (this.state == 1) {
+        __io(146, id, 0, 0, "", "");
+      } else {
+        __io(147, id, 0, 0, "Error", this.error?.message ?? "");
+      }
+    })
+  }
+
+  /// A fulfilled promise's value, for the glue (#77).
+  public __jsValue(): T {
+    return this.values[0]
+  }
+
   /// Runs `k` (as a microtask) once settled.
   public __onSettle(k: () => void): void {
     this.handled = true

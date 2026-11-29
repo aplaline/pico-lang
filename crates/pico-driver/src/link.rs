@@ -245,6 +245,44 @@ pub fn link_browser(
     )
 }
 
+/// The WasmGC build's companion for `std/crypto` (#69, #78): Mbed TLS, Ed25519 and
+/// `pico_crypto.c` as a linear-memory module of their own, which the glue loads next to the
+/// program and calls with the bytes of each operation (`pico_crypto_op`, `malloc`, `free`).
+/// The same code as every other build, so the results are the same.
+pub fn link_crypto_wasm(wasm: &Path) -> Result<(), String> {
+    let t = Target::parse("wasm32-browser").expect("a target");
+    let cc = clang()?;
+    let wasi = crate::wasi::libc(t, cc)?;
+    let runtime = runtime_objects(t, &crate::wasi::runtime_libc_for(cc, true))?;
+    let builtins = crate::builtins::objects(t, cc)?;
+    let crypto: Vec<PathBuf> = runtime
+        .lazy
+        .iter()
+        .filter(|p| p.file_name().is_some_and(|n| n == "pico_crypto.o"))
+        .cloned()
+        .collect();
+    if crypto.is_empty() {
+        return Err("the runtime has no pico_crypto.o".into());
+    }
+    let mut args: Vec<String> = vec![
+        "--no-entry".into(),
+        "--gc-sections".into(),
+        "--strip-debug".into(),
+        "--export=pico_crypto_op".into(),
+        "--export=malloc".into(),
+        "--export=free".into(),
+        "-o".into(),
+        wasm.display().to_string(),
+    ];
+    args.extend(paths(&crypto));
+    for group in [&runtime.lazy, &wasi.lib, &builtins] {
+        args.push("--start-lib".into());
+        args.extend(paths(group));
+        args.push("--end-lib".into());
+    }
+    pico_lld::link_wasm(&args).map_err(|e| format!("linking the crypto module failed:\n{e}"))
+}
+
 /// The runtime's `main` (`pico_main.c`), for links that must take it whatever else is lazy.
 fn main_object(runtime: &RuntimeObjects) -> Vec<PathBuf> {
     runtime

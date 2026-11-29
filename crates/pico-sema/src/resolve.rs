@@ -652,11 +652,13 @@ impl Resolver {
                     "write `export function`",
                 );
             }
-            if !f.generics.is_empty() || f.flags.is_async || f.flags.generator {
+            // (An async function goes to JavaScript as one returning a promise, #77.)
+            let is_async = f.flags.is_async && abi == ExportAbi::C;
+            if !f.generics.is_empty() || is_async || f.flags.generator {
                 self.error(
                     codes::EXPORT_TYPE,
                     dec.span,
-                    "generic, async and generator functions can't be `@export`ed yet",
+                    "generic and generator functions (and, to C, async ones) can't be `@export`ed",
                     "export a plain function",
                 );
             }
