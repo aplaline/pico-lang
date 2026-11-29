@@ -147,8 +147,8 @@ pub(crate) fn write(
     if uses_unicode_data(&text) {
         parts.push(Part::Unicode);
     }
-    // (The global caching the tables, as for the Unicode data.)
-    if text.contains("pico.__encCache") {
+    // (The class info of the object caching the tables, as for the Unicode data.)
+    if text.contains("pico.classinfo.__EncData") {
         parts.push(Part::WhatwgEncoding);
     }
     parts.sort();
@@ -157,11 +157,11 @@ pub(crate) fn write(
         .map_err(|e| format!("cannot write {}: {e}", notices.display()))
 }
 
-/// Whether the program has the Unicode data (#61, #62): the map names the global caching it
-/// (the functions reading the data use it, inlined or not; dead code is gone by then, so only
-/// programs that use the data have it).
+/// Whether the program has the Unicode data (#61, #62): the map names the class info of the
+/// object caching it, which only code that reads the data creates (globals are there anyway;
+/// dead code is gone by then, so only programs that use the data have it).
 fn uses_unicode_data(map: &str) -> bool {
-    ["pico.__uniData", "pico.__intlCache"]
+    ["pico.classinfo.__UniData", "pico.classinfo.__IntlData"]
         .iter()
         .any(|sym| map.contains(sym))
 }
@@ -212,8 +212,9 @@ mod tests {
 
     #[test]
     fn unicode_data_by_its_functions() {
-        assert!(uses_unicode_data("  0x1000 0x40 4 pico.__intlCache\n"));
-        assert!(uses_unicode_data("0x2000\t_pico.__uniData\n"));
+        assert!(uses_unicode_data("  0x1000 0x40 4 pico.classinfo.__IntlData\n"));
+        assert!(uses_unicode_data("0x2000\t_pico.classinfo.__UniData\n"));
+        assert!(!uses_unicode_data("0x2000\t_pico.global.__uniData\n"));
         assert!(!uses_unicode_data("  0x1000 0x40 4 pico.__RClass.add\n"));
     }
 
