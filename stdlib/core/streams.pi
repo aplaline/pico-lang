@@ -146,6 +146,16 @@ function __byteLengthOf<T>(chunk: T): int {
 }
 
 /// How `ReadableStream.values` iterates (#63).
+///
+/// @example
+/// ```ts
+/// const s = ReadableStream.from([1, 2])
+/// const options: StreamIteratorOptions = { preventCancel: true }
+/// for await (const n of s.values(options)) {
+///   if (n == 1) break
+/// }
+/// println((await s.getReader().read()).value)   // 2
+/// ```
 struct StreamIteratorOptions {
   /// Whether to leave the stream open when a `for await` leaves early.
   preventCancel?: bool
@@ -195,6 +205,19 @@ async function __pullFrom<U, F extends Error>(
 /// A byte stream's source (#63): `type: "bytes"` and callbacks taking a
 /// `ReadableByteStreamController`; `autoAllocateChunkSize` gives default reads a buffer to fill
 /// through `byobRequest` too.
+///
+/// @example
+/// ```ts
+/// const source: UnderlyingByteSource = {
+///   type: "bytes",
+///   start: (c) => {
+///     c.enqueue(new TextEncoder().encode("ok"))
+///     c.close()
+///   },
+/// }
+/// const s = new ReadableStream<Uint8Array>(source)
+/// println((await s.getReader().read()).value?.length)   // 2
+/// ```
 struct UnderlyingByteSource {
   /// What makes it a byte source.
   type: "bytes"
