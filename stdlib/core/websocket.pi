@@ -28,6 +28,11 @@ function __rotl32(x: int, n: int): int {
 struct WebSocketOptions {
   /// Extra trusted certificates (PEM) for `wss:`, besides the system's roots.
   caCerts?: string[]
+  /// A client certificate chain (PEM) for `wss:` servers that ask for one (#68); needs
+  /// `clientKey`.
+  clientCert?: string
+  /// The private key (PEM) of `clientCert`.
+  clientKey?: string
   /// The largest message to receive, in bytes (its fragments together; #67): a bigger one
   /// closes the connection with code 1009 before it's read. No limit by default. A compressed
   /// message counts both ways: as received, and decompressed.
@@ -677,6 +682,8 @@ class WebSocket extends EventTarget {
   closed: bool = false
   tls: bool = false
   caCerts: string = ""
+  clientCert: string = ""
+  clientKey: string = ""
   /// `WebSocketOptions.maxMessageBytes` (0: no limit).
   public __maxMessageBytes: int = 0
   /// `WebSocketOptions.compress`.
@@ -756,6 +763,8 @@ class WebSocket extends EventTarget {
   ) throws TypeError {
     this.protocols = protocols
     this.caCerts = (options.caCerts ?? []).join("\n")
+    this.clientCert = options.clientCert ?? ""
+    this.clientKey = options.clientKey ?? ""
     this.__maxMessageBytes = options.maxMessageBytes ?? 0
     this.__compress = options.compress ?? true
     if (url.length == 0) {
@@ -784,7 +793,7 @@ class WebSocket extends EventTarget {
       }
       this.conn = c
       if (this.tls) {
-        await c.__startTls(0, __connectHost(u), this.caCerts)
+        await c.__startTls(0, __connectHost(u), this.caCerts, `${this.clientCert}\u{0}${this.clientKey}`)
       }
       const key = new Base64().encode(__randomBytes(16))
       let head = `GET ${u.pathname}${u.search} HTTP/1.1\r\nhost: ${u.host}\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-key: ${key}\r\nsec-websocket-version: 13\r\n`

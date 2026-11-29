@@ -446,11 +446,15 @@ TLS) and checks the server's certificate and name against the system's roots (`S
 on macOS the bundle and the Keychain's roots: its anchors and the certificates with trust
 settings in the admin and user domains, where corporate and custom roots go; `PICO_TLS_DEBUG=1`
 prints where they came from, #137); a failure is a `NetError`
-of kind `TlsError` (`TLS: certificate verification failed: …`). `RequestInit` is `{ method,
-headers, body, redirect, signal, caCerts, timeout, connectTimeout, maxBodyBytes }` (and a
+of kind `TlsError` (`TLS: certificate verification failed: …`). Connections offer HTTP/1.1
+by ALPN (#68). `RequestInit` is `{ method,
+headers, body, redirect, signal, caCerts, clientCert, clientKey, timeout, connectTimeout,
+maxBodyBytes }` (and a
 `Request` keeps them). `signal`, an `AbortSignal` as on the Web, cancels the fetch: it rejects
 with the signal's `AbortError` and closes the connection. The others are pico extensions:
-`caCerts`, extra PEM certificates to trust; `timeout`, milliseconds for the whole fetch,
+`caCerts`, extra PEM certificates to trust; `clientCert` and `clientKey`, a PEM certificate
+chain and private key for servers that ask for one (mutual TLS, #68; also `WebSocketOptions`
+for `wss:`; one without the other is a `TypeError`); `timeout`, milliseconds for the whole fetch,
 redirects and body included, and `connectTimeout`, for making each connection, TLS handshake
 included, both rejecting with an `AbortError` whose `cause` says what timed out;
 `maxBodyBytes`, the largest response body, rejecting with a `TypeError` before reading one whose
@@ -494,7 +498,10 @@ NetError>` resolves once it listens (`server.addr`). Connections stay open betwe
 a `500` response, a malformed request a `400`. Responses with a known length get
 `content-length`, stream bodies `transfer-encoding: chunked`; `HEAD` responses carry headers
 only. With `cert` and `key` (PEM texts, as in Deno: `serve({ port: 8443, cert, key }, handle)`)
-it serves HTTPS; a client that fails the handshake is disconnected.
+it serves HTTPS; a client that fails the handshake is disconnected, as is one that hasn't
+finished it within `handshakeTimeout` (milliseconds, 10 000 by default; #68). With
+`clientCaCerts` (PEM), every client must present a certificate chaining to them (mutual TLS,
+#68); the server selects HTTP/1.1 by ALPN.
 
 ### `Event`, `EventTarget`, `Blob`
 Core globals, as on the Web (#67). An `Event` has a `type` and, once dispatched, a `target`.
