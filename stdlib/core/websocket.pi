@@ -7,7 +7,7 @@
 function __randomBytes(n: int): Uint8Array {
   const job = __io(132, n, 0, 0, "", "")
   const h = __io(102, job, 0, 0, "", "")
-  __io(104, job, 0, 0, "", "");
+  __io(104, job, 0, 0, "", "")
   new Uint8Array(new ArrayBuffer(h, n, true), 0, n)
 }
 
@@ -319,7 +319,11 @@ class EventTarget {
   /// })
   /// t.dispatchEvent(new MessageEvent("hi"))
   /// ```
-  public addEventListener(type: "message", listener: (e: MessageEvent) => void, once: bool = false): void {
+  public addEventListener(
+    type: "message",
+    listener: (e: MessageEvent) => void,
+    once: bool = false
+  ): void {
     const f = (e: Event) => {
       match (e) {
         m: MessageEvent => listener(m),
@@ -337,7 +341,11 @@ class EventTarget {
   /// t.addEventListener("close", (e) => println(e.code))
   /// t.dispatchEvent(new CloseEvent(1000, "", true))   // 1000
   /// ```
-  public addEventListener(type: "close", listener: (e: CloseEvent) => void, once: bool = false): void {
+  public addEventListener(
+    type: "close",
+    listener: (e: CloseEvent) => void,
+    once: bool = false
+  ): void {
     const f = (e: Event) => {
       match (e) {
         c: CloseEvent => listener(c),
@@ -358,7 +366,9 @@ class EventTarget {
   /// t.dispatchEvent(new Event("tick"))   // (nothing)
   /// ```
   public removeEventListener(type: string, listener: (e: Event) => void): void {
-    this.remove({ type, f: listener, once: false, ev: listener, plain: null, msg: null, close: null })
+    this.remove(
+      { type, f: listener, once: false, ev: listener, plain: null, msg: null, close: null }
+    )
   }
 
   /// Stops calling a listener taking no event.
@@ -739,7 +749,11 @@ class WebSocket extends EventTarget {
   ///   println("not a ws: URL")   // not a ws: URL
   /// }
   /// ```
-  constructor(url: string, protocols: string[] = [], options: WebSocketOptions = {}) throws TypeError {
+  constructor(
+    url: string,
+    protocols: string[] = [],
+    options: WebSocketOptions = {}
+  ) throws TypeError {
     this.protocols = protocols
     this.caCerts = (options.caCerts ?? []).join("\n")
     this.__maxMessageBytes = options.maxMessageBytes ?? 0

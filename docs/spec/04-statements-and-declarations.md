@@ -9,8 +9,8 @@ const [first, second] = pair
 const { port = 8080, host = "localhost" } = opts     // defaults apply when the field is null
 ```
 `...rest` in an object pattern binds the other fields (of a struct, or the non-private fields
-of a class instance) as an anonymous object (§2): `rest` above is a `{ z: f64 }` when `point` is a
-`{ x, y, z }` (#53).
+of a class instance) as a new anonymous object (§2), a shallow copy as in JavaScript: `rest` above
+is a `{ z: f64 }` when `point` is a `{ x, y, z }` (#53).
 
 There's no `var` and no hoisting, and every binding is block-scoped. Using a binding before its
 declaration is a compile error. Top-level function and type declarations are an exception: they

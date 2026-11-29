@@ -65,5 +65,10 @@ println(`click ${n + 1} ${codes}`)
 
 const dirs: Dir[] = ["north", "south", "east", "west"]
 let initials = ""
-for (const d of dirs) initials += match (d) { "north" => "N ", "south" => "S ", "east" => "E ", "west" => "W" }
+for (const d of dirs) initials += match (d) {
+  "north" => "N ",
+  "south" => "S ",
+  "east" => "E ",
+  "west" => "W"
+}
 println(initials)

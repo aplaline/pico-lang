@@ -11,7 +11,15 @@
 // expect: zażó|**hi**|"a\"b"|  true|-ab--
 // expect: 1,234,567.891 -1,234 12 1_000_000
 // expect: > + true true 8 3 f true
-import { FormatSpec, formatInt, formatNumber, formatString, formatBool, pad, groupDigits } from "std/fmt"
+import {
+  FormatSpec,
+  formatInt,
+  formatNumber,
+  formatString,
+  formatBool,
+  pad,
+  groupDigits
+} from "std/fmt"
 
 const xs = [3.14159, -2.5, 0.125, 1234.5, 0.0]
 for (const x of xs) {

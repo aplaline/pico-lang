@@ -458,7 +458,9 @@ class Request extends __Body {
     this.__timeout = init.timeout
     this.__connectTimeout = init.connectTimeout
     this.__maxBodyBytes = init.maxBodyBytes
-    if ((this.method == "GET" || this.method == "HEAD") && (this.__bytes != null || this.__stream != null)) {
+    if ((this.method == "GET" || this.method == "HEAD") && (
+      this.__bytes != null || this.__stream != null
+    )) {
       throw new TypeError(`a ${this.method} request can't have a body`)
     }
   }
@@ -640,7 +642,10 @@ class Response extends __Body {
     if (!headers.has("content-type")) {
       headers.set("content-type", "application/json")
     }
-    new Response(JSON.stringify<T>(data), { status: init.status, statusText: init.statusText, headers })
+    new Response(
+      JSON.stringify<T>(data),
+      { status: init.status, statusText: init.statusText, headers }
+    )
   }
 
   /// A redirect to `url` (301, 302, 303, 307 or 308).
@@ -781,7 +786,11 @@ class __HttpReader {
 
   /// A body as `headers` describe it (`untilEnd`: without a length, it lasts until the
   /// connection ends, as a response's does; a request's is empty), of at most `max` bytes.
-  public async body(headers: Headers, untilEnd: bool, max: int? = null): Promise<Uint8Array> throws Error {
+  public async body(
+    headers: Headers,
+    untilEnd: bool,
+    max: int? = null
+  ): Promise<Uint8Array> throws Error {
     const te = headers.get("transfer-encoding")
     if (te != null && te.toLowerCase().includes("chunked")) {
       const parts: Uint8Array[] = []
@@ -1023,7 +1032,14 @@ async function __fetchOnce(req: Request, ctl: __FetchControl): Promise<Response>
 /// Sends `req` on `c` and reads the response. Afterwards `c` goes back to the pool under `key`
 /// when the response was complete and both sides keep the connection open, and is closed
 /// otherwise. `null`: `reused` and the connection failed before any of a response arrived.
-async function __exchange(req: Request, u: URL, c: Conn, key: string, ctl: __FetchControl, reused: bool): Promise<Response?> throws Error {
+async function __exchange(
+  req: Request,
+  u: URL,
+  c: Conn,
+  key: string,
+  ctl: __FetchControl,
+  reused: bool
+): Promise<Response?> throws Error {
   ctl.conn = c
   let keep = false
   let started = false
@@ -1035,7 +1051,9 @@ async function __exchange(req: Request, u: URL, c: Conn, key: string, ctl: __Fet
     if (!req.headers.has("accept")) {
       extra.push(["accept", "*/*"])
     }
-    const noLength = req.__bytes == null && req.__stream == null && (req.method == "GET" || req.method == "HEAD")
+    const noLength = req.__bytes == null && req.__stream == null && (
+      req.method == "GET" || req.method == "HEAD"
+    )
     const target = `${u.pathname}${u.search}`
     const r = new __HttpReader(c)
     try {
@@ -1123,7 +1141,9 @@ function __keepsAlive(req: Request, h: __HttpHead, empty: bool): bool {
     return true
   }
   const te = h.headers.get("transfer-encoding")
-  return (te != null && te.toLowerCase().includes("chunked")) || h.headers.get("content-length") != null
+  return (
+    te != null && te.toLowerCase().includes("chunked")
+  ) || h.headers.get("content-length") != null
 }
 
 /// `r` with `init`'s fields in place of its own, as `new Request(r, init)` on the Web (`r` itself
@@ -1139,15 +1159,24 @@ function __withInit(r: Request, init: RequestInit): Request throws TypeError {
   const caCerts = init.caCerts ?? r.__caCerts
   const body = init.body
   if (body != null) {
-    return new Request(r.url, { method: method, headers: headers, body: body, redirect: redirect, caCerts: caCerts })
+    return new Request(
+      r.url,
+      { method: method, headers: headers, body: body, redirect: redirect, caCerts: caCerts }
+    )
   }
   const bytes = r.__bytes
   if (bytes != null) {
-    return new Request(r.url, { method: method, headers: headers, body: bytes, redirect: redirect, caCerts: caCerts })
+    return new Request(
+      r.url,
+      { method: method, headers: headers, body: bytes, redirect: redirect, caCerts: caCerts }
+    )
   }
   const stream = r.__stream
   if (stream != null) {
-    return new Request(r.url, { method: method, headers: headers, body: stream, redirect: redirect, caCerts: caCerts })
+    return new Request(
+      r.url,
+      { method: method, headers: headers, body: stream, redirect: redirect, caCerts: caCerts }
+    )
   }
   new Request(r.url, { method: method, headers: headers, redirect: redirect, caCerts: caCerts })
 }
@@ -1187,7 +1216,10 @@ class __FetchControl {
 
   /// Stops the fetch after `ms` milliseconds (`why`: the `AbortError`'s `cause`).
   public timer(ms: int, why: string): int {
-    const id = setTimeout(() => this.stop(new AbortError("This operation was aborted", new Error(why))), ms)
+    const id = setTimeout(
+      () => this.stop(new AbortError("This operation was aborted", new Error(why))),
+      ms
+    )
     this.timers.push(id)
     return id
   }
@@ -1259,13 +1291,19 @@ class __FetchControl {
 /// println(await res.text())   // you asked for /hello
 /// await server.shutdown()
 /// ```
-async function fetch(input: string | URL | Request, init: RequestInit = {}): Promise<Response> throws Error {
+async function fetch(
+  input: string | URL | Request,
+  init: RequestInit = {}
+): Promise<Response> throws Error {
   let req = match (input) {
     r: Request => __withInit(r, init),
     s: string => new Request(s, init),
     u: URL => new Request(u, init),
   }
-  const ctl = new __FetchControl(init.connectTimeout ?? req.__connectTimeout, init.maxBodyBytes ?? req.__maxBodyBytes)
+  const ctl = new __FetchControl(
+    init.connectTimeout ?? req.__connectTimeout,
+    init.maxBodyBytes ?? req.__maxBodyBytes
+  )
   const signal = init.signal ?? req.signal
   if (signal != null) {
     signal.throwIfAborted()
@@ -1289,14 +1327,19 @@ async function fetch(input: string | URL | Request, init: RequestInit = {}): Pro
 }
 
 /// `fetch`'s loop over redirects, under `ctl`.
-async function __fetchFollowing(first: Request, ctl: __FetchControl): Promise<Response> throws Error {
+async function __fetchFollowing(
+  first: Request,
+  ctl: __FetchControl
+): Promise<Response> throws Error {
   let req = first
   let redirects = 0
   while (true) {
     const res = await __fetchOnce(req, ctl)
     const loc = res.headers.get("location")
     const s = res.status
-    if (loc == null || !(s == 301 || s == 302 || s == 303 || s == 307 || s == 308) || req.redirect == "manual") {
+    if (loc == null || !(
+      s == 301 || s == 302 || s == 303 || s == 307 || s == 308
+    ) || req.redirect == "manual") {
       res.redirected = redirects > 0
       return res
     }
@@ -1310,7 +1353,15 @@ async function __fetchFollowing(first: Request, ctl: __FetchControl): Promise<Re
     const next = new URL(loc, req.url).href
     const asGet = s == 303 || ((s == 301 || s == 302) && req.method == "POST")
     if (asGet) {
-      req = new Request(next, { method: if (req.method == "HEAD") "HEAD" else "GET", headers: req.headers, redirect: req.redirect, caCerts: req.__caCerts })
+      req = new Request(
+        next,
+        {
+          method: if (req.method == "HEAD") "HEAD" else "GET",
+          headers: req.headers,
+          redirect: req.redirect,
+          caCerts: req.__caCerts
+        }
+      )
     } else {
       const bb = req.__bytes
       if (bb == null && req.__stream != null) {
@@ -1319,9 +1370,26 @@ async function __fetchFollowing(first: Request, ctl: __FetchControl): Promise<Re
         throw new TypeError(`fetch: can't follow a ${s} redirect with a streamed body`)
       }
       if (bb != null) {
-        req = new Request(next, { method: req.method, headers: req.headers, body: bb, redirect: req.redirect, caCerts: req.__caCerts })
+        req = new Request(
+          next,
+          {
+            method: req.method,
+            headers: req.headers,
+            body: bb,
+            redirect: req.redirect,
+            caCerts: req.__caCerts
+          }
+        )
       } else {
-        req = new Request(next, { method: req.method, headers: req.headers, redirect: req.redirect, caCerts: req.__caCerts })
+        req = new Request(
+          next,
+          {
+            method: req.method,
+            headers: req.headers,
+            redirect: req.redirect,
+            caCerts: req.__caCerts
+          }
+        )
       }
     }
   }

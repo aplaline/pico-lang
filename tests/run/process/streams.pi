@@ -6,7 +6,9 @@ import { ReadableStream, TransformStream, textDecoderStream, textEncoderStream }
 
 const cat = new Command("cat", stdin: "pipe", stdout: "pipe").spawn()
 ReadableStream.from(["one\n", "two\n"]).pipeThrough(textEncoderStream()).pipeTo(cat.stdin.writable)
-const upper = new TransformStream<string, string>({ transform: (s, c) => c.enqueue(s.toUpperCase()) })
+const upper = new TransformStream<string, string>(
+  { transform: (s, c) => c.enqueue(s.toUpperCase()) }
+)
 let text = ""
 for await (const s of cat.stdout.readable.pipeThrough(textDecoderStream()).pipeThrough(upper)) {
   text = text + s

@@ -125,7 +125,9 @@ class Base64 {
       }
       values.push(v)
     }
-    if (values.length % 4 == 1 || padding > 2 || (padding > 0 && (values.length + padding) % 4 != 0)) {
+    if (values.length % 4 == 1 || padding > 2 || (
+      padding > 0 && (values.length + padding) % 4 != 0
+    )) {
       throw new TypeError("invalid base64: wrong length")
     }
     const rest = values.length % 4

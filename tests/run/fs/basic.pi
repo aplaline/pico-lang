@@ -10,7 +10,18 @@
 // expect: false true
 // expect: left: 0
 // `std/fs` (spec §13.4): files and directories, in the run's (empty) working directory.
-import { readText, writeText, readBytes, writeBytes, stat, mkdir, remove, rename, readDir, exists } from "std/fs"
+import {
+  readText,
+  writeText,
+  readBytes,
+  writeBytes,
+  stat,
+  mkdir,
+  remove,
+  rename,
+  readDir,
+  exists
+} from "std/fs"
 import { join } from "std/path"
 
 await mkdir("data")

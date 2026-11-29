@@ -6,7 +6,22 @@
 // expect: 0
 // std/posix (#181): the shared declarations, errno, errnoMessage, the flag constants; it links
 // next to c:unistd.h's own close.
-import { EBADF, ENOENT, F_GETFL, O_CLOEXEC, O_RDWR, O_WRONLY, close, dup, errno, errnoMessage, fcntl, isatty, open, write } from "std/posix"
+import {
+  EBADF,
+  ENOENT,
+  F_GETFL,
+  O_CLOEXEC,
+  O_RDWR,
+  O_WRONLY,
+  close,
+  dup,
+  errno,
+  errnoMessage,
+  fcntl,
+  isatty,
+  open,
+  write
+} from "std/posix"
 
 const missing = open("/nonexistent/x", O_WRONLY as c_int)
 println(`${missing} ${errno() == ENOENT} ${errnoMessage(ENOENT).length > 0}`)

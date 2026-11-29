@@ -26,7 +26,9 @@ describe("std/math", () => {
   })
   test("BigInt", () => {
     expect(BigInt.of(2).pow(64).toString()).toBe("18446744073709551616")
-    expect((BigInt.parse("-1000000000000000000000") / BigInt.of(7)).toString()).toBe("-142857142857142857142")
+    expect(
+      (BigInt.parse("-1000000000000000000000") / BigInt.of(7)).toString()
+    ).toBe("-142857142857142857142")
     expect(() => { BigInt.parse("12x"); }).toThrow("Cannot convert")
   })
   test("seeded Random repeats", () => {
