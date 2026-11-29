@@ -738,7 +738,6 @@ function __unpack(b: Uint8Array): Uint8Array[] {
   return out
 }
 
-
 /// A key from raw bytes (`importKey("raw", …)`, `unwrapKey`, `deriveKey`).
 function __importRaw(name: string, a: Algorithm, keyData: Uint8Array, extractable: bool, usages: string[]): CryptoKey throws CryptoError {
   if (name == "ED25519") {
