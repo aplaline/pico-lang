@@ -102,7 +102,11 @@ fn libraries_for_every_target() {
     for (name, shared, magic) in [
         ("linux-x64", "libhash.so", &b"\x7fELF"[..]),
         ("linux-arm64-musl", "libhash.so", &b"\x7fELF"[..]),
-        ("macos-arm64", "libhash.dylib", &[0xcf, 0xfa, 0xed, 0xfe][..]),
+        (
+            "macos-arm64",
+            "libhash.dylib",
+            &[0xcf, 0xfa, 0xed, 0xfe][..],
+        ),
         ("macos-x64", "libhash.dylib", &[0xcf, 0xfa, 0xed, 0xfe][..]),
         ("windows-x64", "hash.dll", &b"MZ"[..]),
         ("windows-arm64", "hash.dll", &b"MZ"[..]),
@@ -124,8 +128,17 @@ fn libraries_for_every_target() {
             pico_driver::build_library(&checked, &lib, opts, kind)
                 .unwrap_or_else(|e| panic!("{name} {file}: {e}"));
             let bytes = std::fs::read(&lib).unwrap();
-            assert!(bytes.starts_with(want), "{name} {file}: not the target's format");
-            for sym in ["pico_hash", "pico_stats", "pico_calls"] {
+            assert!(
+                bytes.starts_with(want),
+                "{name} {file}: not the target's format"
+            );
+            for sym in [
+                "pico_hash",
+                "pico_stats",
+                "pico_calls",
+                "pico_greet",
+                "pico_scale",
+            ] {
                 assert!(
                     bytes.windows(sym.len()).any(|w| w == sym.as_bytes()),
                     "{name} {file}: no `{sym}`"

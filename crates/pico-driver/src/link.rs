@@ -272,7 +272,11 @@ fn library_runtime(t: Target) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
             args: crate::mingw::runtime_args(cc),
             start: Vec::new(),
         },
-        _ => return Err(format!("`--lib` isn't supported for {t}: build a wasm module instead")),
+        _ => {
+            return Err(format!(
+                "`--lib` isn't supported for {t}: build a wasm module instead"
+            ));
+        }
     };
     let runtime = runtime_objects(t, &libc)?;
     // (No `main`: the C program has its own.)
