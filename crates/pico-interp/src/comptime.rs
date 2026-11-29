@@ -180,6 +180,10 @@ const CORE_DATA: &[(&str, &str)] = &[
         include_str!("../../../stdlib/core/data/unicode.txt"),
     ),
     (
+        "data/idna.txt",
+        include_str!("../../../stdlib/core/data/idna.txt"),
+    ),
+    (
         "data/encodings.txt",
         include_str!("../../../stdlib/core/data/encodings.txt"),
     ),
