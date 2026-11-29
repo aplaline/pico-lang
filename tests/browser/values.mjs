@@ -64,4 +64,16 @@ try {
 } catch (e) {
   console.log(`caught ${e.name}: ${e.message}`);
 }
+const later = await app.laterBag();
+console.log(later === app.bag(), JSON.stringify(later));
+console.log(app.maybeNaN(1), app.maybeNaN(null));
+const h = app.held();
+console.log(Object.keys(h).join(), h.Some.items === app.bag(), app.label(h.Some.box));
+console.log(app.heldCount(h), app.heldCount("Nothing"), app.heldCount({ Some: { items: [1, 2, 3, 4, 5, 6, 7], box: h.Some.box } }));
+console.log(app.nextChar("a"), app.nextChar("é"));
+try {
+  app.heldCount("Maybe");
+} catch (e) {
+  console.log(`caught ${e.name}: ${e.message}`);
+}
 console.log("exit", await app.done);

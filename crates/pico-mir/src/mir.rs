@@ -112,12 +112,14 @@ pub struct Export {
     pub ret: Ty,
     /// The WasmGC build's wrapper (JavaScript): structs by value.
     pub gc_wrapper: Option<FnId>,
-    /// Which parameters cross to JavaScript as JSON text (#77), and whether the result does.
-    pub json: Vec<bool>,
-    pub json_ret: bool,
     /// An async function's value type (`Promise<T>`'s `T`): the wrappers take the id of the
-    /// JavaScript promise first and settle it with the value as JSON.
+    /// JavaScript promise first and return the pico one, which settles it (#77).
     pub promise: Option<Ty>,
+    /// An async export's promise type, by key: the `promise_value` export that reads its value.
+    pub promise_key: Option<usize>,
+    /// Reads the value of a settled promise of type key `.0` (its first parameter): what the
+    /// JavaScript promise resolves with. Not on `app`.
+    pub promise_value: Option<usize>,
     /// A handle class's member (#77): the class's name, the member's, and its kind. `params`
     /// starts with `this` then.
     pub member: Option<(String, String, MemberKind)>,

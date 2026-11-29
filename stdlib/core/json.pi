@@ -748,12 +748,6 @@ function __jsonPretty(text: string, indent: int): string {
 
 // ---- `@export("js")` conversions (#77), called by the generated wrappers.
 
-/// A value JavaScript gets as JSON text: arrays, enums, nullables, structs with those in them.
-function __jsToJson<T>(v: T): string { JSON.stringify(v) }
-
-/// A value JavaScript passed as JSON text.
-function __jsFromJson<T>(text: string): T throws JsonError { JSON.parse<T>(text) }
-
 /// Throws an error of type `name` with `message` in the JavaScript code that called the export,
 /// once it returns.
 function __jsThrow(name: string, message: string): void {

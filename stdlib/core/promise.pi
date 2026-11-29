@@ -114,27 +114,19 @@ class Promise<T, E extends Throwable = never> {
   }
 
   /// Settles JavaScript promise `id` (an async `@export("js")` function's, #77) once this one
-  /// settles: with its value as JSON text, or with its error.
+  /// settles: the glue then reads the value (`__jsValue`), or rejects with the error.
   public __jsSettle(id: int): void {
     this.__onSettle(() => {
       if (this.state == 1) {
-        __io(146, id, 0, 0, JSON.stringify(this.values[0]), "");
+        __io(146, id, 0, 0, "", "");
       } else {
         __io(147, id, 0, 0, "Error", this.error?.message ?? "");
       }
     })
   }
 
-  /// `__jsSettle` for a `Promise<void>`: JavaScript's promise resolves with `undefined`.
-  public __jsSettleVoid(id: int): void {
-    this.__onSettle(() => {
-      if (this.state == 1) {
-        __io(146, id, 0, 0, "null", "");
-      } else {
-        __io(147, id, 0, 0, "Error", this.error?.message ?? "");
-      }
-    })
-  }
+  /// A fulfilled promise's value, for the glue (#77).
+  public __jsValue(): T { this.values[0] }
 
   /// Runs `k` (as a microtask) once settled.
   public __onSettle(k: () => void): void {

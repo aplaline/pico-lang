@@ -2110,15 +2110,50 @@ impl<'p> Gen<'p> {
     fn js_exports(&mut self) -> R<Vec<(String, u32)>> {
         let mut out = Vec::new();
         let mut structs: Vec<Ty> = Vec::new();
-        fn visit(g: &Gen, t: &Ty, structs: &mut Vec<Ty>) {
-            if let Ty::Struct(sid, _, args) = t.erase()
-                && !structs.contains(&t.erase())
-            {
-                structs.push(t.erase());
-                let owner = Ty::type_owner(sid);
-                for (_, ft) in &g.p.layout(sid).fields {
-                    visit(g, &ft.subst(owner, &args), structs);
+        // (And the enums and the boxes of numbers' `T?` the glue builds and reads, #77.)
+        let mut enums: Vec<Ty> = Vec::new();
+        let mut boxes: Vec<ValType> = Vec::new();
+        let mut seen: Vec<Ty> = Vec::new();
+        fn visit(
+            g: &Gen,
+            t: &Ty,
+            structs: &mut Vec<Ty>,
+            enums: &mut Vec<Ty>,
+            boxes: &mut Vec<ValType>,
+            seen: &mut Vec<Ty>,
+        ) {
+            let t = t.erase();
+            if seen.contains(&t) {
+                return;
+            }
+            seen.push(t.clone());
+            match &t {
+                Ty::Struct(sid, _, args) => {
+                    structs.push(t.clone());
+                    let owner = Ty::type_owner(*sid);
+                    for (_, ft) in &g.p.layout(*sid).fields {
+                        visit(g, &ft.subst(owner, args), structs, enums, boxes, seen);
+                    }
                 }
+                Ty::Enum(eid, _, args) if args.is_empty() => {
+                    enums.push(t.clone());
+                    for v in 0..g.p.enum_layout(*eid).variants.len() as u32 {
+                        for ft in g.variant_fields(&t, v) {
+                            visit(g, &ft, structs, enums, boxes, seen);
+                        }
+                    }
+                }
+                Ty::Nullable(inner) => {
+                    if !is_ref_like(inner)
+                        && let Some(v) = g.wasm_ty(inner)
+                        && !boxes.contains(&v)
+                    {
+                        boxes.push(v);
+                    }
+                    visit(g, inner, structs, enums, boxes, seen);
+                }
+                Ty::Array(e) => visit(g, e, structs, enums, boxes, seen),
+                _ => {}
             }
         }
         for e in &self.p.exports {
@@ -2129,10 +2164,105 @@ impl<'p> Gen<'p> {
                 continue;
             };
             out.push((format!("js_{}", e.name), f));
-            for (_, t) in &e.params {
-                visit(self, t, &mut structs);
+            for t in e.params.iter().map(|(_, t)| t).chain([&e.ret]) {
+                visit(self, t, &mut structs, &mut enums, &mut boxes, &mut seen);
             }
-            visit(self, &e.ret, &mut structs);
+        }
+        // Boxes: `js_opt_new_<v>` and `js_opt_get_<v>`.
+        for v in boxes {
+            let name = match v {
+                ValType::I32 => "i32",
+                ValType::I64 => "i64",
+                ValType::F32 => "f32",
+                ValType::F64 => "f64",
+                _ => continue,
+            };
+            let idx = self.register(Key::Opt(v), |_| Def::Opt(v));
+            let make = self.extra_fn(
+                format!("js opt new {name}"),
+                vec![v],
+                vec![ref_to(idx)],
+                |_| {
+                    let mut f = Function::new_with_locals_types(Vec::<ValType>::new());
+                    f.instructions().local_get(0).struct_new(idx).end();
+                    f
+                },
+            );
+            out.push((format!("js_opt_new_{name}"), make));
+            let get = self.extra_fn(
+                format!("js opt get {name}"),
+                vec![ref_to(idx)],
+                vec![v],
+                |_| {
+                    let mut f = Function::new_with_locals_types(Vec::<ValType>::new());
+                    f.instructions().local_get(0).struct_get(idx, 0).end();
+                    f
+                },
+            );
+            out.push((format!("js_opt_get_{name}"), get));
+        }
+        // Enums: `js_enum_tag_<id>`, `js_enum_new_<id>_<variant>(fields…)`,
+        // `js_enum_get_<id>_<variant>_<field>`.
+        for t in enums {
+            let Ty::Enum(eid, ..) = &t else {
+                unreachable!()
+            };
+            let id = eid.0;
+            let base = self.enum_type(*eid);
+            let ety = ref_to(base);
+            let tag = self.extra_fn(
+                format!("js enum tag {t}"),
+                vec![ety],
+                vec![ValType::I32],
+                |_| {
+                    let mut f = Function::new_with_locals_types(Vec::<ValType>::new());
+                    f.instructions().local_get(0).struct_get(base, 0).end();
+                    f
+                },
+            );
+            out.push((format!("js_enum_tag_{id}"), tag));
+            for v in 0..self.p.enum_layout(*eid).variants.len() as u32 {
+                let vt = self.variant_type(&t, v);
+                let ftys: Vec<ValType> = self
+                    .variant_fields(&t, v)
+                    .iter()
+                    .map(|f| self.wasm_ty(f).unwrap_or(ANYREF))
+                    .collect();
+                let n = ftys.len() as u32;
+                let make = self.extra_fn(
+                    format!("js enum new {t} {v}"),
+                    ftys.clone(),
+                    vec![ref_to(vt)],
+                    move |_| {
+                        let mut f = Function::new_with_locals_types(Vec::<ValType>::new());
+                        let mut s = f.instructions();
+                        s.i32_const(v as i32);
+                        for k in 0..n {
+                            s.local_get(k);
+                        }
+                        s.struct_new(vt).end();
+                        f
+                    },
+                );
+                out.push((format!("js_enum_new_{id}_{v}"), make));
+                for (i, ft) in ftys.iter().enumerate() {
+                    let get = self.extra_fn(
+                        format!("js enum get {t} {v} {i}"),
+                        vec![ety],
+                        vec![*ft],
+                        move |_| {
+                            let mut f = Function::new_with_locals_types(Vec::<ValType>::new());
+                            f.instructions()
+                                .local_get(0)
+                                .ref_cast_nullable(HeapType::Concrete(vt))
+                                .struct_get(vt, i as u32 + 1)
+                                .end();
+                            f
+                        },
+                    );
+                    out.push((format!("js_enum_get_{id}_{v}_{i}"), get));
+                }
+            }
         }
         for t in structs {
             let Ty::Struct(sid, _, _) = &t else {
