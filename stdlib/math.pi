@@ -1712,7 +1712,7 @@ export struct Vec2f implements Formattable {
   /// ```ts
   /// import { Vec2f } from "std/math"
   ///
-  /// const v = Vec2f.of(1, 0).rotate(Math.PI / 2)
+  /// const v = Vec2f.of(1, 0).rotate((Math.PI / 2) as f32)
   /// println(`${v:.3f}`)                       // (0.000, 1.000)
   /// println(v.approxEquals(Vec2f.of(0, 1)))    // true
   /// ```
@@ -2124,7 +2124,7 @@ export struct Vec4f implements Formattable {
 /// import { Mat4f, Vec3f } from "std/math"
 ///
 /// // Scale, then rotate a quarter turn around z, then move: `a * b` applies `b` first.
-/// const model = Mat4f.translation(Vec3f.of(10, 0, 0)) * Mat4f.rotationZ(Math.PI / 2) * Mat4f.scaling(Vec3f.of(2, 2, 2))
+/// const model = Mat4f.translation(Vec3f.of(10, 0, 0)) * Mat4f.rotationZ((Math.PI / 2) as f32) * Mat4f.scaling(Vec3f.of(2, 2, 2))
 /// println(`${model.transformPoint(Vec3f.unitX):.1f}`)   // (10.0, 2.0, 0.0)
 /// ```
 export struct Mat4f implements Formattable {
@@ -2224,7 +2224,7 @@ export struct Mat4f implements Formattable {
   /// ```ts
   /// import { Mat4f, Vec3f } from "std/math"
   ///
-  /// const r = Mat4f.rotation(Vec3f.unitZ, Math.PI)
+  /// const r = Mat4f.rotation(Vec3f.unitZ, (Math.PI as f32))
   /// println(`${r.transformPoint(Vec3f.unitX):.3f}`)   // (-1.000, 0.000, 0.000)
   /// ```
   static rotation(axis: Vec3f, angle: f32): Mat4f {
@@ -2247,7 +2247,7 @@ export struct Mat4f implements Formattable {
   /// ```ts
   /// import { Mat4f, Vec3f } from "std/math"
   ///
-  /// println(`${Mat4f.rotationX(Math.PI / 2).transformPoint(Vec3f.unitY):.3f}`)   // (0.000, 0.000, 1.000)
+  /// println(`${Mat4f.rotationX((Math.PI / 2) as f32).transformPoint(Vec3f.unitY):.3f}`)   // (0.000, 0.000, 1.000)
   /// ```
   static rotationX(angle: f32): Mat4f { Mat4f.rotation(Vec3f.unitX, angle) }
   /// A rotation by `angle` radians around the y axis (counter-clockwise when the axis points at the
@@ -2257,7 +2257,7 @@ export struct Mat4f implements Formattable {
   /// ```ts
   /// import { Mat4f, Vec3f } from "std/math"
   ///
-  /// println(`${Mat4f.rotationY(Math.PI / 2).transformPoint(Vec3f.unitZ):.3f}`)   // (1.000, 0.000, 0.000)
+  /// println(`${Mat4f.rotationY((Math.PI / 2) as f32).transformPoint(Vec3f.unitZ):.3f}`)   // (1.000, 0.000, 0.000)
   /// ```
   static rotationY(angle: f32): Mat4f { Mat4f.rotation(Vec3f.unitY, angle) }
   /// A rotation by `angle` radians around the z axis (counter-clockwise when the axis points at the
@@ -2267,7 +2267,7 @@ export struct Mat4f implements Formattable {
   /// ```ts
   /// import { Mat4f, Vec3f } from "std/math"
   ///
-  /// println(`${Mat4f.rotationZ(Math.PI / 2).transformPoint(Vec3f.unitX):.3f}`)   // (0.000, 1.000, 0.000)
+  /// println(`${Mat4f.rotationZ((Math.PI / 2) as f32).transformPoint(Vec3f.unitX):.3f}`)   // (0.000, 1.000, 0.000)
   /// ```
   static rotationZ(angle: f32): Mat4f { Mat4f.rotation(Vec3f.unitZ, angle) }
 
@@ -2277,7 +2277,7 @@ export struct Mat4f implements Formattable {
   /// ```ts
   /// import { Mat4f, Vec3f } from "std/math"
   ///
-  /// const proj = Mat4f.perspective(Math.PI / 2, 16.0 / 9.0, 0.1, 100)
+  /// const proj = Mat4f.perspective((Math.PI / 2) as f32, 16.0 / 9.0, 0.1, 100)
   /// // A point on the near plane maps to z = -1 in clip space, one on the far plane to 1.
   /// println(`${proj.transformPoint(Vec3f.of(0, 0, -0.1)).z:.3f}`)   // -1.000
   /// println(`${proj.transformPoint(Vec3f.of(0, 0, -100)).z:.3f}`)   // 1.000
@@ -2492,7 +2492,7 @@ export struct Mat4f implements Formattable {
   /// ```ts
   /// import { Mat4f, Vec3f } from "std/math"
   ///
-  /// const m = Mat4f.rotationZ(Math.PI / 4) * Mat4f.rotationZ(-Math.PI / 4)
+  /// const m = Mat4f.rotationZ((Math.PI / 4) as f32) * Mat4f.rotationZ(-(Math.PI / 4) as f32)
   /// println(m.approxEquals(Mat4f.identity))   // true
   /// ```
   approxEquals(o: Mat4f, eps: f32 = 1e-6): bool {
@@ -2527,7 +2527,7 @@ export struct Mat4f implements Formattable {
   /// ```ts
   /// import { Mat4f } from "std/math"
   ///
-  /// println(`${Mat4f.rotationZ(Math.PI / 4):.2f}`)
+  /// println(`${Mat4f.rotationZ((Math.PI / 4) as f32):.2f}`)
   /// // [0.71, -0.71, 0.00, 0.00; 0.71, 0.71, 0.00, 0.00; 0.00, 0.00, 1.00, 0.00; 0.00, 0.00, 0.00, 1.00]
   /// ```
   format(spec: string): string {
@@ -2632,7 +2632,7 @@ export struct Mat3f implements Formattable {
   /// ```ts
   /// import { Mat3f, Vec2f } from "std/math"
   ///
-  /// const p = Mat3f.rotation(Math.PI / 2).transformPoint(Vec2f.of(1, 0))
+  /// const p = Mat3f.rotation((Math.PI / 2) as f32).transformPoint(Vec2f.of(1, 0))
   /// println(p.approxEquals(Vec2f.of(0, 1)))   // true
   /// ```
   static rotation(angle: f32): Mat3f {
