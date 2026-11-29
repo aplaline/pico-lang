@@ -1,36 +1,110 @@
 // TOML v1.0 (#63): the spec's example parsed and written back, into structs (maps, arrays of
 // tables), dotted and quoted keys, every kind of string and number, dates, errors with lines;
 // and UTF-16 (byte orders, BOMs, surrogate pairs, unpaired ones).
-// expect: error[E0201]: cannot find `utf16` in this scope
-// expect:    ┌─ /home/padcom/.cache/pico-docs/tmp/toml/g.pi:99:11
-// expect:    │
-// expect: 99 │ const b = utf16.encode("hé😀")
-// expect:    │           ^^^^^ not found
+// expect: title = "TOML Example"
 // expect:
-// expect: error[E0201]: cannot find `utf16` in this scope
-// expect:     ┌─ /home/padcom/.cache/pico-docs/tmp/toml/g.pi:100:47
-// expect:     │
-// expect: 100 │ println(`${b.length} ${new Hex().encode(b)} ${utf16.decode(b)}`)
-// expect:     │                                               ^^^^^ not found
+// expect: [owner]
+// expect: name = "Tom Preston-Werner"
+// expect: dob = 1979-05-27T07:32:00-08:00
 // expect:
-// expect: error[E0201]: cannot find `utf16` in this scope
-// expect:     ┌─ /home/padcom/.cache/pico-docs/tmp/toml/g.pi:101:9
-// expect:     │
-// expect: 101 │ println(utf16.decode(utf16.encode("BE é", { littleEndian: false, bom: true })))
-// expect:     │         ^^^^^ not found
+// expect: [database]
+// expect: enabled = true
+// expect: ports = [8000, 8001, 8002]
+// expect: data = [["delta", "phi"], [3.14]]
 // expect:
-// expect: error[E0201]: cannot find `utf16` in this scope
-// expect:     ┌─ /home/padcom/.cache/pico-docs/tmp/toml/g.pi:101:22
-// expect:     │
-// expect: 101 │ println(utf16.decode(utf16.encode("BE é", { littleEndian: false, bom: true })))
-// expect:     │                      ^^^^^ not found
+// expect: [database.temp_targets]
+// expect: cpu = 79.5
+// expect: case = 72.0
 // expect:
-// expect: error[E0201]: cannot find `utf16` in this scope
-// expect:     ┌─ /home/padcom/.cache/pico-docs/tmp/toml/g.pi:102:9
-// expect:     │
-// expect: 102 │ println(utf16.decode(Uint8Array.from([0x00, 0xD8, 0x41, 0x00, 0x42])))
-// expect:     │         ^^^^^ not found
-// expect: For more about this error, try `pico explain E0201`.
+// expect: [servers]
+// expect:
+// expect: [servers.alpha]
+// expect: ip = "10.0.0.1"
+// expect: role = "frontend"
+// expect:
+// expect: [servers.beta]
+// expect: ip = "10.0.0.2"
+// expect: role = "backend"
+// expect:
+// expect: [[products]]
+// expect: name = "Hammer"
+// expect: sku = 738594937
+// expect:
+// expect: [[products]]
+// expect:
+// expect: [[products]]
+// expect: name = "Nail"
+// expect: sku = 284758393
+// expect: color = "gray"
+// expect:
+// expect: [[fruits]]
+// expect: name = "apple"
+// expect:
+// expect: [fruits.physical]
+// expect: color = "red"
+// expect:
+// expect: [[fruits.varieties]]
+// expect: name = "red delicious"
+// expect:
+// expect: [[fruits.varieties]]
+// expect: name = "granny smith"
+// expect:
+// expect: [[fruits]]
+// expect: name = "banana"
+// expect:
+// expect: [[fruits.varieties]]
+// expect: name = "plantain"
+// expect:
+// expect: [misc]
+// expect: "quoted key" = "literal \\ string"
+// expect: hex = 3735928559
+// expect: oct = 493
+// expect: bin = 13
+// expect: big = 1000000
+// expect: neg = -17
+// expect: flt = 6.626e-34
+// expect: inf_ = -inf
+// expect: when = 1979-05-27T07:32:00
+// expect: local_time = 07:32:00
+// expect: multi = "Roses are red\nViolets are blue"
+// expect: trimmed = "The quick brown fox."
+// expect: lit = "raw \\n text"
+// expect: esc = "tab\there é 😀"
+// expect:
+// expect: [misc.site]
+// expect: "google.com" = true
+// expect: TOML Example backend 3 284758393
+// expect: TOML: `a` is defined twice (line 2)
+// expect: TOML: the table `t` is defined twice (line 2)
+// expect: TOML: array elements need `,` between them (line 1)
+// expect: TOML: a string isn't closed (line 1)
+// expect: TOML: a number can't have leading zeros ("01") (line 1)
+// expect: TOML: `x` can't be extended (line 2)
+// expect: title = "TOML Example"
+// expect:
+// expect: [servers]
+// expect:
+// expect: [servers.alpha]
+// expect: ip = "10.0.0.1"
+// expect: role = "frontend"
+// expect:
+// expect: [servers.beta]
+// expect: ip = "10.0.0.2"
+// expect: role = "backend"
+// expect:
+// expect: [[products]]
+// expect: name = "Hammer"
+// expect: sku = 738594937
+// expect:
+// expect: [[products]]
+// expect:
+// expect: [[products]]
+// expect: name = "Nail"
+// expect: sku = 284758393
+// expect:
+// expect: 8 6800e9003dd800de hé😀
+// expect: BE é
+// expect: �A�
 import { toml, utf16 } from "std/encoding"
 const doc = """
 # This is a TOML document
