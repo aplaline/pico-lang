@@ -86,3 +86,55 @@ fn library_for_c() {
     }
     let _ = std::fs::remove_dir_all(&out);
 }
+
+/// `--lib` for every native target (#76): a static archive and a shared library (`.so`,
+/// `.dylib`, `.dll` with its import library) in the target's format, naming the exports. Only
+/// linux-gnu's run (above): the others are checked by their bytes.
+#[test]
+fn libraries_for_every_target() {
+    if !pico_driver::LLD_AVAILABLE {
+        eprintln!("note: needs lld: skipping");
+        return;
+    }
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/c/export");
+    let out = std::env::temp_dir().join(format!("pico-c-libs-{}", std::process::id()));
+    std::fs::create_dir_all(&out).unwrap();
+    for (name, shared, magic) in [
+        ("linux-x64", "libhash.so", &b"\x7fELF"[..]),
+        ("linux-arm64-musl", "libhash.so", &b"\x7fELF"[..]),
+        ("macos-arm64", "libhash.dylib", &[0xcf, 0xfa, 0xed, 0xfe][..]),
+        ("macos-x64", "libhash.dylib", &[0xcf, 0xfa, 0xed, 0xfe][..]),
+        ("windows-x64", "hash.dll", &b"MZ"[..]),
+        ("windows-arm64", "hash.dll", &b"MZ"[..]),
+    ] {
+        let target = pico_driver::Target::parse(name).unwrap();
+        let opts = pico_driver::BuildOptions {
+            target: Some(target),
+            ..Default::default()
+        };
+        let checked = pico_driver::check_file_with(&dir.join("hash.pi"), opts).unwrap();
+        assert!(!checked.has_errors(), "{}", checked.render_diagnostics());
+        let at = out.join(name);
+        std::fs::create_dir_all(&at).unwrap();
+        for (kind, file, want) in [
+            (pico_driver::LibKind::Static, "libhash.a", &b"!<arch>\n"[..]),
+            (pico_driver::LibKind::Shared, shared, magic),
+        ] {
+            let lib = at.join(file);
+            pico_driver::build_library(&checked, &lib, opts, kind)
+                .unwrap_or_else(|e| panic!("{name} {file}: {e}"));
+            let bytes = std::fs::read(&lib).unwrap();
+            assert!(bytes.starts_with(want), "{name} {file}: not the target's format");
+            for sym in ["pico_hash", "pico_stats", "pico_calls"] {
+                assert!(
+                    bytes.windows(sym.len()).any(|w| w == sym.as_bytes()),
+                    "{name} {file}: no `{sym}`"
+                );
+            }
+        }
+        if name.starts_with("windows") {
+            assert!(at.join("hash.lib").is_file(), "{name}: no import library");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&out);
+}

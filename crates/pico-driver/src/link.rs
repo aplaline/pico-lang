@@ -257,13 +257,24 @@ fn main_object(runtime: &RuntimeObjects) -> Vec<PathBuf> {
 
 /// A library for C programs (`pico build --lib`, spec §12.4): linux-gnu only so far.
 fn library_runtime(t: Target) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
-    if !(t.os == crate::target::Os::Linux && t.env == Env::Gnu) {
-        return Err(format!(
-            "`--lib` isn't supported for {t} yet (only linux-gnu)"
-        ));
-    }
+    use crate::target::Os;
     let cc = clang()?;
-    let runtime = runtime_objects(t, &gnu_libc(t, cc)?)?;
+    // The runtime as each target's programs have it (#76: macOS, Windows, musl too).
+    let libc = match (t.os, t.env) {
+        (Os::Linux, Env::Gnu) => gnu_libc(t, cc)?,
+        (Os::Linux, _) => {
+            let m = crate::musl::libc(t, cc)?;
+            crate::musl::runtime_libc(t, cc, &m)
+        }
+        (Os::Macos, _) => darwin_libc(cc),
+        (Os::Windows, _) => Libc {
+            name: "mingw".into(),
+            args: crate::mingw::runtime_args(cc),
+            start: Vec::new(),
+        },
+        _ => return Err(format!("`--lib` isn't supported for {t}: build a wasm module instead")),
+    };
+    let runtime = runtime_objects(t, &libc)?;
     // (No `main`: the C program has its own.)
     let objs = runtime
         .lazy
@@ -320,6 +331,13 @@ pub fn link_shared_lib(
     links: &[String],
     lib_dirs: &[PathBuf],
 ) -> Result<(), String> {
+    use crate::target::Os;
+    match (t.os, t.env) {
+        (Os::Macos, _) => return link_dylib(t, obj, out, exports, links, lib_dirs),
+        (Os::Windows, _) => return link_dll(t, obj, out, exports, links, lib_dirs),
+        (Os::Linux, Env::Musl) => return link_musl_so(t, obj, out, exports),
+        _ => {}
+    }
     let (runtime, builtins) = library_runtime(t)?;
     let cc = clang()?;
     let stubs = crate::glibc::stubs(t, cc)?;
@@ -345,6 +363,147 @@ pub fn link_shared_lib(
     let r = pico_lld::link_elf(&args).map_err(|e| format!("linking failed:\n{e}"));
     let _ = std::fs::remove_file(&script);
     r
+}
+
+/// A version script exporting `exports` only (ELF shared libraries).
+fn version_script(out: &Path, exports: &[String]) -> Result<PathBuf, String> {
+    let script = out.with_extension("pico-version");
+    let globals: String = exports.iter().map(|e| format!("{e}; ")).collect();
+    std::fs::write(&script, format!("{{ global: {globals}local: *; }};\n"))
+        .map_err(|e| format!("cannot write {}: {e}", script.display()))?;
+    Ok(script)
+}
+
+/// A musl shared library (#76): musl's libc stays undefined, for the loading program's
+/// `libc.so` (a musl library can't carry its own: there's one libc per process).
+fn link_musl_so(t: Target, obj: &Path, out: &Path, exports: &[String]) -> Result<(), String> {
+    let (runtime, builtins) = library_runtime(t)?;
+    let script = version_script(out, exports)?;
+    let soname = out
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut args = common_args(t);
+    args.extend(["-shared".to_string(), "-soname".into(), soname]);
+    args.push(format!("--version-script={}", script.display()));
+    args.push("-o".into());
+    args.push(out.display().to_string());
+    args.push(obj.display().to_string());
+    lazy(&mut args, &runtime);
+    lazy(&mut args, &builtins);
+    let r = pico_lld::link_elf(&args).map_err(|e| format!("linking failed:\n{e}"));
+    let _ = std::fs::remove_file(&script);
+    r
+}
+
+/// A macOS dynamic library (#76): `@rpath/<name>` as its install name, only the exports
+/// visible.
+fn link_dylib(
+    t: Target,
+    obj: &Path,
+    out: &Path,
+    exports: &[String],
+    links: &[String],
+    lib_dirs: &[PathBuf],
+) -> Result<(), String> {
+    let (runtime, builtins) = library_runtime(t)?;
+    let arch = match t.arch {
+        Arch::X86_64 => "x86_64",
+        _ => "arm64",
+    };
+    let name = out
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut args: Vec<String> = vec![
+        "-arch".into(),
+        arch.into(),
+        "-platform_version".into(),
+        "macos".into(),
+        MACOS_MIN.into(),
+        MACOS_SDK.into(),
+        "-dylib".into(),
+        "-install_name".into(),
+        format!("@rpath/{name}"),
+        "-dead_strip".into(),
+        "-o".into(),
+        out.display().to_string(),
+    ];
+    for e in exports {
+        args.push("-exported_symbol".into());
+        args.push(format!("_{e}"));
+    }
+    args.push(obj.display().to_string());
+    args.push("--start-lib".into());
+    args.extend(paths(&runtime));
+    args.extend(paths(&builtins));
+    args.push("--end-lib".into());
+    args.push(
+        pico_runtime::zig_libc_dir()
+            .join("darwin/libSystem.tbd")
+            .display()
+            .to_string(),
+    );
+    let libsystem = ["c", "m", "pthread", "dl", "System", "rt", "util", "resolv"];
+    let wanted: Vec<&String> = links
+        .iter()
+        .filter(|l| !libsystem.contains(&l.as_str()))
+        .collect();
+    if !wanted.is_empty() {
+        args.extend(lib_dirs.iter().map(|d| format!("-L{}", d.display())));
+        args.extend(wanted.iter().map(|l| format!("-l{l}")));
+    }
+    pico_lld::link_macho(&args).map_err(|e| format!("linking failed:\n{e}"))
+}
+
+/// A Windows DLL (#76) and its import library (`<name>.lib` beside it): MinGW's DLL entry,
+/// only the exports exported.
+fn link_dll(
+    t: Target,
+    obj: &Path,
+    out: &Path,
+    exports: &[String],
+    links: &[String],
+    lib_dirs: &[PathBuf],
+) -> Result<(), String> {
+    let cc = clang()?;
+    let mingw = crate::mingw::libc(t, cc)?;
+    let (runtime, builtins) = library_runtime(t)?;
+    let libm = crate::musl::libm(t)?;
+    let machine = match t.arch {
+        Arch::X86_64 => "x64",
+        _ => "arm64",
+    };
+    let mut args: Vec<String> = [
+        "-lldmingw",
+        "-errorlimit:0",
+        "-nologo",
+        "-dll",
+        "-dynamicbase",
+        "-nxcompat",
+        "-alternatename:__image_base__=__ImageBase",
+    ]
+    .map(String::from)
+    .into();
+    args.push(format!("-machine:{machine}"));
+    if t.arch == Arch::X86_64 {
+        args.push("-highentropyva".into());
+    }
+    args.push(format!("-out:{}", out.display()));
+    args.push(format!("-implib:{}", out.with_extension("lib").display()));
+    for e in exports {
+        args.push(format!("-export:{e}"));
+    }
+    args.push(mingw.dll_start.display().to_string());
+    args.push(obj.display().to_string());
+    for group in [&runtime, &libm, &mingw.lib, &builtins] {
+        args.push("-start-lib".into());
+        args.extend(paths(group));
+        args.push("-end-lib".into());
+    }
+    args.extend(paths(&mingw.imports));
+    args.extend(paths(&windows_libs(t, cc, links, lib_dirs)?));
+    pico_lld::link_coff(&args).map_err(|e| format!("linking failed:\n{e}"))
 }
 
 /// Links `obj` with the runtime into the executable `exe` for a Linux target.
