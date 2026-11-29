@@ -14,7 +14,14 @@ for (let i = 0; i < 64; i++) {
   event.push(0 as u8)
 }
 unsafe {
-  const window = sdl.SDL_CreateWindow("pico + SDL2", 100, 100, 640, 480, sdl.SDL_WINDOW_SHOWN as u32)
+  const window = sdl.SDL_CreateWindow(
+    "pico + SDL2",
+    100,
+    100,
+    640,
+    480,
+    sdl.SDL_WINDOW_SHOWN as u32
+  )
   const renderer = sdl.SDL_CreateRenderer(window, -1, 0 as u32)
   // A blue background, and a white square (an `SDL_Rect`, a `@pod` struct from the header).
   sdl.SDL_SetRenderDrawColor(renderer, 40 as u8, 90 as u8, 160 as u8, 255 as u8)

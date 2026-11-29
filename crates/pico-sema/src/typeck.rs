@@ -5143,10 +5143,8 @@ impl<'p> Checker<'p> {
         self.types
             .rest_fields
             .insert(e.id, kept.iter().map(|k| k.1).collect());
-        let name = self.program.struct_def(anon).name.clone();
-        Ty::Struct(
+        self.program.struct_def(anon).ty_with(
             anon,
-            name.into(),
             kept.into_iter().map(|k| k.2).collect::<Vec<_>>().into(),
         )
     }

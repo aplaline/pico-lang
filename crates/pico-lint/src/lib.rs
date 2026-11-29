@@ -67,6 +67,21 @@ pub fn lint(checked: &Checked, file: FileId, cfg: &Config) -> Vec<Diagnostic> {
     out
 }
 
+/// `text` (the file at `path`) with the blank lines the `blankLines` rule asks for, if it's
+/// on in the file's lint configuration: what `pico fmt` adds (#79). `None` if nothing changes
+/// or the text doesn't parse.
+pub fn blank_line_fixes(path: &Path, text: &str) -> Option<String> {
+    let (cfg, _) = Config::for_file(path);
+    let file = FileId(0);
+    let (module, diags) = pico_syntax::parse_module(file, text);
+    if diags.iter().any(|d| d.is_error()) {
+        return None;
+    }
+    let mut out = Vec::new();
+    blank::check(&module, text, &cfg, &mut out);
+    apply_fixes(text, file, &out)
+}
+
 /// `text` with the fixes of `warnings` (in `file`) applied (`pico lint --fix`, #80), or `None`
 /// when there are none. Edits that overlap an earlier one are left for the next round (the
 /// caller lints again).

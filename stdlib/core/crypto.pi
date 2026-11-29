@@ -56,9 +56,12 @@ function __cryptoOp(op: int, fields: Uint8Array[]): Uint8Array throws CryptoErro
   const job = __io(140, op, packed.buffer.__handle, n, "", "")
   const h = __io(102, job, 0, 0, "", "")
   const r2 = __io(103, job, 0, 0, "", "")
-  __io(104, job, 0, 0, "", "");
+  __io(104, job, 0, 0, "", "")
   if (h == -1) {
-    if (r2 == -2) throw new CryptoError("AuthenticationFailed", "the data doesn't authenticate (wrong key, nonce or data)")
+    if (r2 == -2) throw new CryptoError(
+      "AuthenticationFailed",
+      "the data doesn't authenticate (wrong key, nonce or data)"
+    )
     if (r2 == -1) throw new CryptoError("InvalidArgument", "invalid key, nonce or argument")
     throw new CryptoError("Internal", "the crypto library failed")
   }
@@ -102,7 +105,13 @@ function __isAes(name: string): bool {
 }
 
 /// AES-CBC (PKCS#7 padding) or AES-CTR on `data` with `key` (#69).
-function __aesBlockMode(name: string, a: Algorithm, key: CryptoKey, data: Uint8Array, enc: bool): Uint8Array throws CryptoError {
+function __aesBlockMode(
+  name: string,
+  a: Algorithm,
+  key: CryptoKey,
+  data: Uint8Array,
+  enc: bool
+): Uint8Array throws CryptoError {
   __need(key.algorithm.name == name, `not an ${name} key`)
   if (name == "AES-CBC") {
     const iv = a.iv
@@ -163,7 +172,13 @@ class CryptoKey {
   /// println(key.extractable)   // true
   /// println(key.type)          // secret
   /// ```
-  constructor(type: string, extractable: bool, algorithm: KeyAlgorithm, usages: string[], bytes: Uint8Array) {
+  constructor(
+    type: string,
+    extractable: bool,
+    algorithm: KeyAlgorithm,
+    usages: string[],
+    bytes: Uint8Array
+  ) {
     this.type = type
     this.extractable = extractable
     this.algorithm = algorithm
@@ -315,7 +330,10 @@ struct SubtleCrypto {
   /// const hash = await crypto.subtle.digest("SHA-256", data)
   /// println(hex.encode(hash))   // 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
   /// ```
-  async digest(algorithm: Algorithm | string, data: Uint8Array): Promise<Uint8Array> throws CryptoError {
+  async digest(
+    algorithm: Algorithm | string,
+    data: Uint8Array
+  ): Promise<Uint8Array> throws CryptoError {
     const h = __hashOf(Algorithm { name: "", hash: match (algorithm) { s: string => s
       x: Algorithm => x.name } }, null)
     __digest(h, data)
@@ -334,7 +352,13 @@ struct SubtleCrypto {
   /// const tag = await crypto.subtle.sign("HMAC", key, enc.encode("message"))
   /// println(hex.encode(tag))   // 8b5f48702995c1598c573db1e21866a9b825d4a794d169d7060a03605796360b
   /// ```
-  async importKey(format: string, keyData: Uint8Array, algorithm: Algorithm | string, extractable: bool, usages: string[]): Promise<CryptoKey> throws CryptoError {
+  async importKey(
+    format: string,
+    keyData: Uint8Array,
+    algorithm: Algorithm | string,
+    extractable: bool,
+    usages: string[]
+  ): Promise<CryptoKey> throws CryptoError {
     __need(format == "raw", `unsupported key format ${format:?} (only "raw")`)
     const name = __algName(algorithm)
     const a = match (algorithm) {
@@ -350,12 +374,27 @@ struct SubtleCrypto {
       } catch (e: CryptoError) {
         throw new CryptoError("InvalidArgument", `not a point on ${curve}`)
       }
-      return new CryptoKey("public", true, KeyAlgorithm { name: name, namedCurve: curve }, usages, keyData)
+      return new CryptoKey(
+        "public",
+        true,
+        KeyAlgorithm { name: name, namedCurve: curve },
+        usages,
+        keyData
+      )
     }
     __need(name == "HMAC" || __isAes(name) || name == "HKDF" || name == "PBKDF2", `unsupported algorithm ${name:?}`)
-    if (__isAes(name)) __need(keyData.length == 16 || keyData.length == 24 || keyData.length == 32, "AES keys are 16, 24 or 32 bytes")
+    if (__isAes(name)) __need(
+      keyData.length == 16 || keyData.length == 24 || keyData.length == 32,
+      "AES keys are 16, 24 or 32 bytes"
+    )
     const hash = if (name == "HMAC") __hashOf(a, null) as string else null
-    new CryptoKey("secret", extractable, KeyAlgorithm { name: name, hash: hash, length: keyData.length * 8 }, usages, keyData.slice(0))
+    new CryptoKey(
+      "secret",
+      extractable,
+      KeyAlgorithm { name: name, hash: hash, length: keyData.length * 8 },
+      usages,
+      keyData.slice(0)
+    )
   }
 
   /// A copy of `key`'s bytes (`format` must be `"raw"`); rejects for a key that is neither
@@ -385,7 +424,11 @@ struct SubtleCrypto {
   ///   p: CryptoKeyPair => println("a key pair"),
   /// }
   /// ```
-  async generateKey(algorithm: Algorithm, extractable: bool, usages: string[]): Promise<CryptoKey | CryptoKeyPair> throws CryptoError {
+  async generateKey(
+    algorithm: Algorithm,
+    extractable: bool,
+    usages: string[]
+  ): Promise<CryptoKey | CryptoKeyPair> throws CryptoError {
     const name = algorithm.name.toUpperCase()
     if (name == "ECDSA" || name == "ECDH") {
       const curve = algorithm.namedCurve ?? ""
@@ -401,7 +444,13 @@ struct SubtleCrypto {
     const bits = if (name == "HMAC") algorithm.length ?? 256 else algorithm.length ?? 0
     __need(name == "HMAC" || (__isAes(name) && (bits == 128 || bits == 192 || bits == 256)), `can't generate a ${name} key of ${bits} bits`)
     const hash = if (name == "HMAC") __hashOf(algorithm, null) as string else null
-    new CryptoKey("secret", extractable, KeyAlgorithm { name: name, hash: hash, length: bits }, usages, __randomBytes(bits / 8))
+    new CryptoKey(
+      "secret",
+      extractable,
+      KeyAlgorithm { name: name, hash: hash, length: bits },
+      usages,
+      __randomBytes(bits / 8)
+    )
   }
 
   /// An HMAC tag, or an ECDSA signature (`r ‖ s`, as Web Crypto gives it).
@@ -417,7 +466,11 @@ struct SubtleCrypto {
   ///   println(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pair.publicKey, sig, data))   // true
   /// }
   /// ```
-  async sign(algorithm: Algorithm | string, key: CryptoKey, data: Uint8Array): Promise<Uint8Array> throws CryptoError {
+  async sign(
+    algorithm: Algorithm | string,
+    key: CryptoKey,
+    data: Uint8Array
+  ): Promise<Uint8Array> throws CryptoError {
     const name = __algName(algorithm)
     const a = match (algorithm) {
       s: string => Algorithm { name: s }
@@ -429,7 +482,10 @@ struct SubtleCrypto {
       return __hmac(__hashOf(a, key), key.__bytes, data)
     }
     __need(name == "ECDSA" && key.type == "private", "ECDSA signing needs a private ECDSA key")
-    __cryptoOp(900 + __curveId(key.algorithm.namedCurve ?? ""), [__u32(__hashId(__hashOf(a, null))), key.__bytes, data])
+    __cryptoOp(
+      900 + __curveId(key.algorithm.namedCurve ?? ""),
+      [__u32(__hashId(__hashOf(a, null))), key.__bytes, data]
+    )
   }
 
   /// Whether `signature` is `data`'s HMAC tag (compared in constant time) or its ECDSA signature
@@ -443,7 +499,12 @@ struct SubtleCrypto {
   /// println(await crypto.subtle.verify("HMAC", key, tag, enc.encode("message")))    // true
   /// println(await crypto.subtle.verify("HMAC", key, tag, enc.encode("tampered")))   // false
   /// ```
-  async verify(algorithm: Algorithm | string, key: CryptoKey, signature: Uint8Array, data: Uint8Array): Promise<bool> throws CryptoError {
+  async verify(
+    algorithm: Algorithm | string,
+    key: CryptoKey,
+    signature: Uint8Array,
+    data: Uint8Array
+  ): Promise<bool> throws CryptoError {
     const name = __algName(algorithm)
     const a = match (algorithm) {
       s: string => Algorithm { name: s }
@@ -455,7 +516,10 @@ struct SubtleCrypto {
       return __timingSafeEqual(__hmac(__hashOf(a, key), key.__bytes, data), signature)
     }
     __need(name == "ECDSA" && key.type == "public", "ECDSA verification needs a public ECDSA key")
-    const r = __cryptoOp(1000 + __curveId(key.algorithm.namedCurve ?? ""), [__u32(__hashId(__hashOf(a, null))), key.__bytes, data, signature])
+    const r = __cryptoOp(
+      1000 + __curveId(key.algorithm.namedCurve ?? ""),
+      [__u32(__hashId(__hashOf(a, null))), key.__bytes, data, signature]
+    )
     return r.get(0) == 1
   }
 
@@ -470,18 +534,28 @@ struct SubtleCrypto {
   ///   println(sealed.length)   // 30 (14 bytes of ciphertext + a 16-byte tag)
   /// }
   /// ```
-  async encrypt(algorithm: Algorithm, key: CryptoKey, data: Uint8Array): Promise<Uint8Array> throws CryptoError {
+  async encrypt(
+    algorithm: Algorithm,
+    key: CryptoKey,
+    data: Uint8Array
+  ): Promise<Uint8Array> throws CryptoError {
     const name = algorithm.name.toUpperCase()
     if (name == "AES-CBC" || name == "AES-CTR") {
       __usage(key, "encrypt")
       return __aesBlockMode(name, algorithm, key, data, true)
     }
-    __need(name == "AES-GCM" && key.algorithm.name == "AES-GCM", "only AES-GCM, AES-CBC and AES-CTR are supported")
+    __need(
+      name == "AES-GCM" && key.algorithm.name == "AES-GCM",
+      "only AES-GCM, AES-CBC and AES-CTR are supported"
+    )
     __need((algorithm.tagLength ?? 128) == 128, "only 128-bit tags are supported")
     __usage(key, "encrypt")
     const iv = algorithm.iv
     __need(iv != null, "AES-GCM needs an iv")
-    __cryptoOp(501, [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data])
+    __cryptoOp(
+      501,
+      [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data]
+    )
   }
 
   /// AES-GCM: the plaintext of `data` (ciphertext ‖ 16-byte tag); rejects with
@@ -497,19 +571,29 @@ struct SubtleCrypto {
   ///   println(new TextDecoder().decode(plain))   // attack at dawn
   /// }
   /// ```
-  async decrypt(algorithm: Algorithm, key: CryptoKey, data: Uint8Array): Promise<Uint8Array> throws CryptoError {
+  async decrypt(
+    algorithm: Algorithm,
+    key: CryptoKey,
+    data: Uint8Array
+  ): Promise<Uint8Array> throws CryptoError {
     const name = algorithm.name.toUpperCase()
     if (name == "AES-CBC" || name == "AES-CTR") {
       __usage(key, "decrypt")
       return __aesBlockMode(name, algorithm, key, data, false)
     }
-    __need(name == "AES-GCM" && key.algorithm.name == "AES-GCM", "only AES-GCM, AES-CBC and AES-CTR are supported")
+    __need(
+      name == "AES-GCM" && key.algorithm.name == "AES-GCM",
+      "only AES-GCM, AES-CBC and AES-CTR are supported"
+    )
     // (The same tag lengths as `encrypt`, #29.)
     __need((algorithm.tagLength ?? 128) == 128, "only 128-bit tags are supported")
     __usage(key, "decrypt")
     const iv = algorithm.iv
     __need(iv != null, "AES-GCM needs an iv")
-    __cryptoOp(601, [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data])
+    __cryptoOp(
+      601,
+      [key.__bytes, iv ?? new Uint8Array(0), algorithm.additionalData ?? new Uint8Array(0), data]
+    )
   }
 
   /// `length` bits from ECDH (`{ name: "ECDH", public }`, a private key), HKDF or PBKDF2
@@ -527,26 +611,52 @@ struct SubtleCrypto {
   /// const okm = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: enc.encode("salt"), info: enc.encode("context") }, ikm, 128)
   /// println(hex.encode(okm))    // 49060e83486a86844130609b08a2c02c
   /// ```
-  async deriveBits(algorithm: Algorithm, key: CryptoKey, length: int? = null): Promise<Uint8Array> throws CryptoError {
+  async deriveBits(
+    algorithm: Algorithm,
+    key: CryptoKey,
+    length: int? = null
+  ): Promise<Uint8Array> throws CryptoError {
     __usage(key, "deriveBits")
     const name = algorithm.name.toUpperCase()
     if (name == "ECDH") {
       const peer = algorithm.public
       __need(peer != null && key.type == "private", "ECDH needs a private key and `public`")
       const p: CryptoKey = peer ?? key
-      const secret = __cryptoOp(1100 + __curveId(key.algorithm.namedCurve ?? ""), [key.__bytes, p.__bytes])
+      const secret = __cryptoOp(
+        1100 + __curveId(key.algorithm.namedCurve ?? ""),
+        [key.__bytes, p.__bytes]
+      )
       if (length == null) return secret
       __need(length % 8 == 0 && length / 8 <= secret.length, "ECDH: length too long")
       return secret.slice(0, length / 8)
     }
-    __need(length != null && length > 0 && length % 8 == 0, "deriveBits needs a length in whole bytes")
+    __need(
+      length != null && length > 0 && length % 8 == 0,
+      "deriveBits needs a length in whole bytes"
+    )
     const bytes = (length ?? 0) / 8
     const h = __hashId(__hashOf(algorithm, null))
     if (name == "HKDF") {
-      return __cryptoOp(300 + h, [key.__bytes, algorithm.salt ?? new Uint8Array(0), algorithm.info ?? new Uint8Array(0), __u32(bytes)])
+      return __cryptoOp(
+        300 + h,
+        [
+          key.__bytes,
+          algorithm.salt ?? new Uint8Array(0),
+          algorithm.info ?? new Uint8Array(0),
+          __u32(bytes)
+        ]
+      )
     }
     __need(name == "PBKDF2", `unsupported algorithm ${name:?}`)
-    __cryptoOp(400 + h, [key.__bytes, algorithm.salt ?? new Uint8Array(0), __u32(algorithm.iterations ?? 0), __u32(bytes)])
+    __cryptoOp(
+      400 + h,
+      [
+        key.__bytes,
+        algorithm.salt ?? new Uint8Array(0),
+        __u32(algorithm.iterations ?? 0),
+        __u32(bytes)
+      ]
+    )
   }
 }
 

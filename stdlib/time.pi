@@ -205,7 +205,19 @@ export class Duration {
     if ((parts.years ?? 0) != 0 || (parts.months ?? 0) != 0) {
       panic("Duration.of: years and months have no fixed length (use DateTime.plus)")
     }
-    new Duration((parts.weeks ?? 0) * 7 * NS_PER_DAY + (parts.days ?? 0) * NS_PER_DAY + (parts.hours ?? 0) * NS_PER_H + (parts.minutes ?? 0) * NS_PER_MIN + (parts.seconds ?? 0) * NS_PER_S + (parts.milliseconds ?? 0) * NS_PER_MS + (parts.microseconds ?? 0) * NS_PER_US + (parts.nanoseconds ?? 0))
+    new Duration(
+      (parts.weeks ?? 0) * 7 * NS_PER_DAY + (parts.days ?? 0) * NS_PER_DAY + (
+        parts.hours ?? 0
+      ) * NS_PER_H + (
+        parts.minutes ?? 0
+      ) * NS_PER_MIN + (
+        parts.seconds ?? 0
+      ) * NS_PER_S + (
+        parts.milliseconds ?? 0
+      ) * NS_PER_MS + (
+        parts.microseconds ?? 0
+      ) * NS_PER_US + (parts.nanoseconds ?? 0)
+    )
   }
 
   /// Parses ISO 8601 durations: `PT1H30M`, `P2DT3.5S`, `-PT0.25S`, `P1W` (no years or months).
@@ -356,7 +368,11 @@ export class Duration {
   /// println(d.round("second", "trunc"))            // PT1S
   /// println(Duration.ofMinutes(52).round("minute", "halfExpand", 15))   // PT45M
   /// ```
-  public round(smallestUnit: string, roundingMode: string = "halfExpand", increment: int = 1): Duration throws RangeError {
+  public round(
+    smallestUnit: string,
+    roundingMode: string = "halfExpand",
+    increment: int = 1
+  ): Duration throws RangeError {
     if (increment < 1) throw new RangeError("the rounding increment must be at least 1")
     new Duration(__roundNs(this.nanoseconds, __unitNs(smallestUnit) * increment, roundingMode))
   }
@@ -678,7 +694,9 @@ export class Instant {
   /// println(end.since(start))   // PT1H45M30S
   /// println(start.since(end))   // -PT1H45M30S
   /// ```
-  public since(other: Instant): Duration { new Duration(this.epochNanoseconds - other.epochNanoseconds) }
+  public since(other: Instant): Duration {
+    new Duration(this.epochNanoseconds - other.epochNanoseconds)
+  }
 
   /// Rounded to a multiple of `increment` `smallestUnit`s since the epoch (`"nanosecond"` …
   /// `"hour"`), as `Duration.round` (#61).
@@ -691,7 +709,11 @@ export class Instant {
   /// println(t.round("second"))                       // 2024-05-01T10:17:32Z
   /// println(t.round("minute", "floor", 15))          // 2024-05-01T10:15:00Z
   /// ```
-  public round(smallestUnit: string, roundingMode: string = "halfExpand", increment: int = 1): Instant throws RangeError {
+  public round(
+    smallestUnit: string,
+    roundingMode: string = "halfExpand",
+    increment: int = 1
+  ): Instant throws RangeError {
     if (increment < 1) throw new RangeError("the rounding increment must be at least 1")
     new Instant(__roundNs(this.epochNanoseconds, __unitNs(smallestUnit) * increment, roundingMode))
   }
@@ -705,7 +727,9 @@ export class Instant {
   /// const end = Instant.parse("2024-03-10T12:00:10.5Z")
   /// println(start.until(end).totalSeconds())   // 10.5
   /// ```
-  public until(other: Instant): Duration { new Duration(other.epochNanoseconds - this.epochNanoseconds) }
+  public until(other: Instant): Duration {
+    new Duration(other.epochNanoseconds - this.epochNanoseconds)
+  }
   /// Whether `o` is the same instant.
   ///
   /// @example
@@ -894,7 +918,9 @@ export class TimeZone {
   /// println(ny.offsetSecondsAt(Instant.parse("2024-01-15T12:00:00Z")))   // -18000
   /// println(ny.offsetSecondsAt(Instant.parse("2024-07-15T12:00:00Z")))   // -14400
   /// ```
-  public offsetSecondsAt(at: Instant): int { this.__zone.offsetAt(__floorDiv(at.epochNanoseconds, NS_PER_S)) }
+  public offsetSecondsAt(at: Instant): int {
+    this.__zone.offsetAt(__floorDiv(at.epochNanoseconds, NS_PER_S))
+  }
   /// The offset as text (`+01:00`).
   ///
   /// @example
@@ -916,7 +942,9 @@ export class TimeZone {
   /// println(ny.abbreviationAt(Instant.parse("2024-01-15T12:00:00Z")))   // EST
   /// println(ny.abbreviationAt(Instant.parse("2024-07-15T12:00:00Z")))   // EDT
   /// ```
-  public abbreviationAt(at: Instant): string { this.__zone.nameAt(__floorDiv(at.epochNanoseconds, NS_PER_S)) }
+  public abbreviationAt(at: Instant): string {
+    this.__zone.nameAt(__floorDiv(at.epochNanoseconds, NS_PER_S))
+  }
   /// Whether daylight saving time is in force at `at`.
   ///
   /// @example
@@ -927,7 +955,9 @@ export class TimeZone {
   /// println(warsaw.isDstAt(Instant.parse("2024-01-15T12:00:00Z")))   // false
   /// println(warsaw.isDstAt(Instant.parse("2024-07-15T12:00:00Z")))   // true
   /// ```
-  public isDstAt(at: Instant): bool { this.__zone.isDstAt(__floorDiv(at.epochNanoseconds, NS_PER_S)) }
+  public isDstAt(at: Instant): bool {
+    this.__zone.isDstAt(__floorDiv(at.epochNanoseconds, NS_PER_S))
+  }
   /// Whether `o` has the same id (so `fixed(0)`, id `+00:00`, isn't `utc()`).
   ///
   /// @example
@@ -957,7 +987,7 @@ function __zoneById(id: string): __Zone? {
     const p = new __TzParser(id.slice(1))
     const h = __isoDigits(p, 2)
     if (h == null) return null
-    p.eat(":");
+    p.eat(":")
     let m = 0
     if (!p.done()) {
       const mm = __isoDigits(p, 2)
@@ -1015,7 +1045,20 @@ export struct DateTimeFields {
 export type Disambiguation = "compatible" | "earlier" | "later"
 
 const __dayLong = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-const __monthLong = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const __monthLong = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+]
 
 /// An instant in a time zone, with its calendar fields (ISO calendar; months 1–12, ISO
 /// weekdays 1 = Monday … 7 = Sunday).
@@ -1096,8 +1139,21 @@ export class DateTime implements Formattable {
   /// println(DateTime.of(2024, 3, 10, 2, 30, 0, 0, "America/New_York"))              // 2024-03-10T03:30:00-04:00[America/New_York]
   /// println(DateTime.of(2024, 3, 10, 2, 30, 0, 0, "America/New_York", "earlier"))   // 2024-03-10T01:30:00-05:00[America/New_York]
   /// ```
-  public static of(year: int, month: int, day: int, hour: int = 0, minute: int = 0, second: int = 0, nanosecond: int = 0, zone: TimeZone | string | null = null, disambiguation: Disambiguation = "compatible"): DateTime {
-    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(year, month) || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 || nanosecond >= NS_PER_S) {
+  public static of(
+    year: int,
+    month: int,
+    day: int,
+    hour: int = 0,
+    minute: int = 0,
+    second: int = 0,
+    nanosecond: int = 0,
+    zone: TimeZone | string | null = null,
+    disambiguation: Disambiguation = "compatible"
+  ): DateTime {
+    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(
+      year,
+      month
+    ) || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 || nanosecond >= NS_PER_S) {
       panic(`DateTime.of: ${year}-${month}-${day} ${hour}:${minute}:${second}.${nanosecond} is out of range`)
     }
     const z = if (zone == null) TimeZone.local() else __zoneArg(zone)
@@ -1105,7 +1161,17 @@ export class DateTime implements Formattable {
   }
 
   /// Wall-clock fields (days may overflow the month) → a date-time in `z`.
-  public static __resolve(year: int, month: int, day: int, hour: int, minute: int, second: int, nanosecond: int, z: TimeZone, d: Disambiguation): DateTime {
+  public static __resolve(
+    year: int,
+    month: int,
+    day: int,
+    hour: int,
+    minute: int,
+    second: int,
+    nanosecond: int,
+    z: TimeZone,
+    d: Disambiguation
+  ): DateTime {
     const w = __daysFromCivil(year, month, day) * 86400 + hour * 3600 + minute * 60 + second
     let t = z.__zone.instantOf(w, d == "later")
     if (d == "earlier") {
@@ -1166,7 +1232,11 @@ export class DateTime implements Formattable {
     const hour = if (f.hour == 24) 0 else f.hour
     const day = if (f.hour == 24) f.day + 1 else f.day
     if (f.hasOffset) {
-      const w = __daysFromCivil(f.year, f.month, day) * 86400 + hour * 3600 + f.minute * 60 + f.second
+      const w = __daysFromCivil(
+        f.year,
+        f.month,
+        day
+      ) * 86400 + hour * 3600 + f.minute * 60 + f.second
       const i = new Instant((w - f.offset) * NS_PER_S + f.nano)
       if (z.offsetSecondsAt(i) != f.offset) {
         throw new RangeError(`offset ${__offsetText(f.offset)} doesn't match ${z.id} in ${s}`)
@@ -1328,7 +1398,9 @@ export class DateTime implements Formattable {
   }
 
   __add(p: DurationParts, sign: int): DateTime {
-    const months = this.year * 12 + (this.month - 1) + sign * ((p.years ?? 0) * 12 + (p.months ?? 0))
+    const months = this.year * 12 + (this.month - 1) + sign * (
+      (p.years ?? 0) * 12 + (p.months ?? 0)
+    )
     const y = __floorDiv(months, 12)
     const m = __floorMod(months, 12) + 1
     const dd = if (this.day > __daysInMonth(y, m)) __daysInMonth(y, m) else this.day
@@ -1336,9 +1408,28 @@ export class DateTime implements Formattable {
     let r = this
     if (y != this.year || m != this.month || dd != this.day || days != 0) {
       const c = __civilFromDays(__daysFromCivil(y, m, dd) + days)
-      r = DateTime.__resolve(c[0], c[1], c[2], this.hour, this.minute, this.second, this.nanosecond, this.zone, "compatible")
+      r = DateTime.__resolve(
+        c[0],
+        c[1],
+        c[2],
+        this.hour,
+        this.minute,
+        this.second,
+        this.nanosecond,
+        this.zone,
+        "compatible"
+      )
     }
-    const exact = Duration.of({ hours: p.hours, minutes: p.minutes, seconds: p.seconds, milliseconds: p.milliseconds, microseconds: p.microseconds, nanoseconds: p.nanoseconds })
+    const exact = Duration.of(
+      {
+        hours: p.hours,
+        minutes: p.minutes,
+        seconds: p.seconds,
+        milliseconds: p.milliseconds,
+        microseconds: p.microseconds,
+        nanoseconds: p.nanoseconds
+      }
+    )
     if (exact.isZero) r else new DateTime(r.instant.plus(exact.times(sign)), this.zone)
   }
 
@@ -1353,7 +1444,16 @@ export class DateTime implements Formattable {
   /// println(dt.with({ month: 7, hour: 9 }))    // 2024-07-10T09:30:00+02:00[Europe/Warsaw]
   /// ```
   public with(f: DateTimeFields): DateTime {
-    DateTime.of(f.year ?? this.year, f.month ?? this.month, f.day ?? this.day, f.hour ?? this.hour, f.minute ?? this.minute, f.second ?? this.second, f.nanosecond ?? this.nanosecond, this.zone)
+    DateTime.of(
+      f.year ?? this.year,
+      f.month ?? this.month,
+      f.day ?? this.day,
+      f.hour ?? this.hour,
+      f.minute ?? this.minute,
+      f.second ?? this.second,
+      f.nanosecond ?? this.nanosecond,
+      this.zone
+    )
   }
 
   /// The same instant in another zone.
@@ -1415,7 +1515,9 @@ export class DateTime implements Formattable {
   /// println(a.equals(a.withZone("UTC")))             // true
   /// println(a.equals(a.withZone("Europe/Warsaw")))   // false
   /// ```
-  public equals(o: DateTime): bool { return this.instant.equals(o.instant) && this.zone.equals(o.zone) }
+  public equals(o: DateTime): bool {
+    return this.instant.equals(o.instant) && this.zone.equals(o.zone)
+  }
   /// Whether this date-time's instant is before `o`'s.
   ///
   /// @example

@@ -74,7 +74,10 @@ struct StreamPipeOptions {
 }
 
 /// One pull of `ReadableStream.from(asyncIterator)`: the next value, or the end.
-async function __pullFrom<U, F extends Error>(items: AsyncIterator<U, F>, c: ReadableStreamDefaultController<U>): Promise<void> throws Error {
+async function __pullFrom<U, F extends Error>(
+  items: AsyncIterator<U, F>,
+  c: ReadableStreamDefaultController<U>
+): Promise<void> throws Error {
   const v = await items.next()
   if (v != null) {
     c.enqueue(v)
@@ -546,7 +549,10 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// await ReadableStream.from(["a", "b", "c"]).pipeTo(sink)   // closed
   /// println(lines.join(","))   // a,b,c
   /// ```
-  public async pipeTo(dest: WritableStream<T>, options: StreamPipeOptions = {}): Promise<void> throws Error {
+  public async pipeTo(
+    dest: WritableStream<T>,
+    options: StreamPipeOptions = {}
+  ): Promise<void> throws Error {
     if (this.__locked) {
       panic("the stream is locked to a reader")
     }
@@ -605,7 +611,10 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// // HI
   /// // THERE
   /// ```
-  public pipeThrough<O>(t: TransformStream<T, O>, options: StreamPipeOptions = {}): ReadableStream<O> {
+  public pipeThrough<O>(
+    t: TransformStream<T, O>,
+    options: StreamPipeOptions = {}
+  ): ReadableStream<O> {
     const done = this.pipeTo(t.writable, options)
     // (Failures reach `t.readable`'s readers.)
     done.__onSettle(() => {})
@@ -1108,7 +1117,9 @@ class WritableStream<T> {
   }
 
   public __desired(): int {
-    if (this.state != 0) 0 else this.hwm - (this.queue.length - this.head) - (if (this.busy) 1 else 0)
+    if (this.state != 0) 0 else this.hwm - (
+      this.queue.length - this.head
+    ) - (if (this.busy) 1 else 0)
   }
 
   public __write(chunk: T): Promise<void, Error> {
@@ -1508,7 +1519,11 @@ class TransformStreamDefaultController<O> {
   /// // 3
   /// // 2
   /// ```
-  constructor(rc: ReadableStreamDefaultController<O>, fail: (e: Error) => void, failWritable: (e: Error) => void) {
+  constructor(
+    rc: ReadableStreamDefaultController<O>,
+    fail: (e: Error) => void,
+    failWritable: (e: Error) => void
+  ) {
     this.rc = rc
     this.fail = fail
     this.failWritable = failWritable
@@ -1763,7 +1778,11 @@ class TransformStream<I, O> {
     this.readable = new ReadableStream<O>({
       start: (c) => {
         st.rc = c
-        const tc = new TransformStreamDefaultController<O>(c, (e: Error) => st.fail(e), (e: Error) => st.failWritable(e))
+        const tc = new TransformStreamDefaultController<O>(
+          c,
+          (e: Error) => st.fail(e),
+          (e: Error) => st.failWritable(e)
+        )
         tc.__enqueued = () => st.enqueued()
         st.tc = tc
       },

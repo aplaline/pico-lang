@@ -1,0 +1,33 @@
+// Anonymous objects are shared, as in JavaScript (#53): a function, an alias, an array or another
+// object holding one sees its changes; `...rest` is a new object (its fields still the same
+// objects); `==` is identity.
+// expect: 2
+// expect: 10
+// expect: 20
+// expect: 30
+// expect: 40
+// expect: true
+// expect: false
+// expect: { count: 40 } {"inner":{"count":40},"label":"b"}
+function bump(o: { count: int }): void {
+  o.count += 1
+}
+const c = { count: 0 }
+bump(c)
+bump(c)
+println(c.count)
+const alias = c
+alias.count = 10
+println(c.count)
+const list = [c, c]
+list[0].count = 20
+println(c.count)
+const box = { inner: c, label: "b" }
+box.inner.count = 30
+println(c.count)
+const { label, ...rest } = box
+rest.inner.count = 40
+println(c.count)
+println(c == alias)
+println(c == { count: 40 })
+println(`${c:?} ${JSON.stringify(box)}`)

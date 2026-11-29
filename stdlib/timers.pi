@@ -97,7 +97,10 @@ export class TimeoutError extends Error {
 ///   println(e.message)   // timed out after 20 ms
 /// }
 /// ```
-export function withTimeout<T, E extends Error>(promise: Promise<T, E>, ms: int): Promise<T, Error> {
+export function withTimeout<T, E extends Error>(
+  promise: Promise<T, E>,
+  ms: int
+): Promise<T, Error> {
   const out = new Promise<T, Error>()
   const id = setTimeout(() => out.__reject(new TimeoutError(ms)), ms)
   promise.then<void>((v: T) => {

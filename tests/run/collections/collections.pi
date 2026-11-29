@@ -38,7 +38,10 @@ while (!pq.isEmpty) {
   if (v != null) order.push(v)
 }
 println(`${order:?} ${pq.pop()}`)
-const maxq = new PriorityQueue<string>((a, b) => if (a < b) 1 else if (a > b) -1 else 0, ["pear", "apple", "fig"])
+const maxq = new PriorityQueue<string>(
+  (a, b) => if (a < b) 1 else if (a > b) -1 else 0,
+  ["pear", "apple", "fig"]
+)
 for (const s of maxq) print(`${s} `)
 println("")
 
