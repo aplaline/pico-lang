@@ -1,0 +1,4 @@
+// A regex literal's property escape is checked at compile time (#62).
+// error: E0010
+// at: 4:11
+const r = /\p{Nope}/u
