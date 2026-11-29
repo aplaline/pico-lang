@@ -1,0 +1,216 @@
+// TOML v1.0 (#63): the spec's example parsed and written back, into structs (maps, arrays of
+// tables), dotted and quoted keys, every kind of string and number, dates, errors with lines;
+// and UTF-16 (byte orders, BOMs, surrogate pairs, unpaired ones).
+// expect: title = "TOML Example"
+// expect:
+// expect: [owner]
+// expect: name = "Tom Preston-Werner"
+// expect: dob = 1979-05-27T07:32:00-08:00
+// expect:
+// expect: [database]
+// expect: enabled = true
+// expect: ports = [8000, 8001, 8002]
+// expect: data = [["delta", "phi"], [3.14]]
+// expect:
+// expect: [database.temp_targets]
+// expect: cpu = 79.5
+// expect: case = 72.0
+// expect:
+// expect: [servers]
+// expect:
+// expect: [servers.alpha]
+// expect: ip = "10.0.0.1"
+// expect: role = "frontend"
+// expect:
+// expect: [servers.beta]
+// expect: ip = "10.0.0.2"
+// expect: role = "backend"
+// expect:
+// expect: [[products]]
+// expect: name = "Hammer"
+// expect: sku = 738594937
+// expect:
+// expect: [[products]]
+// expect:
+// expect: [[products]]
+// expect: name = "Nail"
+// expect: sku = 284758393
+// expect: color = "gray"
+// expect:
+// expect: [[fruits]]
+// expect: name = "apple"
+// expect:
+// expect: [fruits.physical]
+// expect: color = "red"
+// expect:
+// expect: [[fruits.varieties]]
+// expect: name = "red delicious"
+// expect:
+// expect: [[fruits.varieties]]
+// expect: name = "granny smith"
+// expect:
+// expect: [[fruits]]
+// expect: name = "banana"
+// expect:
+// expect: [[fruits.varieties]]
+// expect: name = "plantain"
+// expect:
+// expect: [misc]
+// expect: "quoted key" = "literal \\ string"
+// expect: hex = 3735928559
+// expect: oct = 493
+// expect: bin = 13
+// expect: big = 1000000
+// expect: neg = -17
+// expect: flt = 6.626e-34
+// expect: inf_ = -inf
+// expect: when = 1979-05-27T07:32:00
+// expect: local_time = 07:32:00
+// expect: multi = "Roses are red\nViolets are blue"
+// expect: trimmed = "The quick brown fox."
+// expect: lit = "raw \\n text"
+// expect: esc = "tab\there é 😀"
+// expect:
+// expect: [misc.site]
+// expect: "google.com" = true
+// expect: TOML Example backend 3 284758393
+// expect: TOML: `a` is defined twice (line 2)
+// expect: TOML: the table `t` is defined twice (line 2)
+// expect: TOML: array elements need `,` between them (line 1)
+// expect: TOML: a string isn't closed (line 1)
+// expect: TOML: a number can't have leading zeros ("01") (line 1)
+// expect: TOML: `x` can't be extended (line 2)
+// expect: title = "TOML Example"
+// expect:
+// expect: [servers]
+// expect:
+// expect: [servers.alpha]
+// expect: ip = "10.0.0.1"
+// expect: role = "frontend"
+// expect:
+// expect: [servers.beta]
+// expect: ip = "10.0.0.2"
+// expect: role = "backend"
+// expect:
+// expect: [[products]]
+// expect: name = "Hammer"
+// expect: sku = 738594937
+// expect:
+// expect: [[products]]
+// expect:
+// expect: [[products]]
+// expect: name = "Nail"
+// expect: sku = 284758393
+// expect:
+// expect: 8 6800e9003dd800de hé😀
+// expect: BE é
+// expect: �A�
+import { toml, utf16 } from "std/encoding"
+const doc = """
+# This is a TOML document
+title = "TOML Example"
+
+[owner]
+name = "Tom Preston-Werner"
+dob = 1979-05-27T07:32:00-08:00
+
+[database]
+enabled = true
+ports = [ 8000, 8001, 8002 ]
+data = [ ["delta", "phi"], [3.14] ]
+temp_targets = { cpu = 79.5, case = 72.0 }
+
+[servers]
+
+[servers.alpha]
+ip = "10.0.0.1"
+role = "frontend"
+
+[servers.beta]
+ip = "10.0.0.2"
+role = "backend"
+
+[[products]]
+name = "Hammer"
+sku = 738594937
+
+[[products]]  # empty table within the array
+
+[[products]]
+name = "Nail"
+sku = 284758393
+color = "gray"
+
+[[fruits]]
+name = "apple"
+[fruits.physical]
+color = "red"
+[[fruits.varieties]]
+name = "red delicious"
+[[fruits.varieties]]
+name = "granny smith"
+
+[[fruits]]
+name = "banana"
+[[fruits.varieties]]
+name = "plantain"
+
+[misc]
+"quoted key" = 'literal \\ string'
+site."google.com" = true
+hex = 0xDEAD_BEEF
+oct = 0o755
+bin = 0b1101
+big = 1_000_000
+neg = -17
+flt = 6.626e-34
+inf_ = -inf
+when = 1979-05-27 07:32:00
+local_time = 07:32:00
+multi = \"\"\"
+Roses are red
+Violets are blue\"\"\"
+trimmed = \"\"\"\\
+       The quick brown \\
+       fox.\"\"\"
+lit = '''
+raw \\n text'''
+esc = "tab\\there \\u00e9 \\U0001F600"
+"""
+const v = try! toml.parseValue(doc)
+print(toml.stringify(v))
+struct Server {
+  ip: string
+  role: string
+}
+struct Product {
+  name?: string
+  sku?: int
+}
+struct Doc {
+  title: string
+  servers: Map<string, Server>
+  products: Product[]
+}
+const d = try! toml.parse<Doc>(doc)
+println(`${d.title} ${d.servers.get("beta")?.role ?? "?"} ${d.products.length} ${d.products[2].sku ?? 0}`)
+for (const bad of [
+  "a = 1\na = 2",
+  "[t]\n[t]",
+  "a = [1 2]",
+  "a = \"open",
+  "a = 01",
+  "x = { a = 1 }\nx.b = 2"
+]) {
+  try {
+    toml.parseValue(bad)
+    println("accepted?")
+  } catch (e: SyntaxError) {
+    println(e.message)
+  }
+}
+println(toml.stringify(d))
+const b = utf16.encode("hé😀")
+println(`${b.length} ${new Hex().encode(b)} ${utf16.decode(b)}`)
+println(utf16.decode(utf16.encode("BE é", { littleEndian: false, bom: true })))
+println(utf16.decode(Uint8Array.from([0x00, 0xD8, 0x41, 0x00, 0x42])))

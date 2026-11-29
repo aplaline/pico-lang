@@ -135,6 +135,10 @@
     "CsvOptions": "std-encoding#CsvOptions",
     "CsvWriteOptions": "std-encoding#CsvWriteOptions",
     "Csv": "std-encoding#Csv",
+    "TomlValue": "std-encoding#TomlValue",
+    "Toml": "std-encoding#Toml",
+    "Utf16Options": "std-encoding#Utf16Options",
+    "Utf16": "std-encoding#Utf16",
     "FormatSpec": "std-fmt#FormatSpec",
     "FileInfo": "std-fs#FileInfo",
     "DirEntry": "std-fs#DirEntry",
@@ -14933,7 +14937,7 @@
     {
       "name": "std/encoding",
       "id": "std-encoding",
-      "about": "<p><code>std/encoding</code>: bytes as text (spec §13.5): <code>base64</code> (RFC 4648, also the URL-safe alphabet)\nand <code>hex</code>; and <code>csv</code> (RFC 4180). The classes are in the core library (<code>&lt;core&gt;/encoding.pi</code>).</p>\n",
+      "about": "<p><code>std/encoding</code>: bytes as text (spec §13.5): <code>base64</code> (RFC 4648, also the URL-safe alphabet)\nand <code>hex</code>; <code>csv</code> (RFC 4180) and <code>toml</code> (v1.0). Base64 and Hex are in the core library\n(<code>&lt;core&gt;/encoding.pi</code>).</p>\n",
       "items": [
         {
           "name": "base64",
@@ -14941,7 +14945,7 @@
           "signature": "const base64",
           "doc": "<p>Base64 (RFC 4648): <code>base64.encode(bytes)</code> and <code>base64.decode(text)</code>, the standard or the\nURL-safe alphabet.</p>\n",
           "examples": [],
-          "source": "encoding.pi:8",
+          "source": "encoding.pi:9",
           "members": []
         },
         {
@@ -14950,7 +14954,7 @@
           "signature": "const hex",
           "doc": "<p>Hexadecimal: <code>hex.encode(bytes)</code> (lowercase) and <code>hex.decode(text)</code>.</p>\n",
           "examples": [],
-          "source": "encoding.pi:10",
+          "source": "encoding.pi:11",
           "members": []
         },
         {
@@ -14964,7 +14968,7 @@
               "code": "import { csv } from \"std/encoding\"\n\nprintln(csv.parse(\"a;b\", { separator: \";\" })[0].length)   // 2"
             }
           ],
-          "source": "encoding.pi:20",
+          "source": "encoding.pi:21",
           "members": [
             {
               "name": "separator",
@@ -14972,7 +14976,7 @@
               "signature": "separator?: string",
               "doc": "<p>The field separator, one character (<code>\",\"</code> by default).</p>\n",
               "examples": [],
-              "source": "encoding.pi:22",
+              "source": "encoding.pi:23",
               "members": []
             }
           ]
@@ -14988,7 +14992,7 @@
               "code": "import { csv } from \"std/encoding\"\n\nprint(csv.stringify([[\"a\", \"b\"]], { separator: \"\\t\", lineEnding: \"\\r\\n\" }))   // a\tb (and CRLF)"
             }
           ],
-          "source": "encoding.pi:33",
+          "source": "encoding.pi:34",
           "members": [
             {
               "name": "separator",
@@ -14996,7 +15000,7 @@
               "signature": "separator?: string",
               "doc": "<p>The field separator, one character (<code>\",\"</code> by default).</p>\n",
               "examples": [],
-              "source": "encoding.pi:35",
+              "source": "encoding.pi:36",
               "members": []
             },
             {
@@ -15005,7 +15009,7 @@
               "signature": "lineEnding?: string",
               "doc": "<p>What ends each row (<code>\"\\n\"</code> by default; RFC 4180 says <code>\"\\r\\n\"</code>).</p>\n",
               "examples": [],
-              "source": "encoding.pi:37",
+              "source": "encoding.pi:38",
               "members": []
             }
           ]
@@ -15021,7 +15025,7 @@
               "code": "import { csv } from \"std/encoding\"\n\nconst rows = csv.parse(\"name,note\\nAda,\\\"likes \\\"\\\"math\\\"\\\", tea\\\"\\n\")\nprintln(rows[1][1])            // likes \"math\", tea\nprint(csv.stringify(rows))     // name,note / Ada,\"likes \"\"math\"\", tea\""
             }
           ],
-          "source": "encoding.pi:51",
+          "source": "encoding.pi:52",
           "members": [
             {
               "name": "constructor",
@@ -15034,7 +15038,7 @@
                   "code": "import { Csv } from \"std/encoding\"\n\nprintln(new Csv().parse(\"x,y\").length)   // 1"
                 }
               ],
-              "source": "encoding.pi:60",
+              "source": "encoding.pi:61",
               "members": []
             },
             {
@@ -15048,7 +15052,7 @@
                   "code": "import { csv } from \"std/encoding\"\n\nconst rows = csv.parse(\"a,\\\"b\\nc\\\"\\r\\n1,2\")\nprintln(rows.length)       // 2\nprintln(rows[0][1])        // b (a line break) c\ntry {\n  csv.parse(\"\\\"open\")\n} catch (e: SyntaxError) {\n  println(e.message)       // CSV: a quoted field isn't closed (line 1)\n}"
                 }
               ],
-              "source": "encoding.pi:80",
+              "source": "encoding.pi:81",
               "members": []
             },
             {
@@ -15062,7 +15066,7 @@
                   "code": "import { csv } from \"std/encoding\"\n\nprint(csv.stringify([[\"id\", \"note\"], [\"1\", \"a, \\\"b\\\"\"]]))\n// id,note\n// 1,\"a, \"\"b\"\"\""
                 }
               ],
-              "source": "encoding.pi:161",
+              "source": "encoding.pi:162",
               "members": []
             }
           ]
@@ -15073,7 +15077,214 @@
           "signature": "const csv",
           "doc": "<p>CSV (RFC 4180): <code>csv.parse(text)</code> and <code>csv.stringify(rows)</code>.</p>\n",
           "examples": [],
-          "source": "encoding.pi:182",
+          "source": "encoding.pi:183",
+          "members": []
+        },
+        {
+          "name": "TomlValue",
+          "kind": "enum",
+          "signature": "enum TomlValue {\n  Str(value: string),\n  Int(value: int),\n  Float(value: number),\n  Bool(value: bool),\n  DateTime(value: string),\n  Array(items: TomlValue[]),\n  Table(entries: Map<string, TomlValue>),\n}",
+          "doc": "<p>A TOML value (#63): what <code>toml.parseValue</code> gives and <code>toml.stringify</code> writes. A date or\ntime is its RFC 3339 text (<code>1979-05-27T07:32:00Z</code>, <code>07:32:00</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { toml, TomlValue } from \"std/encoding\"\n\nconst v = try! toml.parseValue(\"n = 1\")\nmatch (v) {\n  Table(entries) => println(entries.size)   // 1\n  _ => println(\"not a table\")\n}"
+            }
+          ],
+          "source": "encoding.pi:198",
+          "members": []
+        },
+        {
+          "name": "Toml",
+          "kind": "class",
+          "signature": "class Toml",
+          "doc": "<p>TOML (v1.0; #63): <code>toml.parseValue(text)</code> into a <code>TomlValue</code> tree, <code>toml.parse&lt;T&gt;(text)</code>\ninto a struct (through the JSON machinery: field names as keys, <code>@json.name</code> included;\ndates as strings), and <code>toml.stringify(value)</code> of a tree, a struct or a map.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { toml } from \"std/encoding\"\n\nstruct Server {\n  host: string\n  port: int\n}\nstruct Config {\n  title: string\n  server: Server\n}\n\nconst c = try! toml.parse<Config>(\"title = \\\"demo\\\"\\n[server]\\nhost = \\\"localhost\\\"\\nport = 8080\\n\")\nprintln(`${c.title} ${c.server.host}:${c.server.port}`)   // demo localhost:8080\nprint(toml.stringify(c))                                   // title = \"demo\", then [server] …"
+            }
+          ],
+          "source": "encoding.pi:229",
+          "members": [
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor()",
+              "doc": "<p>A TOML codec (<code>std/encoding</code> exports one as <code>toml</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Toml } from \"std/encoding\"\n\nprintln(new Toml().stringify(try! new Toml().parseValue(\"a = 1\")))   // a = 1"
+                }
+              ],
+              "source": "encoding.pi:238",
+              "members": []
+            },
+            {
+              "name": "parseValue",
+              "kind": "method",
+              "signature": "public parseValue(text: string): TomlValue throws SyntaxError",
+              "doc": "<p><code>text</code> as a tree: the root table. Throws a <code>SyntaxError</code> (with the line) for text that\nisn't TOML, and for a key or table defined twice.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { toml } from \"std/encoding\"\n\ntry {\n  toml.parseValue(\"a = 1\\na = 2\")\n} catch (e: SyntaxError) {\n  println(e.message)   // TOML: `a` is defined twice (line 2)\n}"
+                }
+              ],
+              "source": "encoding.pi:253",
+              "members": []
+            },
+            {
+              "name": "parse",
+              "kind": "method",
+              "signature": "public parse<T>(text: string): T throws SyntaxError",
+              "doc": "<p><code>text</code> parsed into a <code>T</code> (as <code>JSON.parse&lt;T&gt;</code> would read the same data as JSON).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { toml } from \"std/encoding\"\n\nstruct P {\n  x: int\n  tags: string[]\n}\nconst p = try! toml.parse<P>(\"x = 3\\ntags = [\\\"a\\\", \\\"b\\\"]\")\nprintln(`${p.x} ${p.tags.length}`)   // 3 2"
+                }
+              ],
+              "source": "encoding.pi:270",
+              "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public stringify(value: TomlValue): string",
+              "doc": "<p>A tree as TOML text: the root's plain keys first, then its tables (<code>[a]</code>) and arrays of\ntables (<code>[[a]]</code>), nested ones with dotted headers.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { toml } from \"std/encoding\"\n\nprint(toml.stringify(try! toml.parseValue(\"b = [1, 2]\\n[t]\\nx = \\\"y\\\"\")))   // b = [1, 2] / [t] / x = \"y\""
+                }
+              ],
+              "source": "encoding.pi:288",
+              "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public stringify<T>(value: T): string",
+              "doc": "<p>A struct, map or other JSON-able value as TOML (through <code>JSON.stringify</code>; it must be\nan object at the top: TOML's root is a table). Nulls are left out (TOML has none).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { toml } from \"std/encoding\"\n\nstruct P {\n  name: string\n  n: int\n}\nprint(toml.stringify(P { name: \"a\", n: 1 }))   // name = \"a\" / n = 1"
+                }
+              ],
+              "source": "encoding.pi:310",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "toml",
+          "kind": "constant",
+          "signature": "const toml",
+          "doc": "<p>The TOML codec.</p>\n",
+          "examples": [],
+          "source": "encoding.pi:316",
+          "members": []
+        },
+        {
+          "name": "Utf16Options",
+          "kind": "struct",
+          "signature": "struct Utf16Options",
+          "doc": "<p><code>utf16.encode</code> options: the byte order (little-endian unless <code>littleEndian</code> is <code>false</code>) and\nwhether a byte order mark (U+FEFF) comes first.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { utf16 } from \"std/encoding\"\n\nprintln(utf16.encode(\"a\", { littleEndian: false, bom: true }).length)   // 4"
+            }
+          ],
+          "source": "encoding.pi:903",
+          "members": [
+            {
+              "name": "littleEndian",
+              "kind": "field",
+              "signature": "littleEndian?: bool",
+              "doc": "",
+              "examples": [],
+              "source": "encoding.pi:904",
+              "members": []
+            },
+            {
+              "name": "bom",
+              "kind": "field",
+              "signature": "bom?: bool",
+              "doc": "",
+              "examples": [],
+              "source": "encoding.pi:905",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Utf16",
+          "kind": "class",
+          "signature": "class Utf16",
+          "doc": "<p>UTF-16 (#63): <code>utf16.encode(text)</code> into bytes, <code>utf16.decode(bytes)</code> back (a byte order\nmark picks the order; little-endian otherwise; unpaired surrogates decode as U+FFFD).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import { utf16 } from \"std/encoding\"\n\nconst b = utf16.encode(\"hé😀\")\nprintln(b.length)            // 8\nprintln(utf16.decode(b))     // hé😀"
+            }
+          ],
+          "source": "encoding.pi:919",
+          "members": [
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor()",
+              "doc": "<p>A UTF-16 codec (<code>std/encoding</code> exports one as <code>utf16</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { Utf16 } from \"std/encoding\"\n\nprintln(new Utf16().decode(new Utf16().encode(\"x\")))   // x"
+                }
+              ],
+              "source": "encoding.pi:928",
+              "members": []
+            },
+            {
+              "name": "encode",
+              "kind": "method",
+              "signature": "public encode(text: string, options: Utf16Options = {}): Uint8Array",
+              "doc": "<p><code>text</code> as UTF-16 code units (characters past U+FFFF as surrogate pairs).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { utf16 } from \"std/encoding\"\n\nprintln(new Hex().encode(utf16.encode(\"A\", { littleEndian: false })))   // 0041"
+                }
+              ],
+              "source": "encoding.pi:938",
+              "members": []
+            },
+            {
+              "name": "decode",
+              "kind": "method",
+              "signature": "public decode(bytes: Uint8Array, littleEndian: bool = true): string",
+              "doc": "<p>UTF-16 bytes as text: a leading byte order mark sets the order (and is dropped), else\n<code>littleEndian</code> does (<code>true</code> unless given); an odd last byte and unpaired surrogates\nbecome U+FFFD.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import { utf16 } from \"std/encoding\"\n\nprintln(utf16.decode(Uint8Array.from([0xFE, 0xFF, 0x00, 0x41])))   // A"
+                }
+              ],
+              "source": "encoding.pi:971",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "utf16",
+          "kind": "constant",
+          "signature": "const utf16",
+          "doc": "<p>The UTF-16 codec.</p>\n",
+          "examples": [],
+          "source": "encoding.pi:1006",
           "members": []
         },
         {

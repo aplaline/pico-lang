@@ -372,6 +372,16 @@ whitespace skipped); `hex.encode(data)` (lowercase) and `hex.decode(text) throws
 with separators, doubled quotes and line breaks; `\n` or `\r\n` rows; a quote inside an unquoted
 field kept; an unclosed quoted field, or text after one, is a `SyntaxError` with its line), and
 `csv.stringify(rows, { separator, lineEnding = "\n" })` quotes the fields that need it (#63).
+`toml` reads and writes TOML v1.0 (#63): `toml.parseValue(text): TomlValue throws SyntaxError`
+gives the root table as a tree (`TomlValue`: `Str`, `Int`, `Float`, `Bool`, `DateTime` (its RFC
+3339 text), `Array`, `Table` (a `Map`, keys in document order)); `toml.parse<T>(text)` reads
+it into a `T` through the JSON machinery (`@json.name` applies; dates are strings);
+`toml.stringify(tree)` writes plain keys, then `[tables]` and `[[arrays of tables]]` with
+dotted headers, and `toml.stringify<T>(value)` does the same for a struct or map (nulls left
+out). A key or table defined twice, an inline table extended later, leading zeros, a bad
+escape or an unclosed string is a `SyntaxError` with its line. `utf16.encode(text, {
+littleEndian = true, bom = false })` and `utf16.decode(bytes, littleEndian = true)` (a byte
+order mark decides; unpaired surrogates and an odd last byte decode as U+FFFD).
 
 ### `std/streams`
 WHATWG Streams with chunk-counting queues, globals as on the Web (`std/streams` exports them
