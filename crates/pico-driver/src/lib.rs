@@ -546,6 +546,10 @@ const PRELUDE: &[(&str, &str)] = &[
         include_str!("../../../stdlib/core/unicode.pi"),
     ),
     (
+        "<core>/idna.pi",
+        include_str!("../../../stdlib/core/idna.pi"),
+    ),
+    (
         "<core>/time.pi",
         include_str!("../../../stdlib/core/time.pi"),
     ),
