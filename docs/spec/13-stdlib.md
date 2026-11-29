@@ -457,7 +457,10 @@ included, both rejecting with an `AbortError` whose `cause` says what timed out;
 `content-length` is larger and as soon as a chunked or unsized body passes it (#136). The
 response body streams (#66): `fetch` resolves once the head is in, the body is read from the
 connection as `body`, `text()` and the like read it, and the connection goes back to the
-keep-alive pool when it's been read to its end (a cancelled or failed body closes it). `ResponseInit` `{ status,
+keep-alive pool when it's been read to its end (a cancelled or failed body closes it). A body
+nobody reads (only `status` looked at) closes its connection once its stream is collected, so
+such responses don't pile up open sockets (not in the interpreter, which never collects the
+stream's cycle); reading or `cancel()`ing the body frees it at once. `ResponseInit` `{ status,
 statusText, headers }`; a body (`BodyInit`) is a `string` (`text/plain;charset=UTF-8`), a
 `Uint8Array`, a `ReadableStream<Uint8Array>` (sent chunked), `URLSearchParams` (form
 encoded) or `FormData` (`multipart/form-data` with a random boundary; #66). Bodies have `body` (a

@@ -852,10 +852,12 @@ class __HttpReader {
         st.remaining = 0
       }
     }
-    return new ReadableStream<Uint8Array>({
+    const stream = new ReadableStream<Uint8Array>({
       pullAsync: (c) => this.pullPiece(st, c),
       cancel: (_reason) => st.finish(false),
     })
+    __bodyRegistry().registerWithToken(stream, st, st)
+    return stream
   }
 
   /// The next piece of a streamed body into `c` (or its end).
@@ -995,8 +997,22 @@ class __BodyState {
   public finish(clean: bool): void {
     if (this.finished) return
     this.finished = true
+    __bodyRegistry().unregister(this)
     this.onEnd(clean)
   }
+}
+
+let __bodies: FinalizationRegistry<__BodyState>? = null
+
+/// Closes the connection of a streamed body nobody can read any more (#66): a response whose
+/// body was never read (only its status looked at) would otherwise hold the connection open.
+/// (The body's stream is the target, not the response: a read in progress keeps the stream.)
+function __bodyRegistry(): FinalizationRegistry<__BodyState> {
+  const known = __bodies
+  if (known != null) return known
+  const r = new FinalizationRegistry<__BodyState>((st: __BodyState) => st.finish(false))
+  __bodies = r
+  return r
 }
 
 function __tooLarge(max: int): never throws TypeError {
