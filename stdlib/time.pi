@@ -1,7 +1,9 @@
-// `std/time` (spec §13.2), after Temporal: `Duration` (exact nanoseconds), `Instant` (a
-// point on the UTC time line), `TimeZone` (IANA zones from the system's tz database, fixed
-// offsets) and `DateTime` (an instant seen in a zone: calendar fields, calendar arithmetic,
-// formatting). Nanoseconds are `int`s, so instants span the years 1678–2262. The zone rules
+// `std/time` (spec §13.2), after Temporal: `Duration` (calendar years … days and exact
+// nanoseconds), `Instant` (a point on the UTC time line), `TimeZone` (IANA zones from the
+// system's tz database, fixed offsets), `DateTime` (an instant seen in a zone: calendar
+// fields, calendar arithmetic, formatting) and the plain types without a zone (#61):
+// `PlainDate`, `PlainTime`, `PlainDateTime`, `PlainYearMonth`, `PlainMonthDay`. ISO calendar
+// only, no leap seconds. Nanoseconds are `int`s, so instants span the years 1678–2262. The zone rules
 // and calendar functions are in the core library (`<core>/time.pi`), shared with `Date`.
 
 const NS_PER_US = 1000
@@ -23,13 +25,13 @@ const NS_PER_DAY = 86400000000000
 /// println(start.plus({ months: 1, days: 2 }))   // 2024-03-02T09:00:00+00:00[UTC]
 /// ```
 export struct DurationParts {
-  /// Calendar years (12 months each; `Duration.of` panics on them).
+  /// Calendar years (12 months each).
   years?: int
-  /// Calendar months (the day is clamped to the month's end; `Duration.of` panics on them).
+  /// Calendar months (the day is clamped to the month's end).
   months?: int
-  /// Weeks: 7 calendar days in `DateTime.plus`, 7 × 24 hours in `Duration.of`.
+  /// Calendar weeks (7 days).
   weeks?: int
-  /// Days: calendar days keeping the wall-clock time in `DateTime.plus`, 24 hours in `Duration.of`.
+  /// Calendar days: keeping the wall-clock time in `DateTime.plus` (24 hours elsewhere).
   days?: int
   /// Exact hours.
   hours?: int
@@ -95,10 +97,19 @@ function __roundNs(n: int, step: int, mode: string): int throws RangeError {
 /// println(total)                     // PT4M30.25S
 /// ```
 export class Duration {
-  /// The length in nanoseconds (negative for a negative duration).
+  /// Calendar years (#61: their length depends on the date they're added to).
+  public readonly years: int
+  /// Calendar months.
+  public readonly months: int
+  /// Calendar weeks (7 days).
+  public readonly weeks: int
+  /// Calendar days: 24 hours, except added to a `DateTime` across a DST change.
+  public readonly days: int
+  /// The exact part, in nanoseconds: hours and below (all of an exact duration's length).
   public readonly nanoseconds: int
 
-  /// A duration of `nanoseconds` nanoseconds.
+  /// A duration of `nanoseconds` nanoseconds, plus calendar `years`, `months`, `weeks` and
+  /// `days` (all the same sign: panics otherwise).
   ///
   /// @example
   /// ```ts
@@ -107,9 +118,21 @@ export class Duration {
   /// const d = new Duration(1500000000)
   /// println(d)                 // PT1.5S
   /// println(d.nanoseconds)     // 1500000000
+  /// println(new Duration(0, 1, 2))   // P1Y2M
   /// ```
-  constructor(nanoseconds: int) {
+  constructor(nanoseconds: int, years: int = 0, months: int = 0, weeks: int = 0, days: int = 0) {
+    let pos = false
+    let neg = false
+    for (const v of [years, months, weeks, days, nanoseconds]) {
+      if (v > 0) pos = true
+      if (v < 0) neg = true
+    }
+    if (pos && neg) panic("Duration: the fields have mixed signs")
     this.nanoseconds = nanoseconds
+    this.years = years
+    this.months = months
+    this.weeks = weeks
+    this.days = days
   }
 
   /// The zero-length duration.
@@ -138,7 +161,7 @@ export class Duration {
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofMicroseconds(250))   // PT0.00025S
+  /// println(Duration.ofMicroseconds(2500))   // PT0.0025S
   /// ```
   public static ofMicroseconds(n: int): Duration { new Duration(n * NS_PER_US) }
   /// `n` milliseconds.
@@ -147,18 +170,16 @@ export class Duration {
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// const d = Duration.ofMilliseconds(1250)
-  /// println(d)                  // PT1.25S
-  /// println(d.nanoseconds)      // 1250000000
+  /// println(Duration.ofMilliseconds(1500))   // PT1.5S
   /// ```
   public static ofMilliseconds(n: int): Duration { new Duration(n * NS_PER_MS) }
-  /// `n` seconds (at most about 292 years either way).
+  /// `n` seconds.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofSeconds(3661))   // PT1H1M1S
+  /// println(Duration.ofSeconds(90))   // PT1M30S
   /// ```
   public static ofSeconds(n: int): Duration { new Duration(n * NS_PER_S) }
   /// `n` minutes.
@@ -179,61 +200,58 @@ export class Duration {
   /// println(Duration.ofHours(36))   // PT36H
   /// ```
   public static ofHours(n: int): Duration { new Duration(n * NS_PER_H) }
-  /// `n` days of exactly 24 hours.
+  /// `n` calendar days (#61; 24 hours each, except across a DST change in `DateTime.plus`).
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// const week = Duration.ofDays(7)
-  /// println(week.totalHours())   // 168
+  /// println(Duration.ofDays(2))                // P2D
+  /// println(Duration.ofDays(2).totalHours())   // 48
   /// ```
-  public static ofDays(n: int): Duration { new Duration(n * NS_PER_DAY) }
+  public static ofDays(n: int): Duration { new Duration(0, 0, 0, 0, n) }
 
-  /// The sum of `parts` (weeks are 7 days, days 24 hours; years and months panic: they
-  /// aren't exact).
+  /// A duration from its parts: years, months, weeks and days are calendar units (#61), the
+  /// rest exact. Panics on mixed signs.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
   /// const d = Duration.of({ days: 1, hours: 2, minutes: 30, milliseconds: 5 })
-  /// println(d)                  // PT26H30M0.005S
+  /// println(d)                  // P1DT2H30M0.005S
+  /// println(Duration.of({ years: 1, months: 2 }))       // P1Y2M
   /// println(Duration.of({ weeks: 2 }).totalHours())   // 336
   /// ```
   public static of(parts: DurationParts): Duration {
-    if ((parts.years ?? 0) != 0 || (parts.months ?? 0) != 0) {
-      panic("Duration.of: years and months have no fixed length (use DateTime.plus)")
-    }
+    const time = (parts.hours ?? 0) * NS_PER_H + (parts.minutes ?? 0) * NS_PER_MIN
+    const small = (parts.seconds ?? 0) * NS_PER_S + (parts.milliseconds ?? 0) * NS_PER_MS
+    const tiny = (parts.microseconds ?? 0) * NS_PER_US + (parts.nanoseconds ?? 0)
     new Duration(
-      (parts.weeks ?? 0) * 7 * NS_PER_DAY + (parts.days ?? 0) * NS_PER_DAY + (
-        parts.hours ?? 0
-      ) * NS_PER_H + (
-        parts.minutes ?? 0
-      ) * NS_PER_MIN + (
-        parts.seconds ?? 0
-      ) * NS_PER_S + (
-        parts.milliseconds ?? 0
-      ) * NS_PER_MS + (
-        parts.microseconds ?? 0
-      ) * NS_PER_US + (parts.nanoseconds ?? 0)
+      time + small + tiny,
+      parts.years ?? 0,
+      parts.months ?? 0,
+      parts.weeks ?? 0,
+      parts.days ?? 0
     )
   }
 
-  /// Parses ISO 8601 durations: `PT1H30M`, `P2DT3.5S`, `-PT0.25S`, `P1W` (no years or months).
+  /// Parses ISO 8601 durations: `PT1H30M`, `P1Y2M10DT2H`, `P2W`, `-PT0.25S` (a fraction only on
+  /// the last time unit).
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
   /// println(Duration.parse("PT1H30M").totalMinutes())   // 90
-  /// println(Duration.parse("P2DT3.5S"))                 // PT48H3.5S
+  /// println(Duration.parse("P2DT3.5S"))                 // P2DT3.5S
+  /// println(Duration.parse("P1Y2M").months)             // 2
   /// println(Duration.parse("-PT0.25S").totalSeconds())  // -0.25
   /// try {
-  ///   const d = Duration.parse("P1Y")
+  ///   const d = Duration.parse("P1H")
   ///   println(d)
   /// } catch (e: RangeError) {
-  ///   println(e.message)                                // invalid duration: P1Y
+  ///   println(e.message)                                // invalid duration: P1H
   /// }
   /// ```
   public static parse(s: string): Duration throws RangeError {
@@ -242,7 +260,8 @@ export class Duration {
     return d
   }
 
-  /// -1, 0 or 1 as `a` is shorter than, as long as or longer than `b` (for `sort`).
+  /// -1, 0 or 1 as `a` is shorter than, as long as or longer than `b` (for `sort`): days and
+  /// weeks count as 24 hours; years, then months compare first (they have no fixed length).
   ///
   /// @example
   /// ```ts
@@ -253,120 +272,210 @@ export class Duration {
   /// println(ds.map(d => d.toString()).join(", "))   // PT30S, PT5M, PT1H
   /// ```
   public static compare(a: Duration, b: Duration): int {
-    if (a.nanoseconds < b.nanoseconds) -1 else if (a.nanoseconds > b.nanoseconds) 1 else 0
+    if (a.years != b.years) return if (a.years < b.years) -1 else 1
+    if (a.months != b.months) return if (a.months < b.months) -1 else 1
+    const x = a.__dayTime()
+    const y = b.__dayTime()
+    if (x < y) -1 else if (x > y) 1 else 0
   }
 
-  /// This duration plus `d` (panics on `int` overflow).
+  /// Weeks, days and the exact part in nanoseconds (days of 24 hours).
+  public __dayTime(): int { return (this.weeks * 7 + this.days) * NS_PER_DAY + this.nanoseconds }
+
+  /// The exact length (days of 24 hours); panics with years or months.
+  public __exact(): int {
+    if (this.years != 0 || this.months != 0) {
+      panic(`${this} has years or months, which have no fixed length (add it to a date)`)
+    }
+    return this.__dayTime()
+  }
+
+  /// Whether it has calendar units (years, months, weeks or days).
+  public get __calendar(): bool {
+    return this.years != 0 || this.months != 0 || this.weeks != 0 || this.days != 0
+  }
+
+  /// `total` nanoseconds as a duration with days if `days` (else hours at most).
+  static __balanced(total: int, days: bool): Duration {
+    if (!days) return new Duration(total)
+    const d = total / NS_PER_DAY
+    return new Duration(total - d * NS_PER_DAY, 0, 0, 0, d)
+  }
+
+  /// The sum: exact durations add exactly (days of 24 hours, keeping days if either had them);
+  /// with years, months or weeks each field adds (panics if their signs then differ).
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofHours(1).plus(Duration.ofMinutes(15)))   // PT1H15M
+  /// const a = Duration.ofMinutes(90)
+  /// println(a.plus(Duration.ofMinutes(45)))   // PT2H15M
+  /// println(Duration.ofDays(1).plus(Duration.ofHours(-1)))   // PT23H
+  /// println(Duration.of({ months: 1 }).plus(Duration.of({ years: 1, days: 2 })))   // P1Y1M2D
   /// ```
-  public plus(d: Duration): Duration { new Duration(this.nanoseconds + d.nanoseconds) }
-  /// This duration minus `d`.
+  public plus(d: Duration): Duration {
+    const cal = this.years != 0 || this.months != 0 || this.weeks != 0 || d.years != 0 || d.months != 0 || d.weeks != 0
+    if (!cal) return Duration.__balanced(
+      this.__dayTime() + d.__dayTime(),
+      this.days != 0 || d.days != 0
+    )
+    new Duration(
+      this.nanoseconds + d.nanoseconds,
+      this.years + d.years,
+      this.months + d.months,
+      this.weeks + d.weeks,
+      this.days + d.days
+    )
+  }
+  /// The difference (as `plus` of `d.negated()`).
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
   /// println(Duration.ofHours(1).minus(Duration.ofMinutes(15)))   // PT45M
-  /// println(Duration.ofSeconds(1).minus(Duration.ofSeconds(3)))  // -PT2S
   /// ```
-  public minus(d: Duration): Duration { new Duration(this.nanoseconds - d.nanoseconds) }
-  /// This duration `k` times over (panics on `int` overflow).
+  public minus(d: Duration): Duration { this.plus(d.negated()) }
+  /// `k` times as long (each field).
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofMinutes(20).times(3))   // PT1H
+  /// println(Duration.ofSeconds(20).times(3))   // PT1M
   /// ```
-  public times(k: int): Duration { new Duration(this.nanoseconds * k) }
-  /// Divided by `k`, truncated towards zero.
+  public times(k: int): Duration {
+    new Duration(
+      this.nanoseconds * k,
+      this.years * k,
+      this.months * k,
+      this.weeks * k,
+      this.days * k
+    )
+  }
+  /// `k`-th of the length, rounded toward zero (panics with years or months).
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofHours(1).dividedBy(8))   // PT7M30S
-  /// println(Duration.ofSeconds(10).dividedBy(3))   // PT3.333333333S
+  /// println(Duration.ofMinutes(1).dividedBy(4))   // PT15S
   /// ```
-  public dividedBy(k: int): Duration { new Duration(this.nanoseconds / k) }
-  /// The duration with the opposite sign.
+  public dividedBy(k: int): Duration {
+    Duration.__balanced(this.__exact() / k, this.days != 0 || this.weeks != 0)
+  }
+  /// The same length the other way.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofMinutes(5).negated())   // -PT5M
+  /// println(Duration.ofSeconds(5).negated())   // -PT5S
   /// ```
-  public negated(): Duration { new Duration(-this.nanoseconds) }
+  public negated(): Duration { this.times(-1) }
   /// The duration without its sign.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// const late = Duration.ofSeconds(-42)
-  /// println(late.abs())   // PT42S
+  /// println(Duration.ofSeconds(-5).abs())   // PT5S
   /// ```
-  public abs(): Duration { if (this.nanoseconds < 0) this.negated() else this }
-  /// -1, 0 or 1 as the duration is negative, zero or positive.
+  public abs(): Duration { if (this.sign < 0) this.negated() else this }
+  /// -1, 0 or 1.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofSeconds(-3).sign)   // -1
-  /// println(Duration.zero().sign)          // 0
-  /// println(Duration.ofSeconds(3).sign)    // 1
+  /// println(Duration.ofSeconds(-5).sign)   // -1
   /// ```
-  public get sign(): int { if (this.nanoseconds < 0) -1 else if (this.nanoseconds > 0) 1 else 0 }
-  /// Whether the duration is zero.
+  public get sign(): int {
+    for (const v of [this.years, this.months, this.weeks, this.days, this.nanoseconds]) {
+      if (v != 0) return if (v < 0) -1 else 1
+    }
+    return 0
+  }
+  /// Whether it's zero long.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// const d = Duration.ofMinutes(5).minus(Duration.ofSeconds(300))
-  /// println(d.isZero)   // true
+  /// println(Duration.ofSeconds(0).isZero)   // true
   /// ```
-  public get isZero(): bool { return this.nanoseconds == 0 }
-  /// Whether `d` is exactly as long.
+  public get isZero(): bool { return this.sign == 0 }
+  /// Whether every field is the same (`P1D` and `PT24H` differ).
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofMinutes(2).equals(Duration.ofSeconds(120)))   // true
-  /// println(Duration.ofMinutes(2).equals(Duration.ofSeconds(121)))   // false
+  /// println(Duration.ofMinutes(1).equals(Duration.ofSeconds(60)))   // true
+  /// println(Duration.ofDays(1).equals(Duration.ofHours(24)))        // false
   /// ```
-  public equals(d: Duration): bool { return this.nanoseconds == d.nanoseconds }
+  public equals(d: Duration): bool {
+    return this.nanoseconds == d.nanoseconds && this.years == d.years && this.months == d.months && this.weeks == d.weeks && this.days == d.days
+  }
 
-  /// Whole milliseconds (truncated), and totals with a fraction.
+  /// The parts: the calendar fields, and the exact part as hours … nanoseconds.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.parse("PT1.2345S").toMilliseconds())   // 1234
+  /// const p = Duration.parse("P1DT2H3.5S").toParts()
+  /// println(`${p.days} ${p.hours} ${p.seconds} ${p.milliseconds}`)   // 1 2 3 500
   /// ```
-  public toMilliseconds(): int { return this.nanoseconds / NS_PER_MS }
-  /// Rounded to a multiple of `increment` `smallestUnit`s (`"nanosecond"` … `"hour"`) by
-  /// `roundingMode` (Temporal's: `"halfExpand"` by default, `"halfEven"`, `"halfTrunc"`,
-  /// `"halfCeil"`, `"halfFloor"`, `"ceil"`, `"floor"`, `"trunc"`, `"expand"`; #61). Throws a
-  /// `RangeError` for another unit or mode, or an `increment` below 1.
+  public toParts(): DurationParts {
+    let n = this.nanoseconds
+    const h = n / NS_PER_H
+    n -= h * NS_PER_H
+    const mi = n / NS_PER_MIN
+    n -= mi * NS_PER_MIN
+    const s = n / NS_PER_S
+    n -= s * NS_PER_S
+    const ms = n / NS_PER_MS
+    n -= ms * NS_PER_MS
+    const us = n / NS_PER_US
+    n -= us * NS_PER_US
+    return DurationParts {
+      years: this.years,
+      months: this.months,
+      weeks: this.weeks,
+      days: this.days,
+      hours: h,
+      minutes: mi,
+      seconds: s,
+      milliseconds: ms,
+      microseconds: us,
+      nanoseconds: n,
+    }
+  }
+
+  /// The length in whole milliseconds, rounded toward zero (days of 24 hours; panics with
+  /// years or months, as the `total…` methods do).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Duration } from "std/time"
+  ///
+  /// println(Duration.ofMicroseconds(2500).toMilliseconds())   // 2
+  /// ```
+  public toMilliseconds(): int { return this.__exact() / NS_PER_MS }
+  /// The exact part rounded to a multiple of `increment` `smallestUnit`s (`"nanosecond"` …
+  /// `"hour"`) by a Temporal rounding mode (`"halfExpand"`, `"trunc"`, `"floor"`, `"ceil"`,
+  /// `"expand"`, `"halfEven"`, …; #61); calendar fields stay.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
   /// const d = Duration.ofMilliseconds(1500)
-  /// println(d.round("second"))                     // PT2S
-  /// println(d.round("second", "trunc"))            // PT1S
-  /// println(Duration.ofMinutes(52).round("minute", "halfExpand", 15))   // PT45M
+  /// println(d.round("second"))            // PT2S
+  /// println(d.round("second", "trunc"))   // PT1S
+  /// println(Duration.ofMinutes(37).round("minute", "halfExpand", 15))   // PT30M
   /// ```
   public round(
     smallestUnit: string,
@@ -374,28 +483,29 @@ export class Duration {
     increment: int = 1
   ): Duration throws RangeError {
     if (increment < 1) throw new RangeError("the rounding increment must be at least 1")
-    new Duration(__roundNs(this.nanoseconds, __unitNs(smallestUnit) * increment, roundingMode))
+    const ns = __roundNs(this.nanoseconds, __unitNs(smallestUnit) * increment, roundingMode)
+    new Duration(ns, this.years, this.months, this.weeks, this.days)
   }
 
-  /// The length in milliseconds, with a fraction.
+  /// The length in milliseconds.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.parse("PT1.2345S").totalMilliseconds())   // 1234.5
+  /// println(Duration.ofMicroseconds(2500).totalMilliseconds())   // 2.5
   /// ```
-  public totalMilliseconds(): number { return (this.nanoseconds as f64) / 1000000.0 }
-  /// The length in seconds, with a fraction (`PT1.5S` is `1.5`).
+  public totalMilliseconds(): number { return (this.__exact() as f64) / 1000000.0 }
+  /// The length in seconds.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.parse("PT1M1.5S").totalSeconds())   // 61.5
+  /// println(Duration.ofMilliseconds(1500).totalSeconds())   // 1.5
   /// ```
-  public totalSeconds(): number { return (this.nanoseconds as f64) / 1000000000.0 }
-  /// The length in minutes, with a fraction.
+  public totalSeconds(): number { return (this.__exact() as f64) / 1000000000.0 }
+  /// The length in minutes.
   ///
   /// @example
   /// ```ts
@@ -403,18 +513,19 @@ export class Duration {
   ///
   /// println(Duration.ofSeconds(90).totalMinutes())   // 1.5
   /// ```
-  public totalMinutes(): number { return (this.nanoseconds as f64) / 60000000000.0 }
-  /// The length in hours, with a fraction.
+  public totalMinutes(): number { return (this.__exact() as f64) / 60000000000.0 }
+  /// The length in hours.
   ///
   /// @example
   /// ```ts
   /// import { Duration } from "std/time"
   ///
-  /// println(Duration.ofMinutes(45).totalHours())   // 0.75
+  /// println(Duration.ofMinutes(90).totalHours())   // 1.5
   /// ```
-  public totalHours(): number { return (this.nanoseconds as f64) / 3600000000000.0 }
+  public totalHours(): number { return (this.__exact() as f64) / 3600000000000.0 }
 
-  /// ISO 8601: `PT1H30M`, `PT0.5S`, `-PT2M`, `PT0S` (hours are the largest unit).
+  /// ISO 8601: `P1Y2M3W4DT5H6M7.5S`, `PT0S` for zero, a leading `-` when negative (the exact
+  /// part in hours at most: `PT36H`).
   ///
   /// @example
   /// ```ts
@@ -423,22 +534,30 @@ export class Duration {
   /// println(Duration.ofMinutes(90).toString())      // PT1H30M
   /// println(Duration.ofMilliseconds(500))           // PT0.5S
   /// println(Duration.ofMinutes(-2))                 // -PT2M
+  /// println(Duration.of({ years: 1, days: 3, hours: 4 }))   // P1Y3DT4H
   /// println(`took ${Duration.ofSeconds(3)}`)        // took PT3S
   /// ```
   public toString(): string {
-    const neg = this.nanoseconds < 0
-    let n = if (neg) -this.nanoseconds else this.nanoseconds
+    const neg = this.sign < 0
+    const a = if (neg) this.negated() else this
+    let date = ""
+    if (a.years > 0) date = `${date}${a.years}Y`
+    if (a.months > 0) date = `${date}${a.months}M`
+    if (a.weeks > 0) date = `${date}${a.weeks}W`
+    if (a.days > 0) date = `${date}${a.days}D`
+    let n = a.nanoseconds
     const h = n / NS_PER_H
     n -= h * NS_PER_H
     const m = n / NS_PER_MIN
     n -= m * NS_PER_MIN
     const s = n / NS_PER_S
     const frac = n - s * NS_PER_S
-    let out = if (neg) "-PT" else "PT"
-    if (h > 0) out = out + `${h}H`
-    if (m > 0) out = out + `${m}M`
-    if (s > 0 || frac > 0 || (h == 0 && m == 0)) out = out + `${s}${__fraction(frac)}S`
-    return out
+    let time = ""
+    if (h > 0) time = `${time}${h}H`
+    if (m > 0) time = `${time}${m}M`
+    if (s > 0 || frac > 0 || (date.length == 0 && h == 0 && m == 0)) time = `${time}${s}${__fraction(frac)}S`
+    const t = if (time.length > 0) `T${time}` else ""
+    return `${if (neg) "-" else ""}P${date}${t}`
   }
 }
 
@@ -459,11 +578,13 @@ function __parseDuration(s: string): Duration? {
   }
   if (i >= s.length || (s[i] != 'P' && s[i] != 'p')) return null
   i += 1
+  // years, months, weeks, days (calendar), then the exact part.
+  const cal = [0, 0, 0, 0]
   let total = 0
   let inTime = false
   let any = false
-  // Units must come in order, each at most once (`rank` of the last one), a fraction only on the
-  // last component, and at least one component after `T`.
+  // Units must come in order, each at most once (`rank` of the last one), a fraction only on
+  // the last component (a time unit), and at least one component after `T`.
   let rank = 0
   let fraction = false
   let timeAny = false
@@ -497,29 +618,38 @@ function __parseDuration(s: string): Duration? {
     if (digits == 0 || i >= s.length) return null
     const u = s[i]
     i += 1
-    // `frac` is in billionths of the unit.
-    const r = if (!inTime && (u == 'W' || u == 'w')) {
+    const r = if (!inTime && (u == 'Y' || u == 'y')) {
       1
-    } else if (!inTime && (u == 'D' || u == 'd')) {
+    } else if (!inTime && (u == 'M' || u == 'm')) {
       2
-    } else if (inTime && (u == 'H' || u == 'h')) {
+    } else if (!inTime && (u == 'W' || u == 'w')) {
       3
-    } else if (inTime && (u == 'M' || u == 'm')) {
+    } else if (!inTime && (u == 'D' || u == 'd')) {
       4
-    } else if (inTime && (u == 'S' || u == 's')) {
+    } else if (inTime && (u == 'H' || u == 'h')) {
       5
+    } else if (inTime && (u == 'M' || u == 'm')) {
+      6
+    } else if (inTime && (u == 'S' || u == 's')) {
+      7
     } else {
       return null
     }
-    if (r <= rank) return null
+    if (r <= rank || (fraction && r < 5)) return null
     rank = r
-    const unit = if (r == 1) 7 * NS_PER_DAY else if (r == 2) NS_PER_DAY else if (r == 3) NS_PER_H else if (r == 4) NS_PER_MIN else NS_PER_S
-    total += whole * unit + frac * (unit / NS_PER_S)
+    if (r < 5) {
+      cal[r - 1] = whole
+    } else {
+      // `frac` is in billionths of the unit.
+      const unit = if (r == 5) NS_PER_H else if (r == 6) NS_PER_MIN else NS_PER_S
+      total += whole * unit + frac * (unit / NS_PER_S)
+      timeAny = true
+    }
     any = true
-    if (inTime) timeAny = true
   }
   if (!any || (inTime && !timeAny)) return null
-  new Duration(if (neg) -total else total)
+  const k = if (neg) -1 else 1
+  new Duration(total * k, cal[0] * k, cal[1] * k, cal[2] * k, cal[3] * k)
 }
 
 /// A point on the UTC time line, in nanoseconds since 1970-01-01T00:00Z.
@@ -672,7 +802,7 @@ export class Instant {
   /// println(i.plus(Duration.ofMinutes(45)))    // 2024-03-10T13:15:00Z
   /// println(i.plus(Duration.ofMinutes(-45)))   // 2024-03-10T11:45:00Z
   /// ```
-  public plus(d: Duration): Instant { new Instant(this.epochNanoseconds + d.nanoseconds) }
+  public plus(d: Duration): Instant { new Instant(this.epochNanoseconds + d.__exact()) }
   /// The instant `d` earlier.
   ///
   /// @example
@@ -682,7 +812,7 @@ export class Instant {
   /// const i = Instant.parse("2024-03-10T12:30:00Z")
   /// println(i.minus(Duration.ofDays(1)))   // 2024-03-09T12:30:00Z
   /// ```
-  public minus(d: Duration): Instant { new Instant(this.epochNanoseconds - d.nanoseconds) }
+  public minus(d: Duration): Instant { new Instant(this.epochNanoseconds - d.__exact()) }
   /// The time from `other` to this instant (negative if `other` is later).
   ///
   /// @example
@@ -1362,7 +1492,8 @@ export class DateTime implements Formattable {
 
   /// Adds calendar units then exact time: years and months keep the day (clamped to the
   /// month's end: Jan 31 + 1 month = Feb 29 in 2024), days keep the wall-clock time (across
-  /// DST changes), hours and smaller are exact. A `Duration` is exact.
+  /// DST changes), hours and smaller are exact. A `Duration`'s calendar fields (years … days,
+  /// #61) add the same way, its exact part exactly.
   ///
   /// @example
   /// ```ts
@@ -1375,7 +1506,10 @@ export class DateTime implements Formattable {
   /// ```
   public plus(d: Duration | DurationParts): DateTime {
     match (d) {
-      x: Duration => new DateTime(this.instant.plus(x), this.zone)
+      x: Duration => if (x.__calendar) this.__add(x.toParts(), 1) else new DateTime(
+        this.instant.plus(x),
+        this.zone
+      )
       p: DurationParts => this.__add(p, 1)
     }
   }
@@ -1392,12 +1526,15 @@ export class DateTime implements Formattable {
   /// ```
   public minus(d: Duration | DurationParts): DateTime {
     match (d) {
-      x: Duration => new DateTime(this.instant.minus(x), this.zone)
+      x: Duration => if (x.__calendar) this.__add(x.toParts(), -1) else new DateTime(
+        this.instant.minus(x),
+        this.zone
+      )
       p: DurationParts => this.__add(p, -1)
     }
   }
 
-  __add(p: DurationParts, sign: int): DateTime {
+  public __add(p: DurationParts, sign: int): DateTime {
     const months = this.year * 12 + (this.month - 1) + sign * (
       (p.years ?? 0) * 12 + (p.months ?? 0)
     )
@@ -1481,7 +1618,9 @@ export class DateTime implements Formattable {
     DateTime.__resolve(this.year, this.month, this.day, 0, 0, 0, 0, this.zone, "compatible")
   }
 
-  /// The exact time from `o` to this date-time (negative if `o` is later).
+  /// The time from `o` to this date-time (negative if `o` is later): exact, in hours at most,
+  /// by default; with `largestUnit` `"day"` or larger, calendar units on the wall clock and
+  /// then the exact rest (#61, see `DifferenceOptions`).
   ///
   /// @example
   /// ```ts
@@ -1490,9 +1629,15 @@ export class DateTime implements Formattable {
   /// // The night of 31 March 2024 is an hour short in Warsaw (DST starts):
   /// const a = DateTime.of(2024, 3, 30, 12, 0, 0, 0, "Europe/Warsaw")
   /// const b = DateTime.of(2024, 3, 31, 12, 0, 0, 0, "Europe/Warsaw")
-  /// println(b.since(a))   // PT23H
+  /// println(b.since(a))                           // PT23H
+  /// println(b.since(a, { largestUnit: "day" }))   // P1D
+  /// const c = DateTime.of(2025, 5, 2, 18, 30, 0, 0, "Europe/Warsaw")
+  /// println(c.since(a, { largestUnit: "year" }))  // P1Y1M2DT6H30M
   /// ```
-  public since(o: DateTime): Duration { this.instant.since(o.instant) }
+  public since(
+    o: DateTime,
+    options: DifferenceOptions? = null
+  ): Duration { __zonedDiff(o, this, options) }
   /// The exact time from this date-time to `o`.
   ///
   /// @example
@@ -1503,7 +1648,50 @@ export class DateTime implements Formattable {
   /// const arr = DateTime.of(2024, 7, 1, 13, 30, 0, 0, "America/New_York")
   /// println(dep.until(arr))   // PT9H30M
   /// ```
-  public until(o: DateTime): Duration { this.instant.until(o.instant) }
+  public until(
+    o: DateTime,
+    options: DifferenceOptions? = null
+  ): Duration { __zonedDiff(this, o, options) }
+
+  /// The wall-clock date and time.
+  ///
+  /// @example
+  /// ```ts
+  /// import { DateTime } from "std/time"
+  ///
+  /// println(DateTime.of(2024, 5, 1, 9, 30, 0, 0, "Asia/Tokyo").toPlainDateTime())   // 2024-05-01T09:30:00
+  /// ```
+  public toPlainDateTime(): PlainDateTime {
+    new PlainDateTime(
+      this.year,
+      this.month,
+      this.day,
+      this.hour,
+      this.minute,
+      this.second,
+      this.nanosecond
+    )
+  }
+  /// The wall-clock date.
+  ///
+  /// @example
+  /// ```ts
+  /// import { DateTime } from "std/time"
+  ///
+  /// println(DateTime.of(2024, 5, 1, 9, 30, 0, 0, "Asia/Tokyo").toPlainDate())   // 2024-05-01
+  /// ```
+  public toPlainDate(): PlainDate { new PlainDate(this.year, this.month, this.day) }
+  /// The wall-clock time.
+  ///
+  /// @example
+  /// ```ts
+  /// import { DateTime } from "std/time"
+  ///
+  /// println(DateTime.of(2024, 5, 1, 9, 30, 0, 0, "Asia/Tokyo").toPlainTime())   // 09:30:00
+  /// ```
+  public toPlainTime(): PlainTime {
+    new PlainTime(this.hour, this.minute, this.second, this.nanosecond)
+  }
   /// Whether `o` is the same instant in the same zone (by id; `isBefore`, `isAfter` and `compare`
   /// ignore zones).
   ///
@@ -1616,75 +1804,1874 @@ export class DateTime implements Formattable {
   public format(pattern: string): string {
     // (`${dt}` in a template is `format("")`: the ISO form.)
     if (pattern.length == 0) return this.toString()
-    let out = ""
-    let i = 0
-    const n = pattern.length
-    while (i < n) {
-      const c = pattern[i]
-      if (c == '\'') {
-        // Quoted text up to the next lone quote.
-        i += 1
-        if (i < n && pattern[i] == '\'') {
-          out = out + "'"
-          i += 1
-          continue
-        }
-        while (i < n) {
-          if (pattern[i] == '\'') {
-            if (i + 1 < n && pattern[i + 1] == '\'') {
-              out = out + "'"
-              i += 2
-              continue
-            }
-            break
-          }
-          out = out + `${pattern[i]}`
-          i += 1
-        }
-        i += 1
-        continue
-      }
-      if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
-        out = out + `${c}`
-        i += 1
-        continue
-      }
-      let k = 1
-      while (i + k < n && pattern[i + k] == c) k += 1
-      i += k
-      out = out + this.__field(c, k)
+    const f = new __FmtSrc()
+    f.who = "DateTime"
+    __fmtDate(f, this.year, this.month, this.day)
+    __fmtTime(f, this.hour, this.minute, this.second, this.nanosecond)
+    f.offsetSeconds = this.offsetSeconds
+    f.zoneId = this.zone.id
+    f.abbr = this.zone.abbreviationAt(this.instant)
+    f.hasZone = true
+    __format(pattern, f)
+  }
+}
+
+/// The difference from `a` to `b` (#61): exact up to hours, else the wall-clock calendar
+/// difference and then the exact rest from where it lands (stepping back a day when that
+/// would overshoot, as Temporal does).
+function __zonedDiff(a: DateTime, b: DateTime, options: DifferenceOptions?): Duration {
+  const opt = options ?? DifferenceOptions {}
+  const r = __ranks(opt, 5, 0, 9, "DateTime")
+  const exact = b.instant.epochNanoseconds - a.instant.epochNanoseconds
+  if (r[1] < 6) return __diffResult(0, 0, 0, 0, exact, r, opt)
+  const sign = if (exact > 0) 1 else if (exact < 0) -1 else 0
+  let eb = b.__epochDay
+  let tries = 0
+  loop {
+    const e = __civilFromDays(eb)
+    const c = __dateDiff(a.year, a.month, a.day, e[0], e[1], e[2], r[1])
+    const mid = a.__add(DurationParts { years: c[0], months: c[1], weeks: c[2], days: c[3] }, 1)
+    const rest = b.instant.epochNanoseconds - mid.instant.epochNanoseconds
+    if (sign == 0 || rest == 0 || (rest > 0) == (sign > 0) || tries >= 2) {
+      return __diffResult(c[0], c[1], c[2], c[3], rest, r, opt)
     }
-    return out
+    eb -= sign
+    tries += 1
+  }
+}
+
+// ---- Calendar differences (#61) ----
+
+/// How `since` and `until` measure (#61, after Temporal): the largest and smallest units
+/// (`"year"`, `"month"`, `"week"`, `"day"`, `"hour"` … `"nanosecond"`; singular or plural;
+/// `largestUnit` defaults to `"day"` for dates and date-times, `"hour"` for times and
+/// `DateTime`s), and how the smallest is rounded (`roundingMode`, default `"trunc"`;
+/// `roundingIncrement`, default 1). Rounding to days or larger only truncates.
+///
+/// @example
+/// ```ts
+/// import { PlainDate } from "std/time"
+///
+/// const a = PlainDate.of(2024, 1, 15)
+/// const b = PlainDate.of(2025, 3, 20)
+/// println(a.until(b))                              // P430D
+/// println(a.until(b, { largestUnit: "year" }))     // P1Y2M5D
+/// println(a.until(b, { largestUnit: "week" }))     // P61W3D
+/// ```
+export struct DifferenceOptions {
+  /// The largest unit of the result (`"auto"`: the type's default).
+  largestUnit?: string
+  /// The smallest unit of the result.
+  smallestUnit?: string
+  /// A Temporal rounding mode for `smallestUnit` (time units).
+  roundingMode?: string
+  /// Round to a multiple of this many `smallestUnit`s.
+  roundingIncrement?: int
+}
+
+/// Nanoseconds in each time unit by rank (0 nanosecond … 5 hour).
+const __RANK_NS = [1, 1000, 1000000, 1000000000, 60000000000, 3600000000000]
+
+/// A unit's rank: 0 nanosecond … 5 hour, 6 day, 7 week, 8 month, 9 year (#61).
+function __rankOf(unit: string): int {
+  match (unit) {
+    "nanosecond" | "nanoseconds" => 0,
+    "microsecond" | "microseconds" => 1,
+    "millisecond" | "milliseconds" => 2,
+    "second" | "seconds" => 3,
+    "minute" | "minutes" => 4,
+    "hour" | "hours" => 5,
+    "day" | "days" => 6,
+    "week" | "weeks" => 7,
+    "month" | "months" => 8,
+    "year" | "years" => 9,
+    _ => panic(`unknown unit ${unit:?} (year, month, week, day, hour … nanosecond)`),
+  }
+}
+
+/// The options' smallest and largest ranks (`def`: the largest unit for `"auto"`), checked
+/// against what the type has (`lo` … `hi`).
+function __ranks(o: DifferenceOptions, def: int, lo: int, hi: int, who: string): int[] {
+  const smallest = __rankOf(o.smallestUnit ?? (if (lo >= 6) "day" else "nanosecond"))
+  const lu = o.largestUnit ?? "auto"
+  let largest = if (lu == "auto") def else __rankOf(lu)
+  if (lu == "auto" && smallest > largest) largest = smallest
+  if (smallest > largest) panic(`${who}: smallestUnit is larger than largestUnit`)
+  if (largest > hi || smallest < lo) panic(`${who}: the units must be from ${__RANK_NAMES[lo]} to ${__RANK_NAMES[hi]}`)
+  return [smallest, largest]
+}
+
+const __RANK_NAMES = [
+  "nanosecond",
+  "microsecond",
+  "millisecond",
+  "second",
+  "minute",
+  "hour",
+  "day",
+  "week",
+  "month",
+  "year"
+]
+
+/// The difference as a duration: calendar fields `y`, `mo`, `w`, `d` and the exact rest `ns`
+/// (the same sign), rounded to `smallest`.
+function __diffResult(
+  y: int,
+  mo: int,
+  w: int,
+  d: int,
+  ns: int,
+  r: int[],
+  o: DifferenceOptions
+): Duration {
+  const smallest = r[0]
+  const largest = r[1]
+  const mode = o.roundingMode ?? "trunc"
+  const inc = o.roundingIncrement ?? 1
+  if (inc < 1) panic("the rounding increment must be at least 1")
+  if (smallest <= 5) {
+    let t = 0
+    try {
+      t = __roundNs(ns, __RANK_NS[smallest] * inc, mode)
+    } catch (e: RangeError) {
+      panic(e.message)
+    }
+    let dd = d
+    if (largest >= 6 && (t >= NS_PER_DAY || t <= -NS_PER_DAY)) {
+      const c = t / NS_PER_DAY
+      dd += c
+      t -= c * NS_PER_DAY
+    }
+    return new Duration(t, y, mo, w, dd)
+  }
+  if (mode != "trunc" || inc != 1) panic(
+    "rounding to days or larger only truncates (roundingMode \"trunc\")"
+  )
+  if (smallest == 6) return new Duration(0, y, mo, w, d)
+  if (smallest == 7) return new Duration(0, y, mo, w, 0)
+  if (smallest == 8) return new Duration(0, y, mo, 0, 0)
+  return new Duration(0, y, 0, 0, 0)
+}
+
+/// Whether `y-m-d` (`d` unclamped) is past `y2-m2-d2` in the direction `sign`.
+function __surpasses(sign: int, y: int, m: int, d: int, y2: int, m2: int, d2: int): bool {
+  const c = if (y != y2) {
+    if (y < y2) -1 else 1
+  } else if (m != m2) {
+    if (m < m2) -1 else 1
+  } else if (d != d2) {
+    if (d < d2) -1 else 1
+  } else {
+    0
+  }
+  return sign * c > 0
+}
+
+/// Years, months, weeks and days from `y1-m1-d1` to `y2-m2-d2`, up to the unit ranked
+/// `largest` (Temporal's ISO date difference: a month from Jan 31 is Feb 29 or 28, but Jan 31
+/// until Feb 29 is 29 days).
+function __dateDiff(y1: int, m1: int, d1: int, y2: int, m2: int, d2: int, largest: int): int[] {
+  const e1 = __daysFromCivil(y1, m1, d1)
+  const e2 = __daysFromCivil(y2, m2, d2)
+  if (largest < 8) {
+    let days = e2 - e1
+    let weeks = 0
+    if (largest == 7) {
+      weeks = days / 7
+      days -= weeks * 7
+    }
+    return [0, 0, weeks, days]
+  }
+  const sign = if (e2 > e1) 1 else if (e2 < e1) -1 else 0
+  if (sign == 0) return [0, 0, 0, 0]
+  let years = 0
+  if (largest == 9) {
+    years = y2 - y1
+    if (years != 0 && __surpasses(sign, y1 + years, m1, d1, y2, m2, d2)) years -= sign
+  }
+  let months = (y2 - y1 - years) * 12 + (m2 - m1)
+  if (months != 0) {
+    const t = (y1 + years) * 12 + (m1 - 1) + months
+    if (__surpasses(sign, __floorDiv(t, 12), __floorMod(t, 12) + 1, d1, y2, m2, d2)) months -= sign
+  }
+  const t = (y1 + years) * 12 + (m1 - 1) + months
+  const yy = __floorDiv(t, 12)
+  const mm = __floorMod(t, 12) + 1
+  const dd = if (d1 > __daysInMonth(yy, mm)) __daysInMonth(yy, mm) else d1
+  return [years, months, 0, e2 - __daysFromCivil(yy, mm, dd)]
+}
+
+/// The difference from day `e1` at `t1` nanoseconds into it to day `e2` at `t2`.
+function __dateTimeDiff(
+  e1: int,
+  t1: int,
+  e2: int,
+  t2: int,
+  r: int[],
+  o: DifferenceOptions
+): Duration {
+  if (r[1] < 6) return __diffResult(0, 0, 0, 0, (e2 - e1) * NS_PER_DAY + (t2 - t1), r, o)
+  let td = t2 - t1
+  let eb = e2
+  const ds = if (e2 > e1) 1 else if (e2 < e1) -1 else 0
+  if (ds != 0 && td != 0 && (td < 0) == (ds > 0)) {
+    eb -= ds
+    td += ds * NS_PER_DAY
+  }
+  const a = __civilFromDays(e1)
+  const b = __civilFromDays(eb)
+  const c = __dateDiff(a[0], a[1], a[2], b[0], b[1], b[2], r[1])
+  return __diffResult(c[0], c[1], c[2], c[3], td, r, o)
+}
+
+/// `y-m-d` plus `years` and `months` (the day clamped to the month's end), then `days`: the
+/// epoch day.
+function __addDate(y: int, m: int, d: int, years: int, months: int, days: int): int {
+  const t = y * 12 + (m - 1) + years * 12 + months
+  const yy = __floorDiv(t, 12)
+  const mm = __floorMod(t, 12) + 1
+  const dd = if (d > __daysInMonth(yy, mm)) __daysInMonth(yy, mm) else d
+  return __daysFromCivil(yy, mm, dd) + days
+}
+
+/// `d` or its parts as a duration.
+function __durationOf(d: Duration | DurationParts): Duration {
+  match (d) {
+    x: Duration => x,
+    p: DurationParts => Duration.of(p),
+  }
+}
+
+/// ISO weekday 1 = Monday … 7 = Sunday of epoch day `e`.
+function __isoDow(e: int): int {
+  const w = __weekday(e)
+  if (w == 0) 7 else w
+}
+
+/// ISO week number of epoch day `e`.
+function __isoWeek(e: int): int {
+  const thursday = e - __isoDow(e) + 4
+  const y = __civilFromDays(thursday)[0]
+  return (thursday - __daysFromCivil(y, 1, 1)) / 7 + 1
+}
+
+/// `s` without its calendar annotations (`[u-ca=iso8601]`; other calendars are a
+/// `RangeError`: only the ISO 8601 calendar is supported, #61).
+function __withoutCalendar(s: string): string throws RangeError {
+  let t = s
+  loop {
+    let at = t.indexOf("[u-ca=")
+    let skip = 6
+    if (at < 0) {
+      at = t.indexOf("[!u-ca=")
+      skip = 7
+    }
+    if (at < 0) return t
+    const close = t.slice(at).indexOf("]")
+    if (close < 0) throw new RangeError(`invalid calendar annotation: ${s}`)
+    const end = at + close
+    const cal = t.slice(at + skip, end)
+    if (cal != "iso8601") throw new RangeError(`only the ISO 8601 calendar is supported (not ${cal}): ${s}`)
+    t = t.slice(0, at) + t.slice(end + 1)
+  }
+}
+
+/// `s` (a date, date-time, or with `prefix` a partial form) parsed for a plain type `what`:
+/// any offset and zone are ignored, a UTC designator (`Z`) is a `RangeError` (as in Temporal).
+function __isoPlain(s: string, prefix: string, what: string): __IsoFields throws RangeError {
+  const t = __withoutCalendar(s)
+  const f = __parseIso(prefix + t)
+  if (f == null) throw new RangeError(`invalid ${what}: ${s}`)
+  const head = t.split("[")[0]
+  if (f.hasOffset && (head.endsWith("Z") || head.endsWith("z"))) {
+    throw new RangeError(`a ${what} can't have a UTC designator (Z): ${s}`)
+  }
+  if (f.hour == 24) throw new RangeError(`invalid ${what}: ${s}`)
+  return f
+}
+
+/// What a format pattern can use (#61): the fields a type has.
+class __FmtSrc {
+  public year: int = 0
+  public month: int = 1
+  public day: int = 1
+  public hour: int = 0
+  public minute: int = 0
+  public second: int = 0
+  public nanosecond: int = 0
+  public epochDay: int = 0
+  public offsetSeconds: int = 0
+  public zoneId: string = ""
+  public abbr: string = ""
+  public hasYear: bool = false
+  public hasMonth: bool = false
+  public hasDay: bool = false
+  public hasTime: bool = false
+  public hasZone: bool = false
+  public who: string = ""
+
+  constructor() {}
+}
+
+function __fmtDate(f: __FmtSrc, year: int, month: int, day: int): void {
+  f.year = year
+  f.month = month
+  f.day = day
+  f.epochDay = __daysFromCivil(year, month, day)
+  f.hasYear = true
+  f.hasMonth = true
+  f.hasDay = true
+}
+
+function __fmtTime(f: __FmtSrc, hour: int, minute: int, second: int, nanosecond: int): void {
+  f.hour = hour
+  f.minute = minute
+  f.second = second
+  f.nanosecond = nanosecond
+  f.hasTime = true
+}
+
+/// `pattern` (`yyyy-MM-dd HH:mm`, quoted text in `'…'`) filled from `f`.
+function __format(pattern: string, f: __FmtSrc): string {
+  let out = ""
+  let i = 0
+  const n = pattern.length
+  while (i < n) {
+    const c = pattern[i]
+    if (c == '\'') {
+      // Quoted text up to the next lone quote.
+      i += 1
+      if (i < n && pattern[i] == '\'') {
+        out = out + "'"
+        i += 1
+        continue
+      }
+      while (i < n) {
+        if (pattern[i] == '\'') {
+          if (i + 1 < n && pattern[i + 1] == '\'') {
+            out = out + "'"
+            i += 2
+            continue
+          }
+          break
+        }
+        out = out + `${pattern[i]}`
+        i += 1
+      }
+      i += 1
+      continue
+    }
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
+      out = out + `${c}`
+      i += 1
+      continue
+    }
+    let k = 1
+    while (i + k < n && pattern[i + k] == c) k += 1
+    i += k
+    out = out + __fmtField(c, k, f)
+  }
+  return out
+}
+
+function __fmtField(c: char, k: int, f: __FmtSrc): string {
+  const need = if (c == 'y') {
+    f.hasYear
+  } else if (c == 'M') {
+    f.hasMonth
+  } else if (c == 'd') {
+    f.hasDay
+  } else if (c == 'D' || c == 'E' || c == 'w') {
+    f.hasYear && f.hasDay
+  } else if (c == 'H' || c == 'h' || c == 'a' || c == 'm' || c == 's' || c == 'S') {
+    f.hasTime
+  } else if (c == 'X' || c == 'Z' || c == 'z' || c == 'V') {
+    f.hasZone
+  } else {
+    panic(`${f.who}.format: unknown pattern letter ${c}`)
+  }
+  if (!need) panic(`${f.who}.format: a ${f.who} has no field for pattern letter ${c}`)
+  if (c == 'y') return if (k == 2) __pad(__floorMod(f.year, 100), 2) else __pad(f.year, k)
+  if (c == 'M') {
+    if (k >= 4) return __monthLong[f.month - 1]
+    if (k == 3) return __monthName(f.month - 1)
+    return __pad(f.month, k)
+  }
+  if (c == 'd') return __pad(f.day, k)
+  if (c == 'D') return __pad(f.epochDay - __daysFromCivil(f.year, 1, 1) + 1, k)
+  if (c == 'E') {
+    const w = __weekday(f.epochDay)
+    return if (k >= 4) __dayLong[w] else __dayName(w)
+  }
+  if (c == 'H') return __pad(f.hour, k)
+  if (c == 'h') return __pad(if (f.hour % 12 == 0) 12 else f.hour % 12, k)
+  if (c == 'a') return if (f.hour < 12) "AM" else "PM"
+  if (c == 'm') return __pad(f.minute, k)
+  if (c == 's') return __pad(f.second, k)
+  if (c == 'S') return __pad(f.nanosecond, 9).slice(0, if (k > 9) 9 else k)
+  if (c == 'w') return __pad(__isoWeek(f.epochDay), k)
+  if (c == 'X') {
+    if (f.offsetSeconds == 0) return "Z"
+    if (k == 1) return __offsetText(f.offsetSeconds, false).slice(0, 3)
+    return __offsetText(f.offsetSeconds, k >= 3)
+  }
+  if (c == 'Z') return __offsetText(f.offsetSeconds, false)
+  if (c == 'z') return f.abbr
+  return f.zoneId
+}
+
+function __timeText(h: int, m: int, s: int, ns: int): string {
+  return `${__pad(h, 2)}:${__pad(m, 2)}:${__pad(s, 2)}${__fraction(ns)}`
+}
+
+function __dateText(y: int, m: int, d: int): string { return `${__isoYear(y)}-${__pad(m, 2)}-${__pad(d, 2)}` }
+
+// ---- Plain types (#61) ----
+
+/// A wall-clock time of day without a date or zone (ISO; hours 0–23, no leap seconds).
+///
+/// @example
+/// ```ts
+/// import { PlainTime } from "std/time"
+///
+/// const t = PlainTime.of(9, 30)
+/// println(t)                                  // 09:30:00
+/// println(t.plus({ hours: 16 }))              // 01:30:00
+/// println(t.until(PlainTime.of(17, 15)))      // PT7H45M
+/// println(PlainTime.parse("23:59:59.5").round("second"))   // 00:00:00
+/// ```
+export class PlainTime implements Formattable {
+  /// 0–23.
+  public readonly hour: int
+  /// 0–59.
+  public readonly minute: int
+  /// 0–59.
+  public readonly second: int
+  /// 0–999 999 999.
+  public readonly nanosecond: int
+
+  /// The time `hour:minute:second.nanosecond` (panics when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(new PlainTime(7, 5, 3))   // 07:05:03
+  /// ```
+  constructor(hour: int = 0, minute: int = 0, second: int = 0, nanosecond: int = 0) {
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 || nanosecond >= NS_PER_S) {
+      panic(`PlainTime: ${hour}:${minute}:${second}.${nanosecond} is out of range`)
+    }
+    this.hour = hour
+    this.minute = minute
+    this.second = second
+    this.nanosecond = nanosecond
   }
 
-  __field(c: char, k: int): string {
-    if (c == 'y') return if (k == 2) __pad(__floorMod(this.year, 100), 2) else __pad(this.year, k)
-    if (c == 'M') {
-      if (k >= 4) return __monthLong[this.month - 1]
-      if (k == 3) return __monthName(this.month - 1)
-      return __pad(this.month, k)
+  /// The time `hour:minute:second.nanosecond` (panics when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(18, 45))   // 18:45:00
+  /// ```
+  public static of(hour: int, minute: int = 0, second: int = 0, nanosecond: int = 0): PlainTime {
+    new PlainTime(hour, minute, second, nanosecond)
+  }
+
+  /// The time `ns` nanoseconds after midnight (wrapping around the day).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.fromNanosecondOfDay(3600000000000))   // 01:00:00
+  /// ```
+  public static fromNanosecondOfDay(ns: int): PlainTime {
+    const t = __floorMod(ns, NS_PER_DAY)
+    new PlainTime(t / NS_PER_H, (t / NS_PER_MIN) % 60, (t / NS_PER_S) % 60, t % NS_PER_S)
+  }
+
+  /// Parses `HH:MM[:SS[.fffffffff]]` (or a date-time's time part).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.parse("08:15"))                   // 08:15:00
+  /// println(PlainTime.parse("2024-05-01T12:00:30.25"))  // 12:00:30.25
+  /// try {
+  ///   const t = PlainTime.parse("25:00")
+  ///   println(t)
+  /// } catch (e: RangeError) {
+  ///   println(e.message)                                // invalid time: 25:00
+  /// }
+  /// ```
+  public static parse(s: string): PlainTime throws RangeError {
+    const bare = s.length > 0 && s[0] != '+' && s[0] != '-' && s.indexOf("-") != 4 && !s.startsWith(
+      "1970-01-01T"
+    )
+    const rest = if (bare && (s.startsWith("T") || s.startsWith("t"))) s.slice(1) else s
+    const f = __isoPlain(rest, if (bare) "1970-01-01T" else "", "time")
+    if (!f.hasTime) throw new RangeError(`invalid time: ${s}`)
+    new PlainTime(f.hour, f.minute, f.second, f.nano)
+  }
+
+  /// The current wall-clock time in `zone` (the local zone by default).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// const t = PlainTime.now("UTC")
+  /// println(t.hour >= 0 && t.hour < 24)   // true
+  /// ```
+  public static now(
+    zone: TimeZone | string | null = null
+  ): PlainTime { DateTime.now(zone).toPlainTime() }
+
+  /// -1, 0 or 1 as `a` is earlier than, the same as or later than `b` in the day.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.compare(PlainTime.of(9), PlainTime.of(10)))   // -1
+  /// ```
+  public static compare(a: PlainTime, b: PlainTime): int {
+    const x = a.nanosecondOfDay
+    const y = b.nanosecondOfDay
+    if (x < y) -1 else if (x > y) 1 else 0
+  }
+
+  /// Nanoseconds since midnight.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(0, 0, 2).nanosecondOfDay)   // 2000000000
+  /// ```
+  public get nanosecondOfDay(): int {
+    return this.hour * NS_PER_H + this.minute * NS_PER_MIN + this.second * NS_PER_S + this.nanosecond
+  }
+
+  /// The milliseconds within the second.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.parse("10:00:00.250").millisecond)   // 250
+  /// ```
+  public get millisecond(): int { return this.nanosecond / NS_PER_MS }
+
+  /// The time `d` later, wrapping around midnight (calendar parts are ignored: a time has no
+  /// date).
+  ///
+  /// @example
+  /// ```ts
+  /// import { Duration, PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(23, 30).plus(Duration.ofMinutes(45)))   // 00:15:00
+  /// ```
+  public plus(d: Duration | DurationParts): PlainTime {
+    PlainTime.fromNanosecondOfDay(this.nanosecondOfDay + __durationOf(d).nanoseconds)
+  }
+
+  /// The time `d` earlier, wrapping around midnight.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(0, 10).minus({ minutes: 20 }))   // 23:50:00
+  /// ```
+  public minus(d: Duration | DurationParts): PlainTime {
+    PlainTime.fromNanosecondOfDay(this.nanosecondOfDay - __durationOf(d).nanoseconds)
+  }
+
+  /// How long from `o` to this time (in hours at most; see `DifferenceOptions`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(12).since(PlainTime.of(9, 15)))   // PT2H45M
+  /// println(PlainTime.of(12).since(PlainTime.of(9, 15), { smallestUnit: "hour" }))   // PT2H
+  /// ```
+  public since(
+    o: PlainTime,
+    options: DifferenceOptions? = null
+  ): Duration { o.__until(this, options) }
+
+  /// How long from this time to `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(9).until(PlainTime.of(8)))   // -PT1H
+  /// ```
+  public until(
+    o: PlainTime,
+    options: DifferenceOptions? = null
+  ): Duration { this.__until(o, options) }
+
+  __until(o: PlainTime, options: DifferenceOptions?): Duration {
+    const opt = options ?? DifferenceOptions {}
+    const r = __ranks(opt, 5, 0, 5, "PlainTime")
+    __diffResult(0, 0, 0, 0, o.nanosecondOfDay - this.nanosecondOfDay, r, opt)
+  }
+
+  /// A copy with the given fields replaced (`hour`, `minute`, `second`, `nanosecond`; panics
+  /// when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(9, 30).with({ minute: 0 }))   // 09:00:00
+  /// ```
+  public with(f: DateTimeFields): PlainTime {
+    new PlainTime(
+      f.hour ?? this.hour,
+      f.minute ?? this.minute,
+      f.second ?? this.second,
+      f.nanosecond ?? this.nanosecond
+    )
+  }
+
+  /// Rounded to a multiple of `increment` `smallestUnit`s (`"nanosecond"` … `"hour"`), wrapping
+  /// at midnight.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(10, 37).round("minute", "halfExpand", 15))   // 10:30:00
+  /// ```
+  public round(
+    smallestUnit: string,
+    roundingMode: string = "halfExpand",
+    increment: int = 1
+  ): PlainTime throws RangeError {
+    if (increment < 1) throw new RangeError("the rounding increment must be at least 1")
+    PlainTime.fromNanosecondOfDay(
+      __roundNs(this.nanosecondOfDay, __unitNs(smallestUnit) * increment, roundingMode)
+    )
+  }
+
+  /// Whether both are the same time.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(9).equals(PlainTime.parse("09:00")))   // true
+  /// ```
+  public equals(o: PlainTime): bool { return this.nanosecondOfDay == o.nanosecondOfDay }
+  /// Whether it's earlier in the day than `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(9).isBefore(PlainTime.of(10)))   // true
+  /// ```
+  public isBefore(o: PlainTime): bool { return this.nanosecondOfDay < o.nanosecondOfDay }
+  /// Whether it's later in the day than `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(9).isAfter(PlainTime.of(10)))   // false
+  /// ```
+  public isAfter(o: PlainTime): bool { return this.nanosecondOfDay > o.nanosecondOfDay }
+
+  /// This time on `date`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate, PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(8).onDate(PlainDate.of(2024, 5, 1)))   // 2024-05-01T08:00:00
+  /// ```
+  public onDate(date: PlainDate): PlainDateTime { date.toPlainDateTime(this) }
+
+  /// `HH:MM:SS`, with the fraction of a second when there is one.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(7, 5, 0, 120000000).toString())   // 07:05:00.12
+  /// ```
+  public toString(): string { __timeText(this.hour, this.minute, this.second, this.nanosecond) }
+
+  /// Formatted by `pattern`, with the time letters of `DateTime.format` (`HH`, `hh`, `a`,
+  /// `mm`, `ss`, `SSS`; a date or zone letter panics).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainTime } from "std/time"
+  ///
+  /// println(PlainTime.of(15, 4).format("hh:mm a"))   // 03:04 PM
+  /// ```
+  public format(pattern: string): string {
+    if (pattern.length == 0) return this.toString()
+    const f = new __FmtSrc()
+    f.who = "PlainTime"
+    __fmtTime(f, this.hour, this.minute, this.second, this.nanosecond)
+    __format(pattern, f)
+  }
+}
+
+/// A calendar date without a time or zone (the ISO calendar; months 1–12, ISO weekdays 1 =
+/// Monday … 7 = Sunday).
+///
+/// @example
+/// ```ts
+/// import { PlainDate } from "std/time"
+///
+/// const d = PlainDate.of(2024, 1, 31)
+/// println(d.plus({ months: 1 }))                     // 2024-02-29
+/// println(d.dayOfWeek)                               // 3
+/// println(d.until(PlainDate.of(2024, 12, 25), { largestUnit: "month" }))   // P10M25D
+/// println(d.format("EEEE d MMMM yyyy"))              // Wednesday 31 January 2024
+/// ```
+export class PlainDate implements Formattable {
+  /// The year (negative before 1 BCE: year 0 is 1 BCE).
+  public readonly year: int
+  /// 1–12.
+  public readonly month: int
+  /// 1–31.
+  public readonly day: int
+  public readonly __epochDay: int
+
+  /// The date `year-month-day` (panics when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(new PlainDate(2024, 2, 29))   // 2024-02-29
+  /// ```
+  constructor(year: int, month: int, day: int) {
+    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(year, month)) {
+      panic(`PlainDate: ${year}-${month}-${day} is out of range`)
     }
-    if (c == 'd') return __pad(this.day, k)
-    if (c == 'D') return __pad(this.dayOfYear, k)
-    if (c == 'E') {
-      const w = this.dayOfWeek % 7
-      return if (k >= 4) __dayLong[w] else __dayName(w)
+    this.year = year
+    this.month = month
+    this.day = day
+    this.__epochDay = __daysFromCivil(year, month, day)
+  }
+
+  /// The date `year-month-day` (panics when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(1969, 7, 20))   // 1969-07-20
+  /// ```
+  public static of(year: int, month: int, day: int): PlainDate { new PlainDate(year, month, day) }
+
+  /// The date `days` days after 1970-01-01.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.fromEpochDay(19723))   // 2024-01-01
+  /// ```
+  public static fromEpochDay(days: int): PlainDate {
+    const c = __civilFromDays(days)
+    new PlainDate(c[0], c[1], c[2])
+  }
+
+  /// Parses `YYYY-MM-DD` (`±YYYYYY` for other years), or a date-time's date (an offset and zone
+  /// are ignored; `[u-ca=iso8601]` is the only calendar).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.parse("2024-03-10"))                         // 2024-03-10
+  /// println(PlainDate.parse("2024-03-10T22:00+01:00[Europe/Warsaw]"))   // 2024-03-10
+  /// try {
+  ///   const d = PlainDate.parse("2024-03-10[u-ca=hebrew]")
+  ///   println(d)
+  /// } catch (e: RangeError) {
+  ///   println(e.message)   // only the ISO 8601 calendar is supported (not hebrew): 2024-03-10[u-ca=hebrew]
+  /// }
+  /// ```
+  public static parse(s: string): PlainDate throws RangeError {
+    const f = __isoPlain(s, "", "date")
+    new PlainDate(f.year, f.month, f.day)
+  }
+
+  /// Today in `zone` (the local zone by default).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.today("UTC").year >= 2024)   // true
+  /// ```
+  public static today(
+    zone: TimeZone | string | null = null
+  ): PlainDate { DateTime.now(zone).toPlainDate() }
+
+  /// -1, 0 or 1 as `a` is before, the same as or after `b`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// const ds = [PlainDate.of(2024, 5, 1), PlainDate.of(2023, 1, 1)]
+  /// ds.sort(PlainDate.compare)
+  /// println(ds.map(d => d.toString()).join(" "))   // 2023-01-01 2024-05-01
+  /// ```
+  public static compare(a: PlainDate, b: PlainDate): int {
+    if (a.__epochDay < b.__epochDay) -1 else if (a.__epochDay > b.__epochDay) 1 else 0
+  }
+
+  /// Always `"iso8601"` (the only calendar).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 1, 1).calendarId)   // iso8601
+  /// ```
+  public get calendarId(): string { return "iso8601" }
+  /// Days since 1970-01-01.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(1970, 1, 2).epochDay)   // 1
+  /// ```
+  public get epochDay(): int { return this.__epochDay }
+  /// The ISO weekday: 1 = Monday … 7 = Sunday.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 3, 10).dayOfWeek)   // 7
+  /// ```
+  public get dayOfWeek(): int { __isoDow(this.__epochDay) }
+  /// 1 for January 1st.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 12, 31).dayOfYear)   // 366
+  /// ```
+  public get dayOfYear(): int { return this.__epochDay - __daysFromCivil(this.year, 1, 1) + 1 }
+  /// The ISO week number (1–53).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2021, 1, 3).weekOfYear)   // 53
+  /// ```
+  public get weekOfYear(): int { __isoWeek(this.__epochDay) }
+  /// Days in this month.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2023, 2, 1).daysInMonth)   // 28
+  /// ```
+  public get daysInMonth(): int { __daysInMonth(this.year, this.month) }
+  /// 365 or 366.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 1, 1).daysInYear)   // 366
+  /// ```
+  public get daysInYear(): int { if (__isLeapYear(this.year)) 366 else 365 }
+  /// Whether the year has February 29th.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(1900, 1, 1).inLeapYear)   // false
+  /// ```
+  public get inLeapYear(): bool { __isLeapYear(this.year) }
+
+  /// The date `d` later: years and months first (the day clamped to the month's end), then
+  /// weeks and days, then whole days of the exact part.
+  ///
+  /// @example
+  /// ```ts
+  /// import { Duration, PlainDate } from "std/time"
+  ///
+  /// const d = PlainDate.of(2024, 1, 31)
+  /// println(d.plus({ months: 1 }))              // 2024-02-29
+  /// println(d.plus(Duration.parse("P1Y1M1D")))  // 2025-03-01
+  /// println(d.plus({ hours: 49 }))              // 2024-02-02
+  /// ```
+  public plus(d: Duration | DurationParts): PlainDate { this.__add(__durationOf(d), 1) }
+
+  /// The date `d` earlier.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 3, 31).minus({ months: 1 }))   // 2024-02-29
+  /// ```
+  public minus(d: Duration | DurationParts): PlainDate { this.__add(__durationOf(d), -1) }
+
+  __add(d: Duration, sign: int): PlainDate {
+    const days = sign * (d.weeks * 7 + d.days + d.nanoseconds / NS_PER_DAY)
+    PlainDate.fromEpochDay(
+      __addDate(this.year, this.month, this.day, sign * d.years, sign * d.months, days)
+    )
+  }
+
+  /// How long from `o` to this date (in days by default; see `DifferenceOptions`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// const born = PlainDate.of(1990, 6, 15)
+  /// println(PlainDate.of(2024, 6, 14).since(born, { largestUnit: "year" }))   // P33Y11M30D
+  /// ```
+  public since(
+    o: PlainDate,
+    options: DifferenceOptions? = null
+  ): Duration { o.__until(this, options) }
+
+  /// How long from this date to `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 1, 31).until(PlainDate.of(2024, 3, 1), { largestUnit: "month" }))   // P1M1D
+  /// ```
+  public until(
+    o: PlainDate,
+    options: DifferenceOptions? = null
+  ): Duration { this.__until(o, options) }
+
+  __until(o: PlainDate, options: DifferenceOptions?): Duration {
+    const opt = options ?? DifferenceOptions {}
+    const r = __ranks(opt, 6, 6, 9, "PlainDate")
+    const c = __dateDiff(this.year, this.month, this.day, o.year, o.month, o.day, r[1])
+    __diffResult(c[0], c[1], c[2], c[3], 0, r, opt)
+  }
+
+  /// A copy with the given fields replaced (`year`, `month`, `day`): the day is clamped to the
+  /// month's end, other values out of range panic.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 1, 31).with({ month: 4 }))   // 2024-04-30
+  /// ```
+  public with(f: DateTimeFields): PlainDate {
+    const y = f.year ?? this.year
+    const m = f.month ?? this.month
+    if (m < 1 || m > 12) panic(`PlainDate.with: month ${m} is out of range`)
+    const d = f.day ?? this.day
+    new PlainDate(y, m, if (d > __daysInMonth(y, m)) __daysInMonth(y, m) else d)
+  }
+
+  /// Whether both are the same date.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 1, 1).equals(PlainDate.parse("2024-01-01")))   // true
+  /// ```
+  public equals(o: PlainDate): bool { return this.__epochDay == o.__epochDay }
+  /// Whether it's before `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 1, 1).isBefore(PlainDate.of(2024, 1, 2)))   // true
+  /// ```
+  public isBefore(o: PlainDate): bool { return this.__epochDay < o.__epochDay }
+  /// Whether it's after `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 1, 1).isAfter(PlainDate.of(2024, 1, 2)))   // false
+  /// ```
+  public isAfter(o: PlainDate): bool { return this.__epochDay > o.__epochDay }
+
+  /// This date at `time` (midnight by default).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate, PlainTime } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 5, 1).toPlainDateTime(PlainTime.of(14, 30)))   // 2024-05-01T14:30:00
+  /// ```
+  public toPlainDateTime(time: PlainTime? = null): PlainDateTime {
+    const t = time ?? new PlainTime()
+    new PlainDateTime(this.year, this.month, this.day, t.hour, t.minute, t.second, t.nanosecond)
+  }
+
+  /// The year and month.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 5, 17).toPlainYearMonth())   // 2024-05
+  /// ```
+  public toPlainYearMonth(): PlainYearMonth { new PlainYearMonth(this.year, this.month) }
+  /// The month and day.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 5, 17).toPlainMonthDay())   // 05-17
+  /// ```
+  public toPlainMonthDay(): PlainMonthDay { new PlainMonthDay(this.month, this.day) }
+
+  /// This date at `time` (the start of the day by default) in `zone`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 3, 31).inZone("Europe/Warsaw"))   // 2024-03-31T00:00:00+01:00[Europe/Warsaw]
+  /// ```
+  public inZone(zone: TimeZone | string, time: PlainTime? = null): DateTime {
+    const z = __zoneArg(zone)
+    if (time == null) return DateTime.__resolve(
+      this.year,
+      this.month,
+      this.day,
+      0,
+      0,
+      0,
+      0,
+      z,
+      "compatible"
+    )
+    const t = time ?? new PlainTime()
+    DateTime.__resolve(
+      this.year,
+      this.month,
+      this.day,
+      t.hour,
+      t.minute,
+      t.second,
+      t.nanosecond,
+      z,
+      "compatible"
+    )
+  }
+
+  /// `YYYY-MM-DD` (`±YYYYYY-MM-DD` outside the years 0–9999).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(-44, 3, 15).toString())   // -000044-03-15
+  /// ```
+  public toString(): string { __dateText(this.year, this.month, this.day) }
+
+  /// Formatted by `pattern`, with the date letters of `DateTime.format` (`yyyy`, `MM`, `MMM`,
+  /// `MMMM`, `dd`, `D`, `EEE`, `EEEE`, `w`; a time or zone letter panics).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDate } from "std/time"
+  ///
+  /// println(PlainDate.of(2024, 7, 4).format("EEE, d MMM yyyy"))   // Thu, 4 Jul 2024
+  /// ```
+  public format(pattern: string): string {
+    if (pattern.length == 0) return this.toString()
+    const f = new __FmtSrc()
+    f.who = "PlainDate"
+    __fmtDate(f, this.year, this.month, this.day)
+    __format(pattern, f)
+  }
+}
+
+/// A calendar date and wall-clock time without a zone.
+///
+/// @example
+/// ```ts
+/// import { PlainDateTime } from "std/time"
+///
+/// const start = PlainDateTime.of(2024, 1, 31, 22, 0)
+/// println(start.plus({ months: 1, hours: 3 }))       // 2024-03-01T01:00:00
+/// const end = PlainDateTime.parse("2024-03-02T08:30")
+/// println(start.until(end))                          // P30DT10H30M
+/// println(start.until(end, { largestUnit: "month" }))   // P1M1DT10H30M
+/// println(start.inZone("Europe/Warsaw"))             // 2024-01-31T22:00:00+01:00[Europe/Warsaw]
+/// ```
+export class PlainDateTime implements Formattable {
+  /// The year.
+  public readonly year: int
+  /// 1–12.
+  public readonly month: int
+  /// 1–31.
+  public readonly day: int
+  /// 0–23.
+  public readonly hour: int
+  /// 0–59.
+  public readonly minute: int
+  /// 0–59.
+  public readonly second: int
+  /// 0–999 999 999.
+  public readonly nanosecond: int
+  public readonly __epochDay: int
+
+  /// The date-time (panics when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(new PlainDateTime(2024, 5, 1, 9, 30))   // 2024-05-01T09:30:00
+  /// ```
+  constructor(
+    year: int,
+    month: int,
+    day: int,
+    hour: int = 0,
+    minute: int = 0,
+    second: int = 0,
+    nanosecond: int = 0
+  ) {
+    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(
+      year,
+      month
+    ) || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 || nanosecond >= NS_PER_S) {
+      panic(`PlainDateTime: ${year}-${month}-${day} ${hour}:${minute}:${second}.${nanosecond} is out of range`)
     }
-    if (c == 'H') return __pad(this.hour, k)
-    if (c == 'h') return __pad(if (this.hour % 12 == 0) 12 else this.hour % 12, k)
-    if (c == 'a') return if (this.hour < 12) "AM" else "PM"
-    if (c == 'm') return __pad(this.minute, k)
-    if (c == 's') return __pad(this.second, k)
-    if (c == 'S') return __pad(this.nanosecond, 9).slice(0, if (k > 9) 9 else k)
-    if (c == 'w') return __pad(this.weekOfYear, k)
-    if (c == 'X') {
-      if (this.offsetSeconds == 0) return "Z"
-      if (k == 1) return __offsetText(this.offsetSeconds, false).slice(0, 3)
-      return __offsetText(this.offsetSeconds, k >= 3)
+    this.year = year
+    this.month = month
+    this.day = day
+    this.hour = hour
+    this.minute = minute
+    this.second = second
+    this.nanosecond = nanosecond
+    this.__epochDay = __daysFromCivil(year, month, day)
+  }
+
+  /// The date-time (panics when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 12, 24, 18))   // 2024-12-24T18:00:00
+  /// ```
+  public static of(
+    year: int,
+    month: int,
+    day: int,
+    hour: int = 0,
+    minute: int = 0,
+    second: int = 0,
+    nanosecond: int = 0
+  ): PlainDateTime {
+    new PlainDateTime(year, month, day, hour, minute, second, nanosecond)
+  }
+
+  static __at(epochDay: int, ns: int): PlainDateTime {
+    const e = epochDay + __floorDiv(ns, NS_PER_DAY)
+    const t = __floorMod(ns, NS_PER_DAY)
+    const c = __civilFromDays(e)
+    new PlainDateTime(
+      c[0],
+      c[1],
+      c[2],
+      t / NS_PER_H,
+      (t / NS_PER_MIN) % 60,
+      (t / NS_PER_S) % 60,
+      t % NS_PER_S
+    )
+  }
+
+  /// Parses `YYYY-MM-DDTHH:MM[:SS[.f]]` (a date alone is midnight; an offset and zone are
+  /// ignored).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.parse("2024-05-01 12:30:15.5"))   // 2024-05-01T12:30:15.5
+  /// println(PlainDateTime.parse("2024-05-01"))              // 2024-05-01T00:00:00
+  /// ```
+  public static parse(s: string): PlainDateTime throws RangeError {
+    const f = __isoPlain(s, "", "date-time")
+    new PlainDateTime(f.year, f.month, f.day, f.hour, f.minute, f.second, f.nano)
+  }
+
+  /// The current wall-clock date and time in `zone` (the local zone by default).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.now("UTC").year >= 2024)   // true
+  /// ```
+  public static now(zone: TimeZone | string | null = null): PlainDateTime {
+    DateTime.now(zone).toPlainDateTime()
+  }
+
+  /// -1, 0 or 1 as `a` is before, the same as or after `b`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.compare(PlainDateTime.of(2024, 1, 1, 10), PlainDateTime.of(2024, 1, 1, 9)))   // 1
+  /// ```
+  public static compare(a: PlainDateTime, b: PlainDateTime): int {
+    if (a.__epochDay != b.__epochDay) return if (a.__epochDay < b.__epochDay) -1 else 1
+    const x = a.__time()
+    const y = b.__time()
+    if (x < y) -1 else if (x > y) 1 else 0
+  }
+
+  __time(): int {
+    return this.hour * NS_PER_H + this.minute * NS_PER_MIN + this.second * NS_PER_S + this.nanosecond
+  }
+
+  /// Always `"iso8601"`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 1, 1).calendarId)   // iso8601
+  /// ```
+  public get calendarId(): string { return "iso8601" }
+  /// The milliseconds within the second.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 1, 1, 0, 0, 0, 5000000).millisecond)   // 5
+  /// ```
+  public get millisecond(): int { return this.nanosecond / NS_PER_MS }
+  /// The ISO weekday: 1 = Monday … 7 = Sunday.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 3, 11).dayOfWeek)   // 1
+  /// ```
+  public get dayOfWeek(): int { __isoDow(this.__epochDay) }
+  /// 1 for January 1st.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 2, 1).dayOfYear)   // 32
+  /// ```
+  public get dayOfYear(): int { return this.__epochDay - __daysFromCivil(this.year, 1, 1) + 1 }
+  /// The ISO week number.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 12, 30).weekOfYear)   // 1
+  /// ```
+  public get weekOfYear(): int { __isoWeek(this.__epochDay) }
+  /// Days in this month.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 2, 1).daysInMonth)   // 29
+  /// ```
+  public get daysInMonth(): int { __daysInMonth(this.year, this.month) }
+  /// Whether the year has February 29th.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2000, 1, 1).inLeapYear)   // true
+  /// ```
+  public get inLeapYear(): bool { __isLeapYear(this.year) }
+
+  /// The date-time `d` later: the calendar parts move the date (the day clamped to the
+  /// month's end), then the exact part moves the time (carrying into days).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 3, 9, 23).plus({ days: 1, hours: 2 }))   // 2024-03-11T01:00:00
+  /// ```
+  public plus(d: Duration | DurationParts): PlainDateTime { this.__add(__durationOf(d), 1) }
+
+  /// The date-time `d` earlier.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 3, 1).minus({ minutes: 1 }))   // 2024-02-29T23:59:00
+  /// ```
+  public minus(d: Duration | DurationParts): PlainDateTime { this.__add(__durationOf(d), -1) }
+
+  __add(d: Duration, sign: int): PlainDateTime {
+    const e = __addDate(
+      this.year,
+      this.month,
+      this.day,
+      sign * d.years,
+      sign * d.months,
+      sign * (d.weeks * 7 + d.days)
+    )
+    PlainDateTime.__at(e, this.__time() + sign * d.nanoseconds)
+  }
+
+  /// How long from `o` to this date-time (in days and time by default; see
+  /// `DifferenceOptions`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// const a = PlainDateTime.of(2024, 1, 1, 18)
+  /// println(PlainDateTime.of(2024, 1, 3, 6).since(a))                              // P1DT12H
+  /// println(PlainDateTime.of(2024, 1, 3, 6).since(a, { largestUnit: "hour" }))     // PT36H
+  /// println(PlainDateTime.of(2024, 1, 3, 6).since(a, { smallestUnit: "day" }))     // P1D
+  /// ```
+  public since(
+    o: PlainDateTime,
+    options: DifferenceOptions? = null
+  ): Duration { o.__until(this, options) }
+
+  /// How long from this date-time to `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 1, 1).until(PlainDateTime.of(2023, 12, 31, 12)))   // -PT12H
+  /// ```
+  public until(
+    o: PlainDateTime,
+    options: DifferenceOptions? = null
+  ): Duration { this.__until(o, options) }
+
+  __until(o: PlainDateTime, options: DifferenceOptions?): Duration {
+    const opt = options ?? DifferenceOptions {}
+    const r = __ranks(opt, 6, 0, 9, "PlainDateTime")
+    __dateTimeDiff(this.__epochDay, this.__time(), o.__epochDay, o.__time(), r, opt)
+  }
+
+  /// A copy with the given fields replaced: the day is clamped to the month's end, other
+  /// values out of range panic.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 1, 31, 8).with({ month: 2, hour: 9 }))   // 2024-02-29T09:00:00
+  /// ```
+  public with(f: DateTimeFields): PlainDateTime {
+    const date = this.toPlainDate().with(f)
+    const time = this.toPlainTime().with(f)
+    new PlainDateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+      time.second,
+      time.nanosecond
+    )
+  }
+
+  /// Rounded to a multiple of `increment` `smallestUnit`s (`"nanosecond"` … `"day"`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// const t = PlainDateTime.of(2024, 1, 1, 23, 40)
+  /// println(t.round("hour"))   // 2024-01-02T00:00:00
+  /// println(t.round("day"))    // 2024-01-02T00:00:00
+  /// ```
+  public round(
+    smallestUnit: string,
+    roundingMode: string = "halfExpand",
+    increment: int = 1
+  ): PlainDateTime throws RangeError {
+    if (increment < 1) throw new RangeError("the rounding increment must be at least 1")
+    const step = if (smallestUnit == "day" || smallestUnit == "days") NS_PER_DAY * increment else __unitNs(
+      smallestUnit
+    ) * increment
+    PlainDateTime.__at(this.__epochDay, __roundNs(this.__time(), step, roundingMode))
+  }
+
+  /// Whether both are the same date and time.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 1, 1).equals(PlainDateTime.parse("2024-01-01T00:00")))   // true
+  /// ```
+  public equals(o: PlainDateTime): bool { return PlainDateTime.compare(this, o) == 0 }
+  /// Whether it's before `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 1, 1).isBefore(PlainDateTime.of(2024, 1, 1, 1)))   // true
+  /// ```
+  public isBefore(o: PlainDateTime): bool { return PlainDateTime.compare(this, o) < 0 }
+  /// Whether it's after `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 1, 1).isAfter(PlainDateTime.of(2024, 1, 1, 1)))   // false
+  /// ```
+  public isAfter(o: PlainDateTime): bool { return PlainDateTime.compare(this, o) > 0 }
+
+  /// The date.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 5, 1, 8).toPlainDate())   // 2024-05-01
+  /// ```
+  public toPlainDate(): PlainDate { new PlainDate(this.year, this.month, this.day) }
+  /// The time.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 5, 1, 8).toPlainTime())   // 08:00:00
+  /// ```
+  public toPlainTime(): PlainTime {
+    new PlainTime(this.hour, this.minute, this.second, this.nanosecond)
+  }
+
+  /// This wall-clock time in `zone`: a time the zone skips or repeats resolves by
+  /// `disambiguation` (as in `DateTime.of`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// const gap = PlainDateTime.of(2024, 3, 31, 2, 30)   // skipped in Warsaw
+  /// println(gap.inZone("Europe/Warsaw"))              // 2024-03-31T03:30:00+02:00[Europe/Warsaw]
+  /// println(gap.inZone("Europe/Warsaw", "earlier"))   // 2024-03-31T01:30:00+01:00[Europe/Warsaw]
+  /// ```
+  public inZone(zone: TimeZone | string, disambiguation: Disambiguation = "compatible"): DateTime {
+    DateTime.__resolve(
+      this.year,
+      this.month,
+      this.day,
+      this.hour,
+      this.minute,
+      this.second,
+      this.nanosecond,
+      __zoneArg(zone),
+      disambiguation
+    )
+  }
+
+  /// `YYYY-MM-DDTHH:MM:SS`, with the fraction of a second when there is one.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 5, 1, 9, 5).toString())   // 2024-05-01T09:05:00
+  /// ```
+  public toString(): string {
+    return `${__dateText(this.year, this.month, this.day)}T${__timeText(this.hour, this.minute, this.second, this.nanosecond)}`
+  }
+
+  /// Formatted by `pattern`, with the letters of `DateTime.format` but the zone's.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainDateTime } from "std/time"
+  ///
+  /// println(PlainDateTime.of(2024, 5, 1, 9, 5).format("dd.MM.yyyy HH:mm"))   // 01.05.2024 09:05
+  /// ```
+  public format(pattern: string): string {
+    if (pattern.length == 0) return this.toString()
+    const f = new __FmtSrc()
+    f.who = "PlainDateTime"
+    __fmtDate(f, this.year, this.month, this.day)
+    __fmtTime(f, this.hour, this.minute, this.second, this.nanosecond)
+    __format(pattern, f)
+  }
+}
+
+/// A month of a year (a billing period, an expiry date).
+///
+/// @example
+/// ```ts
+/// import { PlainYearMonth } from "std/time"
+///
+/// const ym = PlainYearMonth.of(2024, 2)
+/// println(ym.daysInMonth)                    // 29
+/// println(ym.plus({ months: 11 }))           // 2025-01
+/// println(ym.until(PlainYearMonth.parse("2026-05")))   // P2Y3M
+/// ```
+export class PlainYearMonth implements Formattable {
+  /// The year.
+  public readonly year: int
+  /// 1–12.
+  public readonly month: int
+
+  /// The month `year-month` (panics when the month is out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(new PlainYearMonth(2024, 7))   // 2024-07
+  /// ```
+  constructor(year: int, month: int) {
+    if (month < 1 || month > 12) panic(`PlainYearMonth: month ${month} is out of range`)
+    this.year = year
+    this.month = month
+  }
+
+  /// The month `year-month`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(1999, 12))   // 1999-12
+  /// ```
+  public static of(year: int, month: int): PlainYearMonth { new PlainYearMonth(year, month) }
+
+  /// Parses `YYYY-MM` (or a date's year and month).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.parse("2024-05"))      // 2024-05
+  /// println(PlainYearMonth.parse("2024-05-17"))   // 2024-05
+  /// ```
+  public static parse(s: string): PlainYearMonth throws RangeError {
+    const head = __withoutCalendar(s)
+    const digits = if (head.startsWith("+") || head.startsWith("-")) head.slice(1) else head
+    const short = digits.split("-").length == 2 && !digits.includes("T")
+    const f = __isoPlain(if (short) `${head}-01` else head, "", "year-month")
+    new PlainYearMonth(f.year, f.month)
+  }
+
+  /// -1, 0 or 1 as `a` is before, the same as or after `b`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.compare(PlainYearMonth.of(2024, 1), PlainYearMonth.of(2023, 12)))   // 1
+  /// ```
+  public static compare(a: PlainYearMonth, b: PlainYearMonth): int {
+    const x = a.year * 12 + a.month
+    const y = b.year * 12 + b.month
+    if (x < y) -1 else if (x > y) 1 else 0
+  }
+
+  /// Days in the month.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2023, 2).daysInMonth)   // 28
+  /// ```
+  public get daysInMonth(): int { __daysInMonth(this.year, this.month) }
+  /// 365 or 366.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 6).daysInYear)   // 366
+  /// ```
+  public get daysInYear(): int { if (__isLeapYear(this.year)) 366 else 365 }
+  /// Whether the year has February 29th.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2023, 6).inLeapYear)   // false
+  /// ```
+  public get inLeapYear(): bool { __isLeapYear(this.year) }
+
+  /// The month `d` later: only years and months count (panics on other parts).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 11).plus({ months: 3 }))   // 2025-02
+  /// ```
+  public plus(d: Duration | DurationParts): PlainYearMonth { this.__add(__durationOf(d), 1) }
+
+  /// The month `d` earlier.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 1).minus({ years: 1, months: 1 }))   // 2022-12
+  /// ```
+  public minus(d: Duration | DurationParts): PlainYearMonth { this.__add(__durationOf(d), -1) }
+
+  __add(d: Duration, sign: int): PlainYearMonth {
+    if (d.weeks != 0 || d.days != 0 || d.nanoseconds != 0) {
+      panic(`PlainYearMonth: only years and months can be added (not ${d})`)
     }
-    if (c == 'Z') return __offsetText(this.offsetSeconds, false)
-    if (c == 'z') return this.zone.abbreviationAt(this.instant)
-    if (c == 'V') return this.zone.id
-    panic(`DateTime.format: unknown pattern letter ${c}`)
+    const t = this.year * 12 + (this.month - 1) + sign * (d.years * 12 + d.months)
+    new PlainYearMonth(__floorDiv(t, 12), __floorMod(t, 12) + 1)
+  }
+
+  /// How long from `o` to this month (in years and months by default; `largestUnit` and
+  /// `smallestUnit` may be `"year"` or `"month"`).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 3).since(PlainYearMonth.of(2022, 5)))   // P1Y10M
+  /// println(PlainYearMonth.of(2024, 3).since(PlainYearMonth.of(2022, 5), { largestUnit: "month" }))   // P22M
+  /// ```
+  public since(
+    o: PlainYearMonth,
+    options: DifferenceOptions? = null
+  ): Duration { o.__until(this, options) }
+
+  /// How long from this month to `o`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 3).until(PlainYearMonth.of(2024, 1)))   // -P2M
+  /// ```
+  public until(
+    o: PlainYearMonth,
+    options: DifferenceOptions? = null
+  ): Duration { this.__until(o, options) }
+
+  __until(o: PlainYearMonth, options: DifferenceOptions?): Duration {
+    const base = options ?? DifferenceOptions {}
+    const opt = DifferenceOptions {
+      largestUnit: base.largestUnit,
+      smallestUnit: base.smallestUnit ?? "month",
+      roundingMode: base.roundingMode,
+      roundingIncrement: base.roundingIncrement,
+    }
+    const r = __ranks(opt, 9, 8, 9, "PlainYearMonth")
+    const c = __dateDiff(this.year, this.month, 1, o.year, o.month, 1, r[1])
+    __diffResult(c[0], c[1], 0, 0, 0, r, opt)
+  }
+
+  /// Whether both are the same month.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 1).equals(PlainYearMonth.parse("2024-01")))   // true
+  /// ```
+  public equals(o: PlainYearMonth): bool { return this.year == o.year && this.month == o.month }
+
+  /// The `day` of this month (panics when out of range).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 2).toPlainDate(29))   // 2024-02-29
+  /// ```
+  public toPlainDate(day: int): PlainDate { new PlainDate(this.year, this.month, day) }
+
+  /// `YYYY-MM`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 5).toString())   // 2024-05
+  /// ```
+  public toString(): string { return `${__isoYear(this.year)}-${__pad(this.month, 2)}` }
+
+  /// Formatted by `pattern` (year and month letters only).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainYearMonth } from "std/time"
+  ///
+  /// println(PlainYearMonth.of(2024, 5).format("MMMM yyyy"))   // May 2024
+  /// ```
+  public format(pattern: string): string {
+    if (pattern.length == 0) return this.toString()
+    const f = new __FmtSrc()
+    f.who = "PlainYearMonth"
+    f.year = this.year
+    f.month = this.month
+    f.hasYear = true
+    f.hasMonth = true
+    __format(pattern, f)
+  }
+}
+
+/// A day of the year without a year (a birthday, a holiday): February 29th is allowed.
+///
+/// @example
+/// ```ts
+/// import { PlainMonthDay } from "std/time"
+///
+/// const birthday = PlainMonthDay.of(2, 29)
+/// println(birthday)                       // 02-29
+/// println(birthday.toPlainDate(2023))     // 2023-02-28
+/// println(birthday.toPlainDate(2024))     // 2024-02-29
+/// ```
+export class PlainMonthDay implements Formattable {
+  /// 1–12.
+  public readonly month: int
+  /// 1–31.
+  public readonly day: int
+
+  /// The day `month-day` (panics when out of range in a leap year).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainMonthDay } from "std/time"
+  ///
+  /// println(new PlainMonthDay(12, 25))   // 12-25
+  /// ```
+  constructor(month: int, day: int) {
+    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(1972, month)) {
+      panic(`PlainMonthDay: ${month}-${day} is out of range`)
+    }
+    this.month = month
+    this.day = day
+  }
+
+  /// The day `month-day`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainMonthDay } from "std/time"
+  ///
+  /// println(PlainMonthDay.of(1, 1))   // 01-01
+  /// ```
+  public static of(month: int, day: int): PlainMonthDay { new PlainMonthDay(month, day) }
+
+  /// Parses `MM-DD`, `--MM-DD` or a date's month and day.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainMonthDay } from "std/time"
+  ///
+  /// println(PlainMonthDay.parse("--12-24"))      // 12-24
+  /// println(PlainMonthDay.parse("2024-07-04"))   // 07-04
+  /// ```
+  public static parse(s: string): PlainMonthDay throws RangeError {
+    const head = __withoutCalendar(s)
+    const bare = if (head.startsWith("--")) head.slice(2) else head
+    const short = bare.length == 5 && bare[2] == '-'
+    const f = __isoPlain(if (short) bare else head, if (short) "1972-" else "", "month-day")
+    new PlainMonthDay(f.month, f.day)
+  }
+
+  /// Whether both are the same day.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainMonthDay } from "std/time"
+  ///
+  /// println(PlainMonthDay.of(5, 1).equals(PlainMonthDay.parse("05-01")))   // true
+  /// ```
+  public equals(o: PlainMonthDay): bool { return this.month == o.month && this.day == o.day }
+
+  /// This day in `year` (February 29th is the 28th outside leap years).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainMonthDay } from "std/time"
+  ///
+  /// println(PlainMonthDay.of(12, 25).toPlainDate(2024).dayOfWeek)   // 3
+  /// ```
+  public toPlainDate(year: int): PlainDate {
+    const last = __daysInMonth(year, this.month)
+    new PlainDate(year, this.month, if (this.day > last) last else this.day)
+  }
+
+  /// `MM-DD`.
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainMonthDay } from "std/time"
+  ///
+  /// println(PlainMonthDay.of(3, 8).toString())   // 03-08
+  /// ```
+  public toString(): string { return `${__pad(this.month, 2)}-${__pad(this.day, 2)}` }
+
+  /// Formatted by `pattern` (month and day letters only).
+  ///
+  /// @example
+  /// ```ts
+  /// import { PlainMonthDay } from "std/time"
+  ///
+  /// println(PlainMonthDay.of(3, 8).format("d MMMM"))   // 8 March
+  /// ```
+  public format(pattern: string): string {
+    if (pattern.length == 0) return this.toString()
+    const f = new __FmtSrc()
+    f.who = "PlainMonthDay"
+    f.month = this.month
+    f.day = this.day
+    f.hasMonth = true
+    f.hasDay = true
+    __format(pattern, f)
   }
 }

@@ -570,10 +570,16 @@ and `index` -1), `matchAll(re): RegExpMatch[]`, `search(re): int`. A replacement
 ## 13.8 Time
 `std/time` follows Temporal, with exact times in `int` nanoseconds (so instants span 1678–2262):
 
-- `Duration`: an exact length (`ofSeconds(n)`, `ofMilliseconds(n)`, … `ofDays(n)` as 24 hours,
-  `of({ hours: 1, minutes: 30 })`, `parse("PT1H30M")`), with `plus`, `minus`, `times`,
-  `dividedBy`, `negated`, `abs`, `sign`, `totalSeconds()`… and ISO 8601 `toString()` (hours are
-  the largest unit: `PT36H`).
+- `Duration` (#61): calendar `years`, `months`, `weeks`, `days` and an exact part
+  (`nanoseconds`), all one sign (`ofSeconds(n)`, `ofMilliseconds(n)`, …, `ofDays(n)` as calendar
+  days, `of({ years: 1, hours: 2 })`, `parse("P1Y2M10DT2H30M")`; a fraction only on the last time
+  unit), with `plus`, `minus` (exact durations add exactly, days as 24 hours; with years, months
+  or weeks field by field), `times`, `dividedBy`, `negated`, `abs`, `sign`, `equals` (field by
+  field: `P1D` isn't `PT24H`), `compare` (years, then months, then the rest with 24-hour days),
+  `toParts()`, `totalSeconds()`… (days as 24 hours; years and months panic: they have no fixed
+  length) and ISO 8601 `toString()` (`P1Y2M3W4DT5H6M7.5S`; the exact part in hours at most:
+  `PT36H`). Adding one to an `Instant` counts days as 24 hours (and panics on years or months);
+  to a `DateTime` its calendar fields move the wall clock as `DurationParts` do.
 - `Instant`: a point on the UTC time line (`now()`, `fromEpochMilliseconds(ms)`,
   `parse("2024-03-10T12:30:00Z")`, which needs `Z` or an offset), with `plus`/`minus` a
   `Duration`, `since`/`until`, comparisons, `inZone(zone)` and `toString()` in UTC.
@@ -598,7 +604,25 @@ and `index` -1), `matchAll(re): RegExpMatch[]`, `search(re): int`. A replacement
   end; days keep the wall-clock time; smaller units are exact). Also `with({ day: 1 })`,
   `withZone`, `startOfDay`, `parse` (`…+01:00[Europe/Berlin]`; a mismatched offset throws),
   `toString()` (with `[zone]`), `toIsoString()` and `format(pattern)` (`yyyy-MM-dd HH:mm:ss`,
-  `EEE`, `MMMM`, `a`, `XXX`, `z`, `VV`, `'quoted'`; see the doc comment).
+  `EEE`, `MMMM`, `a`, `XXX`, `z`, `VV`, `'quoted'`; see the doc comment). `since`/`until` are
+  exact by default; with `{ largestUnit: "day" }` or larger they count calendar units on the wall
+  clock and then the exact rest (`P1D` across a 23-hour DST day), as Temporal does.
+  `toPlainDate()`, `toPlainTime()`, `toPlainDateTime()` drop the zone.
+- Plain types without a zone (#61): `PlainDate` (`of(2024, 1, 31)`, `parse`, `today(zone)`,
+  `plus`/`minus` with the same calendar rules, `with` clamping the day, `dayOfWeek`,
+  `weekOfYear`, …, `toPlainDateTime(time)`, `inZone(zone, time)`), `PlainTime` (`of(9, 30)`,
+  arithmetic wrapping at midnight, `round`), `PlainDateTime` (both; `inZone(zone,
+  disambiguation)`), `PlainYearMonth` (`2024-05`: years and months only) and `PlainMonthDay`
+  (`--12-24`; February 29th is the 28th in other years). Each has `compare` (not
+  `PlainMonthDay`), `equals`, `toString()` in ISO 8601 and `format(pattern)` with the letters it
+  has fields for (another panics). `since`/`until(other, options)` take `DifferenceOptions`
+  (`largestUnit`, `smallestUnit`, `roundingMode` (default `"trunc"`), `roundingIncrement`):
+  Temporal's ISO date difference (Jan 31 plus a month is Feb 29, but Jan 31 until Feb 29 is
+  `P29D`; Feb 29 until Feb 28 next year is `P11M30D`), time borrowing from days, and rounding
+  for time units (larger ones only truncate); bad options panic.
+- Calendars: ISO 8601 only. `[u-ca=iso8601]` annotations are accepted, other calendars are a
+  `RangeError`. Plain types reject a UTC designator (`Z`) and ignore offsets and zones in what
+  they parse. No leap seconds (as in Temporal and POSIX time): `:60` doesn't parse.
 
 The `Date` global is JavaScript's: a `number` of milliseconds (`NaN` when invalid) seen in
 local time or UTC, with the same constructor forms, getters, setters, `Date.UTC`, `Date.parse`
