@@ -14,7 +14,7 @@ global @g8: bool // __asyncPanicsReject
 global @g9: FinalizationRegistry<i64>? // __buffers
 global @g10: i64 // __reclaimedAtCycle
 global @g11: i64 // __bytesSinceReclaim
-global @g12: FinalizationRegistry<__BodyState>? // __bodies
+global @g12: __EncData? // __encCache
 global @g13: __ConnPool? // __pool
 global @g14: Map<string, __RCompiled>? // __rCompiledCache
 global @g15: Map<string, __RClass>? // __uniClasses
@@ -101,7 +101,7 @@ fn <main>() -> void {
     @g9 = const null<FinalizationRegistry<i64>?>
     @g10 = const -1_i64
     @g11 = const 0_i64
-    @g12 = const null<FinalizationRegistry<__BodyState>?>
+    @g12 = const null<__EncData?>
     @g13 = const null<__ConnPool?>
     @g14 = const null<Map<string, __RCompiled>?>
     @g15 = const null<Map<string, __RClass>?>
@@ -109,7 +109,7 @@ fn <main>() -> void {
     @g17 = const null<Map<i64, i64[]>?>
     @g18 = const null<__UniData?>
     @g19 = const null<Map<string, __Zone>?>
-    _0 = struct#145{}
+    _0 = struct#157{}
     @g20 = _0
     @g21 = const null<__IntlData?>
     @g22 = const null<__Xoshiro128?>
@@ -119,8 +119,8 @@ fn <main>() -> void {
     @g26 = const "302e020100300506032b656e04220420"
     @g27 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
     @g28 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _1 = struct#160{}
-    _2 = struct#161{_1}
+    _1 = struct#172{}
+    _2 = struct#173{_1}
     @g29 = _2
     _3 = call max<i64>(const 1_i64, const 2_i64) -> bb6
   bb6:

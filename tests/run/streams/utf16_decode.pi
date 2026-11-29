@@ -6,7 +6,7 @@
 // expect: odd byte: a�
 // expect: fatal: The encoded data was not valid utf-16le (at byte 2)
 // expect: streamed: 😀!
-// expect: unknown: TextDecoder: unsupported encoding latin1 (utf-8, utf-16le or utf-16be)
+// expect: unknown: TextDecoder: unsupported encoding klingon
 // `TextDecoder` for UTF-16 (#63): both byte orders, labels as on the Web, the BOM, lone
 // surrogates and an odd byte (U+FFFD, or a `TypeError` when fatal), and a surrogate pair split
 // across streamed chunks.
@@ -55,7 +55,7 @@ const c = s.decode(all.subarray(5))
 println(`streamed: ${a}${b}${c}`)
 
 try {
-  new TextDecoder("latin1")
+  new TextDecoder("klingon")
 } catch (e: RangeError) {
   println(`unknown: ${e.message}`)
 }
