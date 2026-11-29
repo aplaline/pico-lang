@@ -538,6 +538,33 @@ class Uint8Array {
     this
   }
 
+  /// The bytes as decimal numbers joined by `separator` (as on the Web; #63).
+  ///
+  /// @example
+  /// ```ts
+  /// const a = Uint8Array.from([7, 8, 255])
+  /// println(a.join())       // 7,8,255
+  /// println(a.join(" "))    // 7 8 255
+  /// println(`${a}`)         // 7,8,255
+  /// ```
+  public join(separator: string = ","): string {
+    if (__reactivity_on()) __trackObject(this.buffer)
+    let out = ""
+    for (let i = 0; i < this.length; i++) {
+      if (i > 0) out = out + separator
+      out = out + `${this.get(i)}`
+    }
+    return out
+  }
+
+  /// `join(",")`, as on the Web.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Uint8Array.from([1, 2]).toString())   // 1,2
+  /// ```
+  public toString(): string { return this.join(",") }
+
   /// Whether `other` has the same bytes (and length). Not on the Web, where it takes a loop.
   ///
   /// @example
