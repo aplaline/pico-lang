@@ -396,7 +396,7 @@ class __TomlParser {
         if (arr) {
           if (this.defined.has(name) && !this.arrays.has(name)) throw this.fail(`\`${name}\` is a table, not an array of tables`)
           this.arrays.add(name)
-          const parent = this.tableAt(path.slice(0, path.length - 1), true)
+          const parent = this.tableAt(path.slice(0, path.length - 1))
           const last = path[path.length - 1]
           const existing = parent.get(last)
           const t = new Map<string, TomlValue>()
@@ -416,7 +416,7 @@ class __TomlParser {
         } else {
           if (this.defined.has(name) || this.arrays.has(name)) throw this.fail(`the table \`${name}\` is defined twice`)
           this.defined.add(name)
-          this.tableAt(path, true);
+          this.tableAt(path);
         }
         current = path
         continue
@@ -433,8 +433,8 @@ class __TomlParser {
   }
 
   // The table at `path` from the root, made as needed (through the last element of arrays of
-  // tables); `header`: made by a `[header]` (not closed to it if made implicitly).
-  public tableAt(path: string[], header: bool): Map<string, TomlValue> throws SyntaxError {
+  // tables).
+  public tableAt(path: string[]): Map<string, TomlValue> throws SyntaxError {
     let t = this.root
     let walked: string[] = []
     for (const k of path) {
@@ -465,7 +465,7 @@ class __TomlParser {
   // `current.path = v` (dotted keys make tables on the way).
   public put(current: string[], path: string[], v: TomlValue): void throws SyntaxError {
     const full = current.concat(path)
-    const t = this.tableAt(full.slice(0, full.length - 1), false)
+    const t = this.tableAt(full.slice(0, full.length - 1))
     const last = full[full.length - 1]
     if (t.has(last)) throw this.fail(`\`${full.join(".")}\` is defined twice`)
     t.set(last, v)
