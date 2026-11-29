@@ -119,9 +119,38 @@ jobs:
         with:
           shared-key: macOS
 
+      # (Core dumps of a crash go to /cores, as on Linux: #307.)
+      - name: Keep core dumps
+        run: sudo chmod 1777 /cores
+
       # The WasmGC golden run is `golden (wasm32-browser)`'s.
       - name: scripts/test.sh
-        run: PICO_SKIP_WASMGC=1 scripts/test.sh
+        run: |
+          ulimit -c unlimited
+          PICO_SKIP_WASMGC=1 scripts/test.sh
+
+      - name: Backtraces of crashes
+        if: failure()
+        run: |
+          shopt -s nullglob
+          cores=(/cores/core.*)
+          if [ ${#cores[@]} -eq 0 ]; then echo "no core dumps"; exit 0; fi
+          for c in "${cores[@]}"; do
+            echo "==== $c"
+            lldb --batch -c "$c" -o "bt all" || true
+          done
+          mkdir -p "$RUNNER_TEMP/cores"
+          cp "${cores[@]}" "$RUNNER_TEMP/cores/"
+          cp $(ls -t target/debug/deps/golden-* | grep -v '\.d$' | head -1) "$RUNNER_TEMP/cores/" || true
+
+      - name: Keep the core dumps
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-cores
+          path: ${{ runner.temp }}/cores
+          if-no-files-found: ignore
+          retention-days: 14
 
   # The golden suite's native runs for other targets: linux-x64 under qemu-user, musl,
   # wasm32-wasi under wasmtime and wasm32-browser under Node.js (through the glue).
