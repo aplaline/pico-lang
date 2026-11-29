@@ -1,7 +1,7 @@
 // `fetch`, `Headers`, `Request` and `Response` (WHATWG Fetch, spec §13.1), globals, plus the
-// HTTP/1.1 message reading and writing that `std/http`'s `serve` shares. Bodies are read whole
-// (`Content-Length`, chunked, or up to the end of the connection) before `fetch` resolves or a
-// handler runs; a `ReadableStream` body is sent chunked. Only `http:` for now (TLS: P7.5b).
+// HTTP/1.1 message reading and writing that `std/http`'s `serve` shares. Received bodies stream
+// as they arrive (#66: `Content-Length`, chunked, or up to the end of the connection), and the
+// connection is pooled or closed when the body ends; a `ReadableStream` body is sent chunked. Only `http:` for now (TLS: P7.5b).
 
 /// What header fields can be given as: name/value pairs, a map (`{ "Content-Type": "text/html" }`
 /// where a `HeadersInit` is expected), or other headers.
@@ -825,6 +825,107 @@ class __HttpReader {
 
   /// A body as `headers` describe it (`untilEnd`: without a length, it lasts until the
   /// connection ends, as a response's does; a request's is empty), of at most `max` bytes.
+  /// The body framed by `headers` as a stream that reads the connection as it's read (#66):
+  /// chunk by chunk, up to the `content-length`, or (with `untilEnd`) up to the connection's end.
+  /// `onEnd` learns when it's over and whether the connection can be reused.
+  public bodyStream(
+    headers: Headers,
+    untilEnd: bool,
+    max: int?,
+    onEnd: (clean: bool) => void
+  ): ReadableStream<Uint8Array> throws TypeError {
+    const st = new __BodyState(onEnd)
+    st.max = max
+    const te = headers.get("transfer-encoding")
+    if (te != null && te.toLowerCase().includes("chunked")) {
+      st.chunked = true
+    } else {
+      const cl = headers.get("content-length")
+      if (cl != null) {
+        const t = cl.trim()
+        for (const c of t) {
+          if (!c.isDigit()) throw new TypeError(`bad content-length: ${cl}`)
+        }
+        st.remaining = if (t.length == 0) 0 else parseInt(t)
+        if (max != null && st.remaining > max) __tooLarge(max)
+      } else if (!untilEnd) {
+        st.remaining = 0
+      }
+    }
+    return new ReadableStream<Uint8Array>({
+      pullAsync: (c) => this.pullPiece(st, c),
+      cancel: (_reason) => st.finish(false),
+    })
+  }
+
+  /// The next piece of a streamed body into `c` (or its end).
+  async pullPiece(
+    st: __BodyState,
+    c: ReadableStreamDefaultController<Uint8Array>
+  ): Promise<void> throws Error {
+    try {
+      if (st.chunked) {
+        const sizeLine = await this.line()
+        const semi = sizeLine.indexOf(";")
+        const hexText = (if (semi >= 0) sizeLine.slice(0, semi) else sizeLine).trim()
+        let size = 0
+        for (const ch of hexText) {
+          const v = __hexValue(ch)
+          if (v < 0) throw new TypeError(`bad chunk size: ${sizeLine}`)
+          size = size * 16 + v
+        }
+        if (size == 0) {
+          // Trailer fields, then the blank line.
+          while ((await this.line()).length > 0) {}
+          c.close()
+          st.finish(true)
+          return
+        }
+        st.total += size
+        const max = st.max
+        if (max != null && st.total > max) __tooLarge(max)
+        const piece = await this.exact(size)
+        await this.line()
+        // (Cancelled while reading: the stream is gone.)
+        if (st.finished) return
+        c.enqueue(piece)
+        return
+      }
+      if (st.remaining == 0) {
+        c.close()
+        st.finish(true)
+        return
+      }
+      if (this.buf.length - this.pos == 0 && !(await this.more())) {
+        if (st.finished) return
+        if (st.remaining > 0) throw new TypeError(
+          "the connection closed before the end of the body"
+        )
+        // (Up to the connection's end: done, and the connection can't be reused.)
+        c.close()
+        st.finish(false)
+        return
+      }
+      if (st.finished) return
+      let n = this.buf.length - this.pos
+      if (st.remaining > 0 && n > st.remaining) n = st.remaining
+      const piece = this.buf.slice(this.pos, this.pos + n)
+      this.pos += n
+      st.total += n
+      const max = st.max
+      if (max != null && st.total > max) __tooLarge(max)
+      if (st.remaining > 0) st.remaining -= n
+      c.enqueue(piece)
+      if (st.remaining == 0) {
+        c.close()
+        st.finish(true)
+      }
+    } catch (e) {
+      st.finish(false)
+      throw e
+    }
+  }
+
   public async body(
     headers: Headers,
     untilEnd: bool,
@@ -875,6 +976,29 @@ class __HttpReader {
 }
 
 /// A body over `RequestInit.maxBodyBytes`.
+/// Where a streamed body is (#66): its framing and what's left of it.
+class __BodyState {
+  public chunked: bool = false
+  /// Bytes left of a `content-length` body (-1: not one).
+  public remaining: int = -1
+  public max: int? = null
+  public total: int = 0
+  public finished: bool = false
+  /// Told once, when the body ends: whether it was read to its end (the connection can be
+  /// reused) or not (cancelled, failed, or read up to the connection's end).
+  public onEnd: (clean: bool) => void
+
+  constructor(onEnd: (clean: bool) => void) {
+    this.onEnd = onEnd
+  }
+
+  public finish(clean: bool): void {
+    if (this.finished) return
+    this.finished = true
+    this.onEnd(clean)
+  }
+}
+
 function __tooLarge(max: int): never throws TypeError {
   throw new TypeError(`fetch: the response body is larger than maxBodyBytes (${max})`)
 }
@@ -1082,6 +1206,8 @@ async function __exchange(
   ctl.conn = c
   let keep = false
   let started = false
+  // (A streamed body takes over the connection: `finally` leaves it alone then.)
+  let streaming = false
   try {
     const extra: [string, string][] = [["host", u.host]]
     if (!req.headers.has("user-agent")) {
@@ -1138,25 +1264,44 @@ async function __exchange(
         continue
       }
       const empty = req.method == "HEAD" || status == 204 || status == 304
-      const body = if (empty) new Uint8Array(0) else await r.body(h.headers, true, ctl.maxBodyBytes)
-      const res = new Response(if (empty) null else body, {
+      const init: ResponseInit = {
         status: if (status < 200 || status > 599) 500 else status,
         statusText: h.third,
         headers: h.headers,
+      }
+      if (empty) {
+        const res = new Response(null, init)
+        res.url = req.url
+        keep = __keepsAlive(req, h, empty) && r.drained()
+        return res
+      }
+      // The body streams as it's read (#66): the connection goes back to the pool (or is
+      // closed) when it ends, not now.
+      const reusable = __keepsAlive(req, h, empty)
+      const stream = r.bodyStream(h.headers, true, ctl.maxBodyBytes, (clean: bool) => {
+        if (ctl.conn == c) ctl.conn = null
+        if (clean && reusable && r.drained() && ctl.reason == null) {
+          __connPool().give(key, c)
+        } else {
+          c.close()
+        }
       })
+      streaming = true
+      const res = new Response(stream, init)
       res.url = req.url
-      keep = __keepsAlive(req, h, empty) && r.drained()
       return res
     }
     throw new TypeError("fetch failed")
   } finally {
-    if (ctl.conn == c) {
-      ctl.conn = null
-    }
-    if (keep && ctl.reason == null) {
-      __connPool().give(key, c)
-    } else {
-      c.close()
+    if (!streaming) {
+      if (ctl.conn == c) {
+        ctl.conn = null
+      }
+      if (keep && ctl.reason == null) {
+        __connPool().give(key, c)
+      } else {
+        c.close()
+      }
     }
   }
 }

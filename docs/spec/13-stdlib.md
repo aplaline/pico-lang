@@ -455,7 +455,9 @@ redirects and body included, and `connectTimeout`, for making each connection, T
 included, both rejecting with an `AbortError` whose `cause` says what timed out;
 `maxBodyBytes`, the largest response body, rejecting with a `TypeError` before reading one whose
 `content-length` is larger and as soon as a chunked or unsized body passes it (#136). The
-response body is read whole before `fetch` resolves. `ResponseInit` `{ status,
+response body streams (#66): `fetch` resolves once the head is in, the body is read from the
+connection as `body`, `text()` and the like read it, and the connection goes back to the
+keep-alive pool when it's been read to its end (a cancelled or failed body closes it). `ResponseInit` `{ status,
 statusText, headers }`; a body (`BodyInit`) is a `string` (`text/plain;charset=UTF-8`), a
 `Uint8Array`, a `ReadableStream<Uint8Array>` (sent chunked), `URLSearchParams` (form
 encoded) or `FormData` (`multipart/form-data` with a random boundary; #66). Bodies have `body` (a
@@ -475,7 +477,9 @@ Headers`, so a map literal works where they're expected, as in JS: `fetch(url, {
 "Content-Type": "application/json" } })` (`RequestInit.headers`, `ResponseInit.headers`,
 `new Headers(init)`). `Headers` keeps names lowercase; `get` joins
 repeated values with `, ` (`getSetCookie()` keeps cookies apart); iteration is sorted by name.
-Bodies are read whole before `fetch` resolves (and before a handler runs).
+Received bodies stream as they're read (#66), on both sides: a handler runs once the request's
+head is in, and what it leaves of the body is read past afterwards (a handler still holding a
+reader of it closes the connection instead).
 
 ### `std/http`
 ```ts
