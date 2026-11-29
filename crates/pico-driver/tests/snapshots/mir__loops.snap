@@ -149,7 +149,7 @@ fn <main>() -> void {
     @g11 = const 0_i64
     @g12 = const null<__ConnPool?>
     @g13 = const null<Map<string, __Zone>?>
-    _1 = struct#139{}
+    _1 = struct#142{}
     @g14 = _1
     @g15 = const null<__Xoshiro128?>
     @g16 = const "302a300506032b6570032100"
@@ -158,8 +158,8 @@ fn <main>() -> void {
     @g19 = const "302e020100300506032b656e04220420"
     @g20 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
     @g21 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _2 = struct#151{}
-    _3 = struct#152{_2}
+    _2 = struct#154{}
+    _3 = struct#155{_2}
     @g22 = _3
     _5 = const 0_i64
     goto bb6
