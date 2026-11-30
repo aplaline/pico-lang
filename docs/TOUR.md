@@ -468,11 +468,14 @@ const t = ready ? "go" : "wait"
 let i = 0
 i++; --i
 i += 5; i **= 2; i <<= 1
-flag &&= check(); name ||= "anon"; opt ??= fallback
+flag &&= check(); ok ||= retry(); name ??= "anon"
 
 let big: i64 = 9223372036854775807
 big++                             // panic: overflow
 ```
+There's **no truthiness**: conditions, `!`, `&&` and `||` (and `&&=`, `||=`) take `bool`s, so
+`if (name)` and `name || "anon"` don't compile for a string (#366). Test what you mean:
+`name != null`, `name.length > 0`, or use `??`/`??=` for a default.
 
 ### Operator overloading
 ```ts

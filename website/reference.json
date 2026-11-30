@@ -7,6 +7,7 @@
     "Addr": "core#Addr",
     "Algorithm": "core#Algorithm",
     "Arena": "core#Arena",
+    "Array": "core#Array",
     "ArrayBuffer": "core#ArrayBuffer",
     "AsyncDisposable": "core#AsyncDisposable",
     "AsyncIterable": "core#AsyncIterable",
@@ -127,7 +128,6 @@
     "WritableStreamDefaultWriter": "core#WritableStreamDefaultWriter",
     "navigator": "core#navigator",
     "String": "type-String",
-    "Array": "type-Array",
     "ByteBuffer": "std-bytes#ByteBuffer",
     "CrcSpec": "std-checksum#CrcSpec",
     "Crc": "std-checksum#Crc",
@@ -688,6 +688,91 @@
                 }
               ],
               "source": "core/arena.pi:72",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Array",
+          "kind": "class",
+          "signature": "class Array",
+          "doc": "<p>Creating and recognising arrays (<code>Array.from</code>, <code>Array.of</code>, <code>Array.isArray</code>), as in JavaScript.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(Array.from(\"héllo\".split(\"\")).length)   // 5\nprintln(Array.of(1, 2, 3).join(\",\"))            // 1,2,3"
+            }
+          ],
+          "source": "core/array.pi:887",
+          "members": [
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor()",
+              "doc": "<p>Unused: <code>Array</code>'s members are all static (<code>Array.from(xs)</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "// There's no need for an instance: call the static members on `Array`.\nprintln(Array.of(1).length)   // 1"
+                }
+              ],
+              "source": "core/array.pi:895",
+              "members": []
+            },
+            {
+              "name": "from",
+              "kind": "method",
+              "signature": "public static from<T>(items: Iterable<T>): T[]",
+              "doc": "<p>A new array of what <code>items</code> yields, in order (an array, a string's characters, a <code>Set</code>, an\niterator, …).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(Array.from(m.keys()).join(\",\"))   // a\nprintln(Array.from([1, 2]).join(\",\"))      // 1,2"
+                }
+              ],
+              "source": "core/array.pi:907",
+              "members": []
+            },
+            {
+              "name": "from",
+              "kind": "method",
+              "signature": "public static from<T, U, E extends Error>( items: Iterable<T>, f: (x: T, i: int) => U throws E, ): U[] throws E",
+              "doc": "<p>A new array of <code>f</code> of each item <code>items</code> yields, with its index.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Array.from([1, 2, 3], (x) => x * 2).join(\",\"))   // 2,4,6"
+                }
+              ],
+              "source": "core/array.pi:921",
+              "members": []
+            },
+            {
+              "name": "of",
+              "kind": "method",
+              "signature": "public static of<T>(...items: T[]): T[]",
+              "doc": "<p>A new array of the arguments.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Array.of(\"a\", \"b\").join(\",\"))   // a,b"
+                }
+              ],
+              "source": "core/array.pi:940",
+              "members": []
+            },
+            {
+              "name": "isArray",
+              "kind": "method",
+              "signature": "public static isArray<T>(x: T): bool",
+              "doc": "<p>Whether <code>x</code> is an array: true for a <code>T[]</code>, and for a union or nullable value that holds one\nat run time. (Its static type decides, so it's false for an <code>unknown</code>: test that with\n<code>x is T[]</code>.)</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const a: string | string[] = [\"x\"]\nprintln(Array.isArray(a))     // true\nprintln(Array.isArray(\"x\"))   // false"
+                }
+              ],
+              "source": "core/array.pi:954",
               "members": []
             }
           ]
@@ -12097,6 +12182,20 @@
       "about": "<p>The methods and properties of the built-in <code>Array</code> type.</p>\n",
       "items": [
         {
+          "name": "at",
+          "kind": "method",
+          "signature": "at<T>(i: int): T?",
+          "doc": "<p>The element at index <code>i</code>, or <code>null</code> outside the array. A negative <code>i</code> counts from the end:\n<code>xs.at(-1)</code> is the last element.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const xs = [10, 20, 30]\nprintln(xs.at(0))    // 10\nprintln(xs.at(-1))   // 30\nprintln(xs.at(5))    // null"
+            }
+          ],
+          "source": "core/array.pi:534",
+          "members": []
+        },
+        {
           "name": "concat",
           "kind": "method",
           "signature": "concat<T>(other: T[]): T[]",
@@ -12107,13 +12206,41 @@
               "code": "println([1, 2].concat([3, 4]).join(\",\"))   // 1,2,3,4"
             }
           ],
-          "source": "core/array.pi:322",
+          "source": "core/array.pi:414",
+          "members": []
+        },
+        {
+          "name": "copyWithin",
+          "kind": "method",
+          "signature": "copyWithin<T>(target: int, start: int, end: int? = null): T[]",
+          "doc": "<p>Copies the elements from <code>start</code> up to (not including) <code>end</code> to index <code>target</code>, in place\n(overlapping ranges are fine), and returns the array. The length doesn't change. Negative\nindices count from the end.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3, 4, 5].copyWithin(0, 3).join(\",\"))   // 4,5,3,4,5"
+            }
+          ],
+          "source": "core/array.pi:675",
+          "members": []
+        },
+        {
+          "name": "entries",
+          "kind": "method",
+          "signature": "entries<T>(): Iterator<[int, T]>",
+          "doc": "<p>An iterator over <code>[index, element]</code> pairs, in order.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "for (const [i, s] of [\"a\", \"b\"].entries()) println(`${i}: ${s}`)\n// 0: a\n// 1: b"
+            }
+          ],
+          "source": "core/array.pi:784",
           "members": []
         },
         {
           "name": "every",
           "kind": "method",
-          "signature": "every<T, E extends Error>(f: (x: T) => bool throws E): bool throws E",
+          "signature": "every<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): bool throws E",
           "doc": "<p>Whether <code>f</code> is true for every element (stops at the first that isn't; true for an empty array).</p>\n",
           "examples": [
             {
@@ -12121,13 +12248,27 @@
               "code": "println([2, 4, 6].every((x) => x % 2 == 0))   // true"
             }
           ],
-          "source": "core/array.pi:127",
+          "source": "core/array.pi:155",
+          "members": []
+        },
+        {
+          "name": "fill",
+          "kind": "method",
+          "signature": "fill<T>(value: T, start: int = 0, end: int? = null): T[]",
+          "doc": "<p>Sets every element from <code>start</code> up to (not including) <code>end</code> to <code>value</code>, and returns the array.\nNegative indices count from the end.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3, 4].fill(0, 1, 3).join(\",\"))   // 1,0,0,4"
+            }
+          ],
+          "source": "core/array.pi:659",
           "members": []
         },
         {
           "name": "filter",
           "kind": "method",
-          "signature": "filter<T, E extends Error>(f: (x: T) => bool throws E): T[] throws E",
+          "signature": "filter<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): T[] throws E",
           "doc": "<p>A new array of the elements for which <code>f</code> is true, in order.</p>\n",
           "examples": [
             {
@@ -12135,13 +12276,13 @@
               "code": "const evens = [1, 2, 3, 4, 5].filter((x) => x % 2 == 0)\nprintln(evens.join(\", \"))   // 2, 4"
             }
           ],
-          "source": "core/array.pi:26",
+          "source": "core/array.pi:33",
           "members": []
         },
         {
           "name": "find",
           "kind": "method",
-          "signature": "find<T, E extends Error>(f: (x: T) => bool throws E): T? throws E",
+          "signature": "find<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): T? throws E",
           "doc": "<p>The first element for which <code>f</code> is true, or <code>null</code>.</p>\n",
           "examples": [
             {
@@ -12149,13 +12290,13 @@
               "code": "const words = [\"pear\", \"apple\", \"plum\"]\nprintln(words.find((w) => w.startsWith(\"p\")))   // pear\nprintln(words.find((w) => w.length > 9))        // null"
             }
           ],
-          "source": "core/array.pi:78",
+          "source": "core/array.pi:95",
           "members": []
         },
         {
           "name": "findIndex",
           "kind": "method",
-          "signature": "findIndex<T, E extends Error>(f: (x: T) => bool throws E): int throws E",
+          "signature": "findIndex<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): int throws E",
           "doc": "<p>The index of the first element for which <code>f</code> is true, or -1.</p>\n",
           "examples": [
             {
@@ -12163,13 +12304,69 @@
               "code": "const xs = [3, 8, 12]\nprintln(xs.findIndex((x) => x > 5))    // 1\nprintln(xs.findIndex((x) => x > 50))   // -1"
             }
           ],
-          "source": "core/array.pi:95",
+          "source": "core/array.pi:117",
+          "members": []
+        },
+        {
+          "name": "findLast",
+          "kind": "method",
+          "signature": "findLast<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): T? throws E",
+          "doc": "<p>The last element for which <code>f</code> is true, or <code>null</code>.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3, 4].findLast((x) => x % 2 == 1))   // 3"
+            }
+          ],
+          "source": "core/array.pi:545",
+          "members": []
+        },
+        {
+          "name": "findLastIndex",
+          "kind": "method",
+          "signature": "findLastIndex<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): int throws E",
+          "doc": "<p>The index of the last element for which <code>f</code> is true, or -1.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3, 4].findLastIndex((x) => x % 2 == 1))   // 2"
+            }
+          ],
+          "source": "core/array.pi:568",
+          "members": []
+        },
+        {
+          "name": "flat",
+          "kind": "method",
+          "signature": "flat<T>(): T[]",
+          "doc": "<p>A new array of the inner arrays' elements, one level flattened: <code>[[1], [2, 3]].flat()</code> is\n<code>[1, 2, 3]</code>.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([[1], [2, 3], []].flat().join(\",\"))   // 1,2,3"
+            }
+          ],
+          "source": "core/array.pi:706",
+          "members": []
+        },
+        {
+          "name": "flatMap",
+          "kind": "method",
+          "signature": "flatMap<T, U, E extends Error>(f: (x: T, i: int, xs: T[]) => U[] throws E, ): U[] throws E",
+          "doc": "<p><code>map</code> then <code>flat</code>: a new array of the elements of each array <code>f</code> returns, in order.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2].flatMap((x) => [x, x * 10]).join(\",\"))   // 1,10,2,20"
+            }
+          ],
+          "source": "core/array.pi:722",
           "members": []
         },
         {
           "name": "forEach",
           "kind": "method",
-          "signature": "forEach<T, E extends Error>(f: (x: T) => void throws E): void throws E",
+          "signature": "forEach<T, E extends Error>(f: (x: T, i: int, xs: T[]) => void throws E, ): void throws E",
           "doc": "<p>Calls <code>f</code> with each element, in order.</p>\n",
           "examples": [
             {
@@ -12177,7 +12374,7 @@
               "code": "[\"a\", \"b\"].forEach((s) => println(s))\n// a\n// b"
             }
           ],
-          "source": "core/array.pi:64",
+          "source": "core/array.pi:77",
           "members": []
         },
         {
@@ -12191,7 +12388,21 @@
               "code": "println([1, 2, 3].includes(2))   // true"
             }
           ],
-          "source": "core/array.pi:161",
+          "source": "core/array.pi:231",
+          "members": []
+        },
+        {
+          "name": "includes",
+          "kind": "method",
+          "signature": "includes<T extends Equatable<T>>(value: T, from: int): bool",
+          "doc": "<p>Whether an element from index <code>from</code> on is <code>== value</code>. A negative <code>from</code> counts from the end.\nUnlike <code>indexOf</code>, it finds <code>NaN</code> (as in JavaScript).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3].includes(1, 1))   // false\nconst nan = 0.0 / 0.0\nprintln([nan].includes(nan))        // true"
+            }
+          ],
+          "source": "core/array.pi:244",
           "members": []
         },
         {
@@ -12205,7 +12416,21 @@
               "code": "const xs = [\"a\", \"b\", \"c\"]\nprintln(xs.indexOf(\"c\"))   // 2\nprintln(xs.indexOf(\"z\"))   // -1"
             }
           ],
-          "source": "core/array.pi:144",
+          "source": "core/array.pi:176",
+          "members": []
+        },
+        {
+          "name": "indexOf",
+          "kind": "method",
+          "signature": "indexOf<T extends Equatable<T>>(value: T, from: int): int",
+          "doc": "<p>The index of the first element <code>== value</code> from index <code>from</code> on, or -1. A negative <code>from</code>\ncounts from the end.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([\"a\", \"b\", \"a\"].indexOf(\"a\", 1))   // 2"
+            }
+          ],
+          "source": "core/array.pi:187",
           "members": []
         },
         {
@@ -12233,7 +12458,7 @@
               "code": "println([1, 2, 3].join())   // 1,2,3"
             }
           ],
-          "source": "core/array.pi:171",
+          "source": "core/array.pi:262",
           "members": []
         },
         {
@@ -12247,7 +12472,49 @@
               "code": "println([\"a\", \"b\", \"c\"].join(\" - \"))   // a - b - c"
             }
           ],
-          "source": "core/array.pi:181",
+          "source": "core/array.pi:272",
+          "members": []
+        },
+        {
+          "name": "keys",
+          "kind": "method",
+          "signature": "keys<T>(): Iterator<int>",
+          "doc": "<p>An iterator over the indices, <code>0</code> to <code>length - 1</code>.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "for (const i of [\"a\", \"b\"].keys()) println(i)\n// 0\n// 1"
+            }
+          ],
+          "source": "core/array.pi:744",
+          "members": []
+        },
+        {
+          "name": "lastIndexOf",
+          "kind": "method",
+          "signature": "lastIndexOf<T extends Equatable<T>>(value: T): int",
+          "doc": "<p>The index of the last element <code>== value</code>, or -1.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([\"a\", \"b\", \"a\"].lastIndexOf(\"a\"))   // 2\nprintln([\"a\"].lastIndexOf(\"z\"))             // -1"
+            }
+          ],
+          "source": "core/array.pi:203",
+          "members": []
+        },
+        {
+          "name": "lastIndexOf",
+          "kind": "method",
+          "signature": "lastIndexOf<T extends Equatable<T>>(value: T, from: int): int",
+          "doc": "<p>The index of the last element <code>== value</code> at or before index <code>from</code>, or -1. A negative <code>from</code>\ncounts from the end.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([\"a\", \"b\", \"a\"].lastIndexOf(\"a\", 1))   // 0"
+            }
+          ],
+          "source": "core/array.pi:214",
           "members": []
         },
         {
@@ -12267,7 +12534,7 @@
         {
           "name": "map",
           "kind": "method",
-          "signature": "map<T, U, E extends Error>(f: (x: T) => U throws E): U[] throws E",
+          "signature": "map<T, U, E extends Error>(f: (x: T, i: int, xs: T[]) => U throws E, ): U[] throws E",
           "doc": "<p>A new array of <code>f</code> of each element, in order: <code>[1, 2].map(x =&gt; x * 2)</code> is <code>[2, 4]</code>.</p>\n",
           "examples": [
             {
@@ -12275,7 +12542,7 @@
               "code": "const doubled = [1, 2, 3].map((x) => x * 2)\nprintln(doubled.join(\", \"))   // 2, 4, 6"
             }
           ],
-          "source": "core/array.pi:11",
+          "source": "core/array.pi:14",
           "members": []
         },
         {
@@ -12309,7 +12576,7 @@
         {
           "name": "reduce",
           "kind": "method",
-          "signature": "reduce<T, A, E extends Error>(f: (acc: A, x: T) => A throws E, initial: A, ): A throws E",
+          "signature": "reduce<T, A, E extends Error>(f: (acc: A, x: T, i: int, xs: T[]) => A throws E, initial: A, ): A throws E",
           "doc": "<p>Folds the elements into one value: <code>f(acc, x)</code> for each element in order, starting from\n<code>initial</code>. <code>[1, 2, 3].reduce((sum, x) =&gt; sum + x, 0)</code> is <code>6</code>.</p>\n",
           "examples": [
             {
@@ -12317,7 +12584,49 @@
               "code": "const total = [1, 2, 3].reduce((sum, x) => sum + x, 0)\nprintln(total)   // 6"
             }
           ],
-          "source": "core/array.pi:44",
+          "source": "core/array.pi:56",
+          "members": []
+        },
+        {
+          "name": "reduce",
+          "kind": "method",
+          "signature": "reduce<T, E extends Error>(f: (acc: T, x: T, i: int, xs: T[]) => T throws E, ): T throws E | TypeError",
+          "doc": "<p>Folds the elements into one value, starting from the first element: <code>f(acc, x)</code> for each of\nthe others. Throws a <code>TypeError</code> for an empty array, as in JavaScript.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3].reduce((sum, x) => sum + x))   // 6"
+            }
+          ],
+          "source": "core/array.pi:589",
+          "members": []
+        },
+        {
+          "name": "reduceRight",
+          "kind": "method",
+          "signature": "reduceRight<T, A, E extends Error>(f: (acc: A, x: T, i: int, xs: T[]) => A throws E, initial: A, ): A throws E",
+          "doc": "<p>Folds the elements into one value from the last to the first: <code>f(acc, x)</code> for each, starting\nfrom <code>initial</code>.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([\"a\", \"b\", \"c\"].reduceRight((s, x) => s + x, \"\"))   // cba"
+            }
+          ],
+          "source": "core/array.pi:611",
+          "members": []
+        },
+        {
+          "name": "reduceRight",
+          "kind": "method",
+          "signature": "reduceRight<T, E extends Error>(f: (acc: T, x: T, i: int, xs: T[]) => T throws E, ): T throws E | TypeError",
+          "doc": "<p>Folds the elements into one value from the last to the first, starting from the last element.\nThrows a <code>TypeError</code> for an empty array, as in JavaScript.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([\"a\", \"b\", \"c\"].reduceRight((s, x) => s + x))   // cba"
+            }
+          ],
+          "source": "core/array.pi:634",
           "members": []
         },
         {
@@ -12331,7 +12640,7 @@
               "code": "const xs = [1, 2, 3]\nxs.reverse()\nprintln(xs.join(\",\"))   // 3,2,1"
             }
           ],
-          "source": "core/array.pi:341",
+          "source": "core/array.pi:433",
           "members": []
         },
         {
@@ -12345,7 +12654,7 @@
               "code": "const queue = [\"a\", \"b\"]\nprintln(queue.shift())   // a\nprintln(queue.length)    // 1"
             }
           ],
-          "source": "core/array.pi:254",
+          "source": "core/array.pi:346",
           "members": []
         },
         {
@@ -12359,7 +12668,7 @@
               "code": "const xs = [1, 2, 3, 4]\nprintln(xs.slice(1).join(\",\"))    // 2,3,4\nprintln(xs.slice(-2).join(\",\"))   // 3,4"
             }
           ],
-          "source": "core/array.pi:221",
+          "source": "core/array.pi:313",
           "members": []
         },
         {
@@ -12373,13 +12682,13 @@
               "code": "const xs = [1, 2, 3, 4, 5]\nprintln(xs.slice(1, 3).join(\",\"))    // 2,3\nprintln(xs.slice(0, -1).join(\",\"))   // 1,2,3,4"
             }
           ],
-          "source": "core/array.pi:234",
+          "source": "core/array.pi:326",
           "members": []
         },
         {
           "name": "some",
           "kind": "method",
-          "signature": "some<T, E extends Error>(f: (x: T) => bool throws E): bool throws E",
+          "signature": "some<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): bool throws E",
           "doc": "<p>Whether <code>f</code> is true for at least one element (stops at the first; false for an empty array).</p>\n",
           "examples": [
             {
@@ -12387,7 +12696,7 @@
               "code": "println([1, 3, 4].some((x) => x % 2 == 0))   // true"
             }
           ],
-          "source": "core/array.pi:112",
+          "source": "core/array.pi:136",
           "members": []
         },
         {
@@ -12401,7 +12710,7 @@
               "code": "const xs = [3, 1, 2]\nxs.sort()\nprintln(xs.join(\",\"))   // 1,2,3"
             }
           ],
-          "source": "core/array.pi:362",
+          "source": "core/array.pi:454",
           "members": []
         },
         {
@@ -12415,7 +12724,7 @@
               "code": "const words = [\"kiwi\", \"fig\", \"banana\"]\nwords.sort((a, b) => a.length - b.length)\nprintln(words.join(\",\"))   // fig,kiwi,banana"
             }
           ],
-          "source": "core/array.pi:374",
+          "source": "core/array.pi:466",
           "members": []
         },
         {
@@ -12429,7 +12738,7 @@
               "code": "const xs = [1, 2, 3, 4]\nconst tail = xs.splice(2)\nprintln(xs.join(\",\"))     // 1,2\nprintln(tail.join(\",\"))   // 3,4"
             }
           ],
-          "source": "core/array.pi:284",
+          "source": "core/array.pi:376",
           "members": []
         },
         {
@@ -12443,7 +12752,7 @@
               "code": "const xs = [\"a\", \"b\", \"c\", \"d\"]\nconst removed = xs.splice(1, 2, \"X\")\nprintln(xs.join(\",\"))        // a,X,d\nprintln(removed.join(\",\"))   // b,c"
             }
           ],
-          "source": "core/array.pi:299",
+          "source": "core/array.pi:391",
           "members": []
         },
         {
@@ -12457,7 +12766,77 @@
               "code": "println([1, 2, 3].sum())   // 6"
             }
           ],
-          "source": "core/array.pi:424",
+          "source": "core/array.pi:516",
+          "members": []
+        },
+        {
+          "name": "toReversed",
+          "kind": "method",
+          "signature": "toReversed<T>(): T[]",
+          "doc": "<p>A reversed copy; the array itself doesn't change.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3].toReversed().join(\",\"))   // 3,2,1"
+            }
+          ],
+          "source": "core/array.pi:828",
+          "members": []
+        },
+        {
+          "name": "toSorted",
+          "kind": "method",
+          "signature": "toSorted<T extends Comparable<T>>(): T[]",
+          "doc": "<p>A sorted copy (by <code>&lt;</code>); the array itself doesn't change.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const xs = [3, 1, 2]\nprintln(xs.toSorted().join(\",\"))   // 1,2,3\nprintln(xs.join(\",\"))              // 3,1,2"
+            }
+          ],
+          "source": "core/array.pi:804",
+          "members": []
+        },
+        {
+          "name": "toSorted",
+          "kind": "method",
+          "signature": "toSorted<T, E extends Error>(compare: (a: T, b: T) => int throws E, ): T[] throws E",
+          "doc": "<p>A copy sorted by <code>compare</code> (negative: <code>a</code> first; positive: <code>b</code> first); the array itself doesn't\nchange.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 3, 2].toSorted((a, b) => b - a).join(\",\"))   // 3,2,1"
+            }
+          ],
+          "source": "core/array.pi:815",
+          "members": []
+        },
+        {
+          "name": "toSpliced",
+          "kind": "method",
+          "signature": "toSpliced<T>(start: int): T[]",
+          "doc": "<p>A copy with the elements from <code>start</code> on removed (as <code>splice(start)</code>); the array itself\ndoesn't change.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3].toSpliced(1).join(\",\"))   // 1"
+            }
+          ],
+          "source": "core/array.pi:839",
+          "members": []
+        },
+        {
+          "name": "toSpliced",
+          "kind": "method",
+          "signature": "toSpliced<T>(start: int, deleteCount: int, ...items: T[]): T[]",
+          "doc": "<p>A copy with <code>deleteCount</code> elements from <code>start</code> replaced by <code>items</code> (as <code>splice</code>); the array\nitself doesn't change.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println([1, 2, 3].toSpliced(1, 1, 8, 9).join(\",\"))   // 1,8,9,3"
+            }
+          ],
+          "source": "core/array.pi:852",
           "members": []
         },
         {
@@ -12471,7 +12850,35 @@
               "code": "const xs = [3, 4]\nprintln(xs.unshift(1, 2))   // 4\nprintln(xs.join(\",\"))       // 1,2,3,4"
             }
           ],
-          "source": "core/array.pi:269",
+          "source": "core/array.pi:361",
+          "members": []
+        },
+        {
+          "name": "values",
+          "kind": "method",
+          "signature": "values<T>(): Iterator<T>",
+          "doc": "<p>An iterator over the elements, in order. (It reads the array as it goes: elements pushed\nmeanwhile are visited, as in JavaScript.) For an array of nullable elements, it stops at the\nfirst <code>null</code> (spec §5.7): iterate the array itself instead.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "for (const s of [\"a\", \"b\"].values()) println(s)\n// a\n// b"
+            }
+          ],
+          "source": "core/array.pi:765",
+          "members": []
+        },
+        {
+          "name": "with",
+          "kind": "method",
+          "signature": "with<T>(i: int, value: T): T[] throws RangeError",
+          "doc": "<p>A copy with the element at index <code>i</code> replaced by <code>value</code>. A negative <code>i</code> counts from the end.\nThrows a <code>RangeError</code> outside the array, as in JavaScript.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "try {\n  println([1, 2, 3].with(-1, 9).join(\",\"))   // 1,2,9\n  println([1].with(5, 9).length)\n} catch (e: RangeError) {\n  println(e.message)                          // index 5 is out of range (length 1)\n}"
+            }
+          ],
+          "source": "core/array.pi:870",
           "members": []
         }
       ]
