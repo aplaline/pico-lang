@@ -1,0 +1,55 @@
+// Mutual TLS (#68): a server asking for client certificates (`clientCaCerts`), a fetch giving
+// one (`clientCert`/`clientKey`), refused without one or with one from another CA; and a client
+// that never finishes the handshake disconnected after `handshakeTimeout`.
+// expect: with a certificate: 200 hello, client
+// expect: without one: refused
+// expect: another CA's: refused
+// expect: key without cert: TypeError a client certificate needs both clientCert and clientKey
+// expect: silent client disconnected: true
+import { serve } from "std/http"
+import { connect } from "std/net"
+
+const CA = comptime comptime.readFile("data/ca.pem")
+const CERT = comptime comptime.readFile("data/server.pem")
+const KEY = comptime comptime.readFile("data/server-key.pem")
+const CLIENT_CA = comptime comptime.readFile("data/client-ca.pem")
+const CLIENT = comptime comptime.readFile("data/client.pem")
+const CLIENT_KEY = comptime comptime.readFile("data/client-key.pem")
+const OTHER = comptime comptime.readFile("data/other.pem")
+const OTHER_KEY = comptime comptime.readFile("data/other-key.pem")
+
+const server = await serve(
+  { port: 0, cert: CERT, key: KEY, clientCaCerts: CLIENT_CA },
+  async (_req) => new Response("hello, client")
+)
+const url = `https://localhost:${server.addr.port}/`
+
+async function attempt(what: string, init: RequestInit): Promise<void> {
+  try {
+    const r = await fetch(url, init)
+    println(`${what}: ${r.status} ${await r.text()}`)
+  } catch (e: TypeError) {
+    println(if (e.message.startsWith("a client")) `${what}: TypeError ${e.message}` else `${what}: refused`)
+  } catch (e) {
+    println(`${what}: refused`)
+  }
+}
+
+await attempt("with a certificate", { caCerts: [CA], clientCert: CLIENT, clientKey: CLIENT_KEY })
+await attempt("without one", { caCerts: [CA] })
+await attempt("another CA's", { caCerts: [CA], clientCert: OTHER, clientKey: OTHER_KEY })
+await attempt("key without cert", { caCerts: [CA], clientKey: CLIENT_KEY })
+
+// A client that connects and says nothing: the server hangs up after its handshake timeout.
+// (A server of its own, so a slow machine's real handshakes above don't hit the short timeout.)
+const strict = await serve(
+  { port: 0, cert: CERT, key: KEY, handshakeTimeout: 200 },
+  async (_req) => new Response("unused")
+)
+const silent = await connect(strict.addr.port)
+const started = Date.now()
+const got = await silent.read()
+println(`silent client disconnected: ${got == null && Date.now() - started < 5000.0}`)
+silent.close()
+await strict.shutdown()
+await server.shutdown()
