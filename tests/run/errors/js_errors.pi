@@ -1,0 +1,71 @@
+// What the library threw as a panic it now throws as JavaScript does (#363, decision 397):
+// checked (declared, so callers handle them) for `WebSocket.send` while connecting,
+// `Uint8Array.set`, `DataView` and `replaceAll` with a non-global regex; unchecked (catchable,
+// not declared) for `JSON.stringify` of a cycle, `toISOString` of an invalid date, typed-array
+// constructors and stream misuse. Event handlers may throw.
+// expect: InvalidStateError: WebSocket: send() before the connection is open
+// expect: RangeError: Uint8Array.set: 2 bytes at offset 2 don't fit in 3
+// expect: RangeError: DataView: 4 bytes at offset 2 are outside its 4 bytes
+// expect: TypeError: replaceAll must be called with a global RegExp
+// expect: TypeError: JSON.stringify: objects nested over 1024 deep (a circular structure?)
+// expect: RangeError: Invalid time value
+// expect: RangeError: invalid Uint8Array length: -1
+// expect: TypeError: the stream is locked to a reader
+// expect: TypeError: the stream is locked to a reader
+class Node {
+  public next: Node? = null
+}
+
+const ws = new WebSocket("ws://127.0.0.1:1/")
+try {
+  ws.send("hi")
+} catch (e: InvalidStateError) {
+  println(`InvalidStateError: ${e.message}`)
+}
+ws.onerror = (_e) => {}
+const bytes = new Uint8Array(3)
+try {
+  bytes.set(Uint8Array.from([1, 2]), 2)
+} catch (e: RangeError) {
+  println(`RangeError: ${e.message}`)
+}
+try {
+  println(new DataView(new ArrayBuffer(4)).getUint32(2))
+} catch (e: RangeError) {
+  println(`RangeError: ${e.message}`)
+}
+try {
+  println("a-b".replaceAll(/-/, "+"))
+} catch (e: TypeError) {
+  println(`TypeError: ${e.message}`)
+}
+const cyc = new Node()
+cyc.next = cyc
+try {
+  println(JSON.stringify(cyc))
+} catch (e: TypeError) {
+  println(`TypeError: ${e.message}`)
+}
+try {
+  println(new Date(0.0 / 0.0).toISOString())
+} catch (e: RangeError) {
+  println(`RangeError: ${e.message}`)
+}
+try {
+  println(new Uint8Array(-1).length)
+} catch (e: RangeError) {
+  println(`RangeError: ${e.message}`)
+}
+const s = ReadableStream.from([1, 2])
+const reader = s.getReader()
+try {
+  s.getReader()
+} catch (e: TypeError) {
+  println(`TypeError: ${e.message}`)
+}
+try {
+  for await (const n of s) println(n)
+} catch (e: TypeError) {
+  println(`TypeError: ${e.message}`)
+}
+reader.releaseLock()

@@ -189,7 +189,7 @@ class TextDecoder {
       for (let i = 0; i < this.pending.length; i++) {
         joined.set(i, this.pending[i])
       }
-      joined.setAll(input, this.pending.length)
+      joined.__copyIn(input, this.pending.length)
       this.pending = []
       bytes = joined
     }

@@ -338,9 +338,9 @@ U+FFFD (the WHATWG "maximal subpart" rule) or, with `fatal`, throws `TypeError` 
 data was not valid utf-8 (at byte 1)`); a leading BOM is dropped unless `ignoreBOM`; with
 `stream`, an incomplete sequence at the end waits for the next call. `TypeError` and `RangeError`
 are core error classes. `Uint8Array` has `subarray(begin, end?)`, `slice(begin, end?)` (negative
-positions count from the end; one copy), `setAll(source: Uint8Array, offset = 0)` (the Web's
-`set(source, offset)`: copies in one go, overlap allowed; panics if `source` doesn't fit; decision
-316), `copyWithin(target, start, end?)` (as on the Web; returns the view) and
+positions count from the end; one copy), `set(source: Uint8Array, offset = 0)` (copies in one go,
+overlap allowed; throws a `RangeError` if `source` doesn't fit, decision 397; `setAll` is its old
+name), `copyWithin(target, start, end?)` (as on the Web; returns the view) and
 `Uint8Array.from(values: int[])`.
 
 `TextDecoder.utf8(options = {})` (no label) can't throw. `string.fromUtf8(bytes)` decodes as a decoder that
@@ -354,8 +354,8 @@ DataView(view: Uint8Array)` for the view's bytes. `getInt8`/`getUint8`, `getInt1
 `getInt32`/`getUint32` (`int`), `getBigInt64` (`i64`), `getBigUint64` (`u64`), `getFloat16`
 (ES2025, `f64`), `getFloat32` (`f32`), `getFloat64`, and the `set…` counterparts (integers store
 their low bits; `setFloat16` rounds to nearest, ties to even, overflowing to infinity), all at any
-byte offset and big-endian unless `littleEndian` is true. An access outside the view panics (the
-Web's `RangeError`). Decision 345.
+byte offset and big-endian unless `littleEndian` is true. An access outside the view throws a
+`RangeError`, as on the Web, which the accessors declare (decisions 345, 397).
 
 ### `std/bytes`
 `ByteBuffer(capacity = 256)`: bytes written at the end (`write(bytes)`, `writeByte(b)`,
@@ -415,7 +415,7 @@ predate async lambdas). Strategies are `{ highWaterMark, size }` (`QueuingStrate
 mark, default 1, a transform's readable side 0, counts `size(chunk)`, default 1 per chunk; #63),
 `CountQueuingStrategy` or `ByteLengthQueuingStrategy` (byte lengths of `Uint8Array`,
 `ArrayBuffer`, `DataView` or UTF-8 strings). `for await` holds a stream's lock as a reader does
-(#63; a locked stream panics): at the end it's released, and a loop that leaves early (`break`,
+(#63; a locked stream's first step rejects with a `TypeError`): at the end it's released, and a loop that leaves early (`break`,
 `return`, a throw) releases it and cancels the stream, unless iterated through
 `values({ preventCancel: true })`. A `for await` over any `AsyncIterator` tells it about an
 early exit (`__return()`, JavaScript's `return()`): a generator is then finished. **Byte
@@ -580,7 +580,9 @@ joined), `send(string | BufferSource | Blob)`,
 connection was lost). A `WebSocket` is an `EventTarget` (#67): `addEventListener("message",
 (e) => …)` gets a `MessageEvent`, `"close"` a `CloseEvent`, `"open"`/`"error"` an `Event`
 (each after its `on*` property; `once: true`; `removeEventListener` by the same function).
-`send(data: string | Uint8Array | Blob)` (panics while connecting) and
+`send(data: string | Uint8Array | Blob)` (throws `InvalidStateError` while connecting, declared:
+an `on…` handler or event listener may throw, and what escapes one ends the program as an
+uncaught error, as in Node.js; decision 397) and
 `close(code = 1000, reason = "")` (codes 1000 or 3000–4999, reason ≤ 123 bytes). Pings are
 answered; client frames are masked with random keys. On the server:
 ```ts
@@ -609,7 +611,7 @@ and lookbehind (`(?=…)`, `(?!…)`, `(?<=…)`, `(?<!…)`), classes (`[a-z]`,
 \S`, `.`), anchors (`^ $ \b \B`) and escapes (`\n \t \xHH \uHHHH \u{H…} \cX`). Captures inside a
 repeated group are reset at each repetition and an iteration that matches nothing ends the
 loop, as in JavaScript. The matcher backtracks; a match that resumes over 100 000 paths (plus
-100 per code point of the input) at one start position panics, naming catastrophic backtracking
+100 per code point of the input) at one start position throws a `RangeError` (unchecked), naming catastrophic backtracking
 (#62: nested quantifiers such as `(a+)+` on a near miss), instead of running for hours. Flags: `g` (global), `i` (case-insensitive), `m`
 (`^`/`$` at line ends), `s` (`.` matches line ends), `y` (sticky), `u`, `v`, `d` (match indices).
 With `u` or `v` (#62): Unicode property escapes `\p{…}`/`\P{…}` (Unicode 16.0: a General_Category
@@ -643,7 +645,7 @@ points per element, `null` for a group that didn't take part, and `indices.group
 
 String methods take a `string` or a `RegExp`: `replace(search, replacement)` (the first
 occurrence; every match with `g`), `replaceAll(search, replacement)` (a `RegExp` must have `g`,
-or it panics), `split(separator, limit = -1)` (a regex's groups are spliced in), and only a
+or it throws a `TypeError`, which the `RegExp` overload declares), `split(separator, limit = -1)` (a regex's groups are spliced in), and only a
 `RegExp`: `match(re)` (`exec`'s match without `g`; with `g`, every match's text as the elements
 and `index` -1), `matchAll(re): RegExpMatch[]`, `search(re): int`. A replacement is a string with
 `$&`, `$1`…`$99`, `$<name>`, `` $` ``, `$'` and `$$`, or a function `(m: RegExpMatch) => string`.
@@ -731,7 +733,8 @@ that has it) is paid for only by programs that format for a locale.
 The `Date` global is JavaScript's: a `number` of milliseconds (`NaN` when invalid) seen in
 local time or UTC, with the same constructor forms, getters, setters, `Date.UTC`, `Date.parse`
 (ISO 8601 and the `toString`/`toUTCString` forms) and string forms, except that `toString`
-shows the zone's abbreviation (`GMT+0100 (CET)`) and `toISOString` of an invalid date panics.
+shows the zone's abbreviation (`GMT+0100 (CET)`) and `toISOString` of an invalid date throws a
+`RangeError` (unchecked).
 `performance.now()` is milliseconds since the program started (`performance.timeOrigin()` when
 it did, since 1970).
 

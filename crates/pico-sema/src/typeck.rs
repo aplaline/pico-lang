@@ -125,6 +125,9 @@ pub struct Types {
     pub int_ariths: HashMap<ExprId, String>,
     /// What each function may throw: its `throws` clause, or what was inferred for it.
     pub fn_throws: Vec<Vec<Ty>>,
+    /// Whether each function may raise an unchecked error (`__throw_unchecked`, #363), itself
+    /// or through what it calls: calls to it check for a pending exception too.
+    pub unwinds: Vec<bool>,
     /// Method calls on built-in types that call a pico extension function (`xs.map(f)` →
     /// `__Array_map(xs, f)`); the type arguments are in `instances`.
     pub extensions: HashMap<ExprId, FnId>,
@@ -242,6 +245,7 @@ pub fn check(program: &Program) -> (Types, Vec<Diagnostic>) {
             param_calls: HashMap::new(),
             int_ariths: HashMap::new(),
             fn_throws: program.fns.iter().map(|f| f.throws.clone()).collect(),
+            unwinds: vec![false; program.fns.len()],
             extensions: HashMap::new(),
             impl_methods: HashMap::new(),
             enum_impl_methods: HashMap::new(),
@@ -7606,9 +7610,45 @@ impl<'p> Checker<'p> {
             .program
             .extensions
             .get(&(kind.to_string(), name.to_string()))?;
-        let id = *ids
+        // Several of this arity (`replaceAll(string, …)` and `replaceAll(RegExp, …)`, #363):
+        // the first whose parameters the arguments' types fit. (Arguments that only their
+        // parameter can type, such as untyped closures, fit any.)
+        let same: Vec<FnId> = ids
             .iter()
-            .find(|f| self.program.func(**f).params.len() == args.len() + 1)
+            .copied()
+            .filter(|f| self.program.func(*f).params.len() == args.len() + 1)
+            .collect();
+        let by_type = if same.len() > 1 {
+            let tys: Vec<Option<Ty>> = args
+                .iter()
+                .map(|a| {
+                    let v = Self::arg_value(a);
+                    (!needs_context(v) && !self.untyped_closure(v)).then(|| self.infer(v))
+                })
+                .collect();
+            same.iter().copied().find(|f| {
+                let ps = self.types.sigs[f.0 as usize].params.clone();
+                tys.iter().zip(ps.iter().skip(1)).all(|(t, p)| match t {
+                    None => true,
+                    Some(t) => {
+                        t == p
+                            || t.is_error()
+                            || p.has_any_params()
+                            || t.widens_to(p)
+                            || self.upcasts(t, p)
+                            || self.fits_union(t, p)
+                    }
+                })
+            })
+        } else {
+            None
+        };
+        let id = *by_type
+            .as_ref()
+            .or_else(|| {
+                ids.iter()
+                    .find(|f| self.program.func(**f).params.len() == args.len() + 1)
+            })
             // A rest parameter takes the rest (`xs.splice(1, 0, a, b)`).
             .or_else(|| {
                 ids.iter().find(|f| {

@@ -207,13 +207,14 @@ function __detachAll(options: TransferOptions?): void {
   }
 }
 
-// The typed arrays' checks (the runtime trusts views' offsets and lengths): each panics, as the
-// Web API throws a `RangeError`.
+// The typed arrays' checks (the runtime trusts views' offsets and lengths): each throws a
+// `RangeError`, as the Web API does. Unchecked (#363, decision 397): making a view is as common as
+// making an array, so callers aren't made to handle it, but `catch (e: RangeError)` catches it.
 
 /// `length`, if a view can have that many elements.
 function __viewLength(length: int, view: string): int {
   if (length < 0) {
-    panic(`invalid ${view} length: ${length}`)
+    __throw_unchecked(new RangeError(`invalid ${view} length: ${length}`))
   }
   return length
 }
@@ -223,7 +224,7 @@ function __viewRest(buffer: ArrayBuffer, byteOffset: int, size: int, view: strin
   __viewOffset(buffer, byteOffset, size, view)
   const rest = buffer.byteLength - byteOffset
   if (rest % size != 0) {
-    panic(`${view}: the buffer's length minus the offset isn't a multiple of ${size}`)
+    __throw_unchecked(new RangeError(`${view}: the buffer's length minus the offset isn't a multiple of ${size}`))
   }
   return rest / size
 }
@@ -240,17 +241,17 @@ function __viewSpan(
   __viewLength(length, view)
   if (length > (buffer.byteLength - byteOffset) / size) {
     const bytes = buffer.byteLength
-    panic(`${view} of ${length} elements from byte ${byteOffset} overruns its ${bytes}-byte buffer`)
+    __throw_unchecked(new RangeError(`${view} of ${length} elements from byte ${byteOffset} overruns its ${bytes}-byte buffer`))
   }
   return length
 }
 
 function __viewOffset(buffer: ArrayBuffer, byteOffset: int, size: int, view: string): void {
   if (byteOffset < 0 || byteOffset > buffer.byteLength) {
-    panic(`${view} offset ${byteOffset} is outside its buffer of ${buffer.byteLength} bytes`)
+    __throw_unchecked(new RangeError(`${view} offset ${byteOffset} is outside its buffer of ${buffer.byteLength} bytes`))
   }
   if (byteOffset % size != 0) {
-    panic(`${view} offset ${byteOffset} isn't a multiple of ${size}`)
+    __throw_unchecked(new RangeError(`${view} offset ${byteOffset} isn't a multiple of ${size}`))
   }
 }
 
@@ -430,21 +431,49 @@ class Uint8Array {
   }
 
   /// Copies `source`'s bytes into this view from `offset`, as the Web's `set(source, offset)`
-  /// overload does: in one go, so `source` may overlap this view's bytes. Panics if they don't
-  /// fit. (Named `setAll` until methods can be overloaded: decision 316.)
+  /// does: in one go, so `source` may overlap this view's bytes. Throws a `RangeError` if they
+  /// don't fit (#363).
   ///
   /// @example
   /// ```ts
   /// const out = new Uint8Array(5)
-  /// out.setAll(Uint8Array.from([7, 8]), 2)
+  /// out.set(Uint8Array.from([7, 8]), 2)
   /// println(out[2])   // 7
   /// println(out[3])   // 8
+  /// try {
+  ///   out.set(Uint8Array.from([1, 2]), 4)
+  /// } catch (e: RangeError) {
+  ///   println(e.message)   // Uint8Array.set: 2 bytes at offset 4 don't fit in 5
+  /// }
   /// ```
-  public setAll(source: Uint8Array, offset: int = 0): void {
+  public set(source: Uint8Array, offset: int = 0): void throws RangeError {
+    const n = source.length
+    if (offset < 0 || offset > this.length - n) {
+      throw new RangeError(`Uint8Array.set: ${n} bytes at offset ${offset} don't fit in ${this.length}`)
+    }
+    this.__copyIn(source, offset)
+  }
+
+  /// The same as `set(source, offset)` (its name before methods could be overloaded, decision
+  /// 316).
+  ///
+  /// @example
+  /// ```ts
+  /// const out = new Uint8Array(3)
+  /// out.setAll(Uint8Array.from([9]), 1)
+  /// println(out[1])   // 9
+  /// ```
+  public setAll(source: Uint8Array, offset: int = 0): void throws RangeError {
+    this.set(source, offset)
+  }
+
+  /// `set(source, offset)` for the library's own code, which knows the bytes fit (panics if
+  /// they don't: a bug).
+  public __copyIn(source: Uint8Array, offset: int): void {
     if (__reactivity_on()) __trackObject(source.buffer)
     const n = source.length
     if (offset < 0 || offset > this.length - n) {
-      panic(`Uint8Array.setAll: ${n} bytes at offset ${offset} don't fit in ${this.length}`)
+      panic(`Uint8Array: ${n} bytes at offset ${offset} don't fit in ${this.length}`)
     }
     if (n > 0) {
       const to = this.buffer.__handle + this.byteOffset + offset
@@ -1231,15 +1260,15 @@ class DataView {
   }
 
   /// Where `size` bytes at `at` are in the buffer; they must be inside the view.
-  offset(at: int, size: int): int {
+  offset(at: int, size: int): int throws RangeError {
     if (at < 0 || at > this.byteLength - size) {
-      panic(`DataView: ${size} bytes at offset ${at} are outside its ${this.byteLength} bytes`)
+      throw new RangeError(`DataView: ${size} bytes at offset ${at} are outside its ${this.byteLength} bytes`)
     }
     return this.byteOffset + at
   }
 
   /// The `size`-byte unsigned integer at `at` (all 64 bits for 8: the caller casts).
-  read(at: int, size: int, littleEndian: bool): int {
+  read(at: int, size: int, littleEndian: bool): int throws RangeError {
     const o = this.offset(at, size)
     const h = this.buffer.__handle
     if (__reactivity_on()) __trackObject(this.buffer)
@@ -1254,7 +1283,7 @@ class DataView {
   }
 
   /// Writes the low `size` bytes of `v` at `at`.
-  write(at: int, size: int, v: int, littleEndian: bool): void {
+  write(at: int, size: int, v: int, littleEndian: bool): void throws RangeError {
     const o = this.offset(at, size)
     const h = this.buffer.__handle
     if (littleEndian) {
@@ -1273,7 +1302,7 @@ class DataView {
   /// println(view.getUint8(0))   // 200
   /// println(view.getUint8(1))   // 7
   /// ```
-  public getUint8(at: int): int {
+  public getUint8(at: int): int throws RangeError {
     this.read(at, 1, true)
   }
 
@@ -1283,7 +1312,7 @@ class DataView {
   /// println(view.getInt8(0))   // -3
   /// println(view.getInt8(1))   // 7
   /// ```
-  public getInt8(at: int): int {
+  public getInt8(at: int): int throws RangeError {
     __signed(this.read(at, 1, true), 8)
   }
 
@@ -1294,7 +1323,7 @@ class DataView {
   /// println(view.getUint16(0))         // 513
   /// println(view.getUint16(0, true))   // 258 (the bytes read little-endian)
   /// ```
-  public getUint16(at: int, littleEndian: bool = false): int {
+  public getUint16(at: int, littleEndian: bool = false): int throws RangeError {
     this.read(at, 2, littleEndian)
   }
 
@@ -1305,7 +1334,7 @@ class DataView {
   /// println(view.getInt16(0))         // -2
   /// println(view.getInt16(0, true))   // -257 (the bytes read little-endian)
   /// ```
-  public getInt16(at: int, littleEndian: bool = false): int {
+  public getInt16(at: int, littleEndian: bool = false): int throws RangeError {
     __signed(this.read(at, 2, littleEndian), 16)
   }
 
@@ -1316,7 +1345,7 @@ class DataView {
   /// println(view.getUint32(0))         // 3000000000
   /// println(view.getUint32(0, true))   // 6213810 (the bytes read little-endian)
   /// ```
-  public getUint32(at: int, littleEndian: bool = false): int {
+  public getUint32(at: int, littleEndian: bool = false): int throws RangeError {
     this.read(at, 4, littleEndian)
   }
 
@@ -1327,7 +1356,7 @@ class DataView {
   /// println(view.getInt32(0))         // -100000
   /// println(view.getInt32(0, true))   // 1618607871 (the bytes read little-endian)
   /// ```
-  public getInt32(at: int, littleEndian: bool = false): int {
+  public getInt32(at: int, littleEndian: bool = false): int throws RangeError {
     __signed(this.read(at, 4, littleEndian), 32)
   }
 
@@ -1337,7 +1366,7 @@ class DataView {
   /// view.setBigInt64(0, -5)
   /// println(view.getBigInt64(0))   // -5
   /// ```
-  public getBigInt64(at: int, littleEndian: bool = false): i64 {
+  public getBigInt64(at: int, littleEndian: bool = false): i64 throws RangeError {
     this.read(at, 8, littleEndian)
   }
 
@@ -1347,7 +1376,7 @@ class DataView {
   /// view.setBigInt64(0, -1)
   /// println(view.getBigUint64(0))   // 18446744073709551615
   /// ```
-  public getBigUint64(at: int, littleEndian: bool = false): u64 {
+  public getBigUint64(at: int, littleEndian: bool = false): u64 throws RangeError {
     unsafe { unsafe.cast<u64>(this.read(at, 8, littleEndian)) }
   }
 
@@ -1358,7 +1387,7 @@ class DataView {
   /// const view = new DataView(Uint8Array.from([0x3C, 0x00]))
   /// println(view.getFloat16(0))   // 1
   /// ```
-  public getFloat16(at: int, littleEndian: bool = false): f64 {
+  public getFloat16(at: int, littleEndian: bool = false): f64 throws RangeError {
     __f16ToF64(this.read(at, 2, littleEndian))
   }
 
@@ -1368,7 +1397,7 @@ class DataView {
   /// view.setFloat32(0, 0.75)
   /// println(view.getFloat32(0))   // 0.75
   /// ```
-  public getFloat32(at: int, littleEndian: bool = false): f32 {
+  public getFloat32(at: int, littleEndian: bool = false): f32 throws RangeError {
     unsafe { unsafe.cast<f32>(__signed(this.read(at, 4, littleEndian), 32) as i32) }
   }
 
@@ -1378,7 +1407,7 @@ class DataView {
   /// view.setFloat64(0, 6.5, true)
   /// println(view.getFloat64(0, true))   // 6.5
   /// ```
-  public getFloat64(at: int, littleEndian: bool = false): f64 {
+  public getFloat64(at: int, littleEndian: bool = false): f64 throws RangeError {
     unsafe { unsafe.cast<f64>(this.read(at, 8, littleEndian)) }
   }
 
@@ -1391,7 +1420,7 @@ class DataView {
   /// println(view.getUint8(0))   // 200
   /// println(view.getUint8(0))    // 200
   /// ```
-  public setUint8(at: int, value: int): void {
+  public setUint8(at: int, value: int): void throws RangeError {
     this.write(at, 1, value, true)
   }
 
@@ -1402,7 +1431,7 @@ class DataView {
   /// println(view.getInt8(0))   // -3
   /// println(view.getUint8(0))    // 253
   /// ```
-  public setInt8(at: int, value: int): void {
+  public setInt8(at: int, value: int): void throws RangeError {
     this.write(at, 1, value, true)
   }
 
@@ -1413,7 +1442,7 @@ class DataView {
   /// println(view.getUint16(0, true))   // 513
   /// println(view.getUint8(0))          // 1
   /// ```
-  public setUint16(at: int, value: int, littleEndian: bool = false): void {
+  public setUint16(at: int, value: int, littleEndian: bool = false): void throws RangeError {
     this.write(at, 2, value, littleEndian)
   }
 
@@ -1424,7 +1453,7 @@ class DataView {
   /// println(view.getInt16(0, true))   // -2
   /// println(view.getUint8(0))          // 254
   /// ```
-  public setInt16(at: int, value: int, littleEndian: bool = false): void {
+  public setInt16(at: int, value: int, littleEndian: bool = false): void throws RangeError {
     this.write(at, 2, value, littleEndian)
   }
 
@@ -1435,7 +1464,7 @@ class DataView {
   /// println(view.getUint32(0, true))   // 3000000000
   /// println(view.getUint8(0))          // 0
   /// ```
-  public setUint32(at: int, value: int, littleEndian: bool = false): void {
+  public setUint32(at: int, value: int, littleEndian: bool = false): void throws RangeError {
     this.write(at, 4, value, littleEndian)
   }
 
@@ -1446,7 +1475,7 @@ class DataView {
   /// println(view.getInt32(0, true))   // -100000
   /// println(view.getUint8(0))          // 96
   /// ```
-  public setInt32(at: int, value: int, littleEndian: bool = false): void {
+  public setInt32(at: int, value: int, littleEndian: bool = false): void throws RangeError {
     this.write(at, 4, value, littleEndian)
   }
 
@@ -1456,7 +1485,7 @@ class DataView {
   /// view.setBigInt64(0, 1234567890123)
   /// println(view.getBigInt64(0))   // 1234567890123
   /// ```
-  public setBigInt64(at: int, value: i64, littleEndian: bool = false): void {
+  public setBigInt64(at: int, value: i64, littleEndian: bool = false): void throws RangeError {
     this.write(at, 8, value, littleEndian)
   }
 
@@ -1468,7 +1497,7 @@ class DataView {
   /// println(view.getBigUint64(0))   // 18446744073709551615
   /// println(view.getInt8(0))        // -1
   /// ```
-  public setBigUint64(at: int, value: u64, littleEndian: bool = false): void {
+  public setBigUint64(at: int, value: u64, littleEndian: bool = false): void throws RangeError {
     this.write(at, 8, unsafe { unsafe.cast<i64>(value) }, littleEndian)
   }
 
@@ -1480,7 +1509,7 @@ class DataView {
   /// view.setFloat16(0, 0.1)
   /// println(view.getFloat16(0))   // 0.0999755859375
   /// ```
-  public setFloat16(at: int, value: f64, littleEndian: bool = false): void {
+  public setFloat16(at: int, value: f64, littleEndian: bool = false): void throws RangeError {
     this.write(at, 2, __f64ToF16(value), littleEndian)
   }
 
@@ -1491,7 +1520,7 @@ class DataView {
   /// println(view.getUint8(3))           // 63
   /// println(view.getFloat32(0, true))   // 1.5
   /// ```
-  public setFloat32(at: int, value: f32, littleEndian: bool = false): void {
+  public setFloat32(at: int, value: f32, littleEndian: bool = false): void throws RangeError {
     this.write(at, 4, unsafe { unsafe.cast<i32>(value) } as int, littleEndian)
   }
 
@@ -1501,7 +1530,7 @@ class DataView {
   /// view.setFloat64(0, -2.5)
   /// println(view.getFloat64(0))   // -2.5
   /// ```
-  public setFloat64(at: int, value: f64, littleEndian: bool = false): void {
+  public setFloat64(at: int, value: f64, littleEndian: bool = false): void throws RangeError {
     this.write(at, 8, unsafe { unsafe.cast<i64>(value) }, littleEndian)
   }
 }

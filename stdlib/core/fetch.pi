@@ -236,7 +236,7 @@ function __concatBytes(parts: Uint8Array[]): Uint8Array {
   let k = 0
   // (One copy per part, not a call per byte: #66.)
   for (const p of parts) {
-    out.setAll(p, k)
+    out.__copyIn(p, k)
     k += p.length
   }
   return out
@@ -741,8 +741,8 @@ class __HttpReader {
     const left = this.buf.length - this.pos
     const n = new Uint8Array(left + c.length)
     // (Two copies, not a call per byte: #66.)
-    n.setAll(this.buf.subarray(this.pos), 0)
-    n.setAll(c, left)
+    n.__copyIn(this.buf.subarray(this.pos), 0)
+    n.__copyIn(c, left)
     this.buf = n
     this.pos = 0
     return true

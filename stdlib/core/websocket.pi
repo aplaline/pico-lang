@@ -108,7 +108,7 @@ function __sha1(data: Uint8Array): Uint8Array {
   const n = data.length
   const total = ((n + 8) / 64 + 1) * 64
   const m = new Uint8Array(total)
-  m.setAll(data, 0)
+  m.__copyIn(data, 0)
   m.set(n, 0x80)
   const bits = n * 8
   for (let i = 0; i < 8; i++) {
@@ -212,15 +212,26 @@ class Event {
 /// `ev`, `plain`, `msg`, `close`), which removal compares.
 struct __Listener {
   type: string
-  f: (e: Event) => void
+  f: (e: Event) => void throws Error
   once: bool
-  ev: ((e: Event) => void)?
-  plain: (() => void)?
-  msg: ((e: MessageEvent) => void)?
-  close: ((e: CloseEvent) => void)?
+  ev: ((e: Event) => void throws Error)?
+  plain: (() => void throws Error)?
+  msg: ((e: MessageEvent) => void throws Error)?
+  close: ((e: CloseEvent) => void throws Error)?
 }
 
 /// Whether two listeners are the same function for the same type.
+/// Calls an event listener or `on…` handler. What it throws ends the program as an uncaught
+/// error, as an error thrown in a Node.js listener does (#363): handlers may throw, so a call
+/// such as `ws.send` (which throws `InvalidStateError`) needs no `try` in them.
+function __callListener<E>(f: (e: E) => void throws Error, e: E): void {
+  try {
+    f(e)
+  } catch (err) {
+    __exit_uncaught(err)
+  }
+}
+
 function __sameListener(a: __Listener, b: __Listener): bool {
   if (a.type != b.type) {
     return false
@@ -294,7 +305,11 @@ class EventTarget {
   /// t.addEventListener("tick", (e) => println(e.type))
   /// t.dispatchEvent(new Event("tick"))   // tick
   /// ```
-  public addEventListener(type: string, listener: (e: Event) => void, once: bool = false): void {
+  public addEventListener(
+    type: string,
+    listener: (e: Event) => void throws Error,
+    once: bool = false
+  ): void {
     this.add({ type, f: listener, once, ev: listener, plain: null, msg: null, close: null })
   }
 
@@ -306,7 +321,11 @@ class EventTarget {
   /// c.signal.addEventListener("abort", () => println("aborted"))
   /// c.abort()   // aborted
   /// ```
-  public addEventListener(type: string, listener: () => void, once: bool = false): void {
+  public addEventListener(
+    type: string,
+    listener: () => void throws Error,
+    once: bool = false
+  ): void {
     const f = (_e: Event) => listener()
     this.add({ type, f, once, ev: null, plain: listener, msg: null, close: null })
   }
@@ -326,7 +345,7 @@ class EventTarget {
   /// ```
   public addEventListener(
     type: "message",
-    listener: (e: MessageEvent) => void,
+    listener: (e: MessageEvent) => void throws Error,
     once: bool = false
   ): void {
     const f = (e: Event) => {
@@ -348,7 +367,7 @@ class EventTarget {
   /// ```
   public addEventListener(
     type: "close",
-    listener: (e: CloseEvent) => void,
+    listener: (e: CloseEvent) => void throws Error,
     once: bool = false
   ): void {
     const f = (e: Event) => {
@@ -370,7 +389,7 @@ class EventTarget {
   /// t.removeEventListener("tick", f)
   /// t.dispatchEvent(new Event("tick"))   // (nothing)
   /// ```
-  public removeEventListener(type: string, listener: (e: Event) => void): void {
+  public removeEventListener(type: string, listener: (e: Event) => void throws Error): void {
     this.remove(
       { type, f: listener, once: false, ev: listener, plain: null, msg: null, close: null }
     )
@@ -386,7 +405,7 @@ class EventTarget {
   /// t.removeEventListener("tick", f)
   /// t.dispatchEvent(new Event("tick"))   // (nothing)
   /// ```
-  public removeEventListener(type: string, listener: () => void): void {
+  public removeEventListener(type: string, listener: () => void throws Error): void {
     const f = (_e: Event) => listener()
     this.remove({ type, f, once: false, ev: null, plain: listener, msg: null, close: null })
   }
@@ -401,7 +420,10 @@ class EventTarget {
   /// t.removeEventListener("message", f)
   /// t.dispatchEvent(new MessageEvent("x"))   // (nothing)
   /// ```
-  public removeEventListener(type: "message", listener: (e: MessageEvent) => void): void {
+  public removeEventListener(
+    type: "message",
+    listener: (e: MessageEvent) => void throws Error
+  ): void {
     const f = (_e: Event) => {}
     this.remove({ type, f, once: false, ev: null, plain: null, msg: listener, close: null })
   }
@@ -416,7 +438,7 @@ class EventTarget {
   /// t.removeEventListener("close", f)
   /// t.dispatchEvent(new CloseEvent(1000, "", true))   // (nothing)
   /// ```
-  public removeEventListener(type: "close", listener: (e: CloseEvent) => void): void {
+  public removeEventListener(type: "close", listener: (e: CloseEvent) => void throws Error): void {
     const f = (_e: Event) => {}
     this.remove({ type, f, once: false, ev: null, plain: null, msg: null, close: listener })
   }
@@ -453,8 +475,7 @@ class EventTarget {
       if (l.once) {
         this.remove(l)
       }
-      const f = l.f
-      f(e)
+      __callListener(l.f, e)
     }
     return true
   }
@@ -663,13 +684,13 @@ class WebSocket extends EventTarget {
   /// its parameters when messages are compressed, else "".
   public extensions: string = ""
   /// Called once the connection is open (an `"open"` event).
-  public onopen: ((e: Event) => void)? = null
+  public onopen: ((e: Event) => void throws Error)? = null
   /// Called for each message received while the socket is open (fragmented ones arrive whole).
-  public onmessage: ((e: MessageEvent) => void)? = null
+  public onmessage: ((e: MessageEvent) => void throws Error)? = null
   /// Called once when the connection ends, cleanly or not.
-  public onclose: ((e: CloseEvent) => void)? = null
+  public onclose: ((e: CloseEvent) => void throws Error)? = null
   /// Called when connecting fails (an `"error"` event), just before `onclose` with code 1006.
-  public onerror: ((e: Event) => void)? = null
+  public onerror: ((e: Event) => void throws Error)? = null
   /// How binary messages arrive in `data` (#67), as in browsers: `"blob"` (the default) as a
   /// `Blob`, `"arraybuffer"` as an `ArrayBuffer` (`new Uint8Array(buf, 0)` reads it).
   public binaryType: "blob" | "arraybuffer" = "blob"
@@ -709,7 +730,7 @@ class WebSocket extends EventTarget {
   emitMessage(e: MessageEvent): void {
     const f = this.onmessage
     if (f != null) {
-      f(e)
+      __callListener(f, e)
     }
     this.dispatchEvent(e)
   }
@@ -718,7 +739,7 @@ class WebSocket extends EventTarget {
   emitClose(e: CloseEvent): void {
     const f = this.onclose
     if (f != null) {
-      f(e)
+      __callListener(f, e)
     }
     this.dispatchEvent(e)
   }
@@ -844,7 +865,7 @@ class WebSocket extends EventTarget {
     const f = this.onopen
     const open = new Event("open")
     if (f != null) {
-      f(open)
+      __callListener(f, open)
     }
     this.dispatchEvent(open)
     this.receive();
@@ -858,7 +879,7 @@ class WebSocket extends EventTarget {
     const f = this.onerror
     const err = new Event("error")
     if (f != null) {
-      f(err)
+      __callListener(f, err)
     }
     this.dispatchEvent(err)
     this.finish(1006, "", false)
@@ -1049,12 +1070,12 @@ class WebSocket extends EventTarget {
     }
     if (this.client) {
       const key = __randomBytes(4)
-      frame.setAll(key, i)
+      frame.__copyIn(key, i)
       for (let k = 0; k < n; k++) {
         frame.set(i + 4 + k, payload.get(k) ^ key.get(k % 4))
       }
     } else {
-      frame.setAll(payload, i)
+      frame.__copyIn(payload, i)
     }
     await c.write(frame)
   }
@@ -1142,9 +1163,9 @@ class WebSocket extends EventTarget {
   /// })
   /// await server.shutdown()
   /// ```
-  public send(data: string | BufferSource | Blob): void {
+  public send(data: string | BufferSource | Blob): void throws InvalidStateError {
     if (this.readyState == 0) {
-      panic("WebSocket: send() before the connection is open")
+      throw new InvalidStateError("WebSocket: send() before the connection is open")
     }
     if (this.readyState != 1) {
       return
@@ -1185,11 +1206,13 @@ class WebSocket extends EventTarget {
       return
     }
     if (code != 1000 && (code < 3000 || code > 4999)) {
-      panic(`WebSocket: close code ${code} isn't allowed (1000 or 3000–4999)`)
+      __throw_unchecked(
+        new InvalidAccessError(`WebSocket: close code ${code} isn't allowed (1000 or 3000–4999)`)
+      )
     }
     const why = new TextEncoder().encode(reason)
     if (why.length > 123) {
-      panic("WebSocket: the close reason is longer than 123 bytes")
+      __throw_unchecked(new SyntaxError("WebSocket: the close reason is longer than 123 bytes"))
     }
     if (this.readyState == 0) {
       this.finish(1006, "", false)
@@ -1200,7 +1223,7 @@ class WebSocket extends EventTarget {
     const payload = new Uint8Array(2 + why.length)
     payload.set(0, (code >> 8) & 255)
     payload.set(1, code & 255)
-    payload.setAll(why, 2)
+    payload.__copyIn(why, 2)
     this.sendSafely(8, payload);
   }
 }

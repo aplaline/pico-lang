@@ -1,4 +1,8 @@
-// A view can't reach past its buffer: the runtime trusts views' lengths.
-// panic: Uint8Array of 100 elements from byte 0 overruns its 4-byte buffer
-const v = new Uint8Array(new ArrayBuffer(4), 0, 100)
-println(v.get(50))
+// A view can't reach past its buffer: the runtime trusts views' lengths (a `RangeError`, #363).
+// expect: RangeError: Uint8Array of 100 elements from byte 0 overruns its 4-byte buffer
+try {
+  const v = new Uint8Array(new ArrayBuffer(4), 0, 100)
+  println(v.get(50))
+} catch (e: RangeError) {
+  println(`RangeError: ${e.message}`)
+}
