@@ -1,5 +1,5 @@
 {
-  "version": "0.10.2",
+  "version": "0.13.0",
   "types": {
     "AbortController": "core#AbortController",
     "AbortError": "core#AbortError",
