@@ -765,14 +765,14 @@
               "name": "isArray",
               "kind": "method",
               "signature": "public static isArray<T>(x: T): bool",
-              "doc": "<p>Whether <code>x</code> is an array: true for a <code>T[]</code>, and for a union or nullable value that holds one\nat run time. (Its static type decides, so it's false for an <code>unknown</code>: test that with\n<code>x is T[]</code>.)</p>\n",
+              "doc": "<p>Whether <code>x</code> is an array: true for a <code>T[]</code>, and for a union, nullable or <code>unknown</code> value\nthat holds one at run time.</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const a: string | string[] = [\"x\"]\nprintln(Array.isArray(a))     // true\nprintln(Array.isArray(\"x\"))   // false"
                 }
               ],
-              "source": "core/array.pi:954",
+              "source": "core/array.pi:953",
               "members": []
             }
           ]
