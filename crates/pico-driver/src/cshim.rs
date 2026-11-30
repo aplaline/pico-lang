@@ -88,6 +88,77 @@ pub fn source(p: &Program) -> Option<String> {
             }
         );
     }
+    // Exports passing structs by value (#76): the C function of the export's name, calling the
+    // wrapper (`__pico_export_<name>`) with pointers.
+    for e in p
+        .exports
+        .iter()
+        .filter(|e| e.abi == pico_sema::hir::ExportAbi::C && pico_codegen::export_takes_struct(e))
+    {
+        for t in e.params.iter().map(|(_, t)| t).chain([&e.ret]) {
+            collect(p, t, &mut structs);
+        }
+        let by_out = matches!(e.ret, Ty::Struct(..));
+        let mut wrap_params = Vec::new();
+        let mut args = Vec::new();
+        if by_out {
+            wrap_params.push(format!("{} *out", c_type(&e.ret, false)));
+            args.push("&out".to_string());
+        }
+        let mut params = Vec::new();
+        for (i, (_, t)) in e.params.iter().enumerate() {
+            let ct = if *t == Ty::Str {
+                "const char *".to_string()
+            } else {
+                c_type(t, false)
+            };
+            params.push(format!("{ct} a{i}"));
+            if matches!(t, Ty::Struct(..)) {
+                wrap_params.push(format!("{ct} *a{i}"));
+                args.push(format!("&a{i}"));
+            } else {
+                wrap_params.push(format!("{ct} a{i}"));
+                args.push(format!("a{i}"));
+            }
+        }
+        let ret = if e.ret == Ty::Str {
+            "char *".to_string()
+        } else {
+            c_type(&e.ret, false)
+        };
+        let wrap_ret = if by_out {
+            "void".to_string()
+        } else {
+            ret.clone()
+        };
+        let list = |v: &[String]| {
+            if v.is_empty() {
+                "void".to_string()
+            } else {
+                v.join(", ")
+            }
+        };
+        let _ = writeln!(
+            fns,
+            "{wrap_ret} __pico_export_{}({});",
+            e.name,
+            list(&wrap_params)
+        );
+        let call = format!("__pico_export_{}({})", e.name, args.join(", "));
+        let body = if by_out {
+            format!("{ret} out; {call}; return out;")
+        } else if e.ret == Ty::Void {
+            format!("{call};")
+        } else {
+            format!("return {call};")
+        };
+        let _ = writeln!(
+            fns,
+            "__attribute__((visibility(\"default\"))) {ret} {}({}) {{ {body} }}",
+            e.name,
+            list(&params)
+        );
+    }
     if fns.is_empty() {
         return None;
     }
@@ -176,6 +247,12 @@ pub fn compile(src: &str, target: Target, out: &Path) -> Result<(), String> {
     }
     // (No tail calls: a struct passed `byval` is a copy in the shim's frame, which a tail call
     // would pop before the callee reads it; wasm, with its tail-call feature, did that.)
+    // (`-fPIC`, not clang's default `-fPIE` on Linux: the bitcode joins the program's module,
+    // and a "PIE Level" flag there lets LLVM use local-exec TLS, which a shared library can't
+    // have, #76. On wasm there's no PIC.)
+    if target.arch != crate::target::Arch::Wasm32 {
+        cmd.args(["-fPIC", "-fno-pie"]);
+    }
     cmd.args([
         "-O1",
         "-fno-optimize-sibling-calls",

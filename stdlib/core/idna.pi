@@ -1,0 +1,511 @@
+// IDNA for URL hosts (#66): UTS #46 processing as the WHATWG URL Standard asks for it
+// (non-transitional, CheckBidi and CheckJoiners, no CheckHyphens, no STD3 rules, no DNS length
+// check), with NFC and Punycode, over `<core>/data/idna.txt` (Unicode 16.0, read once, on first
+// use, by programs that parse a non-ASCII host).
+
+/// The data, read from the embedded file on first use.
+class __IdnaData {
+  public mapLo: int[] = []
+  public mapHi: int[] = []
+  /// 0 valid, 1 ignored, 2 mapped, 3 disallowed.
+  public mapSt: int[] = []
+  public maps: int[][] = []
+  public decomp: Map<int, int[]> = new Map<int, int[]>()
+  /// `a * 0x110000 + b` → the primary composite of `a` and `b`.
+  public compose: Map<int, int> = new Map<int, int>()
+  public cccLo: int[] = []
+  public cccHi: int[] = []
+  public cccV: int[] = []
+  public bidiLo: int[] = []
+  public bidiHi: int[] = []
+  public bidiV: string[] = []
+  public joinLo: int[] = []
+  public joinHi: int[] = []
+  public joinV: string[] = []
+
+  constructor() {}
+}
+
+let __idnaCache: __IdnaData? = null
+
+function __b36(t: string): int { return int.parse(t, 36) ?? 0 }
+
+/// `gap.length-1.value` runs into `lo`, `hi` and the values.
+function __idnaRuns(text: string, lo: int[], hi: int[], vals: string[]): void {
+  let prev = -1
+  for (const t of text.split(" ")) {
+    if (t.length == 0) continue
+    const f = t.split(".")
+    const a = prev + 1 + __b36(f[0])
+    const b = a + __b36(f[1])
+    lo.push(a)
+    hi.push(b)
+    vals.push(f[2])
+    prev = b
+  }
+}
+
+function __idna(): __IdnaData {
+  const known = __idnaCache
+  if (known != null) return known
+  const d = new __IdnaData()
+  const text = comptime comptime.readFile("<core>/data/idna.txt")
+  let excluded = new Set<int>()
+  let pairs: int[][] = []
+  for (const line of text.split("\n")) {
+    if (line.length == 0 || line.startsWith("#")) continue
+    const tab = line.indexOf("\t")
+    const tag = line.slice(0, tab)
+    const body = line.slice(tab + 1)
+    if (tag == "M") {
+      let prev = -1
+      for (const t of body.split(" ")) {
+        const f = t.split(".")
+        const a = prev + 1 + __b36(f[0])
+        const b = a + __b36(f[1])
+        d.mapLo.push(a)
+        d.mapHi.push(b)
+        d.mapSt.push(if (f[2] == "v") 0 else if (f[2] == "i") 1 else if (f[2] == "m") 2 else 3)
+        const m: int[] = []
+        if (f.length > 3) {
+          for (const x of f[3].split(",")) m.push(__b36(x))
+        }
+        d.maps.push(m)
+        prev = b
+      }
+    } else if (tag == "D") {
+      let cp = 0
+      for (const t of body.split(" ")) {
+        const dot = t.indexOf(".")
+        cp += __b36(t.slice(0, dot))
+        const parts: int[] = []
+        for (const x of t.slice(dot + 1).split(",")) parts.push(__b36(x))
+        d.decomp.set(cp, parts)
+        if (parts.length == 2) pairs.push([cp, parts[0], parts[1]])
+      }
+    } else if (tag == "X") {
+      let cp = 0
+      for (const t of body.split(" ")) {
+        cp += __b36(t)
+        excluded.add(cp)
+      }
+    } else if (tag == "C") {
+      const vals: string[] = []
+      __idnaRuns(body, d.cccLo, d.cccHi, vals)
+      for (const v of vals) d.cccV.push(__b36(v))
+    } else if (tag == "B") {
+      __idnaRuns(body, d.bidiLo, d.bidiHi, d.bidiV)
+    } else if (tag == "J") {
+      __idnaRuns(body, d.joinLo, d.joinHi, d.joinV)
+    }
+  }
+  for (const p of pairs) {
+    if (!excluded.has(p[0])) d.compose.set(p[1] * 0x110000 + p[2], p[0])
+  }
+  __idnaCache = d
+  return d
+}
+
+/// The index of the range in `lo`/`hi` holding `c`, or -1.
+function __idnaFind(lo: int[], hi: int[], c: int): int {
+  let a = 0
+  let b = lo.length - 1
+  while (a <= b) {
+    const mid = (a + b) / 2
+    if (c < lo[mid]) {
+      b = mid - 1
+    } else if (c > hi[mid]) {
+      a = mid + 1
+    } else {
+      return mid
+    }
+  }
+  return -1
+}
+
+function __idnaCcc(c: int): int {
+  const d = __idna()
+  const i = __idnaFind(d.cccLo, d.cccHi, c)
+  return if (i < 0) 0 else d.cccV[i]
+}
+
+function __idnaBidi(c: int): string {
+  const d = __idna()
+  const i = __idnaFind(d.bidiLo, d.bidiHi, c)
+  return if (i < 0) "L" else d.bidiV[i]
+}
+
+function __idnaJoin(c: int): string {
+  const d = __idna()
+  const i = __idnaFind(d.joinLo, d.joinHi, c)
+  return if (i < 0) "U" else d.joinV[i]
+}
+
+/// Code point `c`'s status (0 valid, 1 ignored, 2 mapped, 3 disallowed) and the range's index.
+function __idnaStatus(c: int): int[] {
+  const d = __idna()
+  const i = __idnaFind(d.mapLo, d.mapHi, c)
+  return if (i < 0) [3, -1] else [d.mapSt[i], i]
+}
+
+// ---- NFC ----
+
+function __nfcDecompose(c: int, out: int[]): void {
+  // Hangul syllables decompose by arithmetic.
+  if (c >= 0xAC00 && c < 0xAC00 + 11172) {
+    const s = c - 0xAC00
+    out.push(0x1100 + s / 588)
+    out.push(0x1161 + (s % 588) / 28)
+    const t = s % 28
+    if (t != 0) out.push(0x11A7 + t)
+    return
+  }
+  const d = __idna().decomp.get(c)
+  if (d == null) {
+    out.push(c)
+    return
+  }
+  for (const x of d) __nfcDecompose(x, out)
+}
+
+/// `cps` in Normalization Form C.
+function __nfc(cps: int[]): int[] {
+  const dec: int[] = []
+  for (const c of cps) __nfcDecompose(c, dec)
+  // Canonical ordering: marks in a run sorted by combining class (stably).
+  const cc: int[] = []
+  for (const c of dec) cc.push(__idnaCcc(c))
+  for (let i = 1; i < dec.length; i++) {
+    let j = i
+    while (j > 0 && cc[j] != 0 && cc[j - 1] > cc[j]) {
+      const t = dec[j]
+      dec[j] = dec[j - 1]
+      dec[j - 1] = t
+      const u = cc[j]
+      cc[j] = cc[j - 1]
+      cc[j - 1] = u
+      j -= 1
+    }
+  }
+  // Canonical composition (UAX #15): a mark joins the last starter unless something between
+  // them blocks it (a class 0, or one as high).
+  if (dec.length == 0) return dec
+  const out: int[] = [dec[0]]
+  let starterPos = 0
+  let lastClass = if (cc[0] == 0) 0 else 256
+  for (let i = 1; i < dec.length; i++) {
+    const c = dec[i]
+    const k = cc[i]
+    const composite = __nfcPair(out[starterPos], c)
+    if (composite >= 0 && (lastClass < k || lastClass == 0)) {
+      out[starterPos] = composite
+      continue
+    }
+    if (k == 0) starterPos = out.length
+    lastClass = k
+    out.push(c)
+  }
+  return out
+}
+
+/// The primary composite of `a` and `b` (Hangul by arithmetic), or -1.
+function __nfcPair(a: int, b: int): int {
+  if (a >= 0x1100 && a < 0x1100 + 19 && b >= 0x1161 && b < 0x1161 + 21) {
+    return 0xAC00 + ((a - 0x1100) * 21 + (b - 0x1161)) * 28
+  }
+  if (a >= 0xAC00 && a < 0xAC00 + 11172 && (
+    a - 0xAC00
+  ) % 28 == 0 && b > 0x11A7 && b < 0x11A7 + 28) {
+    return a + (b - 0x11A7)
+  }
+  return __idna().compose.get(a * 0x110000 + b) ?? -1
+}
+
+// ---- Punycode (RFC 3492) ----
+
+function __punyAdapt(delta0: int, numPoints: int, first: bool): int {
+  let delta = if (first) delta0 / 700 else delta0 / 2
+  delta += delta / numPoints
+  let k = 0
+  while (delta > 455) {
+    delta = delta / 35
+    k += 36
+  }
+  return k + (36 * delta) / (delta + 38)
+}
+
+function __punyDigit(d: int): int { return if (d < 26) d + 97 else d + 22 }
+
+/// `cps` as Punycode (`null` on overflow).
+function __punyEncode(cps: int[]): string? {
+  let out = ""
+  let b = 0
+  for (const c of cps) {
+    if (c < 0x80) {
+      out = out + `${(c as u32) as char}`
+      b += 1
+    }
+  }
+  let h = b
+  if (b > 0) out = out + "-"
+  let n = 128
+  let delta = 0
+  let bias = 72
+  while (h < cps.length) {
+    let m = 0x7FFFFFFF
+    for (const c of cps) {
+      if (c >= n && c < m) m = c
+    }
+    delta += (m - n) * (h + 1)
+    if (delta > 0x7FFFFFFF) return null
+    n = m
+    for (const c of cps) {
+      if (c < n) delta += 1
+      if (c == n) {
+        let q = delta
+        let k = 36
+        loop {
+          const t = if (k <= bias) 1 else if (k >= bias + 26) 26 else k - bias
+          if (q < t) break
+          out = out + `${(__punyDigit(t + (q - t) % (36 - t)) as u32) as char}`
+          q = (q - t) / (36 - t)
+          k += 36
+        }
+        out = out + `${(__punyDigit(q) as u32) as char}`
+        bias = __punyAdapt(delta, h + 1, h == b)
+        delta = 0
+        h += 1
+      }
+    }
+    delta += 1
+    n += 1
+  }
+  return out
+}
+
+/// Punycode `s` decoded (`null` when it isn't valid Punycode).
+function __punyDecode(s: string): int[]? {
+  const input: int[] = []
+  for (const c of s) input.push((c as u32) as int)
+  const out: int[] = []
+  let last = -1
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] == 45) last = i
+  }
+  for (let i = 0; i < last; i++) {
+    if (input[i] >= 0x80) return null
+    out.push(input[i])
+  }
+  let n = 128
+  let i = 0
+  let bias = 72
+  let pos = if (last >= 0) last + 1 else 0
+  while (pos < input.length) {
+    const old = i
+    let w = 1
+    let k = 36
+    loop {
+      if (pos >= input.length) return null
+      const c = input[pos]
+      pos += 1
+      const digit = if (c >= 48 && c <= 57) c - 22 else if (c >= 65 && c <= 90) c - 65 else if (c >= 97 && c <= 122) c - 97 else -1
+      if (digit < 0) return null
+      i += digit * w
+      if (i > 0x7FFFFFFF) return null
+      const t = if (k <= bias) 1 else if (k >= bias + 26) 26 else k - bias
+      if (digit < t) break
+      w = w * (36 - t)
+      if (w > 0x7FFFFFFF) return null
+      k += 36
+    }
+    bias = __punyAdapt(i - old, out.length + 1, old == 0)
+    n += i / (out.length + 1)
+    if (n > 0x10FFFF) return null
+    i = i % (out.length + 1)
+    out.splice(i, 0, n)
+    i += 1
+  }
+  return out
+}
+
+// ---- UTS #46 ----
+
+function __idnaIsMark(c: int): bool { return __uniClass("gc:M").has(c) }
+
+/// Whether `label` meets UTS #46's validity criteria (#66) the way URLs use them.
+function __idnaValidLabel(label: int[], bidiDomain: bool): bool {
+  if (label.length == 0) return true
+  // NFC.
+  const n = __nfc(label)
+  if (n.length != label.length) return false
+  for (let i = 0; i < n.length; i++) {
+    if (n[i] != label[i]) return false
+  }
+  // Without CheckHyphens, a label still can't start with "xn--".
+  if (label.length >= 4 && label[0] == 120 && label[1] == 110 && label[2] == 45 && label[
+    3
+  ] == 45) return false
+  if (__idnaIsMark(label[0])) return false
+  for (const c of label) {
+    if (c == 46) return false
+    if (__idnaStatus(c)[0] != 0) return false
+  }
+  // CheckJoiners (RFC 5892 appendix A.1, A.2).
+  for (let i = 0; i < label.length; i++) {
+    const c = label[i]
+    if (c != 0x200C && c != 0x200D) continue
+    if (i > 0 && __idnaCcc(label[i - 1]) == 9) continue
+    if (c == 0x200D) return false
+    let j = i - 1
+    while (j >= 0 && __idnaJoin(label[j]) == "T") j -= 1
+    if (j < 0 || (__idnaJoin(label[j]) != "L" && __idnaJoin(label[j]) != "D")) return false
+    let k = i + 1
+    while (k < label.length && __idnaJoin(label[k]) == "T") k += 1
+    if (k >= label.length || (
+      __idnaJoin(label[k]) != "R" && __idnaJoin(label[k]) != "D"
+    )) return false
+  }
+  // CheckBidi (RFC 5893), in a domain with right-to-left labels.
+  if (bidiDomain) {
+    const first = __idnaBidi(label[0])
+    if (first != "L" && first != "R" && first != "AL") return false
+    const rtl = first != "L"
+    let end = label.length - 1
+    while (end > 0 && __idnaBidi(label[end]) == "NSM") end -= 1
+    const last = __idnaBidi(label[end])
+    let en = false
+    let an = false
+    for (const c of label) {
+      const b = __idnaBidi(c)
+      if (rtl) {
+        if (!(
+          b == "R" || b == "AL" || b == "AN" || b == "EN" || b == "ES" || b == "CS" || b == "ET" || b == "ON" || b == "BN" || b == "NSM"
+        )) return false
+        if (b == "EN") en = true
+        if (b == "AN") an = true
+      } else if (!(
+        b == "L" || b == "EN" || b == "ES" || b == "CS" || b == "ET" || b == "ON" || b == "BN" || b == "NSM"
+      )) {
+        return false
+      }
+    }
+    if (rtl) {
+      if (!(last == "R" || last == "AL" || last == "EN" || last == "AN")) return false
+      if (en && an) return false
+    } else if (!(last == "L" || last == "EN")) {
+      return false
+    }
+  }
+  return true
+}
+
+/// The WHATWG URL Standard's "domain to ASCII" (beStrict false, #66): `domain` mapped,
+/// normalized, checked and Punycode-encoded per UTS #46, or `null` on failure.
+function __domainToAscii(domain: string): string? {
+  // (The fast path: ASCII without "xn--" labels is only lowercased.)
+  let ascii = true
+  for (const c of domain) {
+    if ((c as u32) >= 0x80) {
+      ascii = false
+      break
+    }
+  }
+  if (ascii) {
+    const lower = domain.toLowerCase()
+    let puny = false
+    for (const l of lower.split(".")) {
+      if (l.startsWith("xn--")) puny = true
+    }
+    if (!puny) return lower
+  }
+  // Map.
+  let failed = false
+  const mapped: int[] = []
+  const d = __idna()
+  for (const ch of domain) {
+    const c = (ch as u32) as int
+    const s = __idnaStatus(c)
+    if (s[0] == 0) {
+      mapped.push(c)
+    } else if (s[0] == 2) {
+      for (const m of d.maps[s[1]]) mapped.push(m)
+    } else if (s[0] == 3) {
+      failed = true
+      mapped.push(c)
+    }
+  }
+  // Normalize, split, decode and check.
+  const norm = __nfc(mapped)
+  const labels: int[][] = [[]]
+  for (const c of norm) {
+    if (c == 46) labels.push([]) else labels[labels.length - 1].push(c)
+  }
+  const decoded: int[][] = []
+  for (const l of labels) {
+    if (l.length >= 4 && l[0] == 120 && l[1] == 110 && l[2] == 45 && l[3] == 45) {
+      let text = ""
+      for (const c of l.slice(4)) {
+        if (c >= 0x80) failed = true
+        text = text + `${(c as u32) as char}`
+      }
+      const p = __punyDecode(text)
+      if (p == null || p.length == 0) {
+        failed = true
+        decoded.push(l)
+      } else {
+        // (A decoded label must be all non-ASCII-safe text: checked as a label below.)
+        let allAscii = true
+        for (const c of p) {
+          if (c >= 0x80) allAscii = false
+        }
+        if (allAscii) failed = true
+        decoded.push(p)
+      }
+    } else {
+      decoded.push(l)
+    }
+  }
+  let bidiDomain = false
+  for (const l of decoded) {
+    for (const c of l) {
+      const b = __idnaBidi(c)
+      if (b == "R" || b == "AL" || b == "AN") bidiDomain = true
+    }
+  }
+  for (let i = 0; i < decoded.length; i++) {
+    const l = decoded[i]
+    const wasPuny = labels[i].length >= 4 && labels[i][0] == 120 && labels[i][1] == 110 && labels[
+      i
+    ][
+      2
+    ] == 45 && labels[
+      i
+    ][
+      3
+    ] == 45
+    if (!__idnaValidLabel(l, bidiDomain)) {
+      // (A Punycode label's decoded text gets the checks; it can't start with "xn--" itself.)
+      failed = true
+    }
+    if (wasPuny && l.length == 0) failed = true
+  }
+  if (failed) return null
+  // To ASCII.
+  let out = ""
+  for (let i = 0; i < decoded.length; i++) {
+    if (i > 0) out = out + "."
+    const l = decoded[i]
+    let plain = true
+    for (const c of l) {
+      if (c >= 0x80) plain = false
+    }
+    if (plain) {
+      for (const c of l) out = out + `${(c as u32) as char}`
+    } else {
+      const p = __punyEncode(l)
+      if (p == null) return null
+      out = out + "xn--" + p
+    }
+  }
+  return out
+}

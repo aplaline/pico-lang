@@ -2240,7 +2240,7 @@ static void sock_close(int64_t s) { close((int)s); }
 static void sock_private(int64_t s) { fcntl((int)s, F_SETFD, FD_CLOEXEC); }
 #endif
 
-#if defined(__wasi__)
+#if defined(__wasi__) && !defined(PICO_BROWSER)
 /* ---- sockets on WASI preview 2 (P8.5c, decision 257) ----
  * Sockets are `wasi:sockets` resources behind ids from SOCK_BASE (so they're never taken for
  * file descriptors), driven through wit-bindgen's bindings (`runtime/wasi/imports.h`). There
@@ -3236,6 +3236,53 @@ static int64_t net_control(int64_t op, int64_t a, int64_t b) {
     return 0;
 }
 
+#elif defined(PICO_BROWSER)
+/* ---- no sockets in the browser (#77) ----
+ * A browser build leaves `wasi:sockets` out (the module doesn't import it): socket jobs fail
+ * with ENOTSUP, and the loop's wait is only a sleep (the glue drives it from browser timers). */
+static void net_submit(Job *j) {
+    errno = ENOTSUP;
+    fail(j);
+    finish(j);
+}
+
+static int64_t net_control(int64_t op, int64_t a, int64_t b) {
+    (void)op;
+    (void)a;
+    (void)b;
+    return -1;
+}
+
+void pico_wasi_poll(int64_t ms) {
+    if (ms > 0) {
+        struct timespec t = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000};
+        nanosleep(&t, NULL);
+    }
+}
+
+ptrdiff_t pico_wasi_send(int fd, const unsigned char *buf, size_t len) {
+    (void)fd;
+    (void)buf;
+    (void)len;
+    errno = ENOTSUP;
+    return -1;
+}
+
+ptrdiff_t pico_wasi_recv(int fd, unsigned char *buf, size_t len) {
+    (void)fd;
+    (void)buf;
+    (void)len;
+    errno = ENOTSUP;
+    return -1;
+}
+
+void pico_wasi_wait(int fd, int write) {
+    (void)fd;
+    (void)write;
+}
+#endif
+
+#if defined(__wasi__)
 extern int pico_argc;
 extern char **pico_argv;
 extern char **environ;
@@ -5329,12 +5376,19 @@ JS_IMPORT(error) int32_t js_error(void);
 JS_IMPORT(func) int32_t js_func(int32_t id);
 JS_IMPORT(module) int32_t js_module(const char *s, int32_t n);
 JS_IMPORT(equals) int32_t js_equals(int32_t a, int32_t b);
+/* `@export("js")` (#77): an exception for the calling JavaScript code (its type's name and
+ * message), and an async export's promise settled (1: with JSON text, 0: with an error). */
+JS_IMPORT(fail) void js_fail(const char *s, int32_t n, const char *t, int32_t m);
+JS_IMPORT(settle) void js_settle(int32_t id, int32_t ok, const char *s, int32_t n, const char *t, int32_t m);
 
 static int64_t js_text_job(Queue *q, int32_t h);
 
-static int64_t js_op(Queue *q, int64_t op, int64_t a, int64_t b, int64_t c, const PicoStr *s) {
+static int64_t js_op(Queue *q, int64_t op, int64_t a, int64_t b, int64_t c, const PicoStr *s,
+                     const PicoStr *t) {
     const char *sp = s ? s->data : "";
     int32_t sn = s ? (int32_t)s->byte_len : 0;
+    const char *tp = t ? t->data : "";
+    int32_t tn = t ? (int32_t)t->byte_len : 0;
     /* What pico printed comes before what JavaScript code prints. */
     if (op <= 154) fflush(stdout);
     switch (op) {
@@ -5366,6 +5420,9 @@ static int64_t js_op(Queue *q, int64_t op, int64_t a, int64_t b, int64_t c, cons
     case 165: return js_error();
     case 166: return js_func((int32_t)a);
     case 168: return js_module(sp, sn);
+    case 145: js_fail(sp, sn, tp, tn); return 0;
+    case 146: js_settle((int32_t)a, 1, sp, sn, "", 0); return 0;
+    case 147: js_settle((int32_t)a, 0, sp, sn, tp, tn); return 0;
     default: return js_equals((int32_t)a, (int32_t)b); /* 167 */
     }
 }
@@ -5523,8 +5580,9 @@ int64_t pico_io(int64_t op, int64_t a, int64_t b, int64_t c, const PicoStr *s, c
     case 150: case 151: case 152: case 153: case 154: case 155: case 156: case 157:
     case 158: case 159: case 160: case 161: case 162: case 163: case 164: case 165:
     case 166: case 167: case 168:
+    case 145: case 146: case 147: /* `@export("js")` (#77) */
 #if defined(PICO_BROWSER)
-        return js_op(q, op, a, b, c, s);
+        return js_op(q, op, a, b, c, s, t);
 #else
         return -3;
 #endif

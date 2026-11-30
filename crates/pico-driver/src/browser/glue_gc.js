@@ -7,6 +7,8 @@
 // Under Node.js, `node __PICO_BASE__.js` runs the program and exits with its exit code.
 
 const WASM = new URL("./__PICO_WASM__", import.meta.url);
+/** `std/crypto`'s companion module (#78: Mbed TLS on linear memory), or `null`. */
+const CRYPTO = __PICO_CRYPTO__;
 const FILE = __PICO_FILE__;
 const isNode = typeof process === "object" && !!process?.versions?.node;
 
@@ -73,8 +75,55 @@ async function sinks(options) {
   return { out: make(1, options.stdout), err: make(2, options.stderr) };
 }
 
+/** The crypto companion's instance: its few WASI calls (random bytes, the clock) answered
+ * here. */
+async function cryptoInstance(source) {
+  const module = await compile(source ?? new URL(CRYPTO, import.meta.url));
+  let memory;
+  const wasi = {
+    random_get(p, n) {
+      const b = new Uint8Array(memory.buffer, p, n);
+      for (let off = 0; off < n; off += 65536) crypto.getRandomValues(b.subarray(off, Math.min(n, off + 65536)));
+      return 0;
+    },
+    clock_time_get(id, precision, p) {
+      const ns = id === 0 ? BigInt(Date.now()) * 1000000n : BigInt(Math.round(performance.now() * 1e6));
+      new DataView(memory.buffer).setBigUint64(p, ns, true);
+      return 0;
+    },
+    proc_exit(code) {
+      throw new Error(`the crypto module exited (${code})`);
+    },
+    // (wasi-libc's start-up asks for preopened directories, arguments and environment.)
+    fd_prestat_get: () => 8, // EBADF: none
+    args_sizes_get(c, s) {
+      const v = new DataView(memory.buffer);
+      v.setUint32(c, 0, true);
+      v.setUint32(s, 0, true);
+      return 0;
+    },
+    environ_sizes_get(c, s) {
+      const v = new DataView(memory.buffer);
+      v.setUint32(c, 0, true);
+      v.setUint32(s, 0, true);
+      return 0;
+    },
+  };
+  const imports = {};
+  for (const imp of WebAssembly.Module.imports(module)) {
+    if (imp.kind !== "function") continue;
+    const ns = (imports[imp.module] ??= {});
+    ns[imp.name] = (imp.module === "wasi_snapshot_preview1" && wasi[imp.name]) || (() => 52); // ENOSYS
+  }
+  const instance = await WebAssembly.instantiate(module, imports);
+  memory = instance.exports.memory;
+  return instance.exports;
+}
+
 export default async function init(options = {}) {
   const module = await compile(options.module);
+  const cx = CRYPTO ? await cryptoInstance(options.cryptoModule) : null;
+  let cryptoErr = 0n;
   const { out, err } = await sinks(options);
   const enc = new TextEncoder();
   const dec = new TextDecoder();
@@ -243,6 +292,80 @@ export default async function init(options = {}) {
   const values = [undefined, null, globalThis];
   const freeSlots = [];
   let lastError = null;
+  /** `@export("js")` (#77): the exception an export threw (thrown once it returns), and the
+   * JavaScript promises of async exports' calls, by id. */
+  let thrown = null;
+  const promises = new Map();
+  let nextPromise = 1;
+  const jsError = (name, message) => {
+    const e = new Error(message);
+    e.name = name;
+    return e;
+  };
+  /** Throws what the export just called threw (outside `enter`, where an exception would
+   * end the program). */
+  const rethrow = () => {
+    if (thrown) {
+      const e = thrown;
+      thrown = null;
+      throw e;
+    }
+  };
+  /** An async export's call that threw before starting (a bad argument): a rejected promise. */
+  const rejected = (id) => {
+    promises.delete(id);
+    const e = thrown;
+    thrown = null;
+    return Promise.reject(e);
+  };
+  /** A promise for an async export's call, and its id. */
+  const promised = () => {
+    const id = nextPromise++;
+    const p = new Promise((resolve, reject) => promises.set(id, { resolve, reject }));
+    return [id, p];
+  };
+  /** The pico promise of call `id`, held until it settles; `value` reads what it was
+   * fulfilled with (`null`: `void`). */
+  const holdPromise = (id, h, value) => {
+    const w = promises.get(id);
+    if (!w) return;
+    w.h = h;
+    w.value = value;
+    
+  };
+  /** Settles call `id`'s promise: with the pico promise's value (read once the code that
+   * settled it has returned), or with its error. */
+  const settle = (id, ok, s, t) => {
+    const w = promises.get(id);
+    promises.delete(id);
+    if (!w) return;
+    queueMicrotask(() => {
+      try {
+        if (ok) w.resolve(w.value ? w.value(w.h) : undefined);
+        else w.reject(jsError(s, t));
+      } catch (e) {
+        w.reject(e);
+      } finally {
+        w.h = null;
+      }
+    });
+  };
+  /** A `char`: a one-character string. */
+  const chr = (s) => {
+    if (typeof s !== "string" || [...s].length !== 1) {
+      throw new ArgError(`expected a one-character string, got ${typeof s === "string" ? JSON.stringify(s) : typeof s}`);
+    }
+    return s.codePointAt(0);
+  };
+  /** An enum's JavaScript form: a unit variant's name, or `{ Name: { field: … } }`. */
+  const enumParts = (v, name) => {
+    if (typeof v === "string") return [v, {}];
+    if (typeof v === "object" && v !== null) {
+      const keys = Object.keys(v);
+      if (keys.length === 1) return [keys[0], v[keys[0]] ?? {}];
+    }
+    throw new ArgError(`expected a ${name} (a variant's name, or { Variant: { … } })`);
+  };
   const put = (v) => {
     if (v === undefined) return 0;
     if (v === null) return 1;
@@ -335,6 +458,15 @@ export default async function init(options = {}) {
         return put((...args) => callback(a, args));
       case 168:
         return put(jsModules[str(s)]);
+      case 145:
+        thrown = jsError(str(s), str(t));
+        return 0;
+      case 146:
+        settle(a, true, str(s), "");
+        return 0;
+      case 147:
+        settle(a, false, str(s), str(t));
+        return 0;
       default: // 167
         return val(a) === val(b) ? 1 : 0;
     }
@@ -348,8 +480,59 @@ export default async function init(options = {}) {
     });
   }
 
+  /** Weak references (#78): an ephemeron's value lives in `ephemerons` under its key, so it's
+   * held only while the key is (a value that refers to its key doesn't keep it). */
+  const ephemerons = new WeakMap();
+  const weakNew = (x) => (x === null || x === undefined ? null : new WeakRef(x));
+  const weakGet = (w) => (w instanceof WeakRef ? (w.deref() ?? null) : (w ?? null));
   const pico = {
     ...fmtSpec,
+    weak_new: weakNew,
+    weak_get: weakGet,
+    eph_new(w, v) {
+      const k = weakGet(w);
+      const token = { w };
+      if (k !== null && typeof k === "object") {
+        let m = ephemerons.get(k);
+        if (!m) ephemerons.set(k, (m = new WeakMap()));
+        m.set(token, v);
+      }
+      return token;
+    },
+    eph_get(token) {
+      if (!token) return null;
+      const k = weakGet(token.w);
+      if (k === null) return null;
+      const v = ephemerons.get(k)?.get(token);
+      return v === undefined ? null : v;
+    },
+    gc_collect: () => globalThis.gc?.(),
+    /** A `std/crypto` operation in the companion module: the bytes in, the result out. */
+    crypto_op(op, arr, n) {
+      if (!cx) throw new Error("std/crypto: the crypto module wasn't built");
+      const p = cx.malloc(Math.max(n, 1));
+      const cell = cx.malloc(8);
+      new DataView(cx.memory.buffer).setBigUint64(cell, 0n, true);
+      let b = new Uint8Array(cx.memory.buffer, p, n);
+      for (let i = 0; i < n; i++) b[i] = ex.str_byte(arr, i);
+      const e = cx.pico_crypto_op(op, p, n, cell, cell + 4);
+      cx.free(p);
+      const v = new DataView(cx.memory.buffer);
+      const out = v.getUint32(cell, true);
+      const len = v.getUint32(cell + 4, true);
+      cx.free(cell);
+      if (e !== 0n) {
+        cryptoErr = e;
+        if (out) cx.free(out);
+        return null;
+      }
+      b = new Uint8Array(cx.memory.buffer, out, len);
+      const r = ex.str_new(len);
+      for (let i = 0; i < len; i++) ex.str_put(r, i, b[i]);
+      if (out) cx.free(out);
+      return r;
+    },
+    crypto_err: () => cryptoErr,
     js_op: (op, a, b, c, s, t) => BigInt(jsOp(op, Number(a), Number(b), Number(c), s, t)),
     js_text: (h) => mk(String(val(Number(h)))),
     print_str: (r) => out.put(str(r)),
@@ -478,7 +661,9 @@ export default async function init(options = {}) {
     } catch (e) {
       depth--;
       flush();
-      if (e instanceof ArgError) throw new TypeError(e.message);
+      // (A bad argument is a TypeError for the outermost caller; an array's element is
+      // converted in a nested call, #77.)
+      if (e instanceof ArgError) throw depth > 0 ? e : new TypeError(e.message);
       if (depth > 0) throw e; // (the outermost call ends the program)
       finished = true;
       if (timer !== null) clearTimeout(timer);
@@ -524,8 +709,15 @@ export default async function init(options = {}) {
   const app = { instance, done };
 
   // ---- @export("js") functions (generated)
-  const i64 = (x) => BigInt.asIntN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(x)));
-  const u64 = (x) => BigInt.asUintN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(x)));
+  /** A number argument (or element), checked. */
+  const num = (x) => {
+    if (typeof x !== "number" && typeof x !== "bigint") {
+      throw new ArgError(`expected a number, got ${x === null ? "null" : typeof x}`);
+    }
+    return Number(x);
+  };
+  const i64 = (x) => BigInt.asIntN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(num(x))));
+  const u64 = (x) => BigInt.asUintN(64, typeof x === "bigint" ? x : BigInt(Math.trunc(num(x))));
   const mkStr = (s) => {
     if (typeof s !== "string") throw new ArgError(`expected a string, got ${typeof s}`);
     return mk(s);
@@ -547,13 +739,118 @@ export default async function init(options = {}) {
     if (h.__ref === null) throw new ArgError(`this ${cls.name} was freed`);
     return h.__ref;
   };
-  /** Calls an export, then runs what it queued (microtasks, due timers). */
-  const call = (f) =>
-    enter(() => {
-      const r = f();
-      if (depth === 1) ex.resume();
-      return r;
+  /** A handle class's getter or setter (#77), next to its other half. */
+  const accessor = (cls, name, kind, f) => {
+    const d = Object.getOwnPropertyDescriptor(cls.prototype, name) ?? { configurable: true };
+    d[kind] = f;
+    Object.defineProperty(cls.prototype, name, d);
+  };
+  // ---- Arrays shared with JavaScript (#77): a pico array is a live Array-like proxy (the same
+  // proxy each time it crosses); a plain array passed in is copied in, then written back when
+  // the call returns. Its element type's operations (`arrayType`) convert each element.
+  const arrayOf = new WeakMap(); // proxy → { t, h }
+  const arrayIndex = (k) => {
+    if (typeof k !== "string") return -1;
+    const n = Number(k);
+    return Number.isInteger(n) && n >= 0 && String(n) === k ? n : -1;
+  };
+  function arrOut(t, h) {
+    const old = t.live.get(h)?.deref();
+    if (old) return old;
+    const handler = {
+      get(target, k, recv) {
+        const i = arrayIndex(k);
+        if (i >= 0) return i < t.len(h) ? t.get(h, i) : undefined;
+        if (k === "length") return t.len(h);
+        return Reflect.get(target, k, recv);
+      },
+      set(target, k, v, recv) {
+        const i = arrayIndex(k);
+        if (i >= 0) {
+          const n = t.len(h);
+          if (i < n) t.set(h, i, v);
+          else if (i === n) t.push(h, v);
+          else throw new RangeError(`a pico array has no holes: index ${i} of ${n} elements`);
+          return true;
+        }
+        if (k === "length") {
+          const n = t.len(h), m = Number(v);
+          if (m < n) t.truncate(h, m);
+          else if (m > n) throw new RangeError("a pico array has no holes: push elements instead");
+          return true;
+        }
+        return Reflect.set(target, k, v, recv);
+      },
+      has(target, k) {
+        const i = arrayIndex(k);
+        return i >= 0 ? i < t.len(h) : Reflect.has(target, k);
+      },
+      ownKeys() {
+        const n = t.len(h);
+        const keys = [];
+        for (let i = 0; i < n; i++) keys.push(String(i));
+        keys.push("length");
+        return keys;
+      },
+      getOwnPropertyDescriptor(target, k) {
+        const i = arrayIndex(k);
+        if (i >= 0) {
+          if (i >= t.len(h)) return undefined;
+          return { value: t.get(h, i), writable: true, enumerable: true, configurable: true };
+        }
+        if (k === "length") return { value: t.len(h), writable: true, enumerable: false, configurable: false };
+        return Reflect.getOwnPropertyDescriptor(target, k);
+      },
+      defineProperty(target, k, d) {
+        if (arrayIndex(k) >= 0 && "value" in d) return handler.set(target, k, d.value);
+        return Reflect.defineProperty(target, k, d);
+      },
+      deleteProperty(target, k) {
+        if (arrayIndex(k) >= 0) throw new TypeError("a pico array has no holes: its elements can't be deleted");
+        return Reflect.deleteProperty(target, k);
+      },
+    };
+    const p = new Proxy([], handler);
+    arrayOf.set(p, { t, h });
+    keepArray(t, h, p);
+    return p;
+  }
+  function arrIn(t, v, temps) {
+    const known = arrayOf.get(v);
+    if (known) {
+      if (known.t !== t) throw new ArgError("expected an array of another element type");
+      return known.h;
+    }
+    if (!Array.isArray(v)) throw new ArgError(`expected an array, got ${v === null ? "null" : typeof v}`);
+    const h = t.new();
+    holdArray(h, temps, () => {
+      const n = t.len(h);
+      v.length = 0;
+      for (let i = 0; i < n; i++) v.push(t.get(h, i));
     });
+    for (const x of v) t.push(h, x);
+    return h;
+  }
+  const arrayType = (ops) => ({ ...ops, live: new WeakMap() });
+  const keepArray = (t, h, p) => t.live.set(h, new WeakRef(p));
+  /** A copy of a plain array: written back after the call. */
+  const holdArray = (h, temps, back) => temps.push(back);
+  /** Calls an export, then runs what it queued (microtasks, due timers) and its temporaries
+   * (arrays written back). */
+  const call = (f) => {
+    const temps = [];
+    try {
+      const r = enter(() => {
+        const r = f(temps);
+        if (depth === 1) ex.resume();
+        return r;
+      });
+      rethrow();
+      return r;
+    } finally {
+      for (const t of temps) t();
+    }
+  };
 /*__PICO_EXPORTS__*/
   return app;
 }

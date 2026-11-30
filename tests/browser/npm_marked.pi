@@ -1,0 +1,7 @@
+// A real npm package (#77): marked 15, typed from its own declarations.
+import { marked, Marked, Lexer } from "js:npm/marked"
+
+println(marked.parse("# Hello\n\nSome *emphasis* and `code`.").asString())
+const m = Marked.create()
+println(m.parseInline("**bold** text").asString())
+println(Lexer.create().lex("a\n\nb").get("length").asNumber())

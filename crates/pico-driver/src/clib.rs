@@ -15,22 +15,31 @@ pub fn header(p: &Program, guard: &str) -> String {
     let mut structs: Vec<StructId> = Vec::new();
     let mut protos = String::new();
     for e in p.exports.iter().filter(|e| e.abi == ExportAbi::C) {
+        // (Strings, #76: `const char *` in, a `char *` result the caller `free`s.)
         let params: Vec<String> = e
             .params
             .iter()
-            .map(|(n, t)| format!("{} {n}", c_type(t, &mut structs)))
+            .map(|(n, t)| match t {
+                Ty::Str => format!("const char *{n}"),
+                t => format!("{} {n}", c_type(t, &mut structs)),
+            })
             .collect();
         let params = if params.is_empty() {
             "void".to_string()
         } else {
             params.join(", ")
         };
-        let _ = writeln!(
-            protos,
-            "{} {}({params});",
-            c_type(&e.ret, &mut structs),
-            e.name
-        );
+        let ret = match &e.ret {
+            Ty::Str => "char *".to_string(),
+            t => c_type(t, &mut structs),
+        };
+        if e.ret == Ty::Str {
+            let _ = writeln!(
+                protos,
+                "/* The result is `malloc`ed: free it with `free`. */"
+            );
+        }
+        let _ = writeln!(protos, "{ret} {}({params});", e.name);
     }
     let mut defs = String::new();
     // (A struct's fields may name more structs: they're declared before it.)

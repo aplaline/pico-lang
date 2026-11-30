@@ -1,7 +1,7 @@
 // `fetch`, `Headers`, `Request` and `Response` (WHATWG Fetch, spec §13.1), globals, plus the
-// HTTP/1.1 message reading and writing that `std/http`'s `serve` shares. Bodies are read whole
-// (`Content-Length`, chunked, or up to the end of the connection) before `fetch` resolves or a
-// handler runs; a `ReadableStream` body is sent chunked. Only `http:` for now (TLS: P7.5b).
+// HTTP/1.1 message reading and writing that `std/http`'s `serve` shares. Received bodies stream
+// as they arrive (#66: `Content-Length`, chunked, or up to the end of the connection), and the
+// connection is pooled or closed when the body ends; a `ReadableStream` body is sent chunked. Only `http:` for now (TLS: P7.5b).
 
 /// What header fields can be given as: name/value pairs, a map (`{ "Content-Type": "text/html" }`
 /// where a `HeadersInit` is expected), or other headers.
@@ -427,6 +427,11 @@ struct RequestInit {
   redirect?: string
   /// (pico) Extra certificates (PEM) to trust for https:, besides the system's roots.
   caCerts?: string[]
+  /// (pico) A client certificate chain (PEM) for servers that ask for one (#68: mutual TLS);
+  /// needs `clientKey`.
+  clientCert?: string
+  /// (pico) The private key (PEM) of `clientCert`.
+  clientKey?: string
   /// Cancels the request: once it's aborted, `fetch` rejects with the signal's `AbortError`
   /// and closes the connection (`AbortSignal.timeout(ms)` gives a deadline).
   signal?: AbortSignal
@@ -459,6 +464,9 @@ class Request extends __Body {
   public readonly redirect: string
   /// `RequestInit.caCerts`.
   public readonly __caCerts: string[]
+  /// `RequestInit.clientCert` and `clientKey` (#68).
+  public readonly __clientCert: string
+  public readonly __clientKey: string
   /// The signal that cancels this request, if any.
   public readonly signal: AbortSignal?
   /// `RequestInit.timeout`, `connectTimeout` and `maxBodyBytes`.
@@ -493,6 +501,11 @@ class Request extends __Body {
     const r = init.redirect
     this.redirect = if (r != null) r else "follow"
     this.__caCerts = init.caCerts ?? []
+    this.__clientCert = init.clientCert ?? ""
+    this.__clientKey = init.clientKey ?? ""
+    if ((this.__clientCert.length > 0) != (this.__clientKey.length > 0)) {
+      throw new TypeError("a client certificate needs both clientCert and clientKey")
+    }
     this.signal = init.signal
     this.__timeout = init.timeout
     this.__connectTimeout = init.connectTimeout
@@ -523,6 +536,8 @@ class Request extends __Body {
       body,
       redirect: this.redirect,
       caCerts: this.__caCerts,
+      clientCert: this.__clientCert,
+      clientKey: this.__clientKey,
       signal: this.signal,
       timeout: this.__timeout,
       connectTimeout: this.__connectTimeout,
@@ -825,6 +840,109 @@ class __HttpReader {
 
   /// A body as `headers` describe it (`untilEnd`: without a length, it lasts until the
   /// connection ends, as a response's does; a request's is empty), of at most `max` bytes.
+  /// The body framed by `headers` as a stream that reads the connection as it's read (#66):
+  /// chunk by chunk, up to the `content-length`, or (with `untilEnd`) up to the connection's end.
+  /// `onEnd` learns when it's over and whether the connection can be reused.
+  public bodyStream(
+    headers: Headers,
+    untilEnd: bool,
+    max: int?,
+    onEnd: (clean: bool) => void
+  ): ReadableStream<Uint8Array> throws TypeError {
+    const st = new __BodyState(onEnd)
+    st.max = max
+    const te = headers.get("transfer-encoding")
+    if (te != null && te.toLowerCase().includes("chunked")) {
+      st.chunked = true
+    } else {
+      const cl = headers.get("content-length")
+      if (cl != null) {
+        const t = cl.trim()
+        for (const c of t) {
+          if (!c.isDigit()) throw new TypeError(`bad content-length: ${cl}`)
+        }
+        st.remaining = if (t.length == 0) 0 else parseInt(t)
+        if (max != null && st.remaining > max) __tooLarge(max)
+      } else if (!untilEnd) {
+        st.remaining = 0
+      }
+    }
+    const stream = new ReadableStream<Uint8Array>({
+      pullAsync: (c) => this.pullPiece(st, c),
+      cancel: (_reason) => st.finish(false),
+    })
+    __bodyRegistry().registerWithToken(stream, st, st)
+    return stream
+  }
+
+  /// The next piece of a streamed body into `c` (or its end).
+  async pullPiece(
+    st: __BodyState,
+    c: ReadableStreamDefaultController<Uint8Array>
+  ): Promise<void> throws Error {
+    try {
+      if (st.chunked) {
+        const sizeLine = await this.line()
+        const semi = sizeLine.indexOf(";")
+        const hexText = (if (semi >= 0) sizeLine.slice(0, semi) else sizeLine).trim()
+        let size = 0
+        for (const ch of hexText) {
+          const v = __hexValue(ch)
+          if (v < 0) throw new TypeError(`bad chunk size: ${sizeLine}`)
+          size = size * 16 + v
+        }
+        if (size == 0) {
+          // Trailer fields, then the blank line.
+          while ((await this.line()).length > 0) {}
+          c.close()
+          st.finish(true)
+          return
+        }
+        st.total += size
+        const max = st.max
+        if (max != null && st.total > max) __tooLarge(max)
+        const piece = await this.exact(size)
+        await this.line()
+        // (Cancelled while reading: the stream is gone.)
+        if (st.finished) return
+        c.enqueue(piece)
+        return
+      }
+      if (st.remaining == 0) {
+        c.close()
+        st.finish(true)
+        return
+      }
+      if (this.buf.length - this.pos == 0 && !(await this.more())) {
+        if (st.finished) return
+        if (st.remaining > 0) throw new TypeError(
+          "the connection closed before the end of the body"
+        )
+        // (Up to the connection's end: done, and the connection can't be reused.)
+        c.close()
+        st.finish(false)
+        return
+      }
+      if (st.finished) return
+      let n = this.buf.length - this.pos
+      if (st.remaining > 0 && n > st.remaining) n = st.remaining
+      const piece = this.buf.slice(this.pos, this.pos + n)
+      this.pos += n
+      st.total += n
+      const max = st.max
+      if (max != null && st.total > max) __tooLarge(max)
+      if (st.remaining > 0) st.remaining -= n
+      c.enqueue(piece)
+      if (st.remaining == 0) {
+        c.close()
+        st.finish(true)
+      }
+    } catch (e) {
+      st.finish(false)
+      throw e
+    }
+  }
+
   public async body(
     headers: Headers,
     untilEnd: bool,
@@ -875,6 +993,43 @@ class __HttpReader {
 }
 
 /// A body over `RequestInit.maxBodyBytes`.
+/// Where a streamed body is (#66): its framing and what's left of it.
+class __BodyState {
+  public chunked: bool = false
+  /// Bytes left of a `content-length` body (-1: not one).
+  public remaining: int = -1
+  public max: int? = null
+  public total: int = 0
+  public finished: bool = false
+  /// Told once, when the body ends: whether it was read to its end (the connection can be
+  /// reused) or not (cancelled, failed, or read up to the connection's end).
+  public onEnd: (clean: bool) => void
+
+  constructor(onEnd: (clean: bool) => void) {
+    this.onEnd = onEnd
+  }
+
+  public finish(clean: bool): void {
+    if (this.finished) return
+    this.finished = true
+    __bodyRegistry().unregister(this)
+    this.onEnd(clean)
+  }
+}
+
+let __bodies: FinalizationRegistry<__BodyState>? = null
+
+/// Closes the connection of a streamed body nobody can read any more (#66): a response whose
+/// body was never read (only its status looked at) would otherwise hold the connection open.
+/// (The body's stream is the target, not the response: a read in progress keeps the stream.)
+function __bodyRegistry(): FinalizationRegistry<__BodyState> {
+  const known = __bodies
+  if (known != null) return known
+  const r = new FinalizationRegistry<__BodyState>((st: __BodyState) => st.finish(false))
+  __bodies = r
+  return r
+}
+
 function __tooLarge(max: int): never throws TypeError {
   throw new TypeError(`fetch: the response body is larger than maxBodyBytes (${max})`)
 }
@@ -1029,7 +1184,7 @@ async function __fetchOnce(req: Request, ctl: __FetchControl): Promise<Response>
     throw new TypeError(`fetch: ${u.protocol} URLs aren't supported (only http: and https:)`)
   }
   const port = if (u.port.length > 0) parseInt(u.port) else if (tls) 443 else 80
-  const key = `${u.protocol}//${__connectHost(u)}:${port}#${req.__caCerts.join("\n")}`
+  const key = `${u.protocol}//${__connectHost(u)}:${port}#${req.__caCerts.join("\n")}#${req.__clientCert}`
   const idle = __connPool().take(key)
   if (idle != null) {
     const res = await __exchange(req, u, idle, key, ctl, true)
@@ -1047,7 +1202,7 @@ async function __fetchOnce(req: Request, ctl: __FetchControl): Promise<Response>
     conn = opened
     ctl.conn = opened
     if (tls) {
-      await opened.__startTls(0, __connectHost(u), req.__caCerts.join("\n"))
+      await opened.__startTls(0, __connectHost(u), req.__caCerts.join("\n"), `${req.__clientCert}\u{0}${req.__clientKey}`)
     }
     ctl.clear(connecting)
   } catch (e: NetError) {
@@ -1082,6 +1237,8 @@ async function __exchange(
   ctl.conn = c
   let keep = false
   let started = false
+  // (A streamed body takes over the connection: `finally` leaves it alone then.)
+  let streaming = false
   try {
     const extra: [string, string][] = [["host", u.host]]
     if (!req.headers.has("user-agent")) {
@@ -1138,25 +1295,44 @@ async function __exchange(
         continue
       }
       const empty = req.method == "HEAD" || status == 204 || status == 304
-      const body = if (empty) new Uint8Array(0) else await r.body(h.headers, true, ctl.maxBodyBytes)
-      const res = new Response(if (empty) null else body, {
+      const init: ResponseInit = {
         status: if (status < 200 || status > 599) 500 else status,
         statusText: h.third,
         headers: h.headers,
+      }
+      if (empty) {
+        const res = new Response(null, init)
+        res.url = req.url
+        keep = __keepsAlive(req, h, empty) && r.drained()
+        return res
+      }
+      // The body streams as it's read (#66): the connection goes back to the pool (or is
+      // closed) when it ends, not now.
+      const reusable = __keepsAlive(req, h, empty)
+      const stream = r.bodyStream(h.headers, true, ctl.maxBodyBytes, (clean: bool) => {
+        if (ctl.conn == c) ctl.conn = null
+        if (clean && reusable && r.drained() && ctl.reason == null) {
+          __connPool().give(key, c)
+        } else {
+          c.close()
+        }
       })
+      streaming = true
+      const res = new Response(stream, init)
       res.url = req.url
-      keep = __keepsAlive(req, h, empty) && r.drained()
       return res
     }
     throw new TypeError("fetch failed")
   } finally {
-    if (ctl.conn == c) {
-      ctl.conn = null
-    }
-    if (keep && ctl.reason == null) {
-      __connPool().give(key, c)
-    } else {
-      c.close()
+    if (!streaming) {
+      if (ctl.conn == c) {
+        ctl.conn = null
+      }
+      if (keep && ctl.reason == null) {
+        __connPool().give(key, c)
+      } else {
+        c.close()
+      }
     }
   }
 }
@@ -1188,7 +1364,7 @@ function __keepsAlive(req: Request, h: __HttpHead, empty: bool): bool {
 /// `r` with `init`'s fields in place of its own, as `new Request(r, init)` on the Web (`r` itself
 /// when `init` is empty).
 function __withInit(r: Request, init: RequestInit): Request throws TypeError {
-  if (init.method == null && init.headers == null && init.body == null && init.redirect == null && init.caCerts == null) {
+  if (init.method == null && init.headers == null && init.body == null && init.redirect == null && init.caCerts == null && init.clientCert == null) {
     return r
   }
   const method = init.method ?? r.method
@@ -1196,28 +1372,64 @@ function __withInit(r: Request, init: RequestInit): Request throws TypeError {
   const headers: HeadersInit = if (given != null) given else r.headers
   const redirect = init.redirect ?? r.redirect
   const caCerts = init.caCerts ?? r.__caCerts
+  const clientCert = init.clientCert ?? r.__clientCert
+  const clientKey = init.clientKey ?? r.__clientKey
   const body = init.body
   if (body != null) {
     return new Request(
       r.url,
-      { method: method, headers: headers, body: body, redirect: redirect, caCerts: caCerts }
+      {
+        method: method,
+        headers: headers,
+        body: body,
+        redirect: redirect,
+        caCerts: caCerts,
+        clientCert: clientCert,
+        clientKey: clientKey
+      }
     )
   }
   const bytes = r.__bytes
   if (bytes != null) {
     return new Request(
       r.url,
-      { method: method, headers: headers, body: bytes, redirect: redirect, caCerts: caCerts }
+      {
+        method: method,
+        headers: headers,
+        body: bytes,
+        redirect: redirect,
+        caCerts: caCerts,
+        clientCert: clientCert,
+        clientKey: clientKey
+      }
     )
   }
   const stream = r.__stream
   if (stream != null) {
     return new Request(
       r.url,
-      { method: method, headers: headers, body: stream, redirect: redirect, caCerts: caCerts }
+      {
+        method: method,
+        headers: headers,
+        body: stream,
+        redirect: redirect,
+        caCerts: caCerts,
+        clientCert: clientCert,
+        clientKey: clientKey
+      }
     )
   }
-  new Request(r.url, { method: method, headers: headers, redirect: redirect, caCerts: caCerts })
+  new Request(
+    r.url,
+    {
+      method: method,
+      headers: headers,
+      redirect: redirect,
+      caCerts: caCerts,
+      clientCert: clientCert,
+      clientKey: clientKey
+    }
+  )
 }
 
 /// What can stop a `fetch` (its signal, `timeout`, `connectTimeout`) and its body limit: once
@@ -1398,7 +1610,9 @@ async function __fetchFollowing(
           method: if (req.method == "HEAD") "HEAD" else "GET",
           headers: req.headers,
           redirect: req.redirect,
-          caCerts: req.__caCerts
+          caCerts: req.__caCerts,
+          clientCert: req.__clientCert,
+          clientKey: req.__clientKey,
         }
       )
     } else {
@@ -1416,7 +1630,9 @@ async function __fetchFollowing(
             headers: req.headers,
             body: bb,
             redirect: req.redirect,
-            caCerts: req.__caCerts
+            caCerts: req.__caCerts,
+            clientCert: req.__clientCert,
+            clientKey: req.__clientKey,
           }
         )
       } else {
@@ -1426,7 +1642,9 @@ async function __fetchFollowing(
             method: req.method,
             headers: req.headers,
             redirect: req.redirect,
-            caCerts: req.__caCerts
+            caCerts: req.__caCerts,
+            clientCert: req.__clientCert,
+            clientKey: req.__clientKey,
           }
         )
       }
