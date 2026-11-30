@@ -1,0 +1,49 @@
+// JavaScript's array methods (#361, #365): callbacks with the index and the array, the methods
+// that were missing, the statics of `Array`, `includes` finding NaN and `join` writing null as
+// nothing. Each result is what Node prints for the same code.
+// expect: 30 null 1 -1 false
+// expect: true -1
+// expect: 20 -1
+// expect: 60
+// expect: reduce of an empty array with no initial value
+// expect: cba
+// expect: 1,0,0,4
+// expect: 4,5,3,4,5
+// expect: 1,1,2,3,5
+// expect: 1,2,3
+// expect: 10,0,20,1,30,2
+// expect: 0=10
+// expect: 1=20
+// expect: 2=30
+// expect: 0,1,2
+// expect: 10,21,32
+// expect: 1,2,3 30,20,10 10,7,8,30
+// expect: 10,20,9
+// expect: index 3 is out of range (length 3)
+// expect: a--b
+// expect: true false 2
+const xs = [10, 20, 30]
+println(`${xs.at(-1)} ${xs.at(5)} ${xs.lastIndexOf(20)} ${xs.indexOf(10, 1)} ${xs.includes(10, -1)}`)
+const nan = 0.0 / 0.0
+println(`${[nan].includes(nan)} ${[nan].indexOf(nan)}`)
+println(`${xs.findLast((x) => x < 25)} ${xs.findLastIndex((x) => x > 100)}`)
+println(xs.reduce((a, b) => a + b))
+const none: int[] = []
+try { println(none.reduce((a, b) => a + b)) } catch (e: TypeError) { println(e.message) }
+println(["a", "b", "c"].reduceRight((s, x) => s + x, ""))
+println([1, 2, 3, 4].fill(0, 1, 3).join(","))
+println([1, 2, 3, 4, 5].copyWithin(0, 3).join(","))
+println([1, 2, 3, 4, 5].copyWithin(1, 0, 3).join(","))
+println([[1], [2, 3]].flat().join(","))
+println(xs.flatMap((x, i) => [x, i]).join(","))
+for (const [i, v] of xs.entries()) println(`${i}=${v}`)
+println(Array.from(xs.keys()).join(","))
+println(Array.from(xs.values(), (x, i) => x + i).join(","))
+println(`${[3, 1, 2].toSorted().join(",")} ${xs.toReversed().join(",")} ${xs.toSpliced(1, 1, 7, 8).join(",")}`)
+try {
+  println(xs.with(-1, 9).join(",")); println(xs.with(3, 9).length)
+} catch (e: RangeError) { println(e.message) }
+const ys: string?[] = ["a", null, "b"]
+println(ys.join("-"))
+const u: string | string[] = ["x"]
+println(`${Array.isArray(u)} ${Array.isArray("s")} ${Array.of(1, 2).length}`)

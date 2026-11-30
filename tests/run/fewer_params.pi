@@ -1,0 +1,58 @@
+// A function value taking fewer parameters than the expected type fits, as in TypeScript, and
+// ignores the rest (#361, decision 394): closures, named functions (through an adapter), methods
+// used as values, and overloads choosing the exact parameter count. Callbacks see the array as
+// JavaScript does: the length is read once, and the call stops when the array shrinks.
+// expect: 0: 10
+// expect: 1: 20
+// expect: 13,24,35
+// expect: 20,40
+// expect: 8
+// expect: 2!
+// expect: one 5
+// expect: two 0:5
+// expect: 2
+// expect: 0a 1b
+const xs = [10, 20]
+xs.forEach((x, i) => println(`${i}: ${x}`))
+println([10, 20, 30].map((x, i, all) => x + i + all.length).join(","))
+function double(x: int): int {
+  x * 2
+}
+println(xs.map(double).join(","))
+const g: (a: int, b: string) => int = double
+println(g(4, "x"))
+class Shout {
+  constructor(public end: string) {}
+  public say(n: int): string {
+    `${n}${this.end}`
+  }
+}
+const s = new Shout("!")
+const say: (n: int, extra: bool) => string = s.say
+println(say(2, true))
+function each(ys: int[], f: (x: int) => void): void {
+  print("one ")
+  for (const y of ys) f(y)
+}
+function each(ys: int[], f: (x: int, i: int) => void): void {
+  print("two ")
+  let i = 0
+  for (const y of ys) {
+    f(y, i)
+    i++
+  }
+}
+each([5], (x) => println(x))
+each([5], (x, i) => println(`${i}:${x}`))
+const zs = [1, 2, 3]
+zs.forEach((z) => {
+  if (z == 1) {
+    zs.pop();
+  } else {
+    println(z)
+  }
+})
+class Dog {
+  constructor(public n: string) {}
+}
+println(["a", "b"].map((n) => new Dog(n)).map((d, i) => `${i}${d.n}`).join(" "))

@@ -307,9 +307,28 @@ class URLSearchParams implements Iterable<[string, string]> {
   /// @example
   /// ```ts
   /// const params = new URLSearchParams("a=1&b=2&a=3")
-  /// println(params.keys().join(" "))   // a b a
+  /// println(params.keys().toArray().join(" "))   // a b a
   /// ```
-  public keys(): string[] {
+  public keys(): Iterator<string> {
+    __Array_iterator(this.__keys())
+  }
+
+  /// Every pair's value, in order.
+  ///
+  /// @example
+  /// ```ts
+  /// const params = new URLSearchParams("a=1&b=2&a=3")
+  /// println(params.values().toArray().join(" "))   // 1 2 3
+  /// ```
+  public values(): Iterator<string> {
+    const out: string[] = []
+    for (const [_k, v] of this.list) {
+      out.push(v)
+    }
+    __Array_iterator(out)
+  }
+
+  __keys(): string[] {
     const out: string[] = []
     for (const [k, _v] of this.list) {
       out.push(k)
@@ -328,7 +347,11 @@ class URLSearchParams implements Iterable<[string, string]> {
   /// // a -> 1
   /// // b -> 2
   /// ```
-  public entries(): [string, string][] {
+  public entries(): Iterator<[string, string]> {
+    __Array_iterator(this.__entries())
+  }
+
+  __entries(): [string, string][] {
     const out: [string, string][] = []
     for (const [k, v] of this.list) {
       out.push([k, v])
@@ -348,7 +371,7 @@ class URLSearchParams implements Iterable<[string, string]> {
   /// // y=20
   /// ```
   public iterator(): Iterator<[string, string]> {
-    __Array_iterator(this.entries())
+    __Array_iterator(this.__entries())
   }
 
   /// The pairs as a query string (without `?`).
