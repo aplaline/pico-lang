@@ -19,7 +19,7 @@ const OTHER = comptime comptime.readFile("data/other.pem")
 const OTHER_KEY = comptime comptime.readFile("data/other-key.pem")
 
 const server = await serve(
-  { port: 0, cert: CERT, key: KEY, clientCaCerts: CLIENT_CA, handshakeTimeout: 200 },
+  { port: 0, cert: CERT, key: KEY, clientCaCerts: CLIENT_CA },
   async (_req) => new Response("hello, client")
 )
 const url = `https://localhost:${server.addr.port}/`
@@ -41,9 +41,15 @@ await attempt("another CA's", { caCerts: [CA], clientCert: OTHER, clientKey: OTH
 await attempt("key without cert", { caCerts: [CA], clientKey: CLIENT_KEY })
 
 // A client that connects and says nothing: the server hangs up after its handshake timeout.
-const silent = await connect(server.addr.port)
+// (A server of its own, so a slow machine's real handshakes above don't hit the short timeout.)
+const strict = await serve(
+  { port: 0, cert: CERT, key: KEY, handshakeTimeout: 200 },
+  async (_req) => new Response("unused")
+)
+const silent = await connect(strict.addr.port)
 const started = Date.now()
 const got = await silent.read()
 println(`silent client disconnected: ${got == null && Date.now() - started < 5000.0}`)
 silent.close()
+await strict.shutdown()
 await server.shutdown()
