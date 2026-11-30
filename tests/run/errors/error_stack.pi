@@ -1,0 +1,53 @@
+// `Error.stack` and `Error.name` (#364): `name: message`, then a line `    at f` per function
+// where the error was made, innermost first, as in JavaScript (the error's own constructors
+// left out). Targets that can't walk their stack (musl, Windows, the browser, WasmGC) have only
+// the first line, so the frames are checked where there are any. `name` is the class's unless
+// set. An uncaught error prints the same lines after `uncaught Class: message`.
+// expect: ValidationError: bad age
+// expect: frames: true
+// expect: name: ValidationError
+// expect: Custom: r
+// expect: method frame: true
+// expect: Error: plain
+class ValidationError extends Error {
+  constructor(field: string) {
+    super(`bad ${field}`)
+  }
+}
+function inner(): void throws ValidationError {
+  throw new ValidationError("age")
+}
+function outer(): void throws ValidationError {
+  inner()
+}
+function framesAre(stack: string, names: string[]): bool {
+  const lines = stack.split("\n").slice(1)
+  if (lines.length == 0) {
+    return true
+  }
+  for (let i = 0; i < names.length; i++) {
+    if (i >= lines.length || lines[i] != `    at ${names[i]}`) {
+      return false
+    }
+  }
+  return true
+}
+try {
+  outer()
+} catch (e: ValidationError) {
+  println(e.stack.split("\n")[0])
+  println(`frames: ${framesAre(e.stack, ["inner", "outer", "<main>"])}`)
+  println(`name: ${e.name}`)
+}
+const r = new RangeError("r")
+r.name = "Custom"
+println(r.stack.split("\n")[0])
+class Loader {
+  public load(): Error {
+    new Error("plain")
+  }
+}
+const made = new Loader().load()
+const lines = made.stack.split("\n")
+println(`method frame: ${lines.length == 1 || lines[1].startsWith("    at ") && lines[1].includes("load")}`)
+println(lines[0])

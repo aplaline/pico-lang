@@ -43,6 +43,16 @@ global @g37: i64 // Int32Array.BYTES_PER_ELEMENT
 global @g38: i64 // Uint32Array.BYTES_PER_ELEMENT
 global @g39: i64 // Float32Array.BYTES_PER_ELEMENT
 global @g40: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g41: __TypeInfo<Error>? // __typeInfo0
+global @g42: __TypeInfo<Error>? // __typeInfo1
+global @g43: __TypeInfo<Error>? // __typeInfo2
+global @g44: __TypeInfo<Error>? // __typeInfo3
+global @g45: __TypeInfo<Error>? // __typeInfo4
+global @g46: __TypeInfo<Error>? // __typeInfo5
+global @g47: __TypeInfo<Error>? // __typeInfo6
+global @g48: __TypeInfo<Error>? // __typeInfo7
+global @g49: __TypeInfo<Error>? // __typeInfo8
+global @g50: __TypeInfo<Error>? // __typeInfo9
 
 fn scaled(_0: i64) -> i64 {
     let _1: i64

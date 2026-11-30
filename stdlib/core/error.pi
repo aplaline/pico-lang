@@ -25,6 +25,63 @@ class Error {
   public message: string
   /// The error this one wraps, if any (`new Error("can't load config", e)`).
   public cause: Error? = null
+  /// Where it was made: the return addresses, named only when `stack` is read (#364).
+  __frames: string = __captureFrames()
+  /// A name given with `name = …`; otherwise the class's.
+  __name: string? = null
+
+  /// The error's name: its class's (`"TypeError"`), unless set, as JavaScript code often does
+  /// (`this.name = "ValidationError"`).
+  ///
+  /// @example
+  /// ```ts
+  /// println(new RangeError("too big").name)   // RangeError
+  /// const e = new Error("x")
+  /// e.name = "Custom"
+  /// println(e.name)                           // Custom
+  /// ```
+  public get name(): string {
+    return this.__name ?? __reflectTypeOf(this).name
+  }
+
+  /// Sets the name `name` and `stack` report.
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new Error("x")
+  /// e.name = "Custom"
+  /// println(e.name)   // Custom
+  /// ```
+  public set name(value: string) {
+    this.__name = value
+  }
+
+  /// `name: message`, then where the error was made, innermost call first, as in JavaScript:
+  /// a line `    at f` per pico function (`<main>` for the top level). Release builds name the
+  /// functions as `app+0x…` offsets, which `pico symbolize` turns into names; where a target
+  /// can't walk its stack (musl, Windows, the browser), there's only the first line.
+  ///
+  /// @example
+  /// ```ts
+  /// function check(): void throws Error {
+  ///   throw new Error("bad input")
+  /// }
+  /// try {
+  ///   check()
+  /// } catch (e) {
+  ///   println(e.stack.split("\n")[0])   // Error: bad input
+  /// }
+  /// ```
+  public get stack(): string {
+    const head = `${this.name}: ${this.message}`
+    const frames = this.__frameLines()
+    if (frames.length == 0) head else `${head}\n${frames}`
+  }
+
+  /// `stack` without its first line (for an uncaught error's report).
+  public __frameLines(): string {
+    __frameNames(this.__frames)
+  }
   /// An error with `message`.
   ///
   /// @example
@@ -256,4 +313,47 @@ interface Disposable {
   /// f.dispose()   // deleted
   /// ```
   dispose(): void
+}
+
+/// The caller's frames as text, for `Error.stack` (#364).
+function __captureFrames(): string {
+  const job = __io(141, 0, 0, 0, "", "")
+  const text = __io_text(job)
+  __io(104, job, 0, 0, "", "")
+  return text
+}
+
+/// `Error.stack`'s frame lines: `    at name` for each pico function after the error's own
+/// constructors (and this machinery), innermost first.
+function __frameNames(frames: string): string {
+  if (frames.length == 0) {
+    return ""
+  }
+  const job = __io(142, 0, 0, 0, frames, "")
+  const text = __io_text(job)
+  __io(104, job, 0, 0, "", "")
+  const lines: string[] = []
+  let skipping = true
+  for (const name of text.split("\n")) {
+    if (name.length == 0) {
+      continue
+    }
+    // (The capture itself and the constructors that ran it.)
+    if (skipping && (name.startsWith("__captureFrames") || __isConstructorFrame(name))) {
+      continue
+    }
+    skipping = false
+    lines.push(`    at ${name}`)
+  }
+  return lines.join("\n")
+}
+
+function __isConstructorFrame(name: string): bool {
+  return name.endsWith(".constructor") || name.includes(".constructor#") || name.includes(".<init>")
+}
+
+/// An uncaught error's text after its class (#364): the message, then the frames as in `stack`.
+function __uncaughtText(e: Error): string {
+  const frames = e.__frameLines()
+  if (frames.length == 0) e.message else `${e.message}\n${frames}`
 }
