@@ -58,7 +58,7 @@ async function handle(r: Request): Promise<Response> throws Error {
     t: string => t
     _ => ""
   }
-  return Response.json({ fields: f.keys().length, name: name })
+  return Response.json({ fields: Array.from(f.keys()).length, name: name })
 }
 const server = await serve({ port: 0 }, handle)
 const res = await fetch(`http://127.0.0.1:${server.addr.port}/`, { method: "POST", body: form })

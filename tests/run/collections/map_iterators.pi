@@ -1,0 +1,57 @@
+// Map and Set iterators are live, as in JavaScript (#362): entries added while iterating are
+// visited, deleted ones skipped, also across a rehash and `clear()`. `forEach` passes the map or
+// set; `Set.entries()` gives [v, v] pairs; URLSearchParams and Headers have `values()`. The
+// expected lines are what Node prints for the same code.
+// expect: a,c,d
+// expect: 0 1
+// expect: 90,91,92,93,94,95,96,97,98,99,1000
+// expect: [["y",2]]
+// expect: 112 223 333
+// expect: [a, a]
+// expect: k 1 1
+// expect: 1,2 1,2
+const m = new Map<string, int>()
+m.set("a", 1).set("b", 2).set("c", 3)
+const seen: string[] = []
+for (const [k, _v] of m) {
+  seen.push(k)
+  if (k == "a") {
+    m.delete("b")
+    m.set("d", 4)
+  }
+}
+println(seen.join(","))
+const m2 = new Map<int, int>()
+for (let i = 0; i < 100; i++) m2.set(i, i)
+const it = m2.keys()
+println(`${it.next()} ${it.next()}`)
+// (Deleting most entries compacts the map: the iterator finds its place again.)
+for (let i = 0; i < 90; i++) m2.delete(i)
+m2.set(1000, 0)
+println(it.toArray().join(","))
+const m3 = new Map<string, int>()
+m3.set("x", 1)
+const it3 = m3.entries()
+m3.clear()
+m3.set("y", 2)
+const rest = Array.from(it3).map(([k, v]) => `["${k}",${v}]`)
+println(`[${rest.join(",")}]`)
+const s = new Set<int>()
+s.add(1).add(2)
+const out: string[] = []
+s.forEach((v, k, set) => {
+  out.push(`${v}${k}${set.size}`)
+  if (v == 1) {
+    s.add(3)
+  }
+})
+println(out.join(" "))
+const one = new Set<string>()
+one.add("a")
+for (const [a, b] of one.entries()) println(`[${a}, ${b}]`)
+const m4 = new Map<string, int>()
+m4.set("k", 1)
+m4.forEach((v, k, mm) => println(`${k} ${v} ${mm.size}`))
+const params = new URLSearchParams("a=1&b=2")
+const headers = new Headers([["X-B", "2"], ["X-A", "1"]])
+println(`${params.values().toArray().join(",")} ${headers.values().toArray().join(",")}`)

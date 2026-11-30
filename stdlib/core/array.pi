@@ -1,5 +1,8 @@
 // Array methods (spec §13.1). `xs.name(args)` on a `T[]` calls `__Array_name(xs, args)`.
-// Callbacks take the element only; what they throw, the method throws (§7.2).
+// Callbacks take the element, its index and the array, as in JavaScript (#361); a callback may
+// declare fewer parameters. The length is read once at the start, as in JavaScript: elements
+// added during the call aren't visited, and the call stops early if the array shrinks. What the
+// callback throws, the method throws (§7.2).
 
 /// A new array of `f` of each element, in order: `[1, 2].map(x => x * 2)` is `[2, 4]`.
 ///
@@ -8,10 +11,14 @@
 /// const doubled = [1, 2, 3].map((x) => x * 2)
 /// println(doubled.join(", "))   // 2, 4, 6
 /// ```
-function __Array_map<T, U, E extends Error>(xs: T[], f: (x: T) => U throws E): U[] throws E {
+function __Array_map<T, U, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => U throws E,
+): U[] throws E {
   const out: U[] = []
-  for (const x of xs) {
-    out.push(f(x))
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    out.push(f(xs[i], i, xs))
   }
   return out
 }
@@ -23,10 +30,15 @@ function __Array_map<T, U, E extends Error>(xs: T[], f: (x: T) => U throws E): U
 /// const evens = [1, 2, 3, 4, 5].filter((x) => x % 2 == 0)
 /// println(evens.join(", "))   // 2, 4
 /// ```
-function __Array_filter<T, E extends Error>(xs: T[], f: (x: T) => bool throws E): T[] throws E {
+function __Array_filter<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => bool throws E,
+): T[] throws E {
   const out: T[] = []
-  for (const x of xs) {
-    if (f(x)) {
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    const x = xs[i]
+    if (f(x, i, xs)) {
       out.push(x)
     }
   }
@@ -43,12 +55,13 @@ function __Array_filter<T, E extends Error>(xs: T[], f: (x: T) => bool throws E)
 /// ```
 function __Array_reduce<T, A, E extends Error>(
   xs: T[],
-  f: (acc: A, x: T) => A throws E,
+  f: (acc: A, x: T, i: int, xs: T[]) => A throws E,
   initial: A,
 ): A throws E {
   let acc = initial
-  for (const x of xs) {
-    acc = f(acc, x)
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    acc = f(acc, xs[i], i, xs)
   }
   return acc
 }
@@ -61,9 +74,13 @@ function __Array_reduce<T, A, E extends Error>(
 /// // a
 /// // b
 /// ```
-function __Array_forEach<T, E extends Error>(xs: T[], f: (x: T) => void throws E): void throws E {
-  for (const x of xs) {
-    f(x)
+function __Array_forEach<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => void throws E,
+): void throws E {
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    f(xs[i], i, xs)
   }
 }
 
@@ -75,9 +92,14 @@ function __Array_forEach<T, E extends Error>(xs: T[], f: (x: T) => void throws E
 /// println(words.find((w) => w.startsWith("p")))   // pear
 /// println(words.find((w) => w.length > 9))        // null
 /// ```
-function __Array_find<T, E extends Error>(xs: T[], f: (x: T) => bool throws E): T? throws E {
-  for (const x of xs) {
-    if (f(x)) {
+function __Array_find<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => bool throws E,
+): T? throws E {
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    const x = xs[i]
+    if (f(x, i, xs)) {
       return x
     }
   }
@@ -92,13 +114,15 @@ function __Array_find<T, E extends Error>(xs: T[], f: (x: T) => bool throws E): 
 /// println(xs.findIndex((x) => x > 5))    // 1
 /// println(xs.findIndex((x) => x > 50))   // -1
 /// ```
-function __Array_findIndex<T, E extends Error>(xs: T[], f: (x: T) => bool throws E): int throws E {
-  let i = 0
-  for (const x of xs) {
-    if (f(x)) {
+function __Array_findIndex<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => bool throws E,
+): int throws E {
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    if (f(xs[i], i, xs)) {
       return i
     }
-    i += 1
   }
   return -1
 }
@@ -109,9 +133,13 @@ function __Array_findIndex<T, E extends Error>(xs: T[], f: (x: T) => bool throws
 /// ```ts
 /// println([1, 3, 4].some((x) => x % 2 == 0))   // true
 /// ```
-function __Array_some<T, E extends Error>(xs: T[], f: (x: T) => bool throws E): bool throws E {
-  for (const x of xs) {
-    if (f(x)) {
+function __Array_some<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => bool throws E,
+): bool throws E {
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    if (f(xs[i], i, xs)) {
       return true
     }
   }
@@ -124,9 +152,13 @@ function __Array_some<T, E extends Error>(xs: T[], f: (x: T) => bool throws E): 
 /// ```ts
 /// println([2, 4, 6].every((x) => x % 2 == 0))   // true
 /// ```
-function __Array_every<T, E extends Error>(xs: T[], f: (x: T) => bool throws E): bool throws E {
-  for (const x of xs) {
-    if (!f(x)) {
+function __Array_every<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => bool throws E,
+): bool throws E {
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    if (!f(xs[i], i, xs)) {
       return false
     }
   }
@@ -142,12 +174,50 @@ function __Array_every<T, E extends Error>(xs: T[], f: (x: T) => bool throws E):
 /// println(xs.indexOf("z"))   // -1
 /// ```
 function __Array_indexOf<T extends Equatable<T>>(xs: T[], value: T): int {
-  let i = 0
-  for (const x of xs) {
-    if (x == value) {
+  __Array_indexOf(xs, value, 0)
+}
+
+/// The index of the first element `== value` from index `from` on, or -1. A negative `from`
+/// counts from the end.
+///
+/// @example
+/// ```ts
+/// println(["a", "b", "a"].indexOf("a", 1))   // 2
+/// ```
+function __Array_indexOf<T extends Equatable<T>>(xs: T[], value: T, from: int): int {
+  for (let i = __clampIndex(from, xs.length); i < xs.length; i++) {
+    if (xs[i] == value) {
       return i
     }
-    i += 1
+  }
+  return -1
+}
+
+/// The index of the last element `== value`, or -1.
+///
+/// @example
+/// ```ts
+/// println(["a", "b", "a"].lastIndexOf("a"))   // 2
+/// println(["a"].lastIndexOf("z"))             // -1
+/// ```
+function __Array_lastIndexOf<T extends Equatable<T>>(xs: T[], value: T): int {
+  __Array_lastIndexOf(xs, value, xs.length - 1)
+}
+
+/// The index of the last element `== value` at or before index `from`, or -1. A negative `from`
+/// counts from the end.
+///
+/// @example
+/// ```ts
+/// println(["a", "b", "a"].lastIndexOf("a", 1))   // 0
+/// ```
+function __Array_lastIndexOf<T extends Equatable<T>>(xs: T[], value: T, from: int): int {
+  let i = if (from < 0) xs.length + from else if (from >= xs.length) xs.length - 1 else from
+  while (i >= 0) {
+    if (xs[i] == value) {
+      return i
+    }
+    i -= 1
   }
   return -1
 }
@@ -159,7 +229,28 @@ function __Array_indexOf<T extends Equatable<T>>(xs: T[], value: T): int {
 /// println([1, 2, 3].includes(2))   // true
 /// ```
 function __Array_includes<T extends Equatable<T>>(xs: T[], value: T): bool {
-  return __Array_indexOf(xs, value) >= 0
+  __Array_includes(xs, value, 0)
+}
+
+/// Whether an element from index `from` on is `== value`. A negative `from` counts from the end.
+/// Unlike `indexOf`, it finds `NaN` (as in JavaScript).
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3].includes(1, 1))   // false
+/// const nan = 0.0 / 0.0
+/// println([nan].includes(nan))        // true
+/// ```
+function __Array_includes<T extends Equatable<T>>(xs: T[], value: T, from: int): bool {
+  // (`x != x` only for NaN.)
+  const nan = value != value
+  for (let i = __clampIndex(from, xs.length); i < xs.length; i++) {
+    const x = xs[i]
+    if (x == value || nan && x != x) {
+      return true
+    }
+  }
+  return false
 }
 
 /// The elements' string forms joined with commas: `[1, 2].join()` is `"1,2"`.
@@ -180,7 +271,8 @@ function __Array_join<T>(xs: T[]): string {
 /// ```
 function __Array_join<T>(xs: T[], separator: string): string {
   const parts: string[] = []
-  for (const x of xs) parts.push(`${x}`)
+  // (A null element is written as nothing, as in JavaScript.)
+  for (const x of xs) parts.push(if (typeof x == "null") "" else `${x}`)
   return __joinRange(parts, separator, 0, parts.length)
 }
 
@@ -427,4 +519,439 @@ function __Array_sum(xs: int[]): int {
     total += x
   }
   return total
+}
+
+/// The element at index `i`, or `null` outside the array. A negative `i` counts from the end:
+/// `xs.at(-1)` is the last element.
+///
+/// @example
+/// ```ts
+/// const xs = [10, 20, 30]
+/// println(xs.at(0))    // 10
+/// println(xs.at(-1))   // 30
+/// println(xs.at(5))    // null
+/// ```
+function __Array_at<T>(xs: T[], i: int): T? {
+  const k = if (i < 0) xs.length + i else i
+  if (k < 0 || k >= xs.length) null else xs[k]
+}
+
+/// The last element for which `f` is true, or `null`.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3, 4].findLast((x) => x % 2 == 1))   // 3
+/// ```
+function __Array_findLast<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => bool throws E,
+): T? throws E {
+  let i = xs.length - 1
+  while (i >= 0) {
+    if (i < xs.length) {
+      const x = xs[i]
+      if (f(x, i, xs)) {
+        return x
+      }
+    }
+    i -= 1
+  }
+  return null
+}
+
+/// The index of the last element for which `f` is true, or -1.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3, 4].findLastIndex((x) => x % 2 == 1))   // 2
+/// ```
+function __Array_findLastIndex<T, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => bool throws E,
+): int throws E {
+  let i = xs.length - 1
+  while (i >= 0) {
+    if (i < xs.length && f(xs[i], i, xs)) {
+      return i
+    }
+    i -= 1
+  }
+  return -1
+}
+
+/// Folds the elements into one value, starting from the first element: `f(acc, x)` for each of
+/// the others. Throws a `TypeError` for an empty array, as in JavaScript.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3].reduce((sum, x) => sum + x))   // 6
+/// ```
+function __Array_reduce<T, E extends Error>(
+  xs: T[],
+  f: (acc: T, x: T, i: int, xs: T[]) => T throws E,
+): T throws E | TypeError {
+  if (xs.length == 0) {
+    throw new TypeError("reduce of an empty array with no initial value")
+  }
+  let acc = xs[0]
+  const n = xs.length
+  for (let i = 1; i < n && i < xs.length; i++) {
+    acc = f(acc, xs[i], i, xs)
+  }
+  return acc
+}
+
+/// Folds the elements into one value from the last to the first: `f(acc, x)` for each, starting
+/// from `initial`.
+///
+/// @example
+/// ```ts
+/// println(["a", "b", "c"].reduceRight((s, x) => s + x, ""))   // cba
+/// ```
+function __Array_reduceRight<T, A, E extends Error>(
+  xs: T[],
+  f: (acc: A, x: T, i: int, xs: T[]) => A throws E,
+  initial: A,
+): A throws E {
+  let acc = initial
+  let i = xs.length - 1
+  while (i >= 0) {
+    if (i < xs.length) {
+      acc = f(acc, xs[i], i, xs)
+    }
+    i -= 1
+  }
+  return acc
+}
+
+/// Folds the elements into one value from the last to the first, starting from the last element.
+/// Throws a `TypeError` for an empty array, as in JavaScript.
+///
+/// @example
+/// ```ts
+/// println(["a", "b", "c"].reduceRight((s, x) => s + x))   // cba
+/// ```
+function __Array_reduceRight<T, E extends Error>(
+  xs: T[],
+  f: (acc: T, x: T, i: int, xs: T[]) => T throws E,
+): T throws E | TypeError {
+  if (xs.length == 0) {
+    throw new TypeError("reduceRight of an empty array with no initial value")
+  }
+  let acc = xs[xs.length - 1]
+  let i = xs.length - 2
+  while (i >= 0) {
+    if (i < xs.length) {
+      acc = f(acc, xs[i], i, xs)
+    }
+    i -= 1
+  }
+  return acc
+}
+
+/// Sets every element from `start` up to (not including) `end` to `value`, and returns the array.
+/// Negative indices count from the end.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3, 4].fill(0, 1, 3).join(","))   // 1,0,0,4
+/// ```
+function __Array_fill<T>(xs: T[], value: T, start: int = 0, end: int? = null): T[] {
+  const stop = __clampIndex(end ?? xs.length, xs.length)
+  for (let i = __clampIndex(start, xs.length); i < stop; i++) {
+    xs[i] = value
+  }
+  return xs
+}
+
+/// Copies the elements from `start` up to (not including) `end` to index `target`, in place
+/// (overlapping ranges are fine), and returns the array. The length doesn't change. Negative
+/// indices count from the end.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3, 4, 5].copyWithin(0, 3).join(","))   // 4,5,3,4,5
+/// ```
+function __Array_copyWithin<T>(xs: T[], target: int, start: int, end: int? = null): T[] {
+  const n = xs.length
+  const to = __clampIndex(target, n)
+  const from = __clampIndex(start, n)
+  const stop = __clampIndex(end ?? n, n)
+  let count = if (stop - from < n - to) stop - from else n - to
+  if (count <= 0) {
+    return xs
+  }
+  if (from < to && to < from + count) {
+    // (Backwards, so an overlapping range reads its elements before they're overwritten.)
+    let i = count - 1
+    while (i >= 0) {
+      xs[to + i] = xs[from + i]
+      i -= 1
+    }
+  } else {
+    for (let i = 0; i < count; i++) {
+      xs[to + i] = xs[from + i]
+    }
+  }
+  return xs
+}
+
+/// A new array of the inner arrays' elements, one level flattened: `[[1], [2, 3]].flat()` is
+/// `[1, 2, 3]`.
+///
+/// @example
+/// ```ts
+/// println([[1], [2, 3], []].flat().join(","))   // 1,2,3
+/// ```
+function __Array_flat<T>(xs: T[][]): T[] {
+  const out: T[] = []
+  for (const inner of xs) {
+    for (const x of inner) {
+      out.push(x)
+    }
+  }
+  return out
+}
+
+/// `map` then `flat`: a new array of the elements of each array `f` returns, in order.
+///
+/// @example
+/// ```ts
+/// println([1, 2].flatMap((x) => [x, x * 10]).join(","))   // 1,10,2,20
+/// ```
+function __Array_flatMap<T, U, E extends Error>(
+  xs: T[],
+  f: (x: T, i: int, xs: T[]) => U[] throws E,
+): U[] throws E {
+  const out: U[] = []
+  const n = xs.length
+  for (let i = 0; i < n && i < xs.length; i++) {
+    for (const y of f(xs[i], i, xs)) {
+      out.push(y)
+    }
+  }
+  return out
+}
+
+/// An iterator over the indices, `0` to `length - 1`.
+///
+/// @example
+/// ```ts
+/// for (const i of ["a", "b"].keys()) println(i)
+/// // 0
+/// // 1
+/// ```
+function __Array_keys<T>(xs: T[]): Iterator<int> {
+  let i = 0
+  new Iterator<int>(() => {
+    if (i >= xs.length) {
+      return null
+    }
+    i += 1
+    return i - 1
+  })
+}
+
+/// An iterator over the elements, in order. (It reads the array as it goes: elements pushed
+/// meanwhile are visited, as in JavaScript.) For an array of nullable elements, it stops at the
+/// first `null` (spec §5.7): iterate the array itself instead.
+///
+/// @example
+/// ```ts
+/// for (const s of ["a", "b"].values()) println(s)
+/// // a
+/// // b
+/// ```
+function __Array_values<T>(xs: T[]): Iterator<T> {
+  let i = 0
+  new Iterator<T>(() => {
+    if (i >= xs.length) {
+      return null
+    }
+    i += 1
+    return xs[i - 1]
+  })
+}
+
+/// An iterator over `[index, element]` pairs, in order.
+///
+/// @example
+/// ```ts
+/// for (const [i, s] of ["a", "b"].entries()) println(`${i}: ${s}`)
+/// // 0: a
+/// // 1: b
+/// ```
+function __Array_entries<T>(xs: T[]): Iterator<[int, T]> {
+  let i = 0
+  new Iterator<[int, T]>(() => {
+    if (i >= xs.length) {
+      return null
+    }
+    i += 1
+    const pair: [int, T] = [i - 1, xs[i - 1]]
+    return pair
+  })
+}
+
+/// A sorted copy (by `<`); the array itself doesn't change.
+///
+/// @example
+/// ```ts
+/// const xs = [3, 1, 2]
+/// println(xs.toSorted().join(","))   // 1,2,3
+/// println(xs.join(","))              // 3,1,2
+/// ```
+function __Array_toSorted<T extends Comparable<T>>(xs: T[]): T[] {
+  __Array_sort(__Array_slice(xs, 0))
+}
+
+/// A copy sorted by `compare` (negative: `a` first; positive: `b` first); the array itself doesn't
+/// change.
+///
+/// @example
+/// ```ts
+/// println([1, 3, 2].toSorted((a, b) => b - a).join(","))   // 3,2,1
+/// ```
+function __Array_toSorted<T, E extends Error>(
+  xs: T[],
+  compare: (a: T, b: T) => int throws E,
+): T[] throws E {
+  __Array_sort(__Array_slice(xs, 0), compare)
+}
+
+/// A reversed copy; the array itself doesn't change.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3].toReversed().join(","))   // 3,2,1
+/// ```
+function __Array_toReversed<T>(xs: T[]): T[] {
+  __Array_reverse(__Array_slice(xs, 0))
+}
+
+/// A copy with the elements from `start` on removed (as `splice(start)`); the array itself
+/// doesn't change.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3].toSpliced(1).join(","))   // 1
+/// ```
+function __Array_toSpliced<T>(xs: T[], start: int): T[] {
+  const out = __Array_slice(xs, 0)
+  __Array_splice(out, start)
+  return out
+}
+
+/// A copy with `deleteCount` elements from `start` replaced by `items` (as `splice`); the array
+/// itself doesn't change.
+///
+/// @example
+/// ```ts
+/// println([1, 2, 3].toSpliced(1, 1, 8, 9).join(","))   // 1,8,9,3
+/// ```
+function __Array_toSpliced<T>(xs: T[], start: int, deleteCount: int, ...items: T[]): T[] {
+  const out = __Array_slice(xs, 0)
+  __Array_splice(out, start, deleteCount, ...items)
+  return out
+}
+
+/// A copy with the element at index `i` replaced by `value`. A negative `i` counts from the end.
+/// Throws a `RangeError` outside the array, as in JavaScript.
+///
+/// @example
+/// ```ts
+/// try {
+///   println([1, 2, 3].with(-1, 9).join(","))   // 1,2,9
+///   println([1].with(5, 9).length)
+/// } catch (e: RangeError) {
+///   println(e.message)                          // index 5 is out of range (length 1)
+/// }
+/// ```
+function __Array_with<T>(xs: T[], i: int, value: T): T[] throws RangeError {
+  const k = if (i < 0) xs.length + i else i
+  if (k < 0 || k >= xs.length) {
+    throw new RangeError(`index ${i} is out of range (length ${xs.length})`)
+  }
+  const out = __Array_slice(xs, 0)
+  out[k] = value
+  return out
+}
+
+/// Creating and recognising arrays (`Array.from`, `Array.of`, `Array.isArray`), as in JavaScript.
+///
+/// @example
+/// ```ts
+/// println(Array.from("héllo".split("")).length)   // 5
+/// println(Array.of(1, 2, 3).join(","))            // 1,2,3
+/// ```
+class Array {
+  /// Unused: `Array`'s members are all static (`Array.from(xs)`).
+  ///
+  /// @example
+  /// ```ts
+  /// // There's no need for an instance: call the static members on `Array`.
+  /// println(Array.of(1).length)   // 1
+  /// ```
+  constructor() {}
+
+  /// A new array of what `items` yields, in order (an array, a string's characters, a `Set`, an
+  /// iterator, …).
+  ///
+  /// @example
+  /// ```ts
+  /// const m = new Map<string, int>()
+  /// m.set("a", 1)
+  /// println(Array.from(m.keys()).join(","))   // a
+  /// println(Array.from([1, 2]).join(","))      // 1,2
+  /// ```
+  public static from<T>(items: Iterable<T>): T[] {
+    const out: T[] = []
+    for (const x of items) {
+      out.push(x)
+    }
+    return out
+  }
+
+  /// A new array of `f` of each item `items` yields, with its index.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Array.from([1, 2, 3], (x) => x * 2).join(","))   // 2,4,6
+  /// ```
+  public static from<T, U, E extends Error>(
+    items: Iterable<T>,
+    f: (x: T, i: int) => U throws E,
+  ): U[] throws E {
+    const out: U[] = []
+    let i = 0
+    for (const x of items) {
+      out.push(f(x, i))
+      i += 1
+    }
+    return out
+  }
+
+  /// A new array of the arguments.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Array.of("a", "b").join(","))   // a,b
+  /// ```
+  public static of<T>(...items: T[]): T[] {
+    return items
+  }
+
+  /// Whether `x` is an array: true for a `T[]`, and for a union or nullable value that holds one
+  /// at run time. (Its static type decides, so it's false for an `unknown`: test that with
+  /// `x is T[]`.)
+  ///
+  /// @example
+  /// ```ts
+  /// const a: string | string[] = ["x"]
+  /// println(Array.isArray(a))     // true
+  /// println(Array.isArray("x"))   // false
+  /// ```
+  public static isArray<T>(x: T): bool {
+    (typeof x).endsWith("[]")
+  }
 }

@@ -65,7 +65,7 @@ println(`${m.size} ${m.get("a")} ${m.get("zz")} ${m.has("b")}`)
 m.delete("b")
 m.set("d", 4)
 println(`${m.size} ${m.has("b")}`)
-println(`${m.keys().sort():?} ${m.values().sort():?}`)
+println(`${Array.from(m.keys()).sort():?} ${Array.from(m.values()).sort():?}`)
 let shown = ""
 m.forEach((v: int, k: string) => {
   shown = shown + `${k}=${v} `
@@ -80,5 +80,5 @@ for (const i of 0..1000) {
 const seen = new Set<int>()
 seen.add(10).add(30).add(10)
 println(`${seen.size} ${seen.has(30)} ${seen.has(20)}`)
-println(`${seen.values():?}`)
+println(`${Array.from(seen.values()):?}`)
 println(big.get(999)! - 998001)

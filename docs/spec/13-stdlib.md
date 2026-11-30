@@ -18,6 +18,32 @@ have `sum()`; arrays have `shift()` and `unshift(...items)`, and strings `substr
 points) and `localeCompare(other)` (case-insensitive first, then lower case first, as ICU orders
 ASCII). Characters have `isDigit()`, `isAlpha()`, `isAlphanumeric()` and `isWhitespace()` (ASCII
 only), and `new Map(other)` copies a map: the same entries in the same order (decision 344).
+
+Arrays have JavaScript's methods (decision 394, #361, #365). Callbacks get the element, its index
+and the array, `f(x, i, xs)` (`reduce`/`reduceRight`: `f(acc, x, i, xs)`), and may declare fewer
+parameters (§5.6); the length is read once at the start, so elements pushed meanwhile aren't
+visited and the call stops early when the array shrinks. Besides `map`, `filter`, `forEach`,
+`find`, `findIndex`, `some`, `every`, `reduce`, `indexOf`, `includes`, `join`, `slice`, `splice`,
+`concat`, `reverse` and `sort`: `at(i)` (`null` outside; negative counts from the end),
+`lastIndexOf`, `indexOf`/`includes`/`lastIndexOf` with a start index, `findLast`,
+`findLastIndex`, `reduce(f)` and `reduceRight(f)` without an initial value (a `TypeError` for an
+empty array), `reduceRight(f, initial)`, `fill(value, start?, end?)`, `copyWithin(target, start,
+end?)`, `flat()` (one level, on a `T[][]`), `flatMap(f)`, `keys()`, `values()` and `entries()`
+(iterators, `[i, x]` pairs for `entries`), and the copying `toSorted()`, `toReversed()`,
+`toSpliced(…)` and `with(i, value)` (a `RangeError` outside the array). `includes` finds `NaN`
+(`indexOf` doesn't), and `join` writes a `null` element as nothing. `Array.from(iterable,
+f?)`, `Array.of(...items)` and `Array.isArray(x)` are statics of the global `Array` (`isArray`
+goes by the value's static type, and for a union or nullable by what it holds; it's false for an
+`unknown`).
+
+`Map` and `Set` iterate as JavaScript's do (decision 395, #362): `keys()`, `values()` and
+`entries()` (and `for-of`) return **live iterators** in insertion order, so entries added while
+one runs are visited and deleted ones are skipped, also after the map compacts itself or is
+cleared. `Set.keys()` is `values()`, `Set.entries()` gives `[v, v]` pairs, and `forEach` passes
+`(value, key, map)` (`(value, value, set)` for a set). For an array, `Array.from(m.keys())`. The
+iterator protocol's `null` for "done" (§5.7) stops `values()` at a `null` value of a nullable
+value type: use `entries()` or `forEach` then. `Headers`, `URLSearchParams` and `FormData` return
+iterators from `keys()`, `values()` and `entries()` too (snapshots, taken when called).
 `DataView` (§13.5) and `Promise.withResolvers<T, E>()` (ES2024: a pending `promise` with `resolve(value)`
 and `reject(error)` methods) are globals too, and `string.fromUtf8(bytes)` and `string.fromCBytes(bytes)`
 make text of bytes without throwing (decision 345).

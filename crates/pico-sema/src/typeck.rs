@@ -834,8 +834,12 @@ impl<'p> Checker<'p> {
             // A function throwing less (or subclasses) fits where one throwing more is expected.
             // So does one returning a subclass (same representation: a reference), such as
             // `Promise<T, never>` where `Promise<T, Error>` is expected.
+            // A function taking fewer parameters than expected fits too, as in TypeScript: an
+            // adapter ignores the rest (#361).
             (Ty::Fn(p1, r1, t1), Ty::Fn(p2, r2, t2))
-                if p1 == p2 && (r1 == r2 || self.upcasts(r1, r2)) =>
+                if p1.len() <= p2.len()
+                    && p1[..] == p2[..p1.len()]
+                    && (r1 == r2 || self.upcasts(r1, r2)) =>
             {
                 t1.iter().all(|t| {
                     t2.iter().any(|d| match (t, d) {
@@ -4147,15 +4151,14 @@ impl<'p> Checker<'p> {
             Some(Ty::Fn(ps, r, ts)) if ps.len() == f.params.len() => {
                 Some((ps.clone(), r.clone(), ts.clone()))
             }
-            // Fewer parameters than expected, the rest `void` (`delay(1).then(() => …)`, #88):
-            // the closure takes them and ignores them.
-            Some(Ty::Fn(ps, r, ts))
-                if ps.len() > f.params.len()
-                    && ps[f.params.len()..].iter().all(|t| *t == Ty::Void) =>
-            {
-                self.types.sigs[id.0 as usize]
-                    .params
-                    .extend(ps[f.params.len()..].iter().cloned());
+            // Fewer parameters than expected, as in TypeScript (`delay(1).then(() => …)`, #88;
+            // `xs.map((x) => …)` for an `(x, i, xs)` callback, #361): the closure takes the
+            // rest and ignores them.
+            Some(Ty::Fn(ps, r, ts)) if ps.len() > f.params.len() => {
+                // (Checked again, e.g. once per overload tried: the ones added before go.)
+                let sig = &mut self.types.sigs[id.0 as usize].params;
+                sig.truncate(f.params.len());
+                sig.extend(ps[f.params.len()..].iter().cloned());
                 Some((ps.clone(), r.clone(), ts.clone()))
             }
             // A union with one function member of this arity (`string | (m: M) => string`).
@@ -6659,6 +6662,7 @@ impl<'p> Checker<'p> {
         // (Candidates that fit but whose bounds the arguments break: used only when none else
         // fits, so the bound's error is the one reported.)
         let mut broken: Vec<(FnId, Vec<Ty>)> = Vec::new();
+        let mut exact_ok: Vec<FnId> = Vec::new();
         // A plain untyped lambda first fits only function types that don't return a promise
         // (so `f(x => …)` takes the sync overload of a sync/async pair); if none fits, any (#52).
         for lenient in [false, true] {
@@ -6672,6 +6676,9 @@ impl<'p> Checker<'p> {
                     continue;
                 };
                 let mut fits = true;
+                // (Every untyped closure argument takes as many parameters as its function type:
+                // preferred to a candidate where one takes fewer, #361.)
+                let mut exact = true;
                 let mut used = Vec::new();
                 // (The argument types against the declared parameter types: what the
                 // candidate's type parameters would be, for its bounds.)
@@ -6692,6 +6699,18 @@ impl<'p> Checker<'p> {
                     let p = &p;
                     for i in &indices {
                         used.push(p.clone());
+                        // (A closure, or any function value: `f` with `() => void` takes the
+                        // overload for `() => void` over one for `(e: Event) => void`.)
+                        let given = match (&Self::arg_value(&args[*i]).kind, &tys[*i]) {
+                            (ExprKind::Closure(f), _) => Some(self.program.func(*f).params.len()),
+                            (_, Some(Ty::Fn(xs, ..))) => Some(xs.len()),
+                            _ => None,
+                        };
+                        if let (Some(n), Ty::Fn(ps, ..)) = (given, p)
+                            && n != ps.len()
+                        {
+                            exact = false;
+                        }
                         // (A literal: its default type.)
                         let lit = match &Self::arg_value(&args[*i]).kind {
                             ExprKind::Int(_, None) => Some(Ty::INT),
@@ -6746,6 +6765,9 @@ impl<'p> Checker<'p> {
                     });
                     if bounds_ok {
                         ok.push((*c, used));
+                        if exact {
+                            exact_ok.push(*c);
+                        }
                     } else {
                         broken.push((*c, used));
                     }
@@ -6755,6 +6777,8 @@ impl<'p> Checker<'p> {
         self.lenient_closures = false;
         if ok.is_empty() {
             ok = broken;
+        } else if !exact_ok.is_empty() {
+            ok.retain(|(c, _)| exact_ok.contains(c));
         }
         // A literal argument prefers its own type (`3` → `int` over `number`).
         let lit_ty: Vec<Option<Ty>> = args
@@ -6887,11 +6911,11 @@ impl<'p> Checker<'p> {
             (ExprKind::Object { .. }, Ty::Struct(..) | Ty::Enum(..)) => true,
             (ExprKind::Object { ty: None, .. }, Ty::Class(sid, _, _)) => self.is_core_map(&sid),
             (_, Ty::Param(..)) => true,
-            // `(a, b) => …` fits a function type taking as many parameters; an async one only
-            // a function type returning a promise (#52).
+            // `(a, b) => …` fits a function type taking as many parameters or more, as in
+            // TypeScript (#361); an async one only a function type returning a promise (#52).
             (ExprKind::Closure(f), Ty::Fn(ps, r, _)) => {
                 let is_async = self.program.async_closures.contains(f);
-                self.program.func(*f).params.len() == ps.len()
+                self.program.func(*f).params.len() <= ps.len()
                     && if is_async {
                         self.is_promise(&r)
                     } else {
@@ -7825,7 +7849,8 @@ impl<'p> Checker<'p> {
             }
             (Ty::Nullable(p), Ty::Nullable(a)) => self.unify(owner, p, a, subst),
             (Ty::Nullable(p), a) => self.unify(owner, p, a, subst),
-            (Ty::Fn(ps, pr, pt), Ty::Fn(xs, xr, xt)) if ps.len() == xs.len() => {
+            // (A function taking fewer parameters fits too, as in TypeScript: #361.)
+            (Ty::Fn(ps, pr, pt), Ty::Fn(xs, xr, xt)) if ps.len() >= xs.len() => {
                 for (p, a) in ps.iter().zip(xs.iter()) {
                     self.unify(owner, p, a, subst);
                 }
@@ -7876,6 +7901,17 @@ impl<'p> Checker<'p> {
                         self.unify(owner, p, &a.subst(own, xs), subst);
                     }
                 }
+            }
+            // `Iterable<T>` against an array or a string, which are iterable (#365):
+            // `Array.from([1, 2])`.
+            (Ty::Iface(i, _, ps), Ty::Array(_) | Ty::Str)
+                if Some(*i) == self.program.iterable_iface && ps.len() == 1 =>
+            {
+                let elem = match a {
+                    Ty::Array(t) => (**t).clone(),
+                    _ => Ty::Char,
+                };
+                self.unify(owner, &ps[0], &elem, subst);
             }
             (Ty::Iface(i, _, ps), Ty::Enum(e, _, xs)) if !ps.is_empty() => {
                 if let Some(args) = self.program.enum_iface_args(*e, *i) {
