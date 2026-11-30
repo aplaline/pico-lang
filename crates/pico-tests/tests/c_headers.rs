@@ -81,7 +81,7 @@ fn library_for_c() {
             "{}",
             String::from_utf8_lossy(&built.stderr)
         );
-        let run = std::process::Command::new(&exe).output().unwrap();
+        let run = pico_driver::spawn::output(&mut std::process::Command::new(&exe)).unwrap();
         assert_eq!(String::from_utf8_lossy(&run.stdout), want, "{lib}");
     }
     let _ = std::fs::remove_dir_all(&out);
