@@ -938,7 +938,7 @@ class Array {
   /// println(Array.of("a", "b").join(","))   // a,b
   /// ```
   public static of<T>(...items: T[]): T[] {
-    items
+    return items
   }
 
   /// Whether `x` is an array: true for a `T[]`, and for a union or nullable value that holds one
