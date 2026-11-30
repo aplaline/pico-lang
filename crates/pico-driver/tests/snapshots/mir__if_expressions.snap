@@ -39,6 +39,18 @@ global @g33: i64 // Int32Array.BYTES_PER_ELEMENT
 global @g34: i64 // Uint32Array.BYTES_PER_ELEMENT
 global @g35: i64 // Float32Array.BYTES_PER_ELEMENT
 global @g36: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g37: __TypeInfo<Error>? // __typeInfo0
+global @g38: __TypeInfo<Error>? // __typeInfo1
+global @g39: __TypeInfo<Error>? // __typeInfo2
+global @g40: __TypeInfo<Error>? // __typeInfo3
+global @g41: __TypeInfo<Error>? // __typeInfo4
+global @g42: __TypeInfo<Error>? // __typeInfo5
+global @g43: __TypeInfo<Error>? // __typeInfo6
+global @g44: __TypeInfo<Error>? // __typeInfo7
+global @g45: __TypeInfo<Error>? // __typeInfo8
+global @g46: __TypeInfo<Error>? // __typeInfo9
+global @g47: __TypeInfo<Error>? // __typeInfo10
+global @g48: __TypeInfo<Error>? // __typeInfo11
 
 fn grade(_0: i32) -> i32 {
     let _1: i32 // g
@@ -176,7 +188,7 @@ fn <main>() -> void {
     @g19 = const null<__UniData?>
     @g20 = const null<__IdnaData?>
     @g21 = const null<Map<string, __Zone>?>
-    _0 = struct#160{}
+    _0 = struct#162{}
     @g22 = _0
     @g23 = const null<__IntlData?>
     @g24 = const null<__Xoshiro128?>
@@ -186,8 +198,8 @@ fn <main>() -> void {
     @g28 = const "302e020100300506032b656e04220420"
     @g29 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
     @g30 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _1 = struct#175{}
-    _2 = struct#176{_1}
+    _1 = struct#177{}
+    _2 = struct#178{_1}
     @g31 = _2
     goto bb6
   bb6:

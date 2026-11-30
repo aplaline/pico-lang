@@ -1,4 +1,9 @@
+// A negative length is a `RangeError`, as on the Web (unchecked, #363).
 // expect: 0
-// panic: invalid Float64Array length: -1
+// expect: RangeError: invalid Float64Array length: -1
 println(new Uint8Array(0).length)
-const v = new Float64Array(-1)
+try {
+  println(new Float64Array(-1).length)
+} catch (e: RangeError) {
+  println(`RangeError: ${e.message}`)
+}

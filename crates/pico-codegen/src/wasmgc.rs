@@ -1280,8 +1280,9 @@ impl<'p> Gen<'p> {
             // The working directory: the root (there's no file system).
             105 => set_text(self, s, "/"),
             // No command-line arguments (`args`), program file (`argv0` `""`, `execPath()`
-            // `null`; #78), environment variables, files, links or local zone here.
-            113 | 114 | 125 | 135 | 137 => {
+            // `null`; #78), environment variables, files, links or local zone here. No stack
+            // walking either: `Error.stack` is its first line (#364).
+            113 | 114 | 125 | 135 | 137 | 141 | 142 => {
                 s.i64_const(0).global_set(j);
                 set_text(self, s, "");
             }
@@ -5436,7 +5437,7 @@ impl<'p> Gen<'p> {
                                 s.i64_const(0);
                             }
                             130 | 131 | 132 | 140 | 105 | 113 | 114 | 125 | 134 | 135 | 136
-                            | 137 => {
+                            | 137 | 141 | 142 => {
                                 self.io_job(fx, s, op, args)?;
                                 s.i64_const(1);
                             }

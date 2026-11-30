@@ -141,7 +141,9 @@ function __byteLengthOf<T>(chunk: T): int {
     a: ArrayBuffer => a.byteLength,
     v: DataView => v.byteLength,
     s: string => new TextEncoder().encode(s).length,
-    _ => panic("ByteLengthQueuingStrategy: the chunk has no byte length"),
+    _ => __throw_unchecked(
+      new TypeError("ByteLengthQueuingStrategy: the chunk has no byte length")
+    ),
   }
 }
 
@@ -345,14 +347,14 @@ class ReadableByteStreamController {
   /// println((await s.getReader().read()).value?.join(","))   // 7,8
   /// ```
   public enqueue(chunk: Uint8Array): void {
-    if (this.__s.__state != 0) panic("enqueue on a closed stream")
+    if (this.__s.__state != 0) __throw_unchecked(new TypeError("enqueue on a closed stream"))
     this.req = null
     let off = 0
     while (off < chunk.length && this.pending.length > 0) {
       const p = this.pending[0]
       const room = p.view.length - p.filled
       const n = if (chunk.length - off < room) chunk.length - off else room
-      p.view.setAll(chunk.subarray(off, off + n), p.filled)
+      p.view.__copyIn(chunk.subarray(off, off + n), p.filled)
       p.filled += n
       off += n
       if (p.filled >= p.min) this.finishFirst(false)
@@ -428,10 +430,12 @@ class ReadableByteStreamController {
   /// `n` bytes were written into request `view` (a BYOB read's, or a fresh buffer).
   public __respond(view: Uint8Array, n: int, intoRead: bool, replaced: bool): void {
     this.req = null
-    if (n < 0 || n > view.length) panic("respond: more bytes than the view has")
+    if (n < 0 || n > view.length) __throw_unchecked(
+      new RangeError("respond: more bytes than the view has")
+    )
     if (intoRead && this.pending.length > 0) {
       const p = this.pending[0]
-      if (replaced) p.view.setAll(view.subarray(0, n), p.filled)
+      if (replaced) p.view.__copyIn(view.subarray(0, n), p.filled)
       p.filled += n
       if (p.filled >= p.min || (n == 0 && this.__s.__state != 0)) this.finishFirst(
         this.__s.__state != 0
@@ -457,7 +461,7 @@ class ReadableByteStreamController {
         const c = s.__peek()
         if (c == null) break
         const n = if (c.length < view.length - filled) c.length else view.length - filled
-        view.setAll(c.subarray(0, n), filled)
+        view.__copyIn(c.subarray(0, n), filled)
         filled += n
         if (n == c.length) s.__dropHead() else s.__setHead(c.subarray(n))
       }
@@ -556,7 +560,7 @@ class ReadableStreamBYOBRequest {
   /// println((await s.getReader({ mode: "byob" }).read(new Uint8Array(4))).value?.join(","))   // 9
   /// ```
   public respond(bytesWritten: int): void {
-    if (this.used) panic("respond: the request was already answered")
+    if (this.used) __throw_unchecked(new TypeError("respond: the request was already answered"))
     this.used = true
     this.c.__respond(this.view, bytesWritten, this.intoRead, false)
   }
@@ -572,8 +576,10 @@ class ReadableStreamBYOBRequest {
   /// println((await s.getReader({ mode: "byob" }).read(new Uint8Array(4))).value?.join(","))   // 5,6
   /// ```
   public respondWithNewView(view: Uint8Array): void {
-    if (this.used) panic("respond: the request was already answered")
-    if (view.length > this.view.length) panic("respondWithNewView: a bigger view than requested")
+    if (this.used) __throw_unchecked(new TypeError("respond: the request was already answered"))
+    if (view.length > this.view.length) __throw_unchecked(
+      new RangeError("respondWithNewView: a bigger view than requested")
+    )
     this.used = true
     this.c.__respond(view, view.length, this.intoRead, true)
   }
@@ -631,10 +637,12 @@ class ReadableStreamBYOBReader {
     view: Uint8Array,
     options: ReadableStreamBYOBReaderReadOptions = {}
   ): Promise<ReadResult<Uint8Array>, Error> {
-    if (this.released) panic("the reader was released")
-    if (view.length == 0) panic("read: an empty view")
+    if (this.released) __throw_unchecked(new TypeError("the reader was released"))
+    if (view.length == 0) __throw_unchecked(new TypeError("read: an empty view"))
     const min = options.min ?? 1
-    if (min < 1 || min > view.length) panic("read: min must be between 1 and the view's length")
+    if (min < 1 || min > view.length) __throw_unchecked(
+      new RangeError("read: min must be between 1 and the view's length")
+    )
     this.c.__read(view, min)
   }
 
@@ -963,7 +971,9 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     const u: unknown = this
     match (u) {
       b: ReadableStream<Uint8Array> => ReadableStream.__bytes(b, source, strategy),
-      _ => panic("a byte source ({ type: \"bytes\" }) makes a ReadableStream<Uint8Array>"),
+      _ => __throw_unchecked(
+        new TypeError("a byte source ({ type: \"bytes\" }) makes a ReadableStream<Uint8Array>")
+      ),
     }
   }
 
@@ -1094,7 +1104,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// ```
   public tee(): [ReadableStream<T>, ReadableStream<T>] {
     if (this.__locked) {
-      panic("the stream is locked to a reader")
+      __throw_unchecked(new TypeError("the stream is locked to a reader"))
     }
     this.__locked = true
     const src = this
@@ -1175,10 +1185,10 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   public getReader(_options: ReadableStreamGetReaderOptions): ReadableStreamBYOBReader {
     const c = this.__byob
     if (c == null) {
-      panic("a BYOB reader needs a byte stream ({ type: \"bytes\" })")
+      __throw_unchecked(new TypeError("a BYOB reader needs a byte stream ({ type: \"bytes\" })"))
     }
     if (this.__locked) {
-      panic("the stream is locked to a reader")
+      __throw_unchecked(new TypeError("the stream is locked to a reader"))
     }
     this.__locked = true
     return new ReadableStreamBYOBReader(c ?? panic("unreachable"))
@@ -1212,7 +1222,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// ```
   public next(): Promise<T?, Error> {
     if (this.__locked) {
-      panic("the stream is locked to a reader")
+      __throw_unchecked(new TypeError("the stream is locked to a reader"))
     }
     this.__read()
   }
@@ -1246,7 +1256,11 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   /// ```
   public values(options: StreamIteratorOptions = {}): AsyncIterator<T, Error> {
     if (this.__locked) {
-      panic("the stream is locked to a reader")
+      // (Its first step rejects with a `TypeError`, which `for await` throws: the iterator's
+      // errors are already `Error`s callers handle, #363.)
+      return __asyncOf(
+        () => Promise.reject<T?>(new TypeError("the stream is locked to a reader"))
+      )
     }
     this.__locked = true
     const it = __asyncOf(() => this.__read().then((v: T?): T? => {
@@ -1315,7 +1329,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     options: StreamPipeOptions = {}
   ): Promise<void> throws Error {
     if (this.__locked) {
-      panic("the stream is locked to a reader")
+      __throw_unchecked(new TypeError("the stream is locked to a reader"))
     }
     this.__locked = true
     const w = dest.getWriter()
@@ -1460,7 +1474,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     // does (#63): its chunk is dropped, where JavaScript throws into the finished pull.)
     if (this.cancelled) return
     if (this.state != 0 || this.closeRequested) {
-      panic("enqueue on a closed stream")
+      __throw_unchecked(new TypeError("enqueue on a closed stream"))
     }
     if (this.rhead < this.reads.length) {
       const r = this.reads[this.rhead]
@@ -1483,7 +1497,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
   public __close(): void {
     if (this.cancelled) return
     if (this.state != 0 || this.closeRequested) {
-      panic("close on a closed stream")
+      __throw_unchecked(new TypeError("close on a closed stream"))
     }
     this.closeRequested = true
     if (this.head == this.queue.length) {
@@ -1626,7 +1640,7 @@ class ReadableStreamDefaultReader<T> {
   /// ```
   constructor(stream: ReadableStream<T>) {
     if (stream.__locked) {
-      panic("the stream is locked to a reader")
+      __throw_unchecked(new TypeError("the stream is locked to a reader"))
     }
     stream.__locked = true
     this.s = stream
@@ -1634,7 +1648,7 @@ class ReadableStreamDefaultReader<T> {
 
   check(): void {
     if (this.released) {
-      panic("the reader's lock was released")
+      __throw_unchecked(new TypeError("the reader's lock was released"))
     }
   }
 
@@ -1943,7 +1957,7 @@ class WritableStream<T> {
   /// ```
   public close(): Promise<void, Error> {
     if (this.__locked) {
-      panic("the stream is locked to a writer")
+      __throw_unchecked(new TypeError("the stream is locked to a writer"))
     }
     this.__close()
   }
@@ -1980,7 +1994,7 @@ class WritableStream<T> {
       return p
     }
     if (this.state != 0 || this.closeP != null) {
-      panic("write to a closed stream")
+      __throw_unchecked(new TypeError("write to a closed stream"))
     }
     const f = this.sizeOf
     const n = if (f != null) f(chunk) else 1
@@ -2205,7 +2219,7 @@ class WritableStreamDefaultWriter<T> {
   /// ```
   constructor(stream: WritableStream<T>) {
     if (stream.__locked) {
-      panic("the stream is locked to a writer")
+      __throw_unchecked(new TypeError("the stream is locked to a writer"))
     }
     stream.__locked = true
     this.s = stream
@@ -2213,7 +2227,7 @@ class WritableStreamDefaultWriter<T> {
 
   check(): void {
     if (this.released) {
-      panic("the writer's lock was released")
+      __throw_unchecked(new TypeError("the writer's lock was released"))
     }
   }
 
@@ -2628,7 +2642,7 @@ class TransformStream<I, O> {
   constructor(transformer: Transformer<I, O>, writableStrategy: QueuingStrategy<I> = {},
     readableStrategy: QueuingStrategy<O> = { highWaterMark: 0 }) {
     if (transformer.transform == null && transformer.transformAsync == null) {
-      panic("a TransformStream needs transform or transformAsync")
+      __throw_unchecked(new TypeError("a TransformStream needs transform or transformAsync"))
     }
     const st = new __Transform<I, O>(transformer)
     this.readable = new ReadableStream<O>({

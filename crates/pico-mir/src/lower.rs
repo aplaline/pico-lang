@@ -1017,7 +1017,7 @@ impl FnBuilder<'_, '_> {
             self.handlers.pop();
             self.switch_to(h);
             let (raw, tag) = self.take_exception(span);
-            let (class, msg) = self.exception_text(&raw, &tag, span);
+            let (class, msg) = self.exception_text(&raw, &tag, span, false);
             let throw = self.cx.core_fn("__jsThrow");
             self.call_fn_value(throw, vec![class, msg], Ty::Void, span);
             let undef = has_value(&abi_ret).then(|| Operand::Const(Const::Undef(abi_ret.clone())));
@@ -1594,9 +1594,15 @@ impl Cx<'_> {
         } else if let Some((f, _)) = self.instances.get(i - base) {
             *f
         } else {
-            return false;
+            // A JSON writer calls what may raise an unchecked error (a cycle's `TypeError`,
+            // #363).
+            return id.0 >= SYNTH_BASE
+                && self
+                    .synths
+                    .get((id.0 - SYNTH_BASE) as usize)
+                    .is_some_and(|(s, _)| matches!(s, Synth::JsonWrite(_)));
         };
-        !self.types.fn_throws[h.0 as usize].is_empty()
+        !self.types.fn_throws[h.0 as usize].is_empty() || self.types.unwinds[h.0 as usize]
     }
 
     /// The function giving the string form of a class instance of type `t` (spec §6.1):
@@ -1890,6 +1896,17 @@ impl Cx<'_> {
         };
         if let Some(v) = value {
             b.terminate(Terminator::Return(Some(v)));
+        }
+        // An exception from a call (a JSON writer's unchecked `TypeError`, #363): back to the
+        // caller with it pending. (Not `propagate_exception`: this builder stands in for the
+        // entry function, which would report it as uncaught.)
+        if let Some(pb) = b.propagate {
+            b.switch_to(pb);
+            let term = match &ret {
+                Ty::Void | Ty::Never | Ty::Error => Terminator::Return(None),
+                t => Terminator::Return(Some(Operand::Const(Const::Undef(t.clone())))),
+            };
+            b.terminate(term);
         }
         let blocks = b
             .blocks
@@ -3266,7 +3283,7 @@ impl FnBuilder<'_, '_> {
         };
         let _ = err;
         let (raw, tag) = self.take_exception(span);
-        let (class, msg) = self.exception_text(&raw, &tag, span);
+        let (class, msg) = self.exception_text(&raw, &tag, span, true);
         self.terminate(Terminator::Uncaught { class, msg });
     }
 
@@ -3299,7 +3316,15 @@ impl FnBuilder<'_, '_> {
     }
 
     /// A taken exception's type name and message.
-    fn exception_text(&mut self, raw: &Place, tag: &Place, span: Span) -> (Operand, Operand) {
+    /// `frames`: an `Error`'s message followed by its stack's frame lines (an uncaught error's
+    /// report, #364), else the message alone (`try!`, a JavaScript export's thrown error).
+    fn exception_text(
+        &mut self,
+        raw: &Place,
+        tag: &Place,
+        span: Span,
+        frames: bool,
+    ) -> (Operand, Operand) {
         let p = self.cx.program;
         let err = p.error_class.expect("prelude");
         let name = Place::local(self.temp(Ty::Str));
@@ -3374,7 +3399,13 @@ impl FnBuilder<'_, '_> {
             })
             .collect();
         classes.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.0.cmp(&b.1.0)));
-        let text = Operand::Copy(raw.field(0));
+        // Its message, then where it was made, as Node prints an uncaught error's stack (#364).
+        let text = if frames {
+            let f = self.cx.core_fn("__uncaughtText");
+            self.call_fn_value(f, vec![Operand::Copy(raw.clone())], Ty::Str, span)
+        } else {
+            Operand::Copy(raw.field(0))
+        };
         self.assign(msg.clone(), Rvalue::Use(text), span);
         for (_, s) in classes {
             let is = self.rvalue_to_temp(
@@ -5400,7 +5431,7 @@ impl FnBuilder<'_, '_> {
                 let (exc, tag) = self.take_exception(e.span);
                 if bang {
                     // `try!`: the error becomes a panic with its message.
-                    let (_, msg) = self.exception_text(&exc, &tag, e.span);
+                    let (_, msg) = self.exception_text(&exc, &tag, e.span, false);
                     let loc = self.loc(e.span);
                     self.terminate(Terminator::Panic { msg, loc });
                 } else {
@@ -5455,7 +5486,7 @@ impl FnBuilder<'_, '_> {
                 let tag = Operand::Const(Const::Int(0, IntTy::U32));
                 self.set_exception(v, tag, e.span);
                 let (raw, tag) = self.take_exception(e.span);
-                let (class, msg) = self.exception_text(&raw, &tag, e.span);
+                let (class, msg) = self.exception_text(&raw, &tag, e.span, true);
                 self.diverge(Terminator::Uncaught { class, msg });
                 Operand::Const(Const::Void)
             }

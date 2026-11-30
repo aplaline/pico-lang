@@ -1198,7 +1198,8 @@ class Date {
   /// ```
   public setUTCMilliseconds(ms: number): number { this.__set(true, [ms], 6) }
 
-  /// `2024-03-10T12:30:00.000Z`; panics on an invalid date (JavaScript throws `RangeError`).
+  /// `2024-03-10T12:30:00.000Z`. An invalid date throws a `RangeError`, as in JavaScript
+  /// (unchecked, #363: `catch (e: RangeError)` catches it, but calls needn't handle it).
   ///
   /// @example
   /// ```ts
@@ -1206,7 +1207,7 @@ class Date {
   /// println(d.toISOString())   // 2024-03-10T12:30:05.250Z
   /// ```
   public toISOString(): string {
-    if (this.t != this.t) panic("RangeError: Invalid time value")
+    if (this.t != this.t) __throw_unchecked(new RangeError("Invalid time value"))
     const w = this.t as int
     const days = __floorDiv(w, 86400000)
     const c = __civilFromDays(days)

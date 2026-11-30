@@ -51,6 +51,8 @@
     "HeadersInit": "core#HeadersInit",
     "Hex": "core#Hex",
     "Int32Array": "core#Int32Array",
+    "InvalidAccessError": "core#InvalidAccessError",
+    "InvalidStateError": "core#InvalidStateError",
     "IoError": "core#IoError",
     "Iterable": "core#Iterable",
     "Iterator": "core#Iterator",
@@ -1307,7 +1309,7 @@
               "code": "const e = new CloseEvent(1000, \"done\", true)\nprintln(`${e.type} ${e.code} ${e.reason} ${e.wasClean}`)   // close 1000 done true"
             }
           ],
-          "source": "core/websocket.pi:504",
+          "source": "core/websocket.pi:526",
           "members": [
             {
               "name": "code",
@@ -1315,7 +1317,7 @@
               "signature": "public readonly code: int",
               "doc": "<p>The close code: the peer's, 1005 when its close frame had none, 1006 when the connection was\nlost or failed.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:507",
+              "source": "core/websocket.pi:529",
               "members": []
             },
             {
@@ -1324,7 +1326,7 @@
               "signature": "public readonly reason: string",
               "doc": "<p>The peer's close reason (\"\" for none).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:509",
+              "source": "core/websocket.pi:531",
               "members": []
             },
             {
@@ -1333,7 +1335,7 @@
               "signature": "public readonly wasClean: bool",
               "doc": "<p>Whether the closing handshake completed.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:511",
+              "source": "core/websocket.pi:533",
               "members": []
             },
             {
@@ -1347,7 +1349,7 @@
                   "code": "const lost = new CloseEvent(1006, \"\", false)\nprintln(lost.code)       // 1006\nprintln(lost.wasClean)   // false"
                 }
               ],
-              "source": "core/websocket.pi:520",
+              "source": "core/websocket.pi:542",
               "members": []
             }
           ]
@@ -1851,7 +1853,7 @@
               "code": "const view = new DataView(new ArrayBuffer(6))\nview.setUint16(0, 0xCAFE)\nview.setUint32(2, 1, true)\nprintln(view.getUint8(0))          // 202\nprintln(view.getUint16(0, true))   // 65226\nprintln(view.getUint32(2, true))   // 1"
             }
           ],
-          "source": "core/buffer.pi:1177",
+          "source": "core/buffer.pi:1206",
           "members": [
             {
               "name": "buffer",
@@ -1859,7 +1861,7 @@
               "signature": "public buffer: ArrayBuffer",
               "doc": "<p>The <code>ArrayBuffer</code> whose bytes the view reads and writes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:1179",
+              "source": "core/buffer.pi:1208",
               "members": []
             },
             {
@@ -1868,7 +1870,7 @@
               "signature": "public byteOffset: int",
               "doc": "<p>Where the view starts in <code>buffer</code>, in bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:1181",
+              "source": "core/buffer.pi:1210",
               "members": []
             },
             {
@@ -1882,7 +1884,7 @@
                   "code": "const buf = new ArrayBuffer(8)\nconst header = new DataView(buf, 0, 4)\nconst body = new DataView(buf, 4)\nprintln(header.byteLength)   // 4\nprintln(body.byteLength)     // 4"
                 }
               ],
-              "source": "core/buffer.pi:1195",
+              "source": "core/buffer.pi:1224",
               "members": []
             },
             {
@@ -1896,7 +1898,7 @@
                   "code": "const bytes = Uint8Array.from([0x00, 0x01, 0x00, 0x00])\nconst view = new DataView(bytes)\nprintln(view.getUint16(0))   // 1"
                 }
               ],
-              "source": "core/buffer.pi:1216",
+              "source": "core/buffer.pi:1245",
               "members": []
             },
             {
@@ -1910,13 +1912,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(12), 4)\nprintln(view.byteLength)   // 8"
                 }
               ],
-              "source": "core/buffer.pi:1229",
+              "source": "core/buffer.pi:1258",
               "members": []
             },
             {
               "name": "getUint8",
               "kind": "method",
-              "signature": "public getUint8(at: int): int",
+              "signature": "public getUint8(at: int): int throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -1924,13 +1926,13 @@
                   "code": "const view = new DataView(Uint8Array.from([200, 7]))\nprintln(view.getUint8(0))   // 200\nprintln(view.getUint8(1))   // 7"
                 }
               ],
-              "source": "core/buffer.pi:1276",
+              "source": "core/buffer.pi:1305",
               "members": []
             },
             {
               "name": "getInt8",
               "kind": "method",
-              "signature": "public getInt8(at: int): int",
+              "signature": "public getInt8(at: int): int throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -1938,13 +1940,13 @@
                   "code": "const view = new DataView(Uint8Array.from([253, 7]))\nprintln(view.getInt8(0))   // -3\nprintln(view.getInt8(1))   // 7"
                 }
               ],
-              "source": "core/buffer.pi:1286",
+              "source": "core/buffer.pi:1315",
               "members": []
             },
             {
               "name": "getUint16",
               "kind": "method",
-              "signature": "public getUint16(at: int, littleEndian: bool = false): int",
+              "signature": "public getUint16(at: int, littleEndian: bool = false): int throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -1952,13 +1954,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(2))\nview.setUint16(0, 513)\nprintln(view.getUint16(0))         // 513\nprintln(view.getUint16(0, true))   // 258 (the bytes read little-endian)"
                 }
               ],
-              "source": "core/buffer.pi:1297",
+              "source": "core/buffer.pi:1326",
               "members": []
             },
             {
               "name": "getInt16",
               "kind": "method",
-              "signature": "public getInt16(at: int, littleEndian: bool = false): int",
+              "signature": "public getInt16(at: int, littleEndian: bool = false): int throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -1966,13 +1968,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(2))\nview.setInt16(0, -2)\nprintln(view.getInt16(0))         // -2\nprintln(view.getInt16(0, true))   // -257 (the bytes read little-endian)"
                 }
               ],
-              "source": "core/buffer.pi:1308",
+              "source": "core/buffer.pi:1337",
               "members": []
             },
             {
               "name": "getUint32",
               "kind": "method",
-              "signature": "public getUint32(at: int, littleEndian: bool = false): int",
+              "signature": "public getUint32(at: int, littleEndian: bool = false): int throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -1980,13 +1982,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(4))\nview.setUint32(0, 3000000000)\nprintln(view.getUint32(0))         // 3000000000\nprintln(view.getUint32(0, true))   // 6213810 (the bytes read little-endian)"
                 }
               ],
-              "source": "core/buffer.pi:1319",
+              "source": "core/buffer.pi:1348",
               "members": []
             },
             {
               "name": "getInt32",
               "kind": "method",
-              "signature": "public getInt32(at: int, littleEndian: bool = false): int",
+              "signature": "public getInt32(at: int, littleEndian: bool = false): int throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -1994,13 +1996,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(4))\nview.setInt32(0, -100000)\nprintln(view.getInt32(0))         // -100000\nprintln(view.getInt32(0, true))   // 1618607871 (the bytes read little-endian)"
                 }
               ],
-              "source": "core/buffer.pi:1330",
+              "source": "core/buffer.pi:1359",
               "members": []
             },
             {
               "name": "getBigInt64",
               "kind": "method",
-              "signature": "public getBigInt64(at: int, littleEndian: bool = false): i64",
+              "signature": "public getBigInt64(at: int, littleEndian: bool = false): i64 throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2008,13 +2010,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(8))\nview.setBigInt64(0, -5)\nprintln(view.getBigInt64(0))   // -5"
                 }
               ],
-              "source": "core/buffer.pi:1340",
+              "source": "core/buffer.pi:1369",
               "members": []
             },
             {
               "name": "getBigUint64",
               "kind": "method",
-              "signature": "public getBigUint64(at: int, littleEndian: bool = false): u64",
+              "signature": "public getBigUint64(at: int, littleEndian: bool = false): u64 throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2022,13 +2024,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(8))\nview.setBigInt64(0, -1)\nprintln(view.getBigUint64(0))   // 18446744073709551615"
                 }
               ],
-              "source": "core/buffer.pi:1350",
+              "source": "core/buffer.pi:1379",
               "members": []
             },
             {
               "name": "getFloat16",
               "kind": "method",
-              "signature": "public getFloat16(at: int, littleEndian: bool = false): f64",
+              "signature": "public getFloat16(at: int, littleEndian: bool = false): f64 throws RangeError",
               "doc": "<p>An IEEE 754 half-precision number (ES2025's <code>getFloat16</code>).</p>\n",
               "examples": [
                 {
@@ -2036,13 +2038,13 @@
                   "code": "const view = new DataView(Uint8Array.from([0x3C, 0x00]))\nprintln(view.getFloat16(0))   // 1"
                 }
               ],
-              "source": "core/buffer.pi:1361",
+              "source": "core/buffer.pi:1390",
               "members": []
             },
             {
               "name": "getFloat32",
               "kind": "method",
-              "signature": "public getFloat32(at: int, littleEndian: bool = false): f32",
+              "signature": "public getFloat32(at: int, littleEndian: bool = false): f32 throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2050,13 +2052,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(4))\nview.setFloat32(0, 0.75)\nprintln(view.getFloat32(0))   // 0.75"
                 }
               ],
-              "source": "core/buffer.pi:1371",
+              "source": "core/buffer.pi:1400",
               "members": []
             },
             {
               "name": "getFloat64",
               "kind": "method",
-              "signature": "public getFloat64(at: int, littleEndian: bool = false): f64",
+              "signature": "public getFloat64(at: int, littleEndian: bool = false): f64 throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2064,13 +2066,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(8))\nview.setFloat64(0, 6.5, true)\nprintln(view.getFloat64(0, true))   // 6.5"
                 }
               ],
-              "source": "core/buffer.pi:1381",
+              "source": "core/buffer.pi:1410",
               "members": []
             },
             {
               "name": "setUint8",
               "kind": "method",
-              "signature": "public setUint8(at: int, value: int): void",
+              "signature": "public setUint8(at: int, value: int): void throws RangeError",
               "doc": "<p>Stores <code>value</code>'s low 8 bits (as do all the integer setters: their low 16, 32, 64 bits).</p>\n",
               "examples": [
                 {
@@ -2078,13 +2080,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(2))\nview.setUint8(0, 200)\nprintln(view.getUint8(0))   // 200\nprintln(view.getUint8(0))    // 200"
                 }
               ],
-              "source": "core/buffer.pi:1394",
+              "source": "core/buffer.pi:1423",
               "members": []
             },
             {
               "name": "setInt8",
               "kind": "method",
-              "signature": "public setInt8(at: int, value: int): void",
+              "signature": "public setInt8(at: int, value: int): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2092,13 +2094,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(2))\nview.setInt8(0, -3)\nprintln(view.getInt8(0))   // -3\nprintln(view.getUint8(0))    // 253"
                 }
               ],
-              "source": "core/buffer.pi:1405",
+              "source": "core/buffer.pi:1434",
               "members": []
             },
             {
               "name": "setUint16",
               "kind": "method",
-              "signature": "public setUint16(at: int, value: int, littleEndian: bool = false): void",
+              "signature": "public setUint16(at: int, value: int, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2106,13 +2108,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(2))\nview.setUint16(0, 513, true)     // little-endian\nprintln(view.getUint16(0, true))   // 513\nprintln(view.getUint8(0))          // 1"
                 }
               ],
-              "source": "core/buffer.pi:1416",
+              "source": "core/buffer.pi:1445",
               "members": []
             },
             {
               "name": "setInt16",
               "kind": "method",
-              "signature": "public setInt16(at: int, value: int, littleEndian: bool = false): void",
+              "signature": "public setInt16(at: int, value: int, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2120,13 +2122,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(2))\nview.setInt16(0, -2, true)     // little-endian\nprintln(view.getInt16(0, true))   // -2\nprintln(view.getUint8(0))          // 254"
                 }
               ],
-              "source": "core/buffer.pi:1427",
+              "source": "core/buffer.pi:1456",
               "members": []
             },
             {
               "name": "setUint32",
               "kind": "method",
-              "signature": "public setUint32(at: int, value: int, littleEndian: bool = false): void",
+              "signature": "public setUint32(at: int, value: int, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2134,13 +2136,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(4))\nview.setUint32(0, 3000000000, true)     // little-endian\nprintln(view.getUint32(0, true))   // 3000000000\nprintln(view.getUint8(0))          // 0"
                 }
               ],
-              "source": "core/buffer.pi:1438",
+              "source": "core/buffer.pi:1467",
               "members": []
             },
             {
               "name": "setInt32",
               "kind": "method",
-              "signature": "public setInt32(at: int, value: int, littleEndian: bool = false): void",
+              "signature": "public setInt32(at: int, value: int, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2148,13 +2150,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(4))\nview.setInt32(0, -100000, true)     // little-endian\nprintln(view.getInt32(0, true))   // -100000\nprintln(view.getUint8(0))          // 96"
                 }
               ],
-              "source": "core/buffer.pi:1449",
+              "source": "core/buffer.pi:1478",
               "members": []
             },
             {
               "name": "setBigInt64",
               "kind": "method",
-              "signature": "public setBigInt64(at: int, value: i64, littleEndian: bool = false): void",
+              "signature": "public setBigInt64(at: int, value: i64, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2162,13 +2164,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(8))\nview.setBigInt64(0, 1234567890123)\nprintln(view.getBigInt64(0))   // 1234567890123"
                 }
               ],
-              "source": "core/buffer.pi:1459",
+              "source": "core/buffer.pi:1488",
               "members": []
             },
             {
               "name": "setBigUint64",
               "kind": "method",
-              "signature": "public setBigUint64(at: int, value: u64, littleEndian: bool = false): void",
+              "signature": "public setBigUint64(at: int, value: u64, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2176,13 +2178,13 @@
                   "code": "const big: u64 = 18446744073709551615\nconst view = new DataView(new ArrayBuffer(8))\nview.setBigUint64(0, big)\nprintln(view.getBigUint64(0))   // 18446744073709551615\nprintln(view.getInt8(0))        // -1"
                 }
               ],
-              "source": "core/buffer.pi:1471",
+              "source": "core/buffer.pi:1500",
               "members": []
             },
             {
               "name": "setFloat16",
               "kind": "method",
-              "signature": "public setFloat16(at: int, value: f64, littleEndian: bool = false): void",
+              "signature": "public setFloat16(at: int, value: f64, littleEndian: bool = false): void throws RangeError",
               "doc": "<p><code>value</code> rounded to the nearest half-precision number (ties to even; too large: infinity).</p>\n",
               "examples": [
                 {
@@ -2190,13 +2192,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(2))\nview.setFloat16(0, 0.1)\nprintln(view.getFloat16(0))   // 0.0999755859375"
                 }
               ],
-              "source": "core/buffer.pi:1483",
+              "source": "core/buffer.pi:1512",
               "members": []
             },
             {
               "name": "setFloat32",
               "kind": "method",
-              "signature": "public setFloat32(at: int, value: f32, littleEndian: bool = false): void",
+              "signature": "public setFloat32(at: int, value: f32, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2204,13 +2206,13 @@
                   "code": "const view = new DataView(new ArrayBuffer(4))\nview.setFloat32(0, 1.5, true)\nprintln(view.getUint8(3))           // 63\nprintln(view.getFloat32(0, true))   // 1.5"
                 }
               ],
-              "source": "core/buffer.pi:1494",
+              "source": "core/buffer.pi:1523",
               "members": []
             },
             {
               "name": "setFloat64",
               "kind": "method",
-              "signature": "public setFloat64(at: int, value: f64, littleEndian: bool = false): void",
+              "signature": "public setFloat64(at: int, value: f64, littleEndian: bool = false): void throws RangeError",
               "doc": "",
               "examples": [
                 {
@@ -2218,7 +2220,7 @@
                   "code": "const view = new DataView(new ArrayBuffer(8))\nview.setFloat64(0, -2.5)\nprintln(view.getFloat64(0))   // -2.5"
                 }
               ],
-              "source": "core/buffer.pi:1504",
+              "source": "core/buffer.pi:1533",
               "members": []
             }
           ]
@@ -2805,14 +2807,14 @@
               "name": "toISOString",
               "kind": "method",
               "signature": "public toISOString(): string",
-              "doc": "<p><code>2024-03-10T12:30:00.000Z</code>; panics on an invalid date (JavaScript throws <code>RangeError</code>).</p>\n",
+              "doc": "<p><code>2024-03-10T12:30:00.000Z</code>. An invalid date throws a <code>RangeError</code>, as in JavaScript\n(unchecked, #363: <code>catch (e: RangeError)</code> catches it, but calls needn't handle it).</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const d = new Date(Date.UTC(2024, 2, 10, 12, 30, 5, 250))\nprintln(d.toISOString())   // 2024-03-10T12:30:05.250Z"
                 }
               ],
-              "source": "core/time.pi:1208",
+              "source": "core/time.pi:1209",
               "members": []
             },
             {
@@ -2826,7 +2828,7 @@
                   "code": "println(new Date(Date.UTC(2024, 2, 10)).toJSON())   // 2024-03-10T00:00:00.000Z\nprintln(new Date(\"garbage\").toJSON() ?? \"null\")     // null"
                 }
               ],
-              "source": "core/time.pi:1224",
+              "source": "core/time.pi:1225",
               "members": []
             },
             {
@@ -2840,7 +2842,7 @@
                   "code": "const d = new Date(2024, 2, 10, 12, 30)\nprintln(d.toDateString())   // Sun Mar 10 2024"
                 }
               ],
-              "source": "core/time.pi:1239",
+              "source": "core/time.pi:1240",
               "members": []
             },
             {
@@ -2854,7 +2856,7 @@
                   "code": "const d = new Date(Date.UTC(2024, 2, 10, 13, 5, 9))\nprintln(d.toLocaleString(\"en-US\", { timeZone: \"UTC\" }))   // 3/10/2024, 1:05:09 PM\nprintln(d.toLocaleString(\"de-DE\", { timeZone: \"Europe/Berlin\" }))   // 10.3.2024, 14:05:09\nprintln(d.toLocaleString(\"ja-JP\", { dateStyle: \"full\", timeStyle: \"short\", timeZone: \"Asia/Tokyo\" }))   // 2024年3月10日日曜日 22:05"
                 }
               ],
-              "source": "core/time.pi:1256",
+              "source": "core/time.pi:1257",
               "members": []
             },
             {
@@ -2868,7 +2870,7 @@
                   "code": "const d = new Date(Date.UTC(2024, 2, 10, 13, 5))\nprintln(d.toLocaleDateString(\"en-GB\", { timeZone: \"UTC\" }))   // 10/03/2024\nprintln(d.toLocaleDateString(\"fr-FR\", { weekday: \"long\", day: \"numeric\", month: \"long\", timeZone: \"UTC\" }))   // dimanche 10 mars"
                 }
               ],
-              "source": "core/time.pi:1271",
+              "source": "core/time.pi:1272",
               "members": []
             },
             {
@@ -2882,7 +2884,7 @@
                   "code": "const d = new Date(Date.UTC(2024, 2, 10, 13, 5))\nprintln(d.toLocaleTimeString(\"en-US\", { timeZone: \"UTC\" }))   // 1:05:00 PM\nprintln(d.toLocaleTimeString(\"pl-PL\", { hour: \"2-digit\", minute: \"2-digit\", timeZone: \"UTC\" }))   // 13:05"
                 }
               ],
-              "source": "core/time.pi:1286",
+              "source": "core/time.pi:1287",
               "members": []
             },
             {
@@ -2896,7 +2898,7 @@
                   "code": "const d = new Date(2024, 4, 15, 12, 30)\nprintln(d.toTimeString())   // e.g. 12:30:00 GMT+0200 (CEST), in the system's zone"
                 }
               ],
-              "source": "core/time.pi:1300",
+              "source": "core/time.pi:1301",
               "members": []
             },
             {
@@ -2910,7 +2912,7 @@
                   "code": "const d = new Date(2024, 4, 15, 12, 30)\nprintln(d.toString())   // e.g. Wed May 15 2024 12:30:00 GMT+0200 (CEST), in the system's zone\nprintln(`${d}`)         // the same"
                 }
               ],
-              "source": "core/time.pi:1316",
+              "source": "core/time.pi:1317",
               "members": []
             },
             {
@@ -2924,7 +2926,7 @@
                   "code": "const d = new Date(\"2024-03-10T12:30:00+01:00\")\nprintln(d.toUTCString())   // Sun, 10 Mar 2024 11:30:00 GMT"
                 }
               ],
-              "source": "core/time.pi:1327",
+              "source": "core/time.pi:1328",
               "members": []
             }
           ]
@@ -3090,7 +3092,7 @@
               "code": "class Connection implements Disposable {\n  constructor(public name: string) {}\n  public dispose(): void { println(`close ${this.name}`) }\n}\n\nfunction work(): void {\n  using c = new Connection(\"db\")\n  println(`using ${c.name}`)   // using db\n}                              // close db\n\nwork()"
             }
           ],
-          "source": "core/error.pi:203",
+          "source": "core/error.pi:302",
           "members": [
             {
               "name": "dispose",
@@ -3103,7 +3105,7 @@
                   "code": "class TempFile implements Disposable {\n  public dispose(): void { println(\"deleted\") }\n}\n\nconst f = new TempFile()\nf.dispose()   // deleted"
                 }
               ],
-              "source": "core/error.pi:216",
+              "source": "core/error.pi:315",
               "members": []
             }
           ]
@@ -3201,6 +3203,48 @@
               "members": []
             },
             {
+              "name": "name",
+              "kind": "property",
+              "signature": "public get name(): string",
+              "doc": "<p>The error's name: its class's (<code>\"TypeError\"</code>), unless set, as JavaScript code often does\n(<code>this.name = \"ValidationError\"</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new RangeError(\"too big\").name)   // RangeError\nconst e = new Error(\"x\")\ne.name = \"Custom\"\nprintln(e.name)                           // Custom"
+                }
+              ],
+              "source": "core/error.pi:43",
+              "members": []
+            },
+            {
+              "name": "name",
+              "kind": "property",
+              "signature": "public set name(value: string)",
+              "doc": "<p>Sets the name <code>name</code> and <code>stack</code> report.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"x\")\ne.name = \"Custom\"\nprintln(e.name)   // Custom"
+                }
+              ],
+              "source": "core/error.pi:55",
+              "members": []
+            },
+            {
+              "name": "stack",
+              "kind": "property",
+              "signature": "public get stack(): string",
+              "doc": "<p><code>name: message</code>, then where the error was made, innermost call first, as in JavaScript:\na line <code>    at f</code> per pico function (<code>&lt;main&gt;</code> for the top level). Release builds name the\nfunctions as <code>app+0x…</code> offsets, which <code>pico symbolize</code> turns into names; where a target\ncan't walk its stack (musl, Windows, the browser), there's only the first line.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "function check(): void throws Error {\n  throw new Error(\"bad input\")\n}\ntry {\n  check()\n} catch (e) {\n  println(e.stack.split(\"\\n\")[0])   // Error: bad input\n}"
+                }
+              ],
+              "source": "core/error.pi:75",
+              "members": []
+            },
+            {
               "name": "constructor",
               "kind": "constructor",
               "signature": "constructor(message: string)",
@@ -3211,7 +3255,7 @@
                   "code": "const e = new Error(\"disk full\")\nprintln(e.message)          // disk full\nprintln(e.cause == null)    // true"
                 }
               ],
-              "source": "core/error.pi:36",
+              "source": "core/error.pi:93",
               "members": []
             },
             {
@@ -3225,7 +3269,7 @@
                   "code": "const low = new Error(\"connection reset\")\nconst e = new Error(\"can't load config\", low)\nprintln(e.message)           // can't load config\nprintln(e.cause!.message)    // connection reset"
                 }
               ],
-              "source": "core/error.pi:46",
+              "source": "core/error.pi:103",
               "members": []
             }
           ]
@@ -3288,7 +3332,7 @@
               "code": "const t = new EventTarget()\nconst hello = (e: Event) => println(`got ${e.type}`)\nt.addEventListener(\"ping\", hello)\nt.addEventListener(\"ping\", () => println(\"once\"), once: true)\nt.dispatchEvent(new Event(\"ping\"))   // got ping, then: once\nt.removeEventListener(\"ping\", hello)\nt.dispatchEvent(new Event(\"ping\"))   // (nothing)"
             }
           ],
-          "source": "core/websocket.pi:266",
+          "source": "core/websocket.pi:278",
           "members": [
             {
               "name": "constructor",
@@ -3301,32 +3345,18 @@
                   "code": "const t = new EventTarget()\nprintln(t.dispatchEvent(new Event(\"x\")))   // true"
                 }
               ],
-              "source": "core/websocket.pi:276",
+              "source": "core/websocket.pi:288",
               "members": []
             },
             {
               "name": "addEventListener",
               "kind": "method",
-              "signature": "public addEventListener(type: string, listener: (e: Event) => void, once: bool = false): void",
+              "signature": "public addEventListener( type: string, listener: (e: Event) => void throws Error, once: bool = false ): void",
               "doc": "<p>Calls <code>listener</code> with each event of <code>type</code> dispatched on this target (<code>once</code>: only the\nnext one). The same listener added twice for a type is called once.</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const t = new EventTarget()\nt.addEventListener(\"tick\", (e) => println(e.type))\nt.dispatchEvent(new Event(\"tick\"))   // tick"
-                }
-              ],
-              "source": "core/websocket.pi:297",
-              "members": []
-            },
-            {
-              "name": "addEventListener",
-              "kind": "method",
-              "signature": "public addEventListener(type: string, listener: () => void, once: bool = false): void",
-              "doc": "<p>Calls <code>listener</code> (taking no event) for each event of <code>type</code>.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "const c = new AbortController()\nc.signal.addEventListener(\"abort\", () => println(\"aborted\"))\nc.abort()   // aborted"
                 }
               ],
               "source": "core/websocket.pi:309",
@@ -3335,7 +3365,21 @@
             {
               "name": "addEventListener",
               "kind": "method",
-              "signature": "public addEventListener( type: \"message\", listener: (e: MessageEvent) => void, once: bool = false ): void",
+              "signature": "public addEventListener( type: string, listener: () => void throws Error, once: bool = false ): void",
+              "doc": "<p>Calls <code>listener</code> (taking no event) for each event of <code>type</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const c = new AbortController()\nc.signal.addEventListener(\"abort\", () => println(\"aborted\"))\nc.abort()   // aborted"
+                }
+              ],
+              "source": "core/websocket.pi:325",
+              "members": []
+            },
+            {
+              "name": "addEventListener",
+              "kind": "method",
+              "signature": "public addEventListener( type: \"message\", listener: (e: MessageEvent) => void throws Error, once: bool = false ): void",
               "doc": "<p>Calls <code>listener</code> with each message (a <code>WebSocket</code>'s, after its <code>onmessage</code>).</p>\n",
               "examples": [
                 {
@@ -3343,13 +3387,13 @@
                   "code": "const t = new EventTarget()\nt.addEventListener(\"message\", (e) => {\n  match (e.data) {\n    s: string => println(s),   // hi\n    _ => {},\n  }\n})\nt.dispatchEvent(new MessageEvent(\"hi\"))"
                 }
               ],
-              "source": "core/websocket.pi:327",
+              "source": "core/websocket.pi:347",
               "members": []
             },
             {
               "name": "addEventListener",
               "kind": "method",
-              "signature": "public addEventListener( type: \"close\", listener: (e: CloseEvent) => void, once: bool = false ): void",
+              "signature": "public addEventListener( type: \"close\", listener: (e: CloseEvent) => void throws Error, once: bool = false ): void",
               "doc": "<p>Calls <code>listener</code> when a <code>WebSocket</code> closes (after its <code>onclose</code>).</p>\n",
               "examples": [
                 {
@@ -3357,13 +3401,13 @@
                   "code": "const t = new EventTarget()\nt.addEventListener(\"close\", (e) => println(e.code))\nt.dispatchEvent(new CloseEvent(1000, \"\", true))   // 1000"
                 }
               ],
-              "source": "core/websocket.pi:349",
+              "source": "core/websocket.pi:369",
               "members": []
             },
             {
               "name": "removeEventListener",
               "kind": "method",
-              "signature": "public removeEventListener(type: string, listener: (e: Event) => void): void",
+              "signature": "public removeEventListener(type: string, listener: (e: Event) => void throws Error): void",
               "doc": "<p>Stops calling <code>listener</code> for events of <code>type</code> (the same function that was added).</p>\n",
               "examples": [
                 {
@@ -3371,13 +3415,13 @@
                   "code": "const t = new EventTarget()\nconst f = (e: Event) => println(\"called\")\nt.addEventListener(\"tick\", f)\nt.removeEventListener(\"tick\", f)\nt.dispatchEvent(new Event(\"tick\"))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:373",
+              "source": "core/websocket.pi:393",
               "members": []
             },
             {
               "name": "removeEventListener",
               "kind": "method",
-              "signature": "public removeEventListener(type: string, listener: () => void): void",
+              "signature": "public removeEventListener(type: string, listener: () => void throws Error): void",
               "doc": "<p>Stops calling a listener taking no event.</p>\n",
               "examples": [
                 {
@@ -3385,13 +3429,13 @@
                   "code": "const t = new EventTarget()\nconst f = () => println(\"called\")\nt.addEventListener(\"tick\", f)\nt.removeEventListener(\"tick\", f)\nt.dispatchEvent(new Event(\"tick\"))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:389",
+              "source": "core/websocket.pi:409",
               "members": []
             },
             {
               "name": "removeEventListener",
               "kind": "method",
-              "signature": "public removeEventListener(type: \"message\", listener: (e: MessageEvent) => void): void",
+              "signature": "public removeEventListener( type: \"message\", listener: (e: MessageEvent) => void throws Error ): void",
               "doc": "<p>Stops calling a <code>\"message\"</code> listener.</p>\n",
               "examples": [
                 {
@@ -3399,13 +3443,13 @@
                   "code": "const t = new EventTarget()\nconst f = (e: MessageEvent) => println(\"message\")\nt.addEventListener(\"message\", f)\nt.removeEventListener(\"message\", f)\nt.dispatchEvent(new MessageEvent(\"x\"))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:404",
+              "source": "core/websocket.pi:424",
               "members": []
             },
             {
               "name": "removeEventListener",
               "kind": "method",
-              "signature": "public removeEventListener(type: \"close\", listener: (e: CloseEvent) => void): void",
+              "signature": "public removeEventListener(type: \"close\", listener: (e: CloseEvent) => void throws Error): void",
               "doc": "<p>Stops calling a <code>\"close\"</code> listener.</p>\n",
               "examples": [
                 {
@@ -3413,7 +3457,7 @@
                   "code": "const t = new EventTarget()\nconst f = (e: CloseEvent) => println(e.code)\nt.addEventListener(\"close\", f)\nt.removeEventListener(\"close\", f)\nt.dispatchEvent(new CloseEvent(1000, \"\", true))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:419",
+              "source": "core/websocket.pi:442",
               "members": []
             },
             {
@@ -3427,7 +3471,7 @@
                   "code": "const t = new EventTarget()\nt.addEventListener(\"tick\", (e) => println(e.target != null))\nt.dispatchEvent(new Event(\"tick\"))   // true"
                 }
               ],
-              "source": "core/websocket.pi:443",
+              "source": "core/websocket.pi:466",
               "members": []
             }
           ]
@@ -3636,7 +3680,7 @@
               "code": "const xs = new Float32Array(3)\nxs.set(0, 0.5)\nprintln(xs.length)       // 3\nprintln(xs.byteLength)   // 12\nprintln(xs[0])           // 0.5"
             }
           ],
-          "source": "core/buffer.pi:902",
+          "source": "core/buffer.pi:931",
           "members": [
             {
               "name": "BYTES_PER_ELEMENT",
@@ -3644,7 +3688,7 @@
               "signature": "public static BYTES_PER_ELEMENT: int = 4",
               "doc": "<p>The size of an element: 4 bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:904",
+              "source": "core/buffer.pi:933",
               "members": []
             },
             {
@@ -3653,7 +3697,7 @@
               "signature": "public buffer: ArrayBuffer",
               "doc": "<p>The <code>ArrayBuffer</code> whose bytes the view reads and writes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:906",
+              "source": "core/buffer.pi:935",
               "members": []
             },
             {
@@ -3662,7 +3706,7 @@
               "signature": "public byteOffset: int",
               "doc": "<p>Where the view starts in <code>buffer</code>, in bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:908",
+              "source": "core/buffer.pi:937",
               "members": []
             },
             {
@@ -3676,7 +3720,7 @@
                   "code": "const xs = new Float32Array(4)\nprintln(xs.length)              // 4\nprintln(xs.buffer.byteLength)   // 16"
                 }
               ],
-              "source": "core/buffer.pi:919",
+              "source": "core/buffer.pi:948",
               "members": []
             },
             {
@@ -3690,7 +3734,7 @@
                   "code": "const buf = new ArrayBuffer(16)\nconst rest = new Float32Array(buf, 4)\nprintln(rest.length)   // 3"
                 }
               ],
-              "source": "core/buffer.pi:934",
+              "source": "core/buffer.pi:963",
               "members": []
             },
             {
@@ -3704,7 +3748,7 @@
                   "code": "const buf = new ArrayBuffer(16)\nconst two = new Float32Array(buf, 4, 2)\ntwo.set(0, 0.5)\nprintln(two.length)                 // 2\nprintln(new Float32Array(buf, 0)[1])   // 0.5"
                 }
               ],
-              "source": "core/buffer.pi:952",
+              "source": "core/buffer.pi:981",
               "members": []
             },
             {
@@ -3718,7 +3762,7 @@
                   "code": "const xs = new Float32Array(10)\nprintln(xs.length)   // 10"
                 }
               ],
-              "source": "core/buffer.pi:965",
+              "source": "core/buffer.pi:994",
               "members": []
             },
             {
@@ -3732,7 +3776,7 @@
                   "code": "const xs = new Float32Array(10)\nprintln(xs.byteLength)   // 40"
                 }
               ],
-              "source": "core/buffer.pi:976",
+              "source": "core/buffer.pi:1005",
               "members": []
             },
             {
@@ -3746,7 +3790,7 @@
                   "code": "const xs = new Float32Array(2)\nxs.set(1, 0.5)\nprintln(xs.get(1))   // 0.5\nprintln(xs[0])       // 0"
                 }
               ],
-              "source": "core/buffer.pi:995",
+              "source": "core/buffer.pi:1024",
               "members": []
             },
             {
@@ -3760,7 +3804,7 @@
                   "code": "const xs = new Float32Array(2)\nxs.set(0, 1.25)\nprintln(xs[0])   // 1.25"
                 }
               ],
-              "source": "core/buffer.pi:1011",
+              "source": "core/buffer.pi:1040",
               "members": []
             }
           ]
@@ -3776,7 +3820,7 @@
               "code": "const xs = new Float64Array(3)\nxs.set(0, 3.25)\nprintln(xs.length)       // 3\nprintln(xs.byteLength)   // 24\nprintln(xs[0])           // 3.25"
             }
           ],
-          "source": "core/buffer.pi:1041",
+          "source": "core/buffer.pi:1070",
           "members": [
             {
               "name": "BYTES_PER_ELEMENT",
@@ -3784,7 +3828,7 @@
               "signature": "public static BYTES_PER_ELEMENT: int = 8",
               "doc": "<p>The size of an element: 8 bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:1043",
+              "source": "core/buffer.pi:1072",
               "members": []
             },
             {
@@ -3793,7 +3837,7 @@
               "signature": "public buffer: ArrayBuffer",
               "doc": "<p>The <code>ArrayBuffer</code> whose bytes the view reads and writes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:1045",
+              "source": "core/buffer.pi:1074",
               "members": []
             },
             {
@@ -3802,7 +3846,7 @@
               "signature": "public byteOffset: int",
               "doc": "<p>Where the view starts in <code>buffer</code>, in bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:1047",
+              "source": "core/buffer.pi:1076",
               "members": []
             },
             {
@@ -3816,7 +3860,7 @@
                   "code": "const xs = new Float64Array(4)\nprintln(xs.length)              // 4\nprintln(xs.buffer.byteLength)   // 32"
                 }
               ],
-              "source": "core/buffer.pi:1058",
+              "source": "core/buffer.pi:1087",
               "members": []
             },
             {
@@ -3830,7 +3874,7 @@
                   "code": "const buf = new ArrayBuffer(32)\nconst rest = new Float64Array(buf, 8)\nprintln(rest.length)   // 3"
                 }
               ],
-              "source": "core/buffer.pi:1073",
+              "source": "core/buffer.pi:1102",
               "members": []
             },
             {
@@ -3844,7 +3888,7 @@
                   "code": "const buf = new ArrayBuffer(32)\nconst two = new Float64Array(buf, 8, 2)\ntwo.set(0, 3.25)\nprintln(two.length)                 // 2\nprintln(new Float64Array(buf, 0)[1])   // 3.25"
                 }
               ],
-              "source": "core/buffer.pi:1091",
+              "source": "core/buffer.pi:1120",
               "members": []
             },
             {
@@ -3858,7 +3902,7 @@
                   "code": "const xs = new Float64Array(10)\nprintln(xs.length)   // 10"
                 }
               ],
-              "source": "core/buffer.pi:1104",
+              "source": "core/buffer.pi:1133",
               "members": []
             },
             {
@@ -3872,7 +3916,7 @@
                   "code": "const xs = new Float64Array(10)\nprintln(xs.byteLength)   // 80"
                 }
               ],
-              "source": "core/buffer.pi:1115",
+              "source": "core/buffer.pi:1144",
               "members": []
             },
             {
@@ -3886,7 +3930,7 @@
                   "code": "const xs = new Float64Array(2)\nxs.set(1, 3.25)\nprintln(xs.get(1))   // 3.25\nprintln(xs[0])       // 0"
                 }
               ],
-              "source": "core/buffer.pi:1134",
+              "source": "core/buffer.pi:1163",
               "members": []
             },
             {
@@ -3900,7 +3944,7 @@
                   "code": "const xs = new Float64Array(2)\nxs.set(0, 1.25)\nprintln(xs[0])   // 1.25"
                 }
               ],
-              "source": "core/buffer.pi:1148",
+              "source": "core/buffer.pi:1177",
               "members": []
             }
           ]
@@ -4395,7 +4439,7 @@
               "code": "const xs = new Int32Array(3)\nxs.set(0, -7)\nprintln(xs.length)       // 3\nprintln(xs.byteLength)   // 12\nprintln(xs[0])           // -7"
             }
           ],
-          "source": "core/buffer.pi:631",
+          "source": "core/buffer.pi:660",
           "members": [
             {
               "name": "BYTES_PER_ELEMENT",
@@ -4403,7 +4447,7 @@
               "signature": "public static BYTES_PER_ELEMENT: int = 4",
               "doc": "<p>The size of an element: 4 bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:633",
+              "source": "core/buffer.pi:662",
               "members": []
             },
             {
@@ -4412,7 +4456,7 @@
               "signature": "public buffer: ArrayBuffer",
               "doc": "<p>The <code>ArrayBuffer</code> whose bytes the view reads and writes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:635",
+              "source": "core/buffer.pi:664",
               "members": []
             },
             {
@@ -4421,7 +4465,7 @@
               "signature": "public byteOffset: int",
               "doc": "<p>Where the view starts in <code>buffer</code>, in bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:637",
+              "source": "core/buffer.pi:666",
               "members": []
             },
             {
@@ -4435,7 +4479,7 @@
                   "code": "const xs = new Int32Array(4)\nprintln(xs.length)              // 4\nprintln(xs.buffer.byteLength)   // 16"
                 }
               ],
-              "source": "core/buffer.pi:648",
+              "source": "core/buffer.pi:677",
               "members": []
             },
             {
@@ -4449,7 +4493,7 @@
                   "code": "const buf = new ArrayBuffer(16)\nconst rest = new Int32Array(buf, 4)\nprintln(rest.length)   // 3"
                 }
               ],
-              "source": "core/buffer.pi:663",
+              "source": "core/buffer.pi:692",
               "members": []
             },
             {
@@ -4463,7 +4507,7 @@
                   "code": "const buf = new ArrayBuffer(16)\nconst two = new Int32Array(buf, 4, 2)\ntwo.set(0, -7)\nprintln(two.length)                 // 2\nprintln(new Int32Array(buf, 0)[1])   // -7"
                 }
               ],
-              "source": "core/buffer.pi:681",
+              "source": "core/buffer.pi:710",
               "members": []
             },
             {
@@ -4477,7 +4521,7 @@
                   "code": "const xs = new Int32Array(10)\nprintln(xs.length)   // 10"
                 }
               ],
-              "source": "core/buffer.pi:694",
+              "source": "core/buffer.pi:723",
               "members": []
             },
             {
@@ -4491,7 +4535,7 @@
                   "code": "const xs = new Int32Array(10)\nprintln(xs.byteLength)   // 40"
                 }
               ],
-              "source": "core/buffer.pi:705",
+              "source": "core/buffer.pi:734",
               "members": []
             },
             {
@@ -4505,7 +4549,7 @@
                   "code": "const xs = new Int32Array(2)\nxs.set(1, -7)\nprintln(xs.get(1))   // -7\nprintln(xs[0])       // 0"
                 }
               ],
-              "source": "core/buffer.pi:724",
+              "source": "core/buffer.pi:753",
               "members": []
             },
             {
@@ -4519,7 +4563,65 @@
                   "code": "const xs = new Int32Array(2)\nxs.set(0, 123)\nxs.set(1, 0x80000000)   // wraps\nprintln(xs[0])   // 123\nprintln(xs[1])   // -2147483648"
                 }
               ],
-              "source": "core/buffer.pi:742",
+              "source": "core/buffer.pi:771",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "InvalidAccessError",
+          "kind": "class",
+          "signature": "class InvalidAccessError extends Error",
+          "doc": "<p>An argument the operation doesn't accept, as the Web's <code>InvalidAccessError</code> <code>DOMException</code>:\na <code>WebSocket</code> close code other than 1000 or 3000–4999 (#363).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "try {\n  throw new InvalidAccessError(\"code 1001 isn't allowed\")\n} catch (e: InvalidAccessError) {\n  println(e.message)   // code 1001 isn't allowed\n}"
+            }
+          ],
+          "source": "core/error.pi:193",
+          "members": [
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string)",
+              "doc": "<p>An <code>InvalidAccessError</code> with <code>message</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new InvalidAccessError(\"no\").message)   // no"
+                }
+              ],
+              "source": "core/error.pi:200",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "InvalidStateError",
+          "kind": "class",
+          "signature": "class InvalidStateError extends Error",
+          "doc": "<p>An operation the object's current state doesn't allow, as the Web's <code>InvalidStateError</code>\n<code>DOMException</code>: <code>send</code> on a <code>WebSocket</code> that's still connecting (#363).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "try {\n  throw new InvalidStateError(\"not open yet\")\n} catch (e: InvalidStateError) {\n  println(e.message)   // not open yet\n}"
+            }
+          ],
+          "source": "core/error.pi:172",
+          "members": [
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string)",
+              "doc": "<p>An <code>InvalidStateError</code> with <code>message</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new InvalidStateError(\"closed\").message)   // closed"
+                }
+              ],
+              "source": "core/error.pi:179",
               "members": []
             }
           ]
@@ -4535,7 +4637,7 @@
               "code": "function load(path: string): string throws IoError {\n  throw new IoError(path, \"no such file\", \"NotFound\")\n}\n\ntry {\n  println(load(\"config.json\"))\n} catch (e: IoError) {\n  println(`${e.path}: ${e.kind}`)   // config.json: NotFound\n}"
             }
           ],
-          "source": "core/error.pi:120",
+          "source": "core/error.pi:219",
           "members": [
             {
               "name": "path",
@@ -4543,7 +4645,7 @@
               "signature": "public path: string",
               "doc": "<p>The path the operation was on.</p>\n",
               "examples": [],
-              "source": "core/error.pi:122",
+              "source": "core/error.pi:221",
               "members": []
             },
             {
@@ -4552,7 +4654,7 @@
               "signature": "public kind: string = \"Other\"",
               "doc": "<p>What went wrong, as one of the kinds above (<code>\"Other\"</code> unless given).</p>\n",
               "examples": [],
-              "source": "core/error.pi:124",
+              "source": "core/error.pi:223",
               "members": []
             },
             {
@@ -4566,7 +4668,7 @@
                   "code": "const e = new IoError(\"/data/log.txt\", \"the disk is full\")\nprintln(e.path)      // /data/log.txt\nprintln(e.kind)      // Other\nprintln(e.message)   // the disk is full"
                 }
               ],
-              "source": "core/error.pi:134",
+              "source": "core/error.pi:233",
               "members": []
             },
             {
@@ -4580,7 +4682,7 @@
                   "code": "const e = new IoError(\"out.txt\", \"permission denied\", \"PermissionDenied\")\nprintln(`${e.kind} on ${e.path}`)   // PermissionDenied on out.txt"
                 }
               ],
-              "source": "core/error.pi:145",
+              "source": "core/error.pi:244",
               "members": []
             }
           ]
@@ -6086,7 +6188,7 @@
               "code": "const text = new MessageEvent(\"hi\")\nmatch (text.data) {\n  s: string => println(`text: ${s}`),              // text: hi\n  a: ArrayBuffer => println(`${a.byteLength} bytes`),\n  blob: Blob => println(`${blob.size} bytes`),\n}\nprintln(text.type)   // message"
             }
           ],
-          "source": "core/websocket.pi:475",
+          "source": "core/websocket.pi:497",
           "members": [
             {
               "name": "data",
@@ -6094,7 +6196,7 @@
               "signature": "public readonly data: string | ArrayBuffer | Blob",
               "doc": "<p>The message, as in browsers: a <code>string</code> for a text message; a binary one as a <code>Blob</code>, or\nan <code>ArrayBuffer</code> when the socket's <code>binaryType</code> is <code>\"arraybuffer\"</code> (#67).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:478",
+              "source": "core/websocket.pi:500",
               "members": []
             },
             {
@@ -6108,7 +6210,7 @@
                   "code": "const e = new MessageEvent(Uint8Array.from([1, 2, 3]).buffer)\nmatch (e.data) {\n  s: string => println(s),\n  a: ArrayBuffer => println(`${a.byteLength} bytes`),   // 3 bytes\n  blob: Blob => {},\n}"
                 }
               ],
-              "source": "core/websocket.pi:490",
+              "source": "core/websocket.pi:512",
               "members": []
             }
           ]
@@ -6640,7 +6742,7 @@
               "code": "function percent(x: int): int throws RangeError {\n  if (x < 0 || x > 100) throw new RangeError(`${x} is not in 0..100`)\n  return x\n}\n\ntry {\n  println(percent(150))\n} catch (e: RangeError) {\n  println(e.message)   // 150 is not in 0..100\n}"
             }
           ],
-          "source": "core/error.pi:93",
+          "source": "core/error.pi:150",
           "members": [
             {
               "name": "constructor",
@@ -6653,7 +6755,7 @@
                   "code": "const e = new RangeError(\"index 7 out of range\")\nprintln(e.message)   // index 7 out of range"
                 }
               ],
-              "source": "core/error.pi:101",
+              "source": "core/error.pi:158",
               "members": []
             }
           ]
@@ -6731,7 +6833,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    println(c.desiredSize)   // 0\n    c.enqueue(new TextEncoder().encode(\"hi\"))\n    c.close()\n  },\n})\nconst r = s.getReader()\nprintln((await r.read()).value?.length)   // 2"
             }
           ],
-          "source": "core/streams.pi:300",
+          "source": "core/streams.pi:302",
           "members": [
             {
               "name": "constructor",
@@ -6744,7 +6846,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1]))\n    c.close()\n  },\n})\nprintln((await s.getReader().read()).value)   // 1"
                 }
               ],
-              "source": "core/streams.pi:320",
+              "source": "core/streams.pi:322",
               "members": []
             },
             {
@@ -6758,7 +6860,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => println(c.desiredSize),   // 16\n}, { highWaterMark: 16 })\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:335",
+              "source": "core/streams.pi:337",
               "members": []
             },
             {
@@ -6772,7 +6874,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => c.enqueue(Uint8Array.from([7, 8])),\n})\nprintln((await s.getReader().read()).value?.join(\",\"))   // 7,8"
                 }
               ],
-              "source": "core/streams.pi:347",
+              "source": "core/streams.pi:349",
               "members": []
             },
             {
@@ -6786,7 +6888,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.close() })\nprintln((await s.getReader().read()).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:374",
+              "source": "core/streams.pi:376",
               "members": []
             },
             {
@@ -6800,7 +6902,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.error(new Error(\"disk\")) })\ntry {\n  await s.getReader().read()\n} catch (e) {\n  println(e.message)   // disk\n}"
                 }
               ],
-              "source": "core/streams.pi:391",
+              "source": "core/streams.pi:393",
               "members": []
             },
             {
@@ -6814,7 +6916,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  autoAllocateChunkSize: 4,\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.set(0, 42)\n      req.respond(1)\n    }\n  },\n})\nprintln((await s.getReader().read()).value?.join(\",\"))   // 42"
                 }
               ],
-              "source": "core/streams.pi:411",
+              "source": "core/streams.pi:413",
               "members": []
             }
           ]
@@ -6830,7 +6932,7 @@
               "code": "const s = new ReadableStream<string>({\n  start: (c) => {\n    c.enqueue(\"a\")\n    c.enqueue(\"b\")\n    c.close()\n  },\n})\nfor await (const chunk of s) {\n  println(chunk)\n}\n// a\n// b"
             }
           ],
-          "source": "core/streams.pi:840",
+          "source": "core/streams.pi:848",
           "members": [
             {
               "name": "constructor",
@@ -6843,7 +6945,7 @@
                   "code": "let i = 0\nconst counter = new ReadableStream<int>({\n  pull: (c) => {\n    i += 1\n    if (i <= 3) c.enqueue(i * 10) else c.close()\n  },\n}, { highWaterMark: 1 })\nfor await (const x of counter) {\n  println(x)\n}\n// 10\n// 20\n// 30"
                 }
               ],
-              "source": "core/streams.pi:889",
+              "source": "core/streams.pi:897",
               "members": []
             },
             {
@@ -6857,7 +6959,7 @@
                   "code": "const s = new ReadableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 2 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:912",
+              "source": "core/streams.pi:920",
               "members": []
             },
             {
@@ -6871,7 +6973,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 64 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:923",
+              "source": "core/streams.pi:931",
               "members": []
             },
             {
@@ -6885,7 +6987,7 @@
                   "code": "let n = 0\nconst s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    n += 1\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.fill(n)   // straight into the reader's buffer\n      req.respond(req.view.length)\n    } else {\n      c.enqueue(Uint8Array.from([n]))\n    }\n    if (n == 2) c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst got = await r.read(new Uint8Array(3))\nprintln(got.value?.join(\",\"))   // 1,1,1"
                 }
               ],
-              "source": "core/streams.pi:960",
+              "source": "core/streams.pi:968",
               "members": []
             },
             {
@@ -6899,7 +7001,7 @@
                   "code": "for await (const word of ReadableStream.from([\"red\", \"green\"])) {\n  println(word)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1015",
+              "source": "core/streams.pi:1025",
               "members": []
             },
             {
@@ -6913,7 +7015,7 @@
                   "code": "function* count(): Iterator<int> {\n  yield 1\n  yield 2\n}\nfor await (const n of ReadableStream.from(count())) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:1043",
+              "source": "core/streams.pi:1053",
               "members": []
             },
             {
@@ -6927,7 +7029,7 @@
                   "code": "async function* words(): AsyncIterator<string> {\n  yield \"red\"\n  yield \"green\"\n}\nfor await (const w of ReadableStream.from(words())) {\n  println(w)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1071",
+              "source": "core/streams.pi:1081",
               "members": []
             },
             {
@@ -6941,7 +7043,7 @@
                   "code": "const [a, b] = ReadableStream.from([1, 2]).tee()\nfor await (const x of a) {\n  println(`a ${x}`)\n}\nfor await (const x of b) {\n  println(`b ${x}`)\n}\n// a 1\n// a 2\n// b 1\n// b 2"
                 }
               ],
-              "source": "core/streams.pi:1095",
+              "source": "core/streams.pi:1105",
               "members": []
             },
             {
@@ -6955,7 +7057,7 @@
                   "code": "const s = ReadableStream.from([1])\nprintln(s.locked)   // false\nconst reader = s.getReader()\nprintln(s.locked)   // true\nreader.releaseLock()\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1153",
+              "source": "core/streams.pi:1163",
               "members": []
             },
             {
@@ -6969,7 +7071,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1, 2, 3, 4, 5]))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst a = await r.read(new Uint8Array(2))\nconst b = await r.read(new Uint8Array(8))\nconst c = await r.read(new Uint8Array(8))\nprintln(`${a.value?.join(\",\")} ${b.value?.join(\",\")} ${c.done}`)   // 1,2 3,4,5 true"
                 }
               ],
-              "source": "core/streams.pi:1175",
+              "source": "core/streams.pi:1185",
               "members": []
             },
             {
@@ -6983,7 +7085,7 @@
                   "code": "const reader = ReadableStream.from([\"x\", \"y\"]).getReader()\nwhile (true) {\n  const r = await reader.read()\n  if (r.done) break\n  println(r.value)\n}\n// x\n// y"
                 }
               ],
-              "source": "core/streams.pi:1200",
+              "source": "core/streams.pi:1210",
               "members": []
             },
             {
@@ -6997,7 +7099,7 @@
                   "code": "const s = ReadableStream.from([7, 8])\nprintln(await s.next())   // 7\nprintln(await s.next())   // 8\nprintln(await s.next())   // null"
                 }
               ],
-              "source": "core/streams.pi:1213",
+              "source": "core/streams.pi:1223",
               "members": []
             },
             {
@@ -7011,7 +7113,7 @@
                   "code": "let total = 0\nconst s = ReadableStream.from([1, 2, 3, 4])\nfor await (const n of s) {\n  total += n\n  if (n == 3) break\n}\nprintln(`${total} ${s.locked}`)   // 6 false"
                 }
               ],
-              "source": "core/streams.pi:1234",
+              "source": "core/streams.pi:1244",
               "members": []
             },
             {
@@ -7025,7 +7127,7 @@
                   "code": "const s = ReadableStream.from([1, 2, 3])\nfor await (const n of s.values({ preventCancel: true })) {\n  if (n == 1) break\n}\nprintln((await s.getReader().read()).value)   // 2"
                 }
               ],
-              "source": "core/streams.pi:1247",
+              "source": "core/streams.pi:1257",
               "members": []
             },
             {
@@ -7039,7 +7141,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (reason) => println(`cancelled: ${reason?.message}`),\n})\nawait s.cancel(new Error(\"not needed\"))   // cancelled: not needed\nprintln(await s.next())                   // null"
                 }
               ],
-              "source": "core/streams.pi:1277",
+              "source": "core/streams.pi:1291",
               "members": []
             },
             {
@@ -7053,7 +7155,7 @@
                   "code": "const lines: string[] = []\nconst sink = new WritableStream<string>({\n  write: (chunk, _c) => lines.push(chunk),\n  close: () => println(\"closed\"),\n})\nawait ReadableStream.from([\"a\", \"b\", \"c\"]).pipeTo(sink)   // closed\nprintln(lines.join(\",\"))   // a,b,c"
                 }
               ],
-              "source": "core/streams.pi:1313",
+              "source": "core/streams.pi:1327",
               "members": []
             },
             {
@@ -7067,7 +7169,7 @@
                   "code": "const upper = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.toUpperCase()),\n})\nfor await (const s of ReadableStream.from([\"hi\", \"there\"]).pipeThrough(upper)) {\n  println(s)\n}\n// HI\n// THERE"
                 }
               ],
-              "source": "core/streams.pi:1375",
+              "source": "core/streams.pi:1389",
               "members": []
             }
           ]
@@ -7083,7 +7185,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(new TextEncoder().encode(\"hello world\"))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst buf = new Uint8Array(5)\nconst first = await r.read(buf)\nprintln(new TextDecoder().decode(first.value ?? buf))   // hello"
             }
           ],
-          "source": "core/streams.pi:598",
+          "source": "core/streams.pi:604",
           "members": [
             {
               "name": "constructor",
@@ -7096,7 +7198,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.close() })\nconst r = s.getReader({ mode: \"byob\" })\nprintln((await r.read(new Uint8Array(1))).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:610",
+              "source": "core/streams.pi:616",
               "members": []
             },
             {
@@ -7110,7 +7212,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1]))\n    c.enqueue(Uint8Array.from([2, 3]))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nprintln((await r.read(new Uint8Array(4), { min: 3 })).value?.join(\",\"))   // 1,2,3"
                 }
               ],
-              "source": "core/streams.pi:630",
+              "source": "core/streams.pi:636",
               "members": []
             },
             {
@@ -7124,7 +7226,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\" })\ns.getReader({ mode: \"byob\" }).releaseLock()\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:649",
+              "source": "core/streams.pi:657",
               "members": []
             },
             {
@@ -7138,7 +7240,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.close() })\nawait s.getReader({ mode: \"byob\" }).closed\nprintln(\"closed\")   // closed"
                 }
               ],
-              "source": "core/streams.pi:663",
+              "source": "core/streams.pi:671",
               "members": []
             },
             {
@@ -7152,7 +7254,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", cancel: (_r) => println(\"cancelled\") })\nawait s.getReader({ mode: \"byob\" }).cancel()   // cancelled"
                 }
               ],
-              "source": "core/streams.pi:672",
+              "source": "core/streams.pi:680",
               "members": []
             }
           ]
@@ -7168,7 +7270,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1, 2]))\n    c.enqueue(Uint8Array.from([3]))\n  },\n})\nconst options: ReadableStreamBYOBReaderReadOptions = { min: 3 }\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(3), options)).value)   // 1,2,3"
             }
           ],
-          "source": "core/streams.pi:265",
+          "source": "core/streams.pi:267",
           "members": [
             {
               "name": "min",
@@ -7176,7 +7278,7 @@
               "signature": "min?: int",
               "doc": "<p>The bytes a read waits for (unless the stream ends first).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:267",
+              "source": "core/streams.pi:269",
               "members": []
             }
           ]
@@ -7192,7 +7294,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) {\n      println(req.view.length)   // 4\n      req.respond(0)\n      c.close()\n    }\n  },\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(4))).done)   // true"
             }
           ],
-          "source": "core/streams.pi:515",
+          "source": "core/streams.pi:519",
           "members": [
             {
               "name": "view",
@@ -7200,7 +7302,7 @@
               "signature": "public readonly view: Uint8Array",
               "doc": "<p>Where to write.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:518",
+              "source": "core/streams.pi:522",
               "members": []
             },
             {
@@ -7214,7 +7316,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) req.respondWithNewView(Uint8Array.from([4]))\n  },\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(2))).value)   // 4"
                 }
               ],
-              "source": "core/streams.pi:536",
+              "source": "core/streams.pi:540",
               "members": []
             },
             {
@@ -7228,7 +7330,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.set(0, 9)\n      req.respond(1)\n    }\n  },\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(4))).value?.join(\",\"))   // 9"
                 }
               ],
-              "source": "core/streams.pi:558",
+              "source": "core/streams.pi:562",
               "members": []
             },
             {
@@ -7242,7 +7344,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => c.byobRequest?.respondWithNewView(Uint8Array.from([5, 6])),\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(4))).value?.join(\",\"))   // 5,6"
                 }
               ],
-              "source": "core/streams.pi:574",
+              "source": "core/streams.pi:578",
               "members": []
             }
           ]
@@ -7258,7 +7360,7 @@
               "code": "const s = new ReadableStream<string>({\n  start: (c: ReadableStreamDefaultController<string>) => {\n    c.enqueue(\"one\")\n    c.enqueue(\"two\")\n    c.close()\n  },\n})\nfor await (const x of s) {\n  println(x)\n}\n// one\n// two"
             }
           ],
-          "source": "core/streams.pi:726",
+          "source": "core/streams.pi:734",
           "members": [
             {
               "name": "constructor",
@@ -7271,7 +7373,7 @@
                   "code": "// A stream makes its controller and hands it to its source's callbacks.\nconst s = new ReadableStream<int>({\n  start: (c: ReadableStreamDefaultController<int>) => {\n    c.enqueue(42)\n    c.close()\n  },\n})\nprintln((await s.getReader().read()).value)   // 42"
                 }
               ],
-              "source": "core/streams.pi:742",
+              "source": "core/streams.pi:750",
               "members": []
             },
             {
@@ -7285,7 +7387,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => {\n    println(c.desiredSize)   // 2\n    c.enqueue(1)\n    println(c.desiredSize)   // 1\n  },\n}, { highWaterMark: 2 })"
                 }
               ],
-              "source": "core/streams.pi:758",
+              "source": "core/streams.pi:766",
               "members": []
             },
             {
@@ -7299,7 +7401,7 @@
                   "code": "const s = new ReadableStream<string>({\n  start: (c) => {\n    c.enqueue(\"hello\")\n    c.close()\n  },\n})\nprintln((await s.getReader().read()).value)   // hello"
                 }
               ],
-              "source": "core/streams.pi:775",
+              "source": "core/streams.pi:783",
               "members": []
             },
             {
@@ -7313,7 +7415,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => {\n    c.enqueue(1)\n    c.close()   // ends after the queued chunk\n  },\n})\nconst reader = s.getReader()\nprintln((await reader.read()).value)   // 1\nprintln((await reader.read()).done)    // true"
                 }
               ],
-              "source": "core/streams.pi:793",
+              "source": "core/streams.pi:801",
               "members": []
             },
             {
@@ -7327,7 +7429,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.error(new Error(\"disk on fire\")),\n})\ntry {\n  const r = await s.getReader().read()\n  println(r.done)\n} catch (e) {\n  println(e.message)   // disk on fire\n}"
                 }
               ],
-              "source": "core/streams.pi:811",
+              "source": "core/streams.pi:819",
               "members": []
             }
           ]
@@ -7343,7 +7445,7 @@
               "code": "const reader: ReadableStreamDefaultReader<int> = ReadableStream.from([1, 2]).getReader()\nprintln((await reader.read()).value)   // 1\nprintln((await reader.read()).value)   // 2\nprintln((await reader.read()).done)    // true"
             }
           ],
-          "source": "core/streams.pi:1614",
+          "source": "core/streams.pi:1628",
           "members": [
             {
               "name": "constructor",
@@ -7356,7 +7458,7 @@
                   "code": "const s = ReadableStream.from([\"only\"])\nconst reader = new ReadableStreamDefaultReader<string>(s)\nprintln(s.locked)                      // true\nprintln((await reader.read()).value)   // only"
                 }
               ],
-              "source": "core/streams.pi:1627",
+              "source": "core/streams.pi:1641",
               "members": []
             },
             {
@@ -7370,7 +7472,7 @@
                   "code": "const reader = ReadableStream.from([\"a\", \"b\"]).getReader()\nlet r = await reader.read()\nwhile (!r.done) {\n  println(r.value)\n  r = await reader.read()\n}\n// a\n// b"
                 }
               ],
-              "source": "core/streams.pi:1654",
+              "source": "core/streams.pi:1668",
               "members": []
             },
             {
@@ -7384,7 +7486,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (_reason) => println(\"source cancelled\"),\n})\nconst reader = s.getReader()\nawait reader.cancel()                 // source cancelled\nprintln((await reader.read()).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:1675",
+              "source": "core/streams.pi:1689",
               "members": []
             },
             {
@@ -7398,7 +7500,7 @@
                   "code": "const reader = ReadableStream.from([1]).getReader()\nprintln((await reader.read()).value)   // 1\nawait reader.closed\nprintln(\"closed\")                      // closed"
                 }
               ],
-              "source": "core/streams.pi:1689",
+              "source": "core/streams.pi:1703",
               "members": []
             },
             {
@@ -7412,7 +7514,7 @@
                   "code": "const s = ReadableStream.from([1, 2])\nconst first = s.getReader()\nprintln((await first.read()).value)   // 1\nfirst.releaseLock()\nconst second = s.getReader()\nprintln((await second.read()).value)  // 2"
                 }
               ],
-              "source": "core/streams.pi:1704",
+              "source": "core/streams.pi:1718",
               "members": []
             }
           ]
@@ -7428,7 +7530,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\" })\nconst options: ReadableStreamGetReaderOptions = { mode: \"byob\" }\nconst r = s.getReader(options)\nprintln(s.locked)   // true\nr.releaseLock()"
             }
           ],
-          "source": "core/streams.pi:246",
+          "source": "core/streams.pi:248",
           "members": [
             {
               "name": "mode",
@@ -7436,7 +7538,7 @@
               "signature": "mode: \"byob\"",
               "doc": "<p>Always <code>\"byob\"</code>.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:248",
+              "source": "core/streams.pi:250",
               "members": []
             }
           ]
@@ -8407,7 +8509,7 @@
               "code": "const s = ReadableStream.from([1, 2])\nconst options: StreamIteratorOptions = { preventCancel: true }\nfor await (const n of s.values(options)) {\n  if (n == 1) break\n}\nprintln((await s.getReader().read()).value)   // 2"
             }
           ],
-          "source": "core/streams.pi:159",
+          "source": "core/streams.pi:161",
           "members": [
             {
               "name": "preventCancel",
@@ -8415,7 +8517,7 @@
               "signature": "preventCancel?: bool",
               "doc": "<p>Whether to leave the stream open when a <code>for await</code> leaves early.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:161",
+              "source": "core/streams.pi:163",
               "members": []
             }
           ]
@@ -8431,7 +8533,7 @@
               "code": "const seen: string[] = []\nconst dest = new WritableStream<string>({\n  write: (chunk, _c) => seen.push(chunk),\n})\nconst options: StreamPipeOptions = { preventClose: true }\nawait ReadableStream.from([\"a\", \"b\"]).pipeTo(dest, options)\nprintln(seen.join(\"\"))   // ab\nconst writer = dest.getWriter()   // still open: more can be written\nawait writer.write(\"c\")\nprintln(seen.join(\"\"))   // abc"
             }
           ],
-          "source": "core/streams.pi:180",
+          "source": "core/streams.pi:182",
           "members": [
             {
               "name": "preventClose",
@@ -8439,7 +8541,7 @@
               "signature": "preventClose?: bool",
               "doc": "<p>Whether to leave the destination open when the source ends.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:182",
+              "source": "core/streams.pi:184",
               "members": []
             },
             {
@@ -8448,7 +8550,7 @@
               "signature": "preventAbort?: bool",
               "doc": "<p>Whether to leave the destination alone when the source fails.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:184",
+              "source": "core/streams.pi:186",
               "members": []
             },
             {
@@ -8457,7 +8559,7 @@
               "signature": "preventCancel?: bool",
               "doc": "<p>Whether to leave the source alone when the destination fails.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:186",
+              "source": "core/streams.pi:188",
               "members": []
             },
             {
@@ -8466,7 +8568,7 @@
               "signature": "signal?: AbortSignal",
               "doc": "<p>Stops the pipe when aborted (#63): the source is cancelled and the destination errored\n(unless <code>preventCancel</code>/<code>preventAbort</code>), and the pipe rejects with the signal's reason.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:189",
+              "source": "core/streams.pi:191",
               "members": []
             }
           ]
@@ -8482,7 +8584,7 @@
               "code": "const b = new StringBuilder()\nfor (let i = 1; i <= 3; i++) b.append(i).append(\",\")\nprintln(b.toString())   // 1,2,3,\nprintln(b.length)       // 6"
             }
           ],
-          "source": "core/string.pi:743",
+          "source": "core/string.pi:757",
           "members": [
             {
               "name": "constructor",
@@ -8495,7 +8597,7 @@
                   "code": "println(new StringBuilder().length)   // 0"
                 }
               ],
-              "source": "core/string.pi:753",
+              "source": "core/string.pi:767",
               "members": []
             },
             {
@@ -8509,7 +8611,7 @@
                   "code": "const b = new StringBuilder()\nb.append(\"x = \").append(4.5).append(true)\nprintln(b.toString())   // x = 4.5true"
                 }
               ],
-              "source": "core/string.pi:763",
+              "source": "core/string.pi:777",
               "members": []
             },
             {
@@ -8523,7 +8625,7 @@
                   "code": "println(new StringBuilder().append(\"héllo\").length)   // 5"
                 }
               ],
-              "source": "core/string.pi:778",
+              "source": "core/string.pi:792",
               "members": []
             },
             {
@@ -8537,7 +8639,7 @@
                   "code": "const b = new StringBuilder().append(\"a\")\nb.clear()\nprintln(b.append(\"b\").toString())   // b"
                 }
               ],
-              "source": "core/string.pi:790",
+              "source": "core/string.pi:804",
               "members": []
             },
             {
@@ -8551,7 +8653,7 @@
                   "code": "println(new StringBuilder().append(\"a\").append(\"b\").toString())   // ab"
                 }
               ],
-              "source": "core/string.pi:801",
+              "source": "core/string.pi:815",
               "members": []
             }
           ]
@@ -9070,7 +9172,7 @@
               "code": "struct Overflow implements Throwable {\n  limit: int\n  message(): string { `over the limit of ${this.limit}` }\n}\n\nfunction add(a: int, b: int): int throws Overflow {\n  if (a + b > 100) throw Overflow { limit: 100 }\n  return a + b\n}\n\ntry {\n  println(add(70, 50))\n} catch (e: Overflow) {\n  println(e.message())   // over the limit of 100\n}"
             }
           ],
-          "source": "core/error.pi:172",
+          "source": "core/error.pi:271",
           "members": [
             {
               "name": "message",
@@ -9083,7 +9185,7 @@
                   "code": "struct Eof implements Throwable {\n  message(): string { \"unexpected end of input\" }\n}\n\nconst e = Eof {}\nprintln(e.message())   // unexpected end of input"
                 }
               ],
-              "source": "core/error.pi:184",
+              "source": "core/error.pi:283",
               "members": []
             }
           ]
@@ -9123,7 +9225,7 @@
               "code": "const t = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.split(\"\").reverse().join(\"\")),\n})\nconst writer = t.writable.getWriter()\nwriter.write(\"pico\")\nwriter.close()\nfor await (const s of t.readable) {\n  println(s)   // ocip\n}"
             }
           ],
-          "source": "core/streams.pi:2605",
+          "source": "core/streams.pi:2619",
           "members": [
             {
               "name": "readable",
@@ -9131,7 +9233,7 @@
               "signature": "public readonly readable: ReadableStream<O>",
               "doc": "<p>The side the output is read from.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2607",
+              "source": "core/streams.pi:2621",
               "members": []
             },
             {
@@ -9140,7 +9242,7 @@
               "signature": "public readonly writable: WritableStream<I>",
               "doc": "<p>The side the input is written to.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2609",
+              "source": "core/streams.pi:2623",
               "members": []
             },
             {
@@ -9154,7 +9256,7 @@
                   "code": "const double = new TransformStream<int, int>({\n  transform: (n, c) => c.enqueue(n * 2),\n}, { highWaterMark: 1 }, { highWaterMark: 0 })\nfor await (const n of ReadableStream.from([1, 2, 3]).pipeThrough(double)) {\n  println(n)\n}\n// 2\n// 4\n// 6"
                 }
               ],
-              "source": "core/streams.pi:2628",
+              "source": "core/streams.pi:2642",
               "members": []
             }
           ]
@@ -9170,7 +9272,7 @@
               "code": "const t = new TransformStream<int, int>({\n  transform: (n, c: TransformStreamDefaultController<int>) => {\n    c.enqueue(n)\n    c.enqueue(n * 100)\n  },\n})\nfor await (const x of ReadableStream.from([1, 2]).pipeThrough(t)) {\n  println(x)\n}\n// 1\n// 100\n// 2\n// 200"
             }
           ],
-          "source": "core/streams.pi:2356",
+          "source": "core/streams.pi:2370",
           "members": [
             {
               "name": "constructor",
@@ -9183,7 +9285,7 @@
                   "code": "// A transform stream makes its controller and hands it to its transformer's callbacks.\nconst t = new TransformStream<string, int>({\n  transform: (s, c: TransformStreamDefaultController<int>) => c.enqueue(s.length),\n})\nfor await (const n of ReadableStream.from([\"abc\", \"de\"]).pipeThrough(t)) {\n  println(n)\n}\n// 3\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2378",
+              "source": "core/streams.pi:2392",
               "members": []
             },
             {
@@ -9197,7 +9299,7 @@
                   "code": "const t = new TransformStream<int, int>({\n  start: (c) => println(c.desiredSize),   // 2\n  transform: (n, c) => c.enqueue(n),\n}, {}, { highWaterMark: 2 })"
                 }
               ],
-              "source": "core/streams.pi:2397",
+              "source": "core/streams.pi:2411",
               "members": []
             },
             {
@@ -9211,7 +9313,7 @@
                   "code": "const words = new TransformStream<string, string>({\n  transform: (line, c) => {\n    for (const w of line.split(\" \")) c.enqueue(w)\n  },\n})\nfor await (const w of ReadableStream.from([\"to be\", \"or not\"]).pipeThrough(words)) {\n  println(w)\n}\n// to\n// be\n// or\n// not"
                 }
               ],
-              "source": "core/streams.pi:2418",
+              "source": "core/streams.pi:2432",
               "members": []
             },
             {
@@ -9225,7 +9327,7 @@
                   "code": "const strict = new TransformStream<int, int>({\n  transform: (n, c) => {\n    if (n < 0) c.error(new Error(`negative: ${n}`)) else c.enqueue(n)\n  },\n})\ntry {\n  for await (const n of ReadableStream.from([1, -2, 3]).pipeThrough(strict)) {\n    println(n)\n  }\n} catch (e) {\n  println(e.message)\n}\n// 1\n// negative: -2"
                 }
               ],
-              "source": "core/streams.pi:2445",
+              "source": "core/streams.pi:2459",
               "members": []
             },
             {
@@ -9239,7 +9341,7 @@
                   "code": "const firstTwo = new TransformStream<int, int>({\n  transform: (n, c) => {\n    c.enqueue(n)\n    if (n == 2) c.terminate()\n  },\n})\nfor await (const n of ReadableStream.from([1, 2, 3, 4]).pipeThrough(firstTwo)) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2467",
+              "source": "core/streams.pi:2481",
               "members": []
             }
           ]
@@ -9255,7 +9357,7 @@
               "code": "let count = 0\nconst transformer: Transformer<string, string> = {\n  transform: (line, c) => {\n    count += 1\n    c.enqueue(`${count}: ${line}`)\n  },\n  flush: (c) => c.enqueue(`(${count} lines)`),\n}\nfor await (const s of ReadableStream.from([\"a\", \"b\"]).pipeThrough(new TransformStream(transformer))) {\n  println(s)\n}\n// 1: a\n// 2: b\n// (2 lines)"
             }
           ],
-          "source": "core/streams.pi:2494",
+          "source": "core/streams.pi:2508",
           "members": [
             {
               "name": "start",
@@ -9263,7 +9365,7 @@
               "signature": "start?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs once, at the end of the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2496",
+              "source": "core/streams.pi:2510",
               "members": []
             },
             {
@@ -9272,7 +9374,7 @@
               "signature": "transform?: (chunk: I, c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Turns a written chunk into output (<code>c.enqueue</code>); any number of chunks, or none. Used instead\nof <code>transformAsync</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2499",
+              "source": "core/streams.pi:2513",
               "members": []
             },
             {
@@ -9281,7 +9383,7 @@
               "signature": "transformAsync?: (chunk: I, c: TransformStreamDefaultController<O>) => Promise<void, Error>",
               "doc": "<p>Like <code>transform</code>, but finishes when the promise settles; a rejection fails the writable side.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2501",
+              "source": "core/streams.pi:2515",
               "members": []
             },
             {
@@ -9290,7 +9392,7 @@
               "signature": "flush?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs when the writable side is closed, before the readable side closes (it can enqueue final\noutput).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2504",
+              "source": "core/streams.pi:2518",
               "members": []
             }
           ]
@@ -9306,7 +9408,7 @@
               "code": "function check(x: int): void throws TypeError {\n  if (x < 0) throw new TypeError(\"expected a non-negative number\")\n}\n\ntry {\n  check(-1)\n} catch (e: TypeError) {\n  println(e.message)   // expected a non-negative number\n}"
             }
           ],
-          "source": "core/error.pi:67",
+          "source": "core/error.pi:124",
           "members": [
             {
               "name": "constructor",
@@ -9319,7 +9421,7 @@
                   "code": "const e = new TypeError(\"not a number\")\nprintln(e.message)   // not a number"
                 }
               ],
-              "source": "core/error.pi:75",
+              "source": "core/error.pi:132",
               "members": []
             }
           ]
@@ -10013,7 +10115,7 @@
               "code": "const xs = new Uint32Array(3)\nxs.set(0, 4000000000)\nprintln(xs.length)       // 3\nprintln(xs.byteLength)   // 12\nprintln(xs[0])           // 4000000000"
             }
           ],
-          "source": "core/buffer.pi:767",
+          "source": "core/buffer.pi:796",
           "members": [
             {
               "name": "BYTES_PER_ELEMENT",
@@ -10021,7 +10123,7 @@
               "signature": "public static BYTES_PER_ELEMENT: int = 4",
               "doc": "<p>The size of an element: 4 bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:769",
+              "source": "core/buffer.pi:798",
               "members": []
             },
             {
@@ -10030,7 +10132,7 @@
               "signature": "public buffer: ArrayBuffer",
               "doc": "<p>The <code>ArrayBuffer</code> whose bytes the view reads and writes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:771",
+              "source": "core/buffer.pi:800",
               "members": []
             },
             {
@@ -10039,7 +10141,7 @@
               "signature": "public byteOffset: int",
               "doc": "<p>Where the view starts in <code>buffer</code>, in bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:773",
+              "source": "core/buffer.pi:802",
               "members": []
             },
             {
@@ -10053,7 +10155,7 @@
                   "code": "const xs = new Uint32Array(4)\nprintln(xs.length)              // 4\nprintln(xs.buffer.byteLength)   // 16"
                 }
               ],
-              "source": "core/buffer.pi:784",
+              "source": "core/buffer.pi:813",
               "members": []
             },
             {
@@ -10067,7 +10169,7 @@
                   "code": "const buf = new ArrayBuffer(16)\nconst rest = new Uint32Array(buf, 4)\nprintln(rest.length)   // 3"
                 }
               ],
-              "source": "core/buffer.pi:799",
+              "source": "core/buffer.pi:828",
               "members": []
             },
             {
@@ -10081,7 +10183,7 @@
                   "code": "const buf = new ArrayBuffer(16)\nconst two = new Uint32Array(buf, 4, 2)\ntwo.set(0, 4000000000)\nprintln(two.length)                 // 2\nprintln(new Uint32Array(buf, 0)[1])   // 4000000000"
                 }
               ],
-              "source": "core/buffer.pi:817",
+              "source": "core/buffer.pi:846",
               "members": []
             },
             {
@@ -10095,7 +10197,7 @@
                   "code": "const xs = new Uint32Array(10)\nprintln(xs.length)   // 10"
                 }
               ],
-              "source": "core/buffer.pi:830",
+              "source": "core/buffer.pi:859",
               "members": []
             },
             {
@@ -10109,7 +10211,7 @@
                   "code": "const xs = new Uint32Array(10)\nprintln(xs.byteLength)   // 40"
                 }
               ],
-              "source": "core/buffer.pi:841",
+              "source": "core/buffer.pi:870",
               "members": []
             },
             {
@@ -10123,7 +10225,7 @@
                   "code": "const xs = new Uint32Array(2)\nxs.set(1, 4000000000)\nprintln(xs.get(1))   // 4000000000\nprintln(xs[0])       // 0"
                 }
               ],
-              "source": "core/buffer.pi:861",
+              "source": "core/buffer.pi:890",
               "members": []
             },
             {
@@ -10137,7 +10239,7 @@
                   "code": "const xs = new Uint32Array(2)\nxs.set(0, 123)\nxs.set(1, -1)   // wraps\nprintln(xs[0])   // 123\nprintln(xs[1])   // 4294967295"
                 }
               ],
-              "source": "core/buffer.pi:877",
+              "source": "core/buffer.pi:906",
               "members": []
             }
           ]
@@ -10153,7 +10255,7 @@
               "code": "const bytes = new Uint8Array(4)\nbytes.set(0, 0xCA)\nbytes.set(1, 0xFE)\nprintln(bytes.length)           // 4\nprintln(bytes[0])               // 202\nprintln(bytes.includes(0xFE))   // true"
             }
           ],
-          "source": "core/buffer.pi:268",
+          "source": "core/buffer.pi:269",
           "members": [
             {
               "name": "BYTES_PER_ELEMENT",
@@ -10161,7 +10263,7 @@
               "signature": "public static BYTES_PER_ELEMENT: int = 1",
               "doc": "<p>The size of an element: 1 byte.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:270",
+              "source": "core/buffer.pi:271",
               "members": []
             },
             {
@@ -10170,7 +10272,7 @@
               "signature": "public buffer: ArrayBuffer",
               "doc": "<p>The <code>ArrayBuffer</code> whose bytes the view reads and writes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:272",
+              "source": "core/buffer.pi:273",
               "members": []
             },
             {
@@ -10179,7 +10281,7 @@
               "signature": "public byteOffset: int",
               "doc": "<p>Where the view starts in <code>buffer</code>, in bytes.</p>\n",
               "examples": [],
-              "source": "core/buffer.pi:274",
+              "source": "core/buffer.pi:275",
               "members": []
             },
             {
@@ -10193,7 +10295,7 @@
                   "code": "const bytes = new Uint8Array(3)\nprintln(bytes.length)   // 3\nprintln(bytes[2])       // 0"
                 }
               ],
-              "source": "core/buffer.pi:285",
+              "source": "core/buffer.pi:286",
               "members": []
             },
             {
@@ -10207,7 +10309,7 @@
                   "code": "const buf = new ArrayBuffer(8)\nconst tail = new Uint8Array(buf, 6)\nprintln(tail.length)   // 2"
                 }
               ],
-              "source": "core/buffer.pi:300",
+              "source": "core/buffer.pi:301",
               "members": []
             },
             {
@@ -10221,7 +10323,7 @@
                   "code": "const buf = new ArrayBuffer(8)\nconst mid = new Uint8Array(buf, 2, 4)\nmid.set(0, 7)\nprintln(mid.length)                   // 4\nprintln(new Uint8Array(buf, 0)[2])    // 7"
                 }
               ],
-              "source": "core/buffer.pi:317",
+              "source": "core/buffer.pi:318",
               "members": []
             },
             {
@@ -10235,7 +10337,7 @@
                   "code": "const bytes = Uint8Array.from([1, 2, 3])\nprintln(bytes.length)   // 3"
                 }
               ],
-              "source": "core/buffer.pi:330",
+              "source": "core/buffer.pi:331",
               "members": []
             },
             {
@@ -10249,7 +10351,7 @@
                   "code": "const bytes = new Uint8Array(5)\nprintln(bytes.byteLength)   // 5"
                 }
               ],
-              "source": "core/buffer.pi:341",
+              "source": "core/buffer.pi:342",
               "members": []
             },
             {
@@ -10263,7 +10365,7 @@
                   "code": "const bytes = Uint8Array.from([5, 6, 7])\nprintln(bytes.get(1))   // 6\nprintln(bytes[2])       // 7"
                 }
               ],
-              "source": "core/buffer.pi:359",
+              "source": "core/buffer.pi:360",
               "members": []
             },
             {
@@ -10277,7 +10379,7 @@
                   "code": "const bytes = new Uint8Array(2)\nbytes.set(0, 65)\nbytes.set(1, 257)       // stored as 1\nprintln(bytes[0])       // 65\nprintln(bytes[1])       // 1"
                 }
               ],
-              "source": "core/buffer.pi:376",
+              "source": "core/buffer.pi:377",
               "members": []
             },
             {
@@ -10291,7 +10393,7 @@
                   "code": "const bytes = Uint8Array.from([1, 2, 3, 4, 5])\nconst mid = bytes.subarray(1, 3)\nmid.set(0, 9)\nprintln(mid.length)   // 2\nprintln(bytes[1])     // 9"
                 }
               ],
-              "source": "core/buffer.pi:406",
+              "source": "core/buffer.pi:407",
               "members": []
             },
             {
@@ -10305,21 +10407,35 @@
                   "code": "const bytes = Uint8Array.from([1, 2, 3, 4, 5])\nconst copy = bytes.slice(-2)\ncopy.set(0, 0)\nprintln(copy.length)   // 2\nprintln(bytes[3])      // 4"
                 }
               ],
-              "source": "core/buffer.pi:423",
+              "source": "core/buffer.pi:424",
+              "members": []
+            },
+            {
+              "name": "set",
+              "kind": "method",
+              "signature": "public set(source: Uint8Array, offset: int = 0): void throws RangeError",
+              "doc": "<p>Copies <code>source</code>'s bytes into this view from <code>offset</code>, as the Web's <code>set(source, offset)</code>\ndoes: in one go, so <code>source</code> may overlap this view's bytes. Throws a <code>RangeError</code> if they\ndon't fit (#363).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const out = new Uint8Array(5)\nout.set(Uint8Array.from([7, 8]), 2)\nprintln(out[2])   // 7\nprintln(out[3])   // 8\ntry {\n  out.set(Uint8Array.from([1, 2]), 4)\n} catch (e: RangeError) {\n  println(e.message)   // Uint8Array.set: 2 bytes at offset 4 don't fit in 5\n}"
+                }
+              ],
+              "source": "core/buffer.pi:449",
               "members": []
             },
             {
               "name": "setAll",
               "kind": "method",
-              "signature": "public setAll(source: Uint8Array, offset: int = 0): void",
-              "doc": "<p>Copies <code>source</code>'s bytes into this view from <code>offset</code>, as the Web's <code>set(source, offset)</code>\noverload does: in one go, so <code>source</code> may overlap this view's bytes. Panics if they don't\nfit. (Named <code>setAll</code> until methods can be overloaded: decision 316.)</p>\n",
+              "signature": "public setAll(source: Uint8Array, offset: int = 0): void throws RangeError",
+              "doc": "<p>The same as <code>set(source, offset)</code> (its name before methods could be overloaded, decision\n316).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const out = new Uint8Array(5)\nout.setAll(Uint8Array.from([7, 8]), 2)\nprintln(out[2])   // 7\nprintln(out[3])   // 8"
+                  "code": "const out = new Uint8Array(3)\nout.setAll(Uint8Array.from([9]), 1)\nprintln(out[1])   // 9"
                 }
               ],
-              "source": "core/buffer.pi:443",
+              "source": "core/buffer.pi:466",
               "members": []
             },
             {
@@ -10333,7 +10449,7 @@
                   "code": "const bytes = Uint8Array.from([1, 2, 3, 4, 5])\nbytes.copyWithin(0, 3)\nprintln(bytes[0])   // 4\nprintln(bytes[1])   // 5\nprintln(bytes[2])   // 3"
                 }
               ],
-              "source": "core/buffer.pi:469",
+              "source": "core/buffer.pi:498",
               "members": []
             },
             {
@@ -10347,7 +10463,7 @@
                   "code": "const bytes = Uint8Array.from([10, 20, 30, 20])\nprintln(bytes.indexOf(20))      // 1\nprintln(bytes.indexOf(20, 2))   // 3\nprintln(bytes.indexOf(99))      // -1"
                 }
               ],
-              "source": "core/buffer.pi:494",
+              "source": "core/buffer.pi:523",
               "members": []
             },
             {
@@ -10361,7 +10477,7 @@
                   "code": "const bytes = Uint8Array.from([0x50, 0x4B, 0x03])\nprintln(bytes.includes(0x4B))   // true\nprintln(bytes.includes(0xFF))   // false"
                 }
               ],
-              "source": "core/buffer.pi:516",
+              "source": "core/buffer.pi:545",
               "members": []
             },
             {
@@ -10375,7 +10491,7 @@
                   "code": "const bytes = new Uint8Array(4).fill(255, 1, 3)\nprintln(bytes[0])   // 0\nprintln(bytes[1])   // 255\nprintln(bytes[3])   // 0"
                 }
               ],
-              "source": "core/buffer.pi:530",
+              "source": "core/buffer.pi:559",
               "members": []
             },
             {
@@ -10389,7 +10505,7 @@
                   "code": "const a = Uint8Array.from([7, 8, 255])\nprintln(a.join())       // 7,8,255\nprintln(a.join(\" \"))    // 7 8 255\nprintln(`${a}`)         // 7,8,255"
                 }
               ],
-              "source": "core/buffer.pi:550",
+              "source": "core/buffer.pi:579",
               "members": []
             },
             {
@@ -10403,7 +10519,7 @@
                   "code": "println(Uint8Array.from([1, 2]).toString())   // 1,2"
                 }
               ],
-              "source": "core/buffer.pi:566",
+              "source": "core/buffer.pi:595",
               "members": []
             },
             {
@@ -10417,7 +10533,7 @@
                   "code": "const a = Uint8Array.from([1, 2, 3])\nconst b = Uint8Array.from([1, 2, 3])\nprintln(a.equals(b))                    // true\nprintln(a.equals(b.subarray(0, 2)))     // false"
                 }
               ],
-              "source": "core/buffer.pi:577",
+              "source": "core/buffer.pi:606",
               "members": []
             },
             {
@@ -10431,7 +10547,7 @@
                   "code": "const bytes = Uint8Array.from([72, 105, 256 + 33])\nprintln(bytes.length)   // 3\nprintln(bytes[2])       // 33"
                 }
               ],
-              "source": "core/buffer.pi:612",
+              "source": "core/buffer.pi:641",
               "members": []
             }
           ]
@@ -10447,7 +10563,7 @@
               "code": "const source: UnderlyingByteSource = {\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(new TextEncoder().encode(\"ok\"))\n    c.close()\n  },\n}\nconst s = new ReadableStream<Uint8Array>(source)\nprintln((await s.getReader().read()).value?.length)   // 2"
             }
           ],
-          "source": "core/streams.pi:221",
+          "source": "core/streams.pi:223",
           "members": [
             {
               "name": "type",
@@ -10455,7 +10571,7 @@
               "signature": "type: \"bytes\"",
               "doc": "<p>What makes it a byte source.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:223",
+              "source": "core/streams.pi:225",
               "members": []
             },
             {
@@ -10464,7 +10580,7 @@
               "signature": "start?: (c: ReadableByteStreamController) => void",
               "doc": "<p>Runs at once.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:225",
+              "source": "core/streams.pi:227",
               "members": []
             },
             {
@@ -10473,7 +10589,7 @@
               "signature": "pull?: (c: ReadableByteStreamController) => void",
               "doc": "<p>Asked for more (bytes for a waiting read, or to fill the queue).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:227",
+              "source": "core/streams.pi:229",
               "members": []
             },
             {
@@ -10482,7 +10598,7 @@
               "signature": "pullAsync?: (c: ReadableByteStreamController) => Promise<void, Error>",
               "doc": "<p>As <code>pull</code>, finishing later.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:229",
+              "source": "core/streams.pi:231",
               "members": []
             },
             {
@@ -10491,7 +10607,7 @@
               "signature": "cancel?: (reason: Error?) => void",
               "doc": "<p>The stream was cancelled.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:231",
+              "source": "core/streams.pi:233",
               "members": []
             },
             {
@@ -10500,7 +10616,7 @@
               "signature": "autoAllocateChunkSize?: int",
               "doc": "<p>A buffer size for default reads to be filled through <code>byobRequest</code>.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:233",
+              "source": "core/streams.pi:235",
               "members": []
             }
           ]
@@ -10516,7 +10632,7 @@
               "code": "const got: int[] = []\nconst sink: UnderlyingSink<int> = {\n  start: (_c) => println(\"start\"),\n  write: (chunk, _c) => got.push(chunk),\n  close: () => println(`close after ${got.length}`),\n}\nawait ReadableStream.from([1, 2, 3]).pipeTo(new WritableStream<int>(sink))\n// start\n// close after 3"
             }
           ],
-          "source": "core/streams.pi:1784",
+          "source": "core/streams.pi:1798",
           "members": [
             {
               "name": "start",
@@ -10524,7 +10640,7 @@
               "signature": "start?: (c: WritableStreamDefaultController) => void",
               "doc": "<p>Runs once, inside the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1786",
+              "source": "core/streams.pi:1800",
               "members": []
             },
             {
@@ -10533,7 +10649,7 @@
               "signature": "write?: (chunk: T, c: WritableStreamDefaultController) => void",
               "doc": "<p>Takes a chunk; the next one comes after it returns.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1788",
+              "source": "core/streams.pi:1802",
               "members": []
             },
             {
@@ -10542,7 +10658,7 @@
               "signature": "writeAsync?: (chunk: T, c: WritableStreamDefaultController) => Promise<void, Error>",
               "doc": "<p>Like <code>write</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>write</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1791",
+              "source": "core/streams.pi:1805",
               "members": []
             },
             {
@@ -10551,7 +10667,7 @@
               "signature": "close?: () => void",
               "doc": "<p>Runs after the last queued chunk is written, when the stream is closed.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1793",
+              "source": "core/streams.pi:1807",
               "members": []
             },
             {
@@ -10560,7 +10676,7 @@
               "signature": "closeAsync?: () => Promise<void, Error>",
               "doc": "<p>Like <code>close</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>close</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1796",
+              "source": "core/streams.pi:1810",
               "members": []
             },
             {
@@ -10569,7 +10685,7 @@
               "signature": "abort?: (reason: Error?) => void",
               "doc": "<p>Called with the reason when the stream is aborted (before the queued writes reject).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1798",
+              "source": "core/streams.pi:1812",
               "members": []
             }
           ]
@@ -10585,7 +10701,7 @@
               "code": "let n = 0\nconst source: UnderlyingSource<int> = {\n  start: (c) => c.enqueue(0),\n  pull: (c) => {\n    n += 1\n    if (n <= 2) c.enqueue(n) else c.close()\n  },\n  cancel: (_reason) => println(\"cancelled\"),\n}\nfor await (const x of new ReadableStream<int>(source)) {\n  println(x)\n}\n// 0\n// 1\n// 2"
             }
           ],
-          "source": "core/streams.pi:696",
+          "source": "core/streams.pi:704",
           "members": [
             {
               "name": "start",
@@ -10593,7 +10709,7 @@
               "signature": "start?: (c: ReadableStreamDefaultController<T>) => void",
               "doc": "<p>Runs once, inside the constructor (it can already enqueue chunks).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:698",
+              "source": "core/streams.pi:706",
               "members": []
             },
             {
@@ -10602,7 +10718,7 @@
               "signature": "pull?: (c: ReadableStreamDefaultController<T>) => void",
               "doc": "<p>Called when the stream wants more chunks (a waiting read, or room below the high-water mark);\nnot again while it runs. The first call comes after <code>start</code>, as a microtask.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:701",
+              "source": "core/streams.pi:709",
               "members": []
             },
             {
@@ -10611,7 +10727,7 @@
               "signature": "pullAsync?: (c: ReadableStreamDefaultController<T>) => Promise<void, Error>",
               "doc": "<p>Like <code>pull</code>, but finishes when the promise settles (not called again until then); a rejection\nfails the stream. Used instead of <code>pull</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:704",
+              "source": "core/streams.pi:712",
               "members": []
             },
             {
@@ -10620,7 +10736,7 @@
               "signature": "cancel?: (reason: Error?) => void",
               "doc": "<p>Called with the reason when the stream is cancelled.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:706",
+              "source": "core/streams.pi:714",
               "members": []
             }
           ]
@@ -10878,7 +10994,7 @@
               "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nprintln(ws.readyState == WebSocket.CONNECTING)   // true\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => ws.send(\"hello\")\n  ws.onmessage = (e) => {\n    println(e.data)   // hello\n    ws.close()\n  }\n  ws.onclose = (e) => {\n    println(e.code)   // 1000\n    resolve()\n  }\n})\nawait server.shutdown()"
             }
           ],
-          "source": "core/websocket.pi:567",
+          "source": "core/websocket.pi:589",
           "members": [
             {
               "name": "CONNECTING",
@@ -10891,7 +11007,7 @@
                   "code": "const ws = new WebSocket(\"ws://127.0.0.1:9/\")\nprintln(ws.readyState == WebSocket.CONNECTING)   // true (just created)\nprintln(WebSocket.CONNECTING)                    // 0\nws.close()"
                 }
               ],
-              "source": "core/websocket.pi:578",
+              "source": "core/websocket.pi:600",
               "members": []
             },
             {
@@ -10905,7 +11021,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    println(ws.readyState == WebSocket.OPEN)   // true\n    ws.close()\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:603",
+              "source": "core/websocket.pi:625",
               "members": []
             },
             {
@@ -10919,7 +11035,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    ws.close()\n    println(ws.readyState == WebSocket.CLOSING)   // true\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:628",
+              "source": "core/websocket.pi:650",
               "members": []
             },
             {
@@ -10933,7 +11049,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => ws.close()\n  ws.onclose = (e) => resolve()\n})\nprintln(ws.readyState == WebSocket.CLOSED)   // true\nprintln(WebSocket.CLOSED)                    // 3\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:652",
+              "source": "core/websocket.pi:674",
               "members": []
             },
             {
@@ -10942,7 +11058,7 @@
               "signature": "public readonly url: string",
               "doc": "<p>The URL connected to, normalized (as <code>URL.href</code>); \"\" for a server-side socket.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:655",
+              "source": "core/websocket.pi:677",
               "members": []
             },
             {
@@ -10951,7 +11067,7 @@
               "signature": "public readyState: int = 0",
               "doc": "<p>The connection's state: <code>CONNECTING</code>, <code>OPEN</code>, <code>CLOSING</code> or <code>CLOSED</code> (0–3).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:657",
+              "source": "core/websocket.pi:679",
               "members": []
             },
             {
@@ -10960,7 +11076,7 @@
               "signature": "public protocol: string = \"\"",
               "doc": "<p>The subprotocol the server chose (\"\" for none).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:661",
+              "source": "core/websocket.pi:683",
               "members": []
             },
             {
@@ -10969,43 +11085,43 @@
               "signature": "public extensions: string = \"\"",
               "doc": "<p>The extensions in use, as the handshake agreed them (#67): <code>\"permessage-deflate\"</code> and\nits parameters when messages are compressed, else \"\".</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:664",
+              "source": "core/websocket.pi:686",
               "members": []
             },
             {
               "name": "onopen",
               "kind": "field",
-              "signature": "public onopen: ((e: Event) => void)? = null",
+              "signature": "public onopen: ((e: Event) => void throws Error)? = null",
               "doc": "<p>Called once the connection is open (an <code>\"open\"</code> event).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:666",
+              "source": "core/websocket.pi:688",
               "members": []
             },
             {
               "name": "onmessage",
               "kind": "field",
-              "signature": "public onmessage: ((e: MessageEvent) => void)? = null",
+              "signature": "public onmessage: ((e: MessageEvent) => void throws Error)? = null",
               "doc": "<p>Called for each message received while the socket is open (fragmented ones arrive whole).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:668",
+              "source": "core/websocket.pi:690",
               "members": []
             },
             {
               "name": "onclose",
               "kind": "field",
-              "signature": "public onclose: ((e: CloseEvent) => void)? = null",
+              "signature": "public onclose: ((e: CloseEvent) => void throws Error)? = null",
               "doc": "<p>Called once when the connection ends, cleanly or not.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:670",
+              "source": "core/websocket.pi:692",
               "members": []
             },
             {
               "name": "onerror",
               "kind": "field",
-              "signature": "public onerror: ((e: Event) => void)? = null",
+              "signature": "public onerror: ((e: Event) => void throws Error)? = null",
               "doc": "<p>Called when connecting fails (an <code>\"error\"</code> event), just before <code>onclose</code> with code 1006.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:672",
+              "source": "core/websocket.pi:694",
               "members": []
             },
             {
@@ -11014,7 +11130,7 @@
               "signature": "public binaryType: \"blob\" | \"arraybuffer\" = \"blob\"",
               "doc": "<p>How binary messages arrive in <code>data</code> (#67), as in browsers: <code>\"blob\"</code> (the default) as a\n<code>Blob</code>, <code>\"arraybuffer\"</code> as an <code>ArrayBuffer</code> (<code>new Uint8Array(buf, 0)</code> reads it).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:675",
+              "source": "core/websocket.pi:697",
               "members": []
             },
             {
@@ -11028,7 +11144,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/chat`)\nprintln(ws.url)   // e.g. ws://127.0.0.1:41234/chat\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    println(e.type)   // open\n    ws.close()\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()\ntry {\n  const bad = new WebSocket(\"ftp://example.com/\")\n  bad.close()\n} catch (e: TypeError) {\n  println(\"not a ws: URL\")   // not a ws: URL\n}"
                 }
               ],
-              "source": "core/websocket.pi:759",
+              "source": "core/websocket.pi:781",
               "members": []
             },
             {
@@ -11042,13 +11158,13 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    ws.send(\"hello\")\n    println(ws.bufferedAmount)   // 5 (until it's written)\n    ws.close()\n  }\n  ws.onclose = (e) => resolve(__void())\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:1086",
+              "source": "core/websocket.pi:1108",
               "members": []
             },
             {
               "name": "send",
               "kind": "method",
-              "signature": "public send(data: string | BufferSource | Blob): void",
+              "signature": "public send(data: string | BufferSource | Blob): void throws InvalidStateError",
               "doc": "<p>Sends a text or binary message. Panics before the socket is open.</p>\n",
               "examples": [
                 {
@@ -11056,7 +11172,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    ws.send(\"text\")\n    ws.send(Uint8Array.from([1, 2, 3]))\n  }\n  let got = 0\n  ws.onmessage = (e) => {\n    match (e.data) {\n      s: string => println(`text: ${s}`),             // text: text\n      blob: Blob => println(`${blob.size} bytes`),    // 3 bytes\n      a: ArrayBuffer => {},\n    }\n    got += 1\n    if (got == 2) ws.close()\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:1145",
+              "source": "core/websocket.pi:1167",
               "members": []
             },
             {
@@ -11070,7 +11186,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => ws.close(4000, \"bye\")\n  ws.onclose = (e) => {\n    println(`${e.code} ${e.reason} ${e.wasClean}`)   // 4000 bye true\n    resolve()\n  }\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:1183",
+              "source": "core/websocket.pi:1205",
               "members": []
             }
           ]
@@ -11278,7 +11394,7 @@
               "code": "const out: string[] = []\nconst ws = new WritableStream<string>({\n  write: (chunk, _c) => out.push(chunk),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"hello\")\nawait writer.write(\"world\")\nawait writer.close()\nprintln(out.join(\" \"))   // hello world"
             }
           ],
-          "source": "core/streams.pi:1823",
+          "source": "core/streams.pi:1837",
           "members": [
             {
               "name": "constructor",
@@ -11291,7 +11407,7 @@
                   "code": "let bytes = 0\nconst counter = new WritableStream<Uint8Array>({\n  write: (chunk, _c) => {\n    bytes += chunk.length\n  },\n}, { highWaterMark: 4 })\nconst writer = counter.getWriter()\nprintln(writer.desiredSize)   // 4\nawait writer.write(new Uint8Array(10))\nawait writer.close()\nprintln(bytes)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1860",
+              "source": "core/streams.pi:1874",
               "members": []
             },
             {
@@ -11305,7 +11421,7 @@
                   "code": "const ws = new WritableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 3 }))\nprintln(ws.getWriter().desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:1883",
+              "source": "core/streams.pi:1897",
               "members": []
             },
             {
@@ -11319,7 +11435,7 @@
                   "code": "const ws = new WritableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 10 }))\nconst w = ws.getWriter()\nw.write(new Uint8Array(4))\nprintln(w.desiredSize)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1896",
+              "source": "core/streams.pi:1910",
               "members": []
             },
             {
@@ -11333,7 +11449,7 @@
                   "code": "const ws = new WritableStream<int>({})\nprintln(ws.locked)   // false\nconst writer = ws.getWriter()\nprintln(ws.locked)   // true\nwriter.releaseLock()\nprintln(ws.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1917",
+              "source": "core/streams.pi:1931",
               "members": []
             },
             {
@@ -11347,7 +11463,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`got ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"x\")   // got x"
                 }
               ],
-              "source": "core/streams.pi:1931",
+              "source": "core/streams.pi:1945",
               "members": []
             },
             {
@@ -11361,7 +11477,7 @@
                   "code": "const ws = new WritableStream<int>({\n  close: () => println(\"sink closed\"),\n})\nawait ws.close()   // sink closed"
                 }
               ],
-              "source": "core/streams.pi:1944",
+              "source": "core/streams.pi:1958",
               "members": []
             },
             {
@@ -11375,7 +11491,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`aborted: ${reason?.message}`),\n})\nawait ws.abort(new Error(\"user cancelled\"))   // aborted: user cancelled"
                 }
               ],
-              "source": "core/streams.pi:1960",
+              "source": "core/streams.pi:1974",
               "members": []
             }
           ]
@@ -11391,7 +11507,7 @@
               "code": "const sink = new WritableStream<int>({\n  write: (chunk, c: WritableStreamDefaultController) => {\n    if (chunk < 0) c.error(new Error(\"negative\"))\n  },\n})\nconst writer = sink.getWriter()\nawait writer.write(1)\ntry {\n  await writer.write(-1)\n  await writer.write(2)\n} catch (e) {\n  println(e.message)   // negative\n}"
             }
           ],
-          "source": "core/streams.pi:1730",
+          "source": "core/streams.pi:1744",
           "members": [
             {
               "name": "constructor",
@@ -11404,7 +11520,7 @@
                   "code": "// A stream makes its controller and hands it to its sink's callbacks.\nconst sink = new WritableStream<string>({\n  start: (c: WritableStreamDefaultController) => println(\"started\"),   // started\n})\nprintln(sink.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1743",
+              "source": "core/streams.pi:1757",
               "members": []
             },
             {
@@ -11418,7 +11534,7 @@
                   "code": "const sink = new WritableStream<string>({\n  write: (chunk, c) => c.error(new Error(`can't store ${chunk}`)),\n})\nconst writer = sink.getWriter()\ntry {\n  await writer.write(\"x\")\n  await writer.write(\"y\")\n} catch (e) {\n  println(e.message)   // can't store x\n}"
                 }
               ],
-              "source": "core/streams.pi:1762",
+              "source": "core/streams.pi:1776",
               "members": []
             }
           ]
@@ -11434,7 +11550,7 @@
               "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer: WritableStreamDefaultWriter<string> = ws.getWriter()\nawait writer.ready\nawait writer.write(\"one\")   // one\nawait writer.close()"
             }
           ],
-          "source": "core/streams.pi:2191",
+          "source": "core/streams.pi:2205",
           "members": [
             {
               "name": "constructor",
@@ -11447,7 +11563,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = new WritableStreamDefaultWriter<int>(ws)\nprintln(ws.locked)   // true\nawait writer.write(5)   // 5"
                 }
               ],
-              "source": "core/streams.pi:2206",
+              "source": "core/streams.pi:2220",
               "members": []
             },
             {
@@ -11461,7 +11577,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`stored ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"a\")   // stored a\nawait writer.write(\"b\")   // stored b"
                 }
               ],
-              "source": "core/streams.pi:2231",
+              "source": "core/streams.pi:2245",
               "members": []
             },
             {
@@ -11475,7 +11591,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n  close: () => println(\"done\"),\n})\nconst writer = ws.getWriter()\nwriter.write(\"last\")\nawait writer.close()\n// last\n// done"
                 }
               ],
-              "source": "core/streams.pi:2250",
+              "source": "core/streams.pi:2264",
               "members": []
             },
             {
@@ -11489,7 +11605,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`abort: ${reason?.message}`),\n})\nconst writer = ws.getWriter()\nawait writer.abort(new Error(\"stop\"))   // abort: stop"
                 }
               ],
-              "source": "core/streams.pi:2265",
+              "source": "core/streams.pi:2279",
               "members": []
             },
             {
@@ -11503,7 +11619,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = ws.getWriter()\nfor (const n of [1, 2, 3]) {\n  await writer.ready   // waits while the queue is full\n  writer.write(n)\n}\nawait writer.close()\n// 1\n// 2\n// 3"
                 }
               ],
-              "source": "core/streams.pi:2287",
+              "source": "core/streams.pi:2301",
               "members": []
             },
             {
@@ -11517,7 +11633,7 @@
                   "code": "const ws = new WritableStream<int>({}, { highWaterMark: 3 })\nconst writer = ws.getWriter()\nprintln(writer.desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:2299",
+              "source": "core/streams.pi:2313",
               "members": []
             },
             {
@@ -11531,7 +11647,7 @@
                   "code": "const ws = new WritableStream<int>({})\nconst writer = ws.getWriter()\nwriter.closed.then((_v) => println(\"closed\"))\nawait writer.close()\nawait writer.closed   // closed"
                 }
               ],
-              "source": "core/streams.pi:2313",
+              "source": "core/streams.pi:2327",
               "members": []
             },
             {
@@ -11545,7 +11661,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst first = ws.getWriter()\nawait first.write(\"from the first\")    // from the first\nfirst.releaseLock()\nconst second = ws.getWriter()\nawait second.write(\"from the second\")  // from the second"
                 }
               ],
-              "source": "core/streams.pi:2330",
+              "source": "core/streams.pi:2344",
               "members": []
             }
           ]
@@ -11659,7 +11775,7 @@
               "code": "eprint(\"warning: \")\neprintln(\"disk almost full\")   // stderr: warning: disk almost full"
             }
           ],
-          "source": "core/string.pi:654",
+          "source": "core/string.pi:668",
           "members": []
         },
         {
@@ -11673,7 +11789,7 @@
               "code": "eprintln(\"something went wrong\")   // written to stderr"
             }
           ],
-          "source": "core/string.pi:664",
+          "source": "core/string.pi:678",
           "members": []
         },
         {
@@ -11744,7 +11860,7 @@
               "code": "println(parseFloat(\"3.14 m\"))   // 3.14\nprintln(parseFloat(\"abc\"))      // NaN"
             }
           ],
-          "source": "core/string.pi:593",
+          "source": "core/string.pi:607",
           "members": []
         },
         {
@@ -11758,7 +11874,7 @@
               "code": "println(parseInt(\"42\"))         // 42\nprintln(parseInt(\"  -7 apples\"))   // -7"
             }
           ],
-          "source": "core/string.pi:402",
+          "source": "core/string.pi:416",
           "members": []
         },
         {
@@ -11863,7 +11979,7 @@
               "code": "println(\"A€\".codePointAt(1))   // 8364\nprintln(\"A€\".codePointAt(5))   // null"
             }
           ],
-          "source": "core/string.pi:623",
+          "source": "core/string.pi:637",
           "members": []
         },
         {
@@ -11933,7 +12049,7 @@
               "code": "println(\"a/b/c\".lastIndexOf(\"/\"))   // 3\nprintln(\"a/b/c\".lastIndexOf(\"x\"))   // -1"
             }
           ],
-          "source": "core/string.pi:695",
+          "source": "core/string.pi:709",
           "members": []
         },
         {
@@ -11961,7 +12077,7 @@
               "code": "const names = [\"bob\", \"Alice\", \"carol\"]\nnames.sort((a, b) => a.localeCompare(b))\nprintln(names.join(\", \"))   // Alice, bob, carol"
             }
           ],
-          "source": "core/string.pi:638",
+          "source": "core/string.pi:652",
           "members": []
         },
         {
@@ -11975,7 +12091,7 @@
               "code": "const m = \"v1.20\".match(/(\\d+)\\.(\\d+)/)\nif (m != null) {\n  println(`${m[1]} ${m[2]}`)   // 1 20\n}\nconst all = \"a1b22c333\".match(/\\d+/g)\nif (all != null) {\n  println(all.length)   // 3\n  println(all[2])       // 333\n}"
             }
           ],
-          "source": "core/string.pi:258",
+          "source": "core/string.pi:272",
           "members": []
         },
         {
@@ -11989,7 +12105,7 @@
               "code": "for (const m of \"x=1, y=2\".matchAll(/(\\w)=(\\d)/g)) {\n  println(`${m[1]} is ${m[2]} at ${m.index}`)\n}\n// x is 1 at 0\n// y is 2 at 5"
             }
           ],
-          "source": "core/string.pi:284",
+          "source": "core/string.pi:298",
           "members": []
         },
         {
@@ -12003,7 +12119,7 @@
               "code": "println(`[${\"ab\".padEnd(5)}]`)   // [ab   ]"
             }
           ],
-          "source": "core/string.pi:378",
+          "source": "core/string.pi:392",
           "members": []
         },
         {
@@ -12017,7 +12133,7 @@
               "code": "println(\"ab\".padEnd(6, \"-=\"))   // ab-=-="
             }
           ],
-          "source": "core/string.pi:389",
+          "source": "core/string.pi:403",
           "members": []
         },
         {
@@ -12031,7 +12147,7 @@
               "code": "println(`[${\"7\".padStart(3)}]`)   // [  7]"
             }
           ],
-          "source": "core/string.pi:356",
+          "source": "core/string.pi:370",
           "members": []
         },
         {
@@ -12045,7 +12161,7 @@
               "code": "println(\"7\".padStart(3, \"0\"))   // 007"
             }
           ],
-          "source": "core/string.pi:367",
+          "source": "core/string.pi:381",
           "members": []
         },
         {
@@ -12059,7 +12175,7 @@
               "code": "println(\"ab\".repeat(3))   // ababab"
             }
           ],
-          "source": "core/string.pi:324",
+          "source": "core/string.pi:338",
           "members": []
         },
         {
@@ -12079,15 +12195,29 @@
         {
           "name": "replaceAll",
           "kind": "method",
-          "signature": "replaceAll(search: string | RegExp, replacement: string | ((m: RegExpMatch) => string) ): string",
-          "doc": "<p>Replaces every occurrence of <code>search</code> (a <code>RegExp</code> needs the <code>g</code> flag).</p>\n",
+          "signature": "replaceAll(search: string, replacement: string | ((m: RegExpMatch) => string), ): string",
+          "doc": "<p>Replaces every occurrence of <code>search</code>.</p>\n",
           "examples": [
             {
               "caption": "",
-              "code": "println(\"one two two\".replaceAll(\"two\", \"2\"))   // one 2 2\nprintln(\"a-b_c\".replaceAll(/[-_]/g, (m) => \".\"))   // a.b.c"
+              "code": "println(\"one two two\".replaceAll(\"two\", \"2\"))   // one 2 2"
             }
           ],
-          "source": "core/string.pi:220",
+          "source": "core/string.pi:219",
+          "members": []
+        },
+        {
+          "name": "replaceAll",
+          "kind": "method",
+          "signature": "replaceAll(re: RegExp, replacement: string | ((m: RegExpMatch) => string), ): string throws TypeError",
+          "doc": "<p>Replaces every match of <code>re</code>, which needs the <code>g</code> flag: without it, a <code>TypeError</code>, as in\nJavaScript (#363).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(\"a-b_c\".replaceAll(/[-_]/g, (m) => \".\"))   // a.b.c\ntry {\n  println(\"a-b\".replaceAll(/-/, \"+\"))\n} catch (e: TypeError) {\n  println(e.message)   // replaceAll must be called with a global RegExp\n}"
+            }
+          ],
+          "source": "core/string.pi:247",
           "members": []
         },
         {
@@ -12101,7 +12231,7 @@
               "code": "println(\"abc123\".search(/\\d/))   // 3"
             }
           ],
-          "source": "core/string.pi:294",
+          "source": "core/string.pi:308",
           "members": []
         },
         {
@@ -12157,7 +12287,7 @@
               "code": "println(\"Hello, world\".substring(7))      // world\nprintln(\"Hello, world\".substring(5, 0))   // Hello"
             }
           ],
-          "source": "core/string.pi:608",
+          "source": "core/string.pi:622",
           "members": []
         },
         {
@@ -26970,7 +27100,7 @@
               "code": "const seen: string[] = []\nconst dest = new WritableStream<string>({\n  write: (chunk, _c) => seen.push(chunk),\n})\nconst options: StreamPipeOptions = { preventClose: true }\nawait ReadableStream.from([\"a\", \"b\"]).pipeTo(dest, options)\nprintln(seen.join(\"\"))   // ab\nconst writer = dest.getWriter()   // still open: more can be written\nawait writer.write(\"c\")\nprintln(seen.join(\"\"))   // abc"
             }
           ],
-          "source": "core/streams.pi:180",
+          "source": "core/streams.pi:182",
           "members": [
             {
               "name": "preventClose",
@@ -26978,7 +27108,7 @@
               "signature": "preventClose?: bool",
               "doc": "<p>Whether to leave the destination open when the source ends.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:182",
+              "source": "core/streams.pi:184",
               "members": []
             },
             {
@@ -26987,7 +27117,7 @@
               "signature": "preventAbort?: bool",
               "doc": "<p>Whether to leave the destination alone when the source fails.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:184",
+              "source": "core/streams.pi:186",
               "members": []
             },
             {
@@ -26996,7 +27126,7 @@
               "signature": "preventCancel?: bool",
               "doc": "<p>Whether to leave the source alone when the destination fails.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:186",
+              "source": "core/streams.pi:188",
               "members": []
             },
             {
@@ -27005,7 +27135,7 @@
               "signature": "signal?: AbortSignal",
               "doc": "<p>Stops the pipe when aborted (#63): the source is cancelled and the destination errored\n(unless <code>preventCancel</code>/<code>preventAbort</code>), and the pipe rejects with the signal's reason.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:189",
+              "source": "core/streams.pi:191",
               "members": []
             }
           ]
@@ -27021,7 +27151,7 @@
               "code": "const s = ReadableStream.from([1, 2])\nconst options: StreamIteratorOptions = { preventCancel: true }\nfor await (const n of s.values(options)) {\n  if (n == 1) break\n}\nprintln((await s.getReader().read()).value)   // 2"
             }
           ],
-          "source": "core/streams.pi:159",
+          "source": "core/streams.pi:161",
           "members": [
             {
               "name": "preventCancel",
@@ -27029,7 +27159,7 @@
               "signature": "preventCancel?: bool",
               "doc": "<p>Whether to leave the stream open when a <code>for await</code> leaves early.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:161",
+              "source": "core/streams.pi:163",
               "members": []
             }
           ]
@@ -27045,7 +27175,7 @@
               "code": "const source: UnderlyingByteSource = {\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(new TextEncoder().encode(\"ok\"))\n    c.close()\n  },\n}\nconst s = new ReadableStream<Uint8Array>(source)\nprintln((await s.getReader().read()).value?.length)   // 2"
             }
           ],
-          "source": "core/streams.pi:221",
+          "source": "core/streams.pi:223",
           "members": [
             {
               "name": "type",
@@ -27053,7 +27183,7 @@
               "signature": "type: \"bytes\"",
               "doc": "<p>What makes it a byte source.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:223",
+              "source": "core/streams.pi:225",
               "members": []
             },
             {
@@ -27062,7 +27192,7 @@
               "signature": "start?: (c: ReadableByteStreamController) => void",
               "doc": "<p>Runs at once.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:225",
+              "source": "core/streams.pi:227",
               "members": []
             },
             {
@@ -27071,7 +27201,7 @@
               "signature": "pull?: (c: ReadableByteStreamController) => void",
               "doc": "<p>Asked for more (bytes for a waiting read, or to fill the queue).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:227",
+              "source": "core/streams.pi:229",
               "members": []
             },
             {
@@ -27080,7 +27210,7 @@
               "signature": "pullAsync?: (c: ReadableByteStreamController) => Promise<void, Error>",
               "doc": "<p>As <code>pull</code>, finishing later.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:229",
+              "source": "core/streams.pi:231",
               "members": []
             },
             {
@@ -27089,7 +27219,7 @@
               "signature": "cancel?: (reason: Error?) => void",
               "doc": "<p>The stream was cancelled.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:231",
+              "source": "core/streams.pi:233",
               "members": []
             },
             {
@@ -27098,7 +27228,7 @@
               "signature": "autoAllocateChunkSize?: int",
               "doc": "<p>A buffer size for default reads to be filled through <code>byobRequest</code>.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:233",
+              "source": "core/streams.pi:235",
               "members": []
             }
           ]
@@ -27114,7 +27244,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    println(c.desiredSize)   // 0\n    c.enqueue(new TextEncoder().encode(\"hi\"))\n    c.close()\n  },\n})\nconst r = s.getReader()\nprintln((await r.read()).value?.length)   // 2"
             }
           ],
-          "source": "core/streams.pi:300",
+          "source": "core/streams.pi:302",
           "members": [
             {
               "name": "constructor",
@@ -27127,7 +27257,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1]))\n    c.close()\n  },\n})\nprintln((await s.getReader().read()).value)   // 1"
                 }
               ],
-              "source": "core/streams.pi:320",
+              "source": "core/streams.pi:322",
               "members": []
             },
             {
@@ -27141,7 +27271,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => println(c.desiredSize),   // 16\n}, { highWaterMark: 16 })\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:335",
+              "source": "core/streams.pi:337",
               "members": []
             },
             {
@@ -27155,7 +27285,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => c.enqueue(Uint8Array.from([7, 8])),\n})\nprintln((await s.getReader().read()).value?.join(\",\"))   // 7,8"
                 }
               ],
-              "source": "core/streams.pi:347",
+              "source": "core/streams.pi:349",
               "members": []
             },
             {
@@ -27169,7 +27299,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.close() })\nprintln((await s.getReader().read()).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:374",
+              "source": "core/streams.pi:376",
               "members": []
             },
             {
@@ -27183,7 +27313,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.error(new Error(\"disk\")) })\ntry {\n  await s.getReader().read()\n} catch (e) {\n  println(e.message)   // disk\n}"
                 }
               ],
-              "source": "core/streams.pi:391",
+              "source": "core/streams.pi:393",
               "members": []
             },
             {
@@ -27197,7 +27327,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  autoAllocateChunkSize: 4,\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.set(0, 42)\n      req.respond(1)\n    }\n  },\n})\nprintln((await s.getReader().read()).value?.join(\",\"))   // 42"
                 }
               ],
-              "source": "core/streams.pi:411",
+              "source": "core/streams.pi:413",
               "members": []
             }
           ]
@@ -27213,7 +27343,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) {\n      println(req.view.length)   // 4\n      req.respond(0)\n      c.close()\n    }\n  },\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(4))).done)   // true"
             }
           ],
-          "source": "core/streams.pi:515",
+          "source": "core/streams.pi:519",
           "members": [
             {
               "name": "view",
@@ -27221,7 +27351,7 @@
               "signature": "public readonly view: Uint8Array",
               "doc": "<p>Where to write.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:518",
+              "source": "core/streams.pi:522",
               "members": []
             },
             {
@@ -27235,7 +27365,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) req.respondWithNewView(Uint8Array.from([4]))\n  },\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(2))).value)   // 4"
                 }
               ],
-              "source": "core/streams.pi:536",
+              "source": "core/streams.pi:540",
               "members": []
             },
             {
@@ -27249,7 +27379,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.set(0, 9)\n      req.respond(1)\n    }\n  },\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(4))).value?.join(\",\"))   // 9"
                 }
               ],
-              "source": "core/streams.pi:558",
+              "source": "core/streams.pi:562",
               "members": []
             },
             {
@@ -27263,7 +27393,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => c.byobRequest?.respondWithNewView(Uint8Array.from([5, 6])),\n})\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(4))).value?.join(\",\"))   // 5,6"
                 }
               ],
-              "source": "core/streams.pi:574",
+              "source": "core/streams.pi:578",
               "members": []
             }
           ]
@@ -27279,7 +27409,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(new TextEncoder().encode(\"hello world\"))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst buf = new Uint8Array(5)\nconst first = await r.read(buf)\nprintln(new TextDecoder().decode(first.value ?? buf))   // hello"
             }
           ],
-          "source": "core/streams.pi:598",
+          "source": "core/streams.pi:604",
           "members": [
             {
               "name": "constructor",
@@ -27292,7 +27422,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.close() })\nconst r = s.getReader({ mode: \"byob\" })\nprintln((await r.read(new Uint8Array(1))).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:610",
+              "source": "core/streams.pi:616",
               "members": []
             },
             {
@@ -27306,7 +27436,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1]))\n    c.enqueue(Uint8Array.from([2, 3]))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nprintln((await r.read(new Uint8Array(4), { min: 3 })).value?.join(\",\"))   // 1,2,3"
                 }
               ],
-              "source": "core/streams.pi:630",
+              "source": "core/streams.pi:636",
               "members": []
             },
             {
@@ -27320,7 +27450,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\" })\ns.getReader({ mode: \"byob\" }).releaseLock()\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:649",
+              "source": "core/streams.pi:657",
               "members": []
             },
             {
@@ -27334,7 +27464,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", start: (c) => c.close() })\nawait s.getReader({ mode: \"byob\" }).closed\nprintln(\"closed\")   // closed"
                 }
               ],
-              "source": "core/streams.pi:663",
+              "source": "core/streams.pi:671",
               "members": []
             },
             {
@@ -27348,7 +27478,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\", cancel: (_r) => println(\"cancelled\") })\nawait s.getReader({ mode: \"byob\" }).cancel()   // cancelled"
                 }
               ],
-              "source": "core/streams.pi:672",
+              "source": "core/streams.pi:680",
               "members": []
             }
           ]
@@ -27364,7 +27494,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({ type: \"bytes\" })\nconst options: ReadableStreamGetReaderOptions = { mode: \"byob\" }\nconst r = s.getReader(options)\nprintln(s.locked)   // true\nr.releaseLock()"
             }
           ],
-          "source": "core/streams.pi:246",
+          "source": "core/streams.pi:248",
           "members": [
             {
               "name": "mode",
@@ -27372,7 +27502,7 @@
               "signature": "mode: \"byob\"",
               "doc": "<p>Always <code>\"byob\"</code>.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:248",
+              "source": "core/streams.pi:250",
               "members": []
             }
           ]
@@ -27388,7 +27518,7 @@
               "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1, 2]))\n    c.enqueue(Uint8Array.from([3]))\n  },\n})\nconst options: ReadableStreamBYOBReaderReadOptions = { min: 3 }\nprintln((await s.getReader({ mode: \"byob\" }).read(new Uint8Array(3), options)).value)   // 1,2,3"
             }
           ],
-          "source": "core/streams.pi:265",
+          "source": "core/streams.pi:267",
           "members": [
             {
               "name": "min",
@@ -27396,7 +27526,7 @@
               "signature": "min?: int",
               "doc": "<p>The bytes a read waits for (unless the stream ends first).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:267",
+              "source": "core/streams.pi:269",
               "members": []
             }
           ]
@@ -27412,7 +27542,7 @@
               "code": "let n = 0\nconst source: UnderlyingSource<int> = {\n  start: (c) => c.enqueue(0),\n  pull: (c) => {\n    n += 1\n    if (n <= 2) c.enqueue(n) else c.close()\n  },\n  cancel: (_reason) => println(\"cancelled\"),\n}\nfor await (const x of new ReadableStream<int>(source)) {\n  println(x)\n}\n// 0\n// 1\n// 2"
             }
           ],
-          "source": "core/streams.pi:696",
+          "source": "core/streams.pi:704",
           "members": [
             {
               "name": "start",
@@ -27420,7 +27550,7 @@
               "signature": "start?: (c: ReadableStreamDefaultController<T>) => void",
               "doc": "<p>Runs once, inside the constructor (it can already enqueue chunks).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:698",
+              "source": "core/streams.pi:706",
               "members": []
             },
             {
@@ -27429,7 +27559,7 @@
               "signature": "pull?: (c: ReadableStreamDefaultController<T>) => void",
               "doc": "<p>Called when the stream wants more chunks (a waiting read, or room below the high-water mark);\nnot again while it runs. The first call comes after <code>start</code>, as a microtask.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:701",
+              "source": "core/streams.pi:709",
               "members": []
             },
             {
@@ -27438,7 +27568,7 @@
               "signature": "pullAsync?: (c: ReadableStreamDefaultController<T>) => Promise<void, Error>",
               "doc": "<p>Like <code>pull</code>, but finishes when the promise settles (not called again until then); a rejection\nfails the stream. Used instead of <code>pull</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:704",
+              "source": "core/streams.pi:712",
               "members": []
             },
             {
@@ -27447,7 +27577,7 @@
               "signature": "cancel?: (reason: Error?) => void",
               "doc": "<p>Called with the reason when the stream is cancelled.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:706",
+              "source": "core/streams.pi:714",
               "members": []
             }
           ]
@@ -27463,7 +27593,7 @@
               "code": "const s = new ReadableStream<string>({\n  start: (c: ReadableStreamDefaultController<string>) => {\n    c.enqueue(\"one\")\n    c.enqueue(\"two\")\n    c.close()\n  },\n})\nfor await (const x of s) {\n  println(x)\n}\n// one\n// two"
             }
           ],
-          "source": "core/streams.pi:726",
+          "source": "core/streams.pi:734",
           "members": [
             {
               "name": "constructor",
@@ -27476,7 +27606,7 @@
                   "code": "// A stream makes its controller and hands it to its source's callbacks.\nconst s = new ReadableStream<int>({\n  start: (c: ReadableStreamDefaultController<int>) => {\n    c.enqueue(42)\n    c.close()\n  },\n})\nprintln((await s.getReader().read()).value)   // 42"
                 }
               ],
-              "source": "core/streams.pi:742",
+              "source": "core/streams.pi:750",
               "members": []
             },
             {
@@ -27490,7 +27620,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => {\n    println(c.desiredSize)   // 2\n    c.enqueue(1)\n    println(c.desiredSize)   // 1\n  },\n}, { highWaterMark: 2 })"
                 }
               ],
-              "source": "core/streams.pi:758",
+              "source": "core/streams.pi:766",
               "members": []
             },
             {
@@ -27504,7 +27634,7 @@
                   "code": "const s = new ReadableStream<string>({\n  start: (c) => {\n    c.enqueue(\"hello\")\n    c.close()\n  },\n})\nprintln((await s.getReader().read()).value)   // hello"
                 }
               ],
-              "source": "core/streams.pi:775",
+              "source": "core/streams.pi:783",
               "members": []
             },
             {
@@ -27518,7 +27648,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => {\n    c.enqueue(1)\n    c.close()   // ends after the queued chunk\n  },\n})\nconst reader = s.getReader()\nprintln((await reader.read()).value)   // 1\nprintln((await reader.read()).done)    // true"
                 }
               ],
-              "source": "core/streams.pi:793",
+              "source": "core/streams.pi:801",
               "members": []
             },
             {
@@ -27532,7 +27662,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.error(new Error(\"disk on fire\")),\n})\ntry {\n  const r = await s.getReader().read()\n  println(r.done)\n} catch (e) {\n  println(e.message)   // disk on fire\n}"
                 }
               ],
-              "source": "core/streams.pi:811",
+              "source": "core/streams.pi:819",
               "members": []
             }
           ]
@@ -27548,7 +27678,7 @@
               "code": "const s = new ReadableStream<string>({\n  start: (c) => {\n    c.enqueue(\"a\")\n    c.enqueue(\"b\")\n    c.close()\n  },\n})\nfor await (const chunk of s) {\n  println(chunk)\n}\n// a\n// b"
             }
           ],
-          "source": "core/streams.pi:840",
+          "source": "core/streams.pi:848",
           "members": [
             {
               "name": "constructor",
@@ -27561,7 +27691,7 @@
                   "code": "let i = 0\nconst counter = new ReadableStream<int>({\n  pull: (c) => {\n    i += 1\n    if (i <= 3) c.enqueue(i * 10) else c.close()\n  },\n}, { highWaterMark: 1 })\nfor await (const x of counter) {\n  println(x)\n}\n// 10\n// 20\n// 30"
                 }
               ],
-              "source": "core/streams.pi:889",
+              "source": "core/streams.pi:897",
               "members": []
             },
             {
@@ -27575,7 +27705,7 @@
                   "code": "const s = new ReadableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 2 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:912",
+              "source": "core/streams.pi:920",
               "members": []
             },
             {
@@ -27589,7 +27719,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 64 }))\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:923",
+              "source": "core/streams.pi:931",
               "members": []
             },
             {
@@ -27603,7 +27733,7 @@
                   "code": "let n = 0\nconst s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  pull: (c) => {\n    n += 1\n    const req = c.byobRequest\n    if (req != null) {\n      req.view.fill(n)   // straight into the reader's buffer\n      req.respond(req.view.length)\n    } else {\n      c.enqueue(Uint8Array.from([n]))\n    }\n    if (n == 2) c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst got = await r.read(new Uint8Array(3))\nprintln(got.value?.join(\",\"))   // 1,1,1"
                 }
               ],
-              "source": "core/streams.pi:960",
+              "source": "core/streams.pi:968",
               "members": []
             },
             {
@@ -27617,7 +27747,7 @@
                   "code": "for await (const word of ReadableStream.from([\"red\", \"green\"])) {\n  println(word)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1015",
+              "source": "core/streams.pi:1025",
               "members": []
             },
             {
@@ -27631,7 +27761,7 @@
                   "code": "function* count(): Iterator<int> {\n  yield 1\n  yield 2\n}\nfor await (const n of ReadableStream.from(count())) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:1043",
+              "source": "core/streams.pi:1053",
               "members": []
             },
             {
@@ -27645,7 +27775,7 @@
                   "code": "async function* words(): AsyncIterator<string> {\n  yield \"red\"\n  yield \"green\"\n}\nfor await (const w of ReadableStream.from(words())) {\n  println(w)\n}\n// red\n// green"
                 }
               ],
-              "source": "core/streams.pi:1071",
+              "source": "core/streams.pi:1081",
               "members": []
             },
             {
@@ -27659,7 +27789,7 @@
                   "code": "const [a, b] = ReadableStream.from([1, 2]).tee()\nfor await (const x of a) {\n  println(`a ${x}`)\n}\nfor await (const x of b) {\n  println(`b ${x}`)\n}\n// a 1\n// a 2\n// b 1\n// b 2"
                 }
               ],
-              "source": "core/streams.pi:1095",
+              "source": "core/streams.pi:1105",
               "members": []
             },
             {
@@ -27673,7 +27803,7 @@
                   "code": "const s = ReadableStream.from([1])\nprintln(s.locked)   // false\nconst reader = s.getReader()\nprintln(s.locked)   // true\nreader.releaseLock()\nprintln(s.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1153",
+              "source": "core/streams.pi:1163",
               "members": []
             },
             {
@@ -27687,7 +27817,7 @@
                   "code": "const s = new ReadableStream<Uint8Array>({\n  type: \"bytes\",\n  start: (c) => {\n    c.enqueue(Uint8Array.from([1, 2, 3, 4, 5]))\n    c.close()\n  },\n})\nconst r = s.getReader({ mode: \"byob\" })\nconst a = await r.read(new Uint8Array(2))\nconst b = await r.read(new Uint8Array(8))\nconst c = await r.read(new Uint8Array(8))\nprintln(`${a.value?.join(\",\")} ${b.value?.join(\",\")} ${c.done}`)   // 1,2 3,4,5 true"
                 }
               ],
-              "source": "core/streams.pi:1175",
+              "source": "core/streams.pi:1185",
               "members": []
             },
             {
@@ -27701,7 +27831,7 @@
                   "code": "const reader = ReadableStream.from([\"x\", \"y\"]).getReader()\nwhile (true) {\n  const r = await reader.read()\n  if (r.done) break\n  println(r.value)\n}\n// x\n// y"
                 }
               ],
-              "source": "core/streams.pi:1200",
+              "source": "core/streams.pi:1210",
               "members": []
             },
             {
@@ -27715,7 +27845,7 @@
                   "code": "const s = ReadableStream.from([7, 8])\nprintln(await s.next())   // 7\nprintln(await s.next())   // 8\nprintln(await s.next())   // null"
                 }
               ],
-              "source": "core/streams.pi:1213",
+              "source": "core/streams.pi:1223",
               "members": []
             },
             {
@@ -27729,7 +27859,7 @@
                   "code": "let total = 0\nconst s = ReadableStream.from([1, 2, 3, 4])\nfor await (const n of s) {\n  total += n\n  if (n == 3) break\n}\nprintln(`${total} ${s.locked}`)   // 6 false"
                 }
               ],
-              "source": "core/streams.pi:1234",
+              "source": "core/streams.pi:1244",
               "members": []
             },
             {
@@ -27743,7 +27873,7 @@
                   "code": "const s = ReadableStream.from([1, 2, 3])\nfor await (const n of s.values({ preventCancel: true })) {\n  if (n == 1) break\n}\nprintln((await s.getReader().read()).value)   // 2"
                 }
               ],
-              "source": "core/streams.pi:1247",
+              "source": "core/streams.pi:1257",
               "members": []
             },
             {
@@ -27757,7 +27887,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (reason) => println(`cancelled: ${reason?.message}`),\n})\nawait s.cancel(new Error(\"not needed\"))   // cancelled: not needed\nprintln(await s.next())                   // null"
                 }
               ],
-              "source": "core/streams.pi:1277",
+              "source": "core/streams.pi:1291",
               "members": []
             },
             {
@@ -27771,7 +27901,7 @@
                   "code": "const lines: string[] = []\nconst sink = new WritableStream<string>({\n  write: (chunk, _c) => lines.push(chunk),\n  close: () => println(\"closed\"),\n})\nawait ReadableStream.from([\"a\", \"b\", \"c\"]).pipeTo(sink)   // closed\nprintln(lines.join(\",\"))   // a,b,c"
                 }
               ],
-              "source": "core/streams.pi:1313",
+              "source": "core/streams.pi:1327",
               "members": []
             },
             {
@@ -27785,7 +27915,7 @@
                   "code": "const upper = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.toUpperCase()),\n})\nfor await (const s of ReadableStream.from([\"hi\", \"there\"]).pipeThrough(upper)) {\n  println(s)\n}\n// HI\n// THERE"
                 }
               ],
-              "source": "core/streams.pi:1375",
+              "source": "core/streams.pi:1389",
               "members": []
             }
           ]
@@ -27801,7 +27931,7 @@
               "code": "const reader: ReadableStreamDefaultReader<int> = ReadableStream.from([1, 2]).getReader()\nprintln((await reader.read()).value)   // 1\nprintln((await reader.read()).value)   // 2\nprintln((await reader.read()).done)    // true"
             }
           ],
-          "source": "core/streams.pi:1614",
+          "source": "core/streams.pi:1628",
           "members": [
             {
               "name": "constructor",
@@ -27814,7 +27944,7 @@
                   "code": "const s = ReadableStream.from([\"only\"])\nconst reader = new ReadableStreamDefaultReader<string>(s)\nprintln(s.locked)                      // true\nprintln((await reader.read()).value)   // only"
                 }
               ],
-              "source": "core/streams.pi:1627",
+              "source": "core/streams.pi:1641",
               "members": []
             },
             {
@@ -27828,7 +27958,7 @@
                   "code": "const reader = ReadableStream.from([\"a\", \"b\"]).getReader()\nlet r = await reader.read()\nwhile (!r.done) {\n  println(r.value)\n  r = await reader.read()\n}\n// a\n// b"
                 }
               ],
-              "source": "core/streams.pi:1654",
+              "source": "core/streams.pi:1668",
               "members": []
             },
             {
@@ -27842,7 +27972,7 @@
                   "code": "const s = new ReadableStream<int>({\n  start: (c) => c.enqueue(1),\n  cancel: (_reason) => println(\"source cancelled\"),\n})\nconst reader = s.getReader()\nawait reader.cancel()                 // source cancelled\nprintln((await reader.read()).done)   // true"
                 }
               ],
-              "source": "core/streams.pi:1675",
+              "source": "core/streams.pi:1689",
               "members": []
             },
             {
@@ -27856,7 +27986,7 @@
                   "code": "const reader = ReadableStream.from([1]).getReader()\nprintln((await reader.read()).value)   // 1\nawait reader.closed\nprintln(\"closed\")                      // closed"
                 }
               ],
-              "source": "core/streams.pi:1689",
+              "source": "core/streams.pi:1703",
               "members": []
             },
             {
@@ -27870,7 +28000,7 @@
                   "code": "const s = ReadableStream.from([1, 2])\nconst first = s.getReader()\nprintln((await first.read()).value)   // 1\nfirst.releaseLock()\nconst second = s.getReader()\nprintln((await second.read()).value)  // 2"
                 }
               ],
-              "source": "core/streams.pi:1704",
+              "source": "core/streams.pi:1718",
               "members": []
             }
           ]
@@ -27886,7 +28016,7 @@
               "code": "const sink = new WritableStream<int>({\n  write: (chunk, c: WritableStreamDefaultController) => {\n    if (chunk < 0) c.error(new Error(\"negative\"))\n  },\n})\nconst writer = sink.getWriter()\nawait writer.write(1)\ntry {\n  await writer.write(-1)\n  await writer.write(2)\n} catch (e) {\n  println(e.message)   // negative\n}"
             }
           ],
-          "source": "core/streams.pi:1730",
+          "source": "core/streams.pi:1744",
           "members": [
             {
               "name": "constructor",
@@ -27899,7 +28029,7 @@
                   "code": "// A stream makes its controller and hands it to its sink's callbacks.\nconst sink = new WritableStream<string>({\n  start: (c: WritableStreamDefaultController) => println(\"started\"),   // started\n})\nprintln(sink.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1743",
+              "source": "core/streams.pi:1757",
               "members": []
             },
             {
@@ -27913,7 +28043,7 @@
                   "code": "const sink = new WritableStream<string>({\n  write: (chunk, c) => c.error(new Error(`can't store ${chunk}`)),\n})\nconst writer = sink.getWriter()\ntry {\n  await writer.write(\"x\")\n  await writer.write(\"y\")\n} catch (e) {\n  println(e.message)   // can't store x\n}"
                 }
               ],
-              "source": "core/streams.pi:1762",
+              "source": "core/streams.pi:1776",
               "members": []
             }
           ]
@@ -27929,7 +28059,7 @@
               "code": "const got: int[] = []\nconst sink: UnderlyingSink<int> = {\n  start: (_c) => println(\"start\"),\n  write: (chunk, _c) => got.push(chunk),\n  close: () => println(`close after ${got.length}`),\n}\nawait ReadableStream.from([1, 2, 3]).pipeTo(new WritableStream<int>(sink))\n// start\n// close after 3"
             }
           ],
-          "source": "core/streams.pi:1784",
+          "source": "core/streams.pi:1798",
           "members": [
             {
               "name": "start",
@@ -27937,7 +28067,7 @@
               "signature": "start?: (c: WritableStreamDefaultController) => void",
               "doc": "<p>Runs once, inside the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1786",
+              "source": "core/streams.pi:1800",
               "members": []
             },
             {
@@ -27946,7 +28076,7 @@
               "signature": "write?: (chunk: T, c: WritableStreamDefaultController) => void",
               "doc": "<p>Takes a chunk; the next one comes after it returns.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1788",
+              "source": "core/streams.pi:1802",
               "members": []
             },
             {
@@ -27955,7 +28085,7 @@
               "signature": "writeAsync?: (chunk: T, c: WritableStreamDefaultController) => Promise<void, Error>",
               "doc": "<p>Like <code>write</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>write</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1791",
+              "source": "core/streams.pi:1805",
               "members": []
             },
             {
@@ -27964,7 +28094,7 @@
               "signature": "close?: () => void",
               "doc": "<p>Runs after the last queued chunk is written, when the stream is closed.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1793",
+              "source": "core/streams.pi:1807",
               "members": []
             },
             {
@@ -27973,7 +28103,7 @@
               "signature": "closeAsync?: () => Promise<void, Error>",
               "doc": "<p>Like <code>close</code>, but finishes when the promise settles; a rejection fails the stream. Used\ninstead of <code>close</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1796",
+              "source": "core/streams.pi:1810",
               "members": []
             },
             {
@@ -27982,7 +28112,7 @@
               "signature": "abort?: (reason: Error?) => void",
               "doc": "<p>Called with the reason when the stream is aborted (before the queued writes reject).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:1798",
+              "source": "core/streams.pi:1812",
               "members": []
             }
           ]
@@ -27998,7 +28128,7 @@
               "code": "const out: string[] = []\nconst ws = new WritableStream<string>({\n  write: (chunk, _c) => out.push(chunk),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"hello\")\nawait writer.write(\"world\")\nawait writer.close()\nprintln(out.join(\" \"))   // hello world"
             }
           ],
-          "source": "core/streams.pi:1823",
+          "source": "core/streams.pi:1837",
           "members": [
             {
               "name": "constructor",
@@ -28011,7 +28141,7 @@
                   "code": "let bytes = 0\nconst counter = new WritableStream<Uint8Array>({\n  write: (chunk, _c) => {\n    bytes += chunk.length\n  },\n}, { highWaterMark: 4 })\nconst writer = counter.getWriter()\nprintln(writer.desiredSize)   // 4\nawait writer.write(new Uint8Array(10))\nawait writer.close()\nprintln(bytes)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1860",
+              "source": "core/streams.pi:1874",
               "members": []
             },
             {
@@ -28025,7 +28155,7 @@
                   "code": "const ws = new WritableStream<int>({}, new CountQueuingStrategy({ highWaterMark: 3 }))\nprintln(ws.getWriter().desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:1883",
+              "source": "core/streams.pi:1897",
               "members": []
             },
             {
@@ -28039,7 +28169,7 @@
                   "code": "const ws = new WritableStream<Uint8Array>({}, new ByteLengthQueuingStrategy({ highWaterMark: 10 }))\nconst w = ws.getWriter()\nw.write(new Uint8Array(4))\nprintln(w.desiredSize)   // 10"
                 }
               ],
-              "source": "core/streams.pi:1896",
+              "source": "core/streams.pi:1910",
               "members": []
             },
             {
@@ -28053,7 +28183,7 @@
                   "code": "const ws = new WritableStream<int>({})\nprintln(ws.locked)   // false\nconst writer = ws.getWriter()\nprintln(ws.locked)   // true\nwriter.releaseLock()\nprintln(ws.locked)   // false"
                 }
               ],
-              "source": "core/streams.pi:1917",
+              "source": "core/streams.pi:1931",
               "members": []
             },
             {
@@ -28067,7 +28197,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`got ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"x\")   // got x"
                 }
               ],
-              "source": "core/streams.pi:1931",
+              "source": "core/streams.pi:1945",
               "members": []
             },
             {
@@ -28081,7 +28211,7 @@
                   "code": "const ws = new WritableStream<int>({\n  close: () => println(\"sink closed\"),\n})\nawait ws.close()   // sink closed"
                 }
               ],
-              "source": "core/streams.pi:1944",
+              "source": "core/streams.pi:1958",
               "members": []
             },
             {
@@ -28095,7 +28225,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`aborted: ${reason?.message}`),\n})\nawait ws.abort(new Error(\"user cancelled\"))   // aborted: user cancelled"
                 }
               ],
-              "source": "core/streams.pi:1960",
+              "source": "core/streams.pi:1974",
               "members": []
             }
           ]
@@ -28111,7 +28241,7 @@
               "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer: WritableStreamDefaultWriter<string> = ws.getWriter()\nawait writer.ready\nawait writer.write(\"one\")   // one\nawait writer.close()"
             }
           ],
-          "source": "core/streams.pi:2191",
+          "source": "core/streams.pi:2205",
           "members": [
             {
               "name": "constructor",
@@ -28124,7 +28254,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = new WritableStreamDefaultWriter<int>(ws)\nprintln(ws.locked)   // true\nawait writer.write(5)   // 5"
                 }
               ],
-              "source": "core/streams.pi:2206",
+              "source": "core/streams.pi:2220",
               "members": []
             },
             {
@@ -28138,7 +28268,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(`stored ${chunk}`),\n})\nconst writer = ws.getWriter()\nawait writer.write(\"a\")   // stored a\nawait writer.write(\"b\")   // stored b"
                 }
               ],
-              "source": "core/streams.pi:2231",
+              "source": "core/streams.pi:2245",
               "members": []
             },
             {
@@ -28152,7 +28282,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n  close: () => println(\"done\"),\n})\nconst writer = ws.getWriter()\nwriter.write(\"last\")\nawait writer.close()\n// last\n// done"
                 }
               ],
-              "source": "core/streams.pi:2250",
+              "source": "core/streams.pi:2264",
               "members": []
             },
             {
@@ -28166,7 +28296,7 @@
                   "code": "const ws = new WritableStream<int>({\n  abort: (reason) => println(`abort: ${reason?.message}`),\n})\nconst writer = ws.getWriter()\nawait writer.abort(new Error(\"stop\"))   // abort: stop"
                 }
               ],
-              "source": "core/streams.pi:2265",
+              "source": "core/streams.pi:2279",
               "members": []
             },
             {
@@ -28180,7 +28310,7 @@
                   "code": "const ws = new WritableStream<int>({\n  write: (chunk, _c) => println(chunk),\n})\nconst writer = ws.getWriter()\nfor (const n of [1, 2, 3]) {\n  await writer.ready   // waits while the queue is full\n  writer.write(n)\n}\nawait writer.close()\n// 1\n// 2\n// 3"
                 }
               ],
-              "source": "core/streams.pi:2287",
+              "source": "core/streams.pi:2301",
               "members": []
             },
             {
@@ -28194,7 +28324,7 @@
                   "code": "const ws = new WritableStream<int>({}, { highWaterMark: 3 })\nconst writer = ws.getWriter()\nprintln(writer.desiredSize)   // 3"
                 }
               ],
-              "source": "core/streams.pi:2299",
+              "source": "core/streams.pi:2313",
               "members": []
             },
             {
@@ -28208,7 +28338,7 @@
                   "code": "const ws = new WritableStream<int>({})\nconst writer = ws.getWriter()\nwriter.closed.then((_v) => println(\"closed\"))\nawait writer.close()\nawait writer.closed   // closed"
                 }
               ],
-              "source": "core/streams.pi:2313",
+              "source": "core/streams.pi:2327",
               "members": []
             },
             {
@@ -28222,7 +28352,7 @@
                   "code": "const ws = new WritableStream<string>({\n  write: (chunk, _c) => println(chunk),\n})\nconst first = ws.getWriter()\nawait first.write(\"from the first\")    // from the first\nfirst.releaseLock()\nconst second = ws.getWriter()\nawait second.write(\"from the second\")  // from the second"
                 }
               ],
-              "source": "core/streams.pi:2330",
+              "source": "core/streams.pi:2344",
               "members": []
             }
           ]
@@ -28238,7 +28368,7 @@
               "code": "const t = new TransformStream<int, int>({\n  transform: (n, c: TransformStreamDefaultController<int>) => {\n    c.enqueue(n)\n    c.enqueue(n * 100)\n  },\n})\nfor await (const x of ReadableStream.from([1, 2]).pipeThrough(t)) {\n  println(x)\n}\n// 1\n// 100\n// 2\n// 200"
             }
           ],
-          "source": "core/streams.pi:2356",
+          "source": "core/streams.pi:2370",
           "members": [
             {
               "name": "constructor",
@@ -28251,7 +28381,7 @@
                   "code": "// A transform stream makes its controller and hands it to its transformer's callbacks.\nconst t = new TransformStream<string, int>({\n  transform: (s, c: TransformStreamDefaultController<int>) => c.enqueue(s.length),\n})\nfor await (const n of ReadableStream.from([\"abc\", \"de\"]).pipeThrough(t)) {\n  println(n)\n}\n// 3\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2378",
+              "source": "core/streams.pi:2392",
               "members": []
             },
             {
@@ -28265,7 +28395,7 @@
                   "code": "const t = new TransformStream<int, int>({\n  start: (c) => println(c.desiredSize),   // 2\n  transform: (n, c) => c.enqueue(n),\n}, {}, { highWaterMark: 2 })"
                 }
               ],
-              "source": "core/streams.pi:2397",
+              "source": "core/streams.pi:2411",
               "members": []
             },
             {
@@ -28279,7 +28409,7 @@
                   "code": "const words = new TransformStream<string, string>({\n  transform: (line, c) => {\n    for (const w of line.split(\" \")) c.enqueue(w)\n  },\n})\nfor await (const w of ReadableStream.from([\"to be\", \"or not\"]).pipeThrough(words)) {\n  println(w)\n}\n// to\n// be\n// or\n// not"
                 }
               ],
-              "source": "core/streams.pi:2418",
+              "source": "core/streams.pi:2432",
               "members": []
             },
             {
@@ -28293,7 +28423,7 @@
                   "code": "const strict = new TransformStream<int, int>({\n  transform: (n, c) => {\n    if (n < 0) c.error(new Error(`negative: ${n}`)) else c.enqueue(n)\n  },\n})\ntry {\n  for await (const n of ReadableStream.from([1, -2, 3]).pipeThrough(strict)) {\n    println(n)\n  }\n} catch (e) {\n  println(e.message)\n}\n// 1\n// negative: -2"
                 }
               ],
-              "source": "core/streams.pi:2445",
+              "source": "core/streams.pi:2459",
               "members": []
             },
             {
@@ -28307,7 +28437,7 @@
                   "code": "const firstTwo = new TransformStream<int, int>({\n  transform: (n, c) => {\n    c.enqueue(n)\n    if (n == 2) c.terminate()\n  },\n})\nfor await (const n of ReadableStream.from([1, 2, 3, 4]).pipeThrough(firstTwo)) {\n  println(n)\n}\n// 1\n// 2"
                 }
               ],
-              "source": "core/streams.pi:2467",
+              "source": "core/streams.pi:2481",
               "members": []
             }
           ]
@@ -28323,7 +28453,7 @@
               "code": "let count = 0\nconst transformer: Transformer<string, string> = {\n  transform: (line, c) => {\n    count += 1\n    c.enqueue(`${count}: ${line}`)\n  },\n  flush: (c) => c.enqueue(`(${count} lines)`),\n}\nfor await (const s of ReadableStream.from([\"a\", \"b\"]).pipeThrough(new TransformStream(transformer))) {\n  println(s)\n}\n// 1: a\n// 2: b\n// (2 lines)"
             }
           ],
-          "source": "core/streams.pi:2494",
+          "source": "core/streams.pi:2508",
           "members": [
             {
               "name": "start",
@@ -28331,7 +28461,7 @@
               "signature": "start?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs once, at the end of the constructor.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2496",
+              "source": "core/streams.pi:2510",
               "members": []
             },
             {
@@ -28340,7 +28470,7 @@
               "signature": "transform?: (chunk: I, c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Turns a written chunk into output (<code>c.enqueue</code>); any number of chunks, or none. Used instead\nof <code>transformAsync</code> when both are given.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2499",
+              "source": "core/streams.pi:2513",
               "members": []
             },
             {
@@ -28349,7 +28479,7 @@
               "signature": "transformAsync?: (chunk: I, c: TransformStreamDefaultController<O>) => Promise<void, Error>",
               "doc": "<p>Like <code>transform</code>, but finishes when the promise settles; a rejection fails the writable side.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2501",
+              "source": "core/streams.pi:2515",
               "members": []
             },
             {
@@ -28358,7 +28488,7 @@
               "signature": "flush?: (c: TransformStreamDefaultController<O>) => void",
               "doc": "<p>Runs when the writable side is closed, before the readable side closes (it can enqueue final\noutput).</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2504",
+              "source": "core/streams.pi:2518",
               "members": []
             }
           ]
@@ -28374,7 +28504,7 @@
               "code": "const t = new TransformStream<string, string>({\n  transform: (chunk, c) => c.enqueue(chunk.split(\"\").reverse().join(\"\")),\n})\nconst writer = t.writable.getWriter()\nwriter.write(\"pico\")\nwriter.close()\nfor await (const s of t.readable) {\n  println(s)   // ocip\n}"
             }
           ],
-          "source": "core/streams.pi:2605",
+          "source": "core/streams.pi:2619",
           "members": [
             {
               "name": "readable",
@@ -28382,7 +28512,7 @@
               "signature": "public readonly readable: ReadableStream<O>",
               "doc": "<p>The side the output is read from.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2607",
+              "source": "core/streams.pi:2621",
               "members": []
             },
             {
@@ -28391,7 +28521,7 @@
               "signature": "public readonly writable: WritableStream<I>",
               "doc": "<p>The side the input is written to.</p>\n",
               "examples": [],
-              "source": "core/streams.pi:2609",
+              "source": "core/streams.pi:2623",
               "members": []
             },
             {
@@ -28405,7 +28535,7 @@
                   "code": "const double = new TransformStream<int, int>({\n  transform: (n, c) => c.enqueue(n * 2),\n}, { highWaterMark: 1 }, { highWaterMark: 0 })\nfor await (const n of ReadableStream.from([1, 2, 3]).pipeThrough(double)) {\n  println(n)\n}\n// 2\n// 4\n// 6"
                 }
               ],
-              "source": "core/streams.pi:2628",
+              "source": "core/streams.pi:2642",
               "members": []
             }
           ]

@@ -15,14 +15,32 @@ Two kinds of value can be thrown: subclasses of the built-in `Error` class (the 
 ```ts
 class Error {
   constructor(public message: string, public cause: Error? = null) {}
-  public get stack(): StackTrace { … }        // captured when the error is thrown
+  public get name(): string { … }    // the class's ("TypeError"), unless set: `e.name = "…"`
+  public get stack(): string { … }   // "name: message", then "    at f" per frame
 }
 
 class IoError extends Error { constructor(public path: string, msg: string) { super(msg) } }   // a global; also has `kind` (§13.4)
 class ParseError extends Error { constructor(public line: i32) { super(`parse error at ${line}`) } }
 ```
-`throw` takes an `Error` subclass or a `Throwable`. `Error` subclasses **always** capture a stack
-trace when they're thrown.
+`throw` takes an `Error` subclass or a `Throwable`. An `Error` records where it was **made**, as
+in JavaScript (decision 396, #364): its constructor keeps the return addresses, which are named
+only when `stack` is read. `stack` is JavaScript's text, `name: message` and then a line
+`    at f` per pico function, innermost first (`Class.method`, `<main>` for the top level; the
+error's own constructors left out). Release builds give `app+0x…` offsets for `pico symbolize`
+(below). Targets that can't walk their stack (musl, Windows, the browser, WasmGC) give only the
+first line.
+
+### Unchecked errors
+A few library operations throw an error that **isn't declared** (decision 397, #363): JavaScript
+throws there too, but the calls are so common that making every caller handle the error would
+cost more than it saves. They're `JSON.stringify` of a cycle (`TypeError`), `toISOString` of an
+invalid date and the typed-array constructors (`RangeError`), a regular expression's
+backtracking limit (`RangeError`) or size (`SyntaxError`), a `WebSocket` close code or reason it
+doesn't allow (`InvalidAccessError`, `SyntaxError`), and misusing a stream (`TypeError`: a second
+reader, enqueuing after `close`, …). `catch (e: TypeError)` (or an untyped `catch`) catches them
+like any error; uncaught, they end the program like any error. (The compiler finds the functions
+that can raise one, through what they call, and checks for it after calling them.) Bugs still
+panic: an index out of bounds, overflow, `!` on `null`.
 
 ### Lightweight throwables
 ```ts
@@ -101,8 +119,9 @@ const config = try {
   (§7.1), which are for control flow and must be caught by their own type. `catch (_)`, `try?`
   and `try!` catch everything (decisions 203, 312).
 - `finally` always runs, and its value is ignored.
-- An exception that escapes the top level prints `uncaught <Class>: <message>` to stderr and
-  ends the program with exit code 1 (decision 197). That includes a throwable that isn't an
+- An exception that escapes the top level prints `uncaught <Class>: <message>` to stderr, then
+  an `Error`'s frames as in `stack` (as Node prints an uncaught error's stack; #364), and ends
+  the program with exit code 1 (decision 197). A worker's parent gets only the first line. That includes a throwable that isn't an
   `Error`: it passes through every untyped `catch (e)` on its way.
 
 ### `try?` and `try!`

@@ -210,35 +210,49 @@ function __String_replace(
   }
 }
 
-/// Replaces every occurrence of `search` (a `RegExp` needs the `g` flag).
+/// Replaces every occurrence of `search`.
 ///
 /// @example
 /// ```ts
 /// println("one two two".replaceAll("two", "2"))   // one 2 2
-/// println("a-b_c".replaceAll(/[-_]/g, (m) => "."))   // a.b.c
 /// ```
 function __String_replaceAll(
   s: string,
-  search: string | RegExp,
-  replacement: string | ((m: RegExpMatch) => string)
+  search: string,
+  replacement: string | ((m: RegExpMatch) => string),
 ): string {
-  match (search) {
-    t: string => match (replacement) {
-      r: string => if (r.includes("$")) __rReplace(
-        s,
-        RegExp.__literal(__rQuote(t), "g"),
-        r,
-        true
-      ) else __replaceAllStr(s, t, r),
-      f: __ReplaceFn => __rReplace(s, RegExp.__literal(__rQuote(t), "g"), f, true),
-    },
-    re: RegExp => {
-      if (!re.global) {
-        panic("replaceAll must be called with a global RegExp")
-      }
-      __rReplace(s, re, replacement, true)
-    },
+  match (replacement) {
+    r: string => if (r.includes("$")) __rReplace(
+      s,
+      RegExp.__literal(__rQuote(search), "g"),
+      r,
+      true
+    ) else __replaceAllStr(s, search, r),
+    f: __ReplaceFn => __rReplace(s, RegExp.__literal(__rQuote(search), "g"), f, true),
   }
+}
+
+/// Replaces every match of `re`, which needs the `g` flag: without it, a `TypeError`, as in
+/// JavaScript (#363).
+///
+/// @example
+/// ```ts
+/// println("a-b_c".replaceAll(/[-_]/g, (m) => "."))   // a.b.c
+/// try {
+///   println("a-b".replaceAll(/-/, "+"))
+/// } catch (e: TypeError) {
+///   println(e.message)   // replaceAll must be called with a global RegExp
+/// }
+/// ```
+function __String_replaceAll(
+  s: string,
+  re: RegExp,
+  replacement: string | ((m: RegExpMatch) => string),
+): string throws TypeError {
+  if (!re.global) {
+    throw new TypeError("replaceAll must be called with a global RegExp")
+  }
+  __rReplace(s, re, replacement, true)
 }
 
 /// The first match of `re` (no `g` flag), or every match's text (`g`); `null` without one.

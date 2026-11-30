@@ -99,7 +99,11 @@ class JSON {
 }
 
 function __jsonRead<T>(_r: __JsonReader): T { panic("JSON reader wasn't generated") }
-function __jsonWrite<T>(_w: __JsonWriter, _value: T): void { panic("JSON writer wasn't generated") }
+// (The compiler replaces it with the writer it generates, which may raise an unchecked
+// `TypeError` for a cycle: so does this stand-in, for the `throws` analysis, #363.)
+function __jsonWrite<T>(_w: __JsonWriter, _value: T): void {
+  __throw_unchecked(new TypeError("JSON writer wasn't generated"))
+}
 
 /// Reads JSON text for generated parsers. Character codes; `-1` is the end of the text.
 class __JsonReader {
@@ -647,11 +651,14 @@ class __JsonWriter {
   depth: int = 0
   public raw(s: string) { parts.push(s) }
   /// Entering an object of a class (#58): a reference cycle would nest forever, so nesting
-  /// past 1024 objects panics instead of overflowing the stack.
+  /// past 1024 objects throws a `TypeError` instead of overflowing the stack, as JavaScript does
+  /// for a cycle (unchecked, #363).
   public __enter() {
     depth += 1
     if (depth > 1024) {
-      panic("JSON.stringify: objects nested over 1024 deep (a circular structure?)")
+      __throw_unchecked(
+        new TypeError("JSON.stringify: objects nested over 1024 deep (a circular structure?)")
+      )
     }
   }
   public __leave() { depth -= 1 }

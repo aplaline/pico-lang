@@ -1003,7 +1003,7 @@ class __RProgram {
     this.a.push(a)
     this.b.push(b)
     if (this.op.length > 200000) {
-      panic("regular expression too large")
+      __throw_unchecked(new SyntaxError("regular expression too large"))
     }
     return this.op.length - 1
   }
@@ -1214,7 +1214,7 @@ class __RMachine {
       }
       steps += 1
       if (steps > limit) {
-        panic(`RegExp: over ${limit} backtracking steps at one position (catastrophic backtracking? nested quantifiers such as (a+)+ can take exponential time)`)
+        __throw_unchecked(new RangeError(`RegExp: over ${limit} backtracking steps at one position (catastrophic backtracking? nested quantifiers such as (a+)+ can take exponential time)`))
       }
       let pc = x
       let sp = y

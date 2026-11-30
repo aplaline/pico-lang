@@ -69,7 +69,7 @@ fn a_panic_in_the_core_library_names_the_call_site() {
     let d = scratch("core");
     std::fs::write(
         d.join("main.pi"),
-        "println(\"start\")\nconst v = new Float64Array(-1)\n",
+        "println(\"start\")\nconst v = parseInt(\"x\")\n",
     )
     .unwrap();
     for interp in [true, false] {

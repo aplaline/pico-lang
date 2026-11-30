@@ -123,7 +123,7 @@ export class ByteBuffer {
     }
     // Enough room once the bytes already read are dropped: move the rest to the front.
     const grown = if (size == buf.length) buf else new Uint8Array(size)
-    grown.setAll(buf.subarray(start, end))
+    grown.__copyIn(buf.subarray(start, end), 0)
     if (grown != buf) {
       buf = grown
       view = new DataView(grown)
@@ -145,7 +145,7 @@ export class ByteBuffer {
   /// ```
   public write(bytes: Uint8Array): void {
     reserve(bytes.length)
-    buf.setAll(bytes, end)
+    buf.__copyIn(bytes, end)
     end += bytes.length
   }
 
@@ -180,7 +180,7 @@ export class ByteBuffer {
   /// ```
   public writeUint16(value: int, littleEndian: bool = false): void {
     reserve(2)
-    view.setUint16(end, value, littleEndian)
+    try! view.setUint16(end, value, littleEndian)
     end += 2
   }
 
@@ -197,7 +197,7 @@ export class ByteBuffer {
   /// ```
   public writeUint32(value: int, littleEndian: bool = false): void {
     reserve(4)
-    view.setUint32(end, value, littleEndian)
+    try! view.setUint32(end, value, littleEndian)
     end += 4
   }
 
@@ -214,7 +214,7 @@ export class ByteBuffer {
   /// ```
   public writeBigUint64(value: u64, littleEndian: bool = false): void {
     reserve(8)
-    view.setBigUint64(end, value, littleEndian)
+    try! view.setBigUint64(end, value, littleEndian)
     end += 8
   }
 
@@ -231,7 +231,7 @@ export class ByteBuffer {
   /// ```
   public writeFloat16(value: f64, littleEndian: bool = false): void {
     reserve(2)
-    view.setFloat16(end, value, littleEndian)
+    try! view.setFloat16(end, value, littleEndian)
     end += 2
   }
 
@@ -248,7 +248,7 @@ export class ByteBuffer {
   /// ```
   public writeFloat32(value: f32, littleEndian: bool = false): void {
     reserve(4)
-    view.setFloat32(end, value, littleEndian)
+    try! view.setFloat32(end, value, littleEndian)
     end += 4
   }
 
@@ -265,7 +265,7 @@ export class ByteBuffer {
   /// ```
   public writeFloat64(value: f64, littleEndian: bool = false): void {
     reserve(8)
-    view.setFloat64(end, value, littleEndian)
+    try! view.setFloat64(end, value, littleEndian)
     end += 8
   }
 
