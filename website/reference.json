@@ -5355,7 +5355,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"x\", 1).set(\"y\", 2)\nfor (const [k, v] of m) println(`${k}: ${v}`)\n// x: 1\n// y: 2"
                 }
               ],
-              "source": "core/map.pi:359",
+              "source": "core/map.pi:381",
               "members": []
             },
             {
@@ -5369,7 +5369,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nm.forEach((value, key) => println(`${key} -> ${value}`))\n// a -> 1\n// b -> 2"
                 }
               ],
-              "source": "core/map.pi:373",
+              "source": "core/map.pi:395",
               "members": []
             },
             {
@@ -5383,7 +5383,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nprintln(m.toString())   // Map { \"a\" => 1, \"b\" => 2 }"
                 }
               ],
-              "source": "core/map.pi:393",
+              "source": "core/map.pi:415",
               "members": []
             }
           ]
@@ -8182,7 +8182,7 @@
               "code": "const seen = new Set<string>()\nseen.add(\"a\").add(\"b\").add(\"a\")\nprintln(seen.size)   // 2\nfor (const x of seen) {\n  println(x)\n}\n// a\n// b"
             }
           ],
-          "source": "core/map.pi:432",
+          "source": "core/map.pi:454",
           "members": [
             {
               "name": "constructor",
@@ -8195,7 +8195,7 @@
                   "code": "const s = new Set<int>()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:442",
+              "source": "core/map.pi:464",
               "members": []
             },
             {
@@ -8209,7 +8209,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2).add(2)\nprintln(s.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:452",
+              "source": "core/map.pi:474",
               "members": []
             },
             {
@@ -8223,7 +8223,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"red\")\nprintln(s.has(\"red\"))    // true\nprintln(s.has(\"blue\"))   // false"
                 }
               ],
-              "source": "core/map.pi:465",
+              "source": "core/map.pi:487",
               "members": []
             },
             {
@@ -8237,7 +8237,7 @@
                   "code": "const s = new Set<int>()\ns.add(3).add(1).add(3)\nprintln(s)   // Set { 3, 1 }"
                 }
               ],
-              "source": "core/map.pi:477",
+              "source": "core/map.pi:499",
               "members": []
             },
             {
@@ -8251,7 +8251,7 @@
                   "code": "const s = new Set<int>()\ns.add(1)\nprintln(s.delete(1))   // true\nprintln(s.delete(1))   // false"
                 }
               ],
-              "source": "core/map.pi:491",
+              "source": "core/map.pi:513",
               "members": []
             },
             {
@@ -8265,7 +8265,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\ns.clear()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:504",
+              "source": "core/map.pi:526",
               "members": []
             },
             {
@@ -8279,7 +8279,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"x\").add(\"y\")\nprintln(s.values().toArray().join(\", \"))   // x, y"
                 }
               ],
-              "source": "core/map.pi:517",
+              "source": "core/map.pi:539",
               "members": []
             },
             {
@@ -8293,7 +8293,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.keys().toArray().join(\", \"))   // 1, 2"
                 }
               ],
-              "source": "core/map.pi:529",
+              "source": "core/map.pi:551",
               "members": []
             },
             {
@@ -8307,7 +8307,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"a\")\nfor (const [k, v] of s.entries()) println(`${k}=${v}`)   // a=a"
                 }
               ],
-              "source": "core/map.pi:542",
+              "source": "core/map.pi:564",
               "members": []
             },
             {
@@ -8321,7 +8321,7 @@
                   "code": "const s = new Set<int>()\ns.add(3).add(1)\nfor (const v of s) println(v)\n// 3\n// 1"
                 }
               ],
-              "source": "core/map.pi:564",
+              "source": "core/map.pi:586",
               "members": []
             },
             {
@@ -8335,7 +8335,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"a\").add(\"b\")\ns.forEach((v) => println(v))\n// a\n// b"
                 }
               ],
-              "source": "core/map.pi:579",
+              "source": "core/map.pi:601",
               "members": []
             },
             {
@@ -8349,7 +8349,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.toString())   // Set { 1, 2 }"
                 }
               ],
-              "source": "core/map.pi:595",
+              "source": "core/map.pi:617",
               "members": []
             }
           ]

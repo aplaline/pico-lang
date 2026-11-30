@@ -304,6 +304,28 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
     })
   }
 
+  /// The keys in insertion order, as an array (the compiler's JSON writer).
+  public __keysArray(): K[] {
+    const out: K[] = []
+    for (const e of this.items) {
+      if (e.live) {
+        out.push(e.key)
+      }
+    }
+    return out
+  }
+
+  /// The values in insertion order, as an array (the compiler's JSON writer).
+  public __valuesArray(): V[] {
+    const out: V[] = []
+    for (const e of this.items) {
+      if (e.live) {
+        out.push(e.value)
+      }
+    }
+    return out
+  }
+
   /// A live walk over the entries in insertion order: each call gives the next live one, or
   /// `null` at the end (and from then on). After a rehash or `clear` it finds its place again by
   /// `seq`, so entries added meanwhile are visited and deleted ones skipped, as JavaScript's map
