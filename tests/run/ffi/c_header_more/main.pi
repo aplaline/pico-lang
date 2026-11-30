@@ -1,0 +1,31 @@
+// native-only: the interpreter can't call C
+// expect: size 24: 219 200 188 10 0 0 0 0 20 26 153 190 28 0 0 0 99 0 0 0 0 0 0 0
+// expect-windows: size 24: 219 0 0 0 200 0 188 10 20 26 153 190 28 0 0 0 99 0 0 0 0 0 0 0
+// expect: 1 5 -3 200 2748 123456789012 99
+// expect: div 3 2
+// expect: 65538 21
+// C header gaps (#75): bit-fields at the target's offsets (the bytes are what clang lays out for
+// the target: on Windows, bit-fields of different types don't share a unit, as MSVC does it), a struct returned by value (`div`), and function-like
+// macros that are integer arithmetic (`MAX`, a `?:`, and `CALLS`, a call, are left out).
+import { div, Flags, MAKE_VERSION, TIMES3 } from "c:./more.h"
+
+let f = Flags { __bits0: [0], tag: 0, __bits1: [0], big: 0, __bits2: [0] }
+f.setReady(1)
+f.setMode(5)
+f.setLevel(-3)
+f.tag = 200
+f.setWide(0xABC)
+f.big = 123456789012
+f.setLast(99)
+let bytes = ""
+let size = 0
+unsafe {
+  const p = ptr.of(f) as ptr<u8>
+  for (let i = 0; i < 24; i++) bytes = `${bytes} ${(p + i).read()}`
+  size = sizeof<Flags>() as int
+}
+println(`size ${size}:${bytes}`)
+println(`${f.ready()} ${f.mode()} ${f.level()} ${f.tag} ${f.wide()} ${f.big} ${f.last()}`)
+const d = div(17, 5)
+println(`div ${d.quot} ${d.rem}`)
+println(`${MAKE_VERSION(1, 2)} ${TIMES3(7)}`)

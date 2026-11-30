@@ -28,6 +28,13 @@ export struct ServeOptions {
   cert?: string
   /// The PEM private key for `cert`.
   key?: string
+  /// CA certificates (PEM) that clients' certificates must chain to (#68: mutual TLS): with
+  /// them, the TLS handshake asks every client for a certificate and refuses those without a
+  /// valid one.
+  clientCaCerts?: string
+  /// How long a client has to finish the TLS handshake, in milliseconds (default 10 000; #68):
+  /// a slower one is disconnected.
+  handshakeTimeout?: int
 }
 
 /// A running server: its address, `shutdown()`, and `finished` (settles once it has stopped).
@@ -55,6 +62,8 @@ export class HttpServer {
   /// The certificate chain and key for HTTPS ("" for plain HTTP).
   public __cert: string = ""
   public __key: string = ""
+  public __clientCa: string = ""
+  public __handshakeMs: int = 10000
 
   /// A server for `listener`'s connections; `serve` makes these (and starts accepting).
   ///
@@ -143,12 +152,16 @@ function __plain(status: int): Response {
 async function __serveConn(server: HttpServer, conn: Conn): Promise<void> {
   if (server.__cert.length > 0) {
     // HTTPS: the handshake first (a client that fails it is just closed).
+    // (A client has `handshakeTimeout` to finish it: a silent one is disconnected, #68.)
+    const timer = setTimeout(() => conn.close(), server.__handshakeMs)
     try {
-      await conn.__startTls(2, "", server.__cert, server.__key)
+      await conn.__startTls(2, "", server.__cert, `${server.__key}\u{0}${server.__clientCa}`)
     } catch (e) {
+      clearTimeout(timer)
       conn.close()
       return
     }
+    clearTimeout(timer)
   }
   server.__active += 1
   const r = new __HttpReader(conn)
@@ -307,7 +320,9 @@ export async function serve(options: ServeOptions,
     }
     server.__cert = cert
     server.__key = key
+    server.__clientCa = options.clientCaCerts ?? ""
   }
+  server.__handshakeMs = options.handshakeTimeout ?? 10000
   __acceptAll(server)
   return server
 }

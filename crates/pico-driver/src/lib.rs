@@ -299,7 +299,14 @@ fn check(name: String, text: String, dir: &Path, opts: BuildOptions, mode: Mode)
         },
     );
     let target_os = comptime_config(dir, &opts).os;
-    let mut loaded = modules::load(&mut sm, file, entry, dir, &target_os);
+    let mut loaded = modules::load(
+        &mut sm,
+        file,
+        entry,
+        dir,
+        &target_os,
+        opts.target.unwrap_or_else(Target::host),
+    );
     diags.append(&mut loaded.diags);
     stmts.append(&mut loaded.stmts);
     module.stmts = stmts;
@@ -1098,7 +1105,7 @@ pub fn import_files(path: &Path) -> Option<Vec<PathBuf>> {
     let file = sm.add(path.display().to_string(), text);
     let (module, mut diags) = pico_syntax::parse_module(file, &sm.file(file).text);
     let target_os = comptime_config(&dir, &BuildOptions::default()).os;
-    let mut loaded = modules::load(&mut sm, file, module, &dir, &target_os);
+    let mut loaded = modules::load(&mut sm, file, module, &dir, &target_os, Target::host());
     diags.append(&mut loaded.diags);
     if diags
         .iter()

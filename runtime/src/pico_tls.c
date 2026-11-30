@@ -378,6 +378,17 @@ int pico_tls_begin(int fd, int mode, const char *host, const char *pem1, size_t 
         return -1;
     }
     mbedtls_ssl_conf_rng(&t->conf, mbedtls_ctr_drbg_random, &t->drbg);
+    /* HTTP/1.1 over ALPN (#68): what fetch, WebSockets and the server speak. */
+    static const char *alpn[] = {"http/1.1", NULL};
+    mbedtls_ssl_conf_alpn_protocols(&t->conf, alpn);
+    /* pem2 is two parts joined by a NUL: a server's private key and the CA certificates its
+     * clients' certificates must chain to (none: clients aren't asked for one); a client's
+     * certificate chain and private key (none: it has no certificate; #68). */
+    size_t n2a = 0;
+    while (n2a < n2 && pem2[n2a]) n2a++;
+    const char *pem2b = n2a < n2 ? pem2 + n2a + 1 : pem2 + n2;
+    size_t n2b = n2a < n2 ? n2 - n2a - 1 : 0;
+    n2 = n2a;
     if (server) {
         /* pem1: the certificate chain, pem2: the private key. */
         r = parse_pem_crt(&t->own, pem1, n1);
@@ -399,7 +410,19 @@ int pico_tls_begin(int fd, int mode, const char *host, const char *pem1, size_t 
             tls_free(t);
             return -1;
         }
-        mbedtls_ssl_conf_authmode(&t->conf, MBEDTLS_SSL_VERIFY_NONE);
+        if (n2b > 0) {
+            /* Client certificates, required and checked against these CAs (#68). */
+            r = parse_pem_crt(&t->ca, pem2b, n2b);
+            if (r < 0) {
+                set_err(err, errcap, "TLS: invalid client CA certificate", r);
+                tls_free(t);
+                return -1;
+            }
+            mbedtls_ssl_conf_ca_chain(&t->conf, &t->ca, NULL);
+            mbedtls_ssl_conf_authmode(&t->conf, MBEDTLS_SSL_VERIFY_REQUIRED);
+        } else {
+            mbedtls_ssl_conf_authmode(&t->conf, MBEDTLS_SSL_VERIFY_NONE);
+        }
     } else {
         /* pem1: extra trusted certificates (besides the system's). Mode 1 doesn't verify. */
         int roots = load_roots(&t->ca);
@@ -427,6 +450,28 @@ int pico_tls_begin(int fd, int mode, const char *host, const char *pem1, size_t 
         mbedtls_ssl_conf_ca_chain(&t->conf, &t->ca, NULL);
         mbedtls_ssl_conf_authmode(&t->conf,
                                   mode == 1 ? MBEDTLS_SSL_VERIFY_NONE : MBEDTLS_SSL_VERIFY_REQUIRED);
+        if (n2 > 0) {
+            /* A client certificate for servers that ask for one (#68). */
+            r = parse_pem_crt(&t->own, pem2, n2);
+            if (r) {
+                set_err(err, errcap, "TLS: invalid client certificate", r);
+                tls_free(t);
+                return -1;
+            }
+            char *z = malloc(n2b + 1);
+            if (!z) abort();
+            memcpy(z, pem2b, n2b);
+            z[n2b] = 0;
+            r = mbedtls_pk_parse_key(&t->key, (const unsigned char *)z, n2b + 1, NULL, 0,
+                                     mbedtls_ctr_drbg_random, &t->drbg);
+            free(z);
+            if (!r) r = mbedtls_ssl_conf_own_cert(&t->conf, &t->own, &t->key);
+            if (r) {
+                set_err(err, errcap, "TLS: invalid client private key", r);
+                tls_free(t);
+                return -1;
+            }
+        }
     }
     r = mbedtls_ssl_setup(&t->ssl, &t->conf);
     if (!r && !server && host && *host) r = mbedtls_ssl_set_hostname(&t->ssl, host);
