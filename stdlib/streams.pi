@@ -545,8 +545,8 @@ export function encodeFrame(
   const n = message.length
   __frameCheck(n, options)
   const out = new Uint8Array(FRAME_HEADER_BYTES + n)
-  new DataView(out).setUint32(0, n)
-  out.setAll(message, FRAME_HEADER_BYTES)
+  try! new DataView(out).setUint32(0, n)
+  out.__copyIn(message, FRAME_HEADER_BYTES)
   return out
 }
 
@@ -606,12 +606,12 @@ export class FrameReader {
         cap = cap * 2
       }
       const grown = if (cap == buf.length) buf else new Uint8Array(cap)
-      grown.setAll(buf.subarray(start, end))
+      grown.__copyIn(buf.subarray(start, end), 0)
       buf = grown
       start = 0
       end = live
     }
-    buf.setAll(chunk, end)
+    buf.__copyIn(chunk, end)
     end += chunk.length
   }
 
@@ -636,7 +636,7 @@ export class FrameReader {
     if (end - start < FRAME_HEADER_BYTES) {
       return null
     }
-    const n = new DataView(buf.buffer, buf.byteOffset + start, FRAME_HEADER_BYTES).getUint32(0)
+    const n = try! new DataView(buf.buffer, buf.byteOffset + start, FRAME_HEADER_BYTES).getUint32(0)
     try {
       __frameCheck(n, options)
     } catch (e: FrameError) {

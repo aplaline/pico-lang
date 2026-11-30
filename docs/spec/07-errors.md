@@ -30,6 +30,18 @@ error's own constructors left out). Release builds give `app+0x…` offsets for 
 (below). Targets that can't walk their stack (musl, Windows, the browser, WasmGC) give only the
 first line.
 
+### Unchecked errors
+A few library operations throw an error that **isn't declared** (decision 397, #363): JavaScript
+throws there too, but the calls are so common that making every caller handle the error would
+cost more than it saves. They're `JSON.stringify` of a cycle (`TypeError`), `toISOString` of an
+invalid date and the typed-array constructors (`RangeError`), a regular expression's
+backtracking limit (`RangeError`) or size (`SyntaxError`), a `WebSocket` close code or reason it
+doesn't allow (`InvalidAccessError`, `SyntaxError`), and misusing a stream (`TypeError`: a second
+reader, enqueuing after `close`, …). `catch (e: TypeError)` (or an untyped `catch`) catches them
+like any error; uncaught, they end the program like any error. (The compiler finds the functions
+that can raise one, through what they call, and checks for it after calling them.) Bugs still
+panic: an index out of bounds, overflow, `!` on `null`.
+
 ### Lightweight throwables
 ```ts
 enum ParseFail implements Throwable { Eof, Unexpected(ch: char, at: int) }

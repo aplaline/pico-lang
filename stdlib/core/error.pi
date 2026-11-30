@@ -158,6 +158,48 @@ class RangeError extends Error {
   constructor(message: string) { super(message) }
 }
 
+/// An operation the object's current state doesn't allow, as the Web's `InvalidStateError`
+/// `DOMException`: `send` on a `WebSocket` that's still connecting (#363).
+///
+/// @example
+/// ```ts
+/// try {
+///   throw new InvalidStateError("not open yet")
+/// } catch (e: InvalidStateError) {
+///   println(e.message)   // not open yet
+/// }
+/// ```
+class InvalidStateError extends Error {
+  /// An `InvalidStateError` with `message`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new InvalidStateError("closed").message)   // closed
+  /// ```
+  constructor(message: string) { super(message) }
+}
+
+/// An argument the operation doesn't accept, as the Web's `InvalidAccessError` `DOMException`:
+/// a `WebSocket` close code other than 1000 or 3000–4999 (#363).
+///
+/// @example
+/// ```ts
+/// try {
+///   throw new InvalidAccessError("code 1001 isn't allowed")
+/// } catch (e: InvalidAccessError) {
+///   println(e.message)   // code 1001 isn't allowed
+/// }
+/// ```
+class InvalidAccessError extends Error {
+  /// An `InvalidAccessError` with `message`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(new InvalidAccessError("no").message)   // no
+  /// ```
+  constructor(message: string) { super(message) }
+}
+
 /// A failed file-system operation (`std/fs`): the path and what went wrong. `kind` is
 /// `"NotFound"`, `"AlreadyExists"`, `"PermissionDenied"`, `"NotADirectory"`, `"IsADirectory"`,
 /// `"DirectoryNotEmpty"`, `"InvalidData"` (text that isn't UTF-8) or `"Other"`.

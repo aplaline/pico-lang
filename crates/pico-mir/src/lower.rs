@@ -1591,9 +1591,15 @@ impl Cx<'_> {
         } else if let Some((f, _)) = self.instances.get(i - base) {
             *f
         } else {
-            return false;
+            // A JSON writer calls what may raise an unchecked error (a cycle's `TypeError`,
+            // #363).
+            return id.0 >= SYNTH_BASE
+                && self
+                    .synths
+                    .get((id.0 - SYNTH_BASE) as usize)
+                    .is_some_and(|(s, _)| matches!(s, Synth::JsonWrite(_)));
         };
-        !self.types.fn_throws[h.0 as usize].is_empty()
+        !self.types.fn_throws[h.0 as usize].is_empty() || self.types.unwinds[h.0 as usize]
     }
 
     /// The function giving the string form of a class instance of type `t` (spec §6.1):
@@ -1882,6 +1888,17 @@ impl Cx<'_> {
         };
         if let Some(v) = value {
             b.terminate(Terminator::Return(Some(v)));
+        }
+        // An exception from a call (a JSON writer's unchecked `TypeError`, #363): back to the
+        // caller with it pending. (Not `propagate_exception`: this builder stands in for the
+        // entry function, which would report it as uncaught.)
+        if let Some(pb) = b.propagate {
+            b.switch_to(pb);
+            let term = match &ret {
+                Ty::Void | Ty::Never | Ty::Error => Terminator::Return(None),
+                t => Terminator::Return(Some(Operand::Const(Const::Undef(t.clone())))),
+            };
+            b.terminate(term);
         }
         let blocks = b
             .blocks

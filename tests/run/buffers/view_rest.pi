@@ -1,2 +1,7 @@
-// panic: Float64Array: the buffer's length minus the offset isn't a multiple of 8
-const v = new Float64Array(new ArrayBuffer(12), 0)
+// A view to the buffer's end needs a whole number of elements there (a `RangeError`, #363).
+// expect: RangeError: Float64Array: the buffer's length minus the offset isn't a multiple of 8
+try {
+  println(new Float64Array(new ArrayBuffer(12), 0).length)
+} catch (e: RangeError) {
+  println(`RangeError: ${e.message}`)
+}

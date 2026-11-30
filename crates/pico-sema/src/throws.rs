@@ -26,6 +26,7 @@ pub fn check(program: &Program, types: &mut Types) -> Vec<Diagnostic> {
             break;
         }
     }
+    unwinding(program, types);
     let mut diags = Vec::new();
     for (i, f) in program.fns.iter().enumerate() {
         let id = FnId(i as u32);
@@ -36,6 +37,41 @@ pub fn check(program: &Program, types: &mut Types) -> Vec<Diagnostic> {
         w.body();
     }
     diags
+}
+
+/// Marks the functions that may raise an unchecked error (#363): those with a
+/// `__throw_unchecked`, then, to a fixed point, those calling one of them. (A `try` around the
+/// call doesn't stop it: what it doesn't catch goes on.)
+fn unwinding(program: &Program, types: &mut Types) {
+    let n = program.fns.len();
+    let mut calls: Vec<Vec<FnId>> = Vec::with_capacity(n);
+    let mut marks = vec![false; n];
+    for (i, mark) in marks.iter_mut().enumerate() {
+        let mut out = Vec::new();
+        let mut direct = false;
+        Walk::new(
+            program,
+            types,
+            FnId(i as u32),
+            Mode::Unwinds(&mut out, &mut direct),
+        )
+        .body();
+        *mark = direct;
+        calls.push(out);
+    }
+    loop {
+        let mut changed = false;
+        for i in 0..n {
+            if !marks[i] && calls[i].iter().any(|c| marks[c.0 as usize]) {
+                marks[i] = true;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    types.unwinds = marks;
 }
 
 /// The errors function `id` lets escape: what it should infer as its `throws`.
@@ -121,6 +157,8 @@ enum Mode<'m> {
     Report(&'m mut Vec<Diagnostic>),
     Collect(&'m mut Vec<Ty>),
     Callees(&'m mut Vec<FnId>),
+    /// Every function called, and whether there's a `__throw_unchecked` (#363).
+    Unwinds(&'m mut Vec<FnId>, &'m mut bool),
 }
 
 struct Walk<'a, 'm> {
@@ -193,9 +231,19 @@ impl<'a, 'm> Walk<'a, 'm> {
                 self.expr(inner);
                 self.handlers.pop();
             }
+            ExprKind::ThrowUnchecked(inner) => {
+                if let Mode::Unwinds(_, direct) = &mut self.mode {
+                    **direct = true;
+                }
+                self.expr(inner);
+            }
             _ => {
                 if let Some(callee) = self.callee(e) {
-                    if let Mode::Callees(out) = &mut self.mode {
+                    if let Mode::Unwinds(out, _) = &mut self.mode {
+                        if !out.contains(&callee) {
+                            out.push(callee);
+                        }
+                    } else if let Mode::Callees(out) = &mut self.mode {
                         if self.p.func(callee).infer_throws && !out.contains(&callee) {
                             out.push(callee);
                         }
@@ -275,7 +323,7 @@ impl<'a, 'm> Walk<'a, 'm> {
             return;
         }
         let diags = match &mut self.mode {
-            Mode::Callees(_) => return,
+            Mode::Callees(_) | Mode::Unwinds(..) => return,
             Mode::Collect(out) => {
                 out.push(t.clone());
                 return;
