@@ -2,10 +2,18 @@
 //! embedded libclang, the compiler asks the clang it already uses for the header's AST as JSON
 //! (`-Xclang -ast-dump=json`) and its macros (`-E -dM`), and generates:
 //!
-//! - `extern "C"` declarations for its functions, variadic ones too (not those taking or
-//!   returning structs by value: C ABI lowering for those doesn't exist yet),
-//! - `@pod` structs for complete structs whose fields all map,
-//! - constants for enumerators and for `#define`s that are plain number or string literals.
+//! - `extern "C"` declarations for its functions, variadic ones too, and those taking or
+//!   returning structs by value (through C shims, decision 330; #75),
+//! - `@pod` structs for complete structs whose fields all map; bit-fields (#75) become byte or
+//!   integer storage at clang's offsets for the target (its record layout), read and written
+//!   through generated `name()` / `setName(v)` methods,
+//! - constants for enumerators and for `#define`s that are plain number or string literals,
+//!   and functions for function-like macros that are integer arithmetic over their parameters
+//!   (#75).
+//!
+//! For a cross target the header is read as that target sees it (its triple and pico's bundled
+//! libc headers, #75), and each generated module is cached by the contents of every file the
+//! header includes, the flags and the target.
 //!
 //! C types map as §12.1 says: `char`/`short`/`int`/`long`/`long long` (signed or not) to
 //! `i8`…`u64` (`long` pointer-sized), `float`/`double`, `_Bool`, pointers to `ptr<T>` (`void *`
@@ -158,8 +166,19 @@ fn temp_c_file(name: &str) -> std::path::PathBuf {
 
 /// The pico module for `c:<header>` (a system header like `math.h`, or `./x.h` relative to
 /// `dir`).
-pub fn generate(header: &str, dir: &Path, cfg: &CConfig) -> Result<String, String> {
+pub fn generate(
+    header: &str,
+    dir: &Path,
+    cfg: &CConfig,
+    target: crate::Target,
+) -> Result<String, String> {
     let cc = crate::link::clang()?;
+    // (A cross target reads the header with its own triple and libc headers, #75.)
+    let cross = if target.is_host() {
+        Vec::new()
+    } else {
+        crate::link::header_args(target)?
+    };
     let include = if header.starts_with("./") || header.starts_with("../") {
         let p = dir.join(header);
         let p =
@@ -171,12 +190,48 @@ pub fn generate(header: &str, dir: &Path, cfg: &CConfig) -> Result<String, Strin
     let tmp = temp_c_file(&header.replace(['/', '.'], "_"));
     std::fs::write(&tmp, &include).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
     let base = |c: &mut Command| {
+        c.args(&cross);
         c.arg("-x").arg("c").arg("-std=gnu17");
         for i in &cfg.include {
             c.arg(format!("-I{i}"));
         }
         c.args(&cfg.cflags);
     };
+    // The cache (#75): the module for these inputs, keyed by every file the header includes.
+    let mut deps = cc.command();
+    base(&mut deps);
+    deps.args(["-M"]).arg(&tmp);
+    let cache_file = deps.output().ok().filter(|o| o.status.success()).map(|o| {
+        let text = String::from_utf8_lossy(&o.stdout).replace("\\\n", " ");
+        let mut h = std::hash::DefaultHasher::new();
+        use std::hash::{Hash, Hasher};
+        (
+            header,
+            &cfg.include,
+            &cfg.cflags,
+            &cfg.link,
+            target.to_string(),
+            include_str!("cheader.rs"),
+        )
+            .hash(&mut h);
+        let tmp_name = tmp.display().to_string();
+        for dep in text.split_whitespace().skip(1) {
+            if dep == tmp_name {
+                continue;
+            }
+            dep.hash(&mut h);
+            std::fs::read(dep).unwrap_or_default().hash(&mut h);
+        }
+        crate::fingerprint::cache_dir()
+            .join("c-headers")
+            .join(format!("{:016x}.pi", h.finish()))
+    });
+    if let Some(f) = &cache_file
+        && let Ok(text) = std::fs::read_to_string(f)
+    {
+        let _ = std::fs::remove_file(&tmp);
+        return Ok(text);
+    }
     let mut ast = cc.command();
     base(&mut ast);
     ast.args(["-fsyntax-only", "-Xclang", "-ast-dump=json"])
@@ -191,6 +246,15 @@ pub fn generate(header: &str, dir: &Path, cfg: &CConfig) -> Result<String, Strin
     }
     let json: Value = serde_json::from_slice(&out.stdout)
         .map_err(|e| format!("clang's AST of `{header}`: {e}"))?;
+    // Record layouts for the target (bit-fields' offsets, #75).
+    let mut lay = cc.command();
+    base(&mut lay);
+    lay.args(["-fsyntax-only", "-Xclang", "-fdump-record-layouts-complete"])
+        .arg(&tmp);
+    let layouts = lay
+        .output()
+        .map(|o| parse_layouts(&String::from_utf8_lossy(&o.stdout)))
+        .unwrap_or_default();
     let mut macros = cc.command();
     base(&mut macros);
     macros.args(["-E", "-dM"]).arg(&tmp);
@@ -227,7 +291,26 @@ pub fn generate(header: &str, dir: &Path, cfg: &CConfig) -> Result<String, Strin
         .map(|l| format!("{l}\n"))
         .collect();
     let _ = std::fs::remove_file(&tmp);
-    let text = Gen::default().module(header, &json, &defs, &cfg.link);
+    let text = Gen {
+        layouts,
+        ptr_size: if target.arch == crate::target::Arch::Wasm32 {
+            4
+        } else {
+            8
+        },
+        ..Gen::default()
+    }
+    .module(header, &json, &defs, &cfg.link);
+    if let Some(f) = &cache_file {
+        if let Some(d) = f.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        // (Written whole, then renamed: builds running at once never read half of one.)
+        let part = f.with_extension(format!("{}.part", std::process::id()));
+        if std::fs::write(&part, &text).is_ok() && std::fs::rename(&part, f).is_err() {
+            let _ = std::fs::remove_file(&part);
+        }
+    }
     // (`PICO_DUMP_C=1` shows what a header became.)
     if std::env::var_os("PICO_DUMP_C").is_some() {
         eprintln!("──── c:{header}\n{text}");
@@ -243,6 +326,105 @@ struct Gen {
     used: BTreeSet<String>,
     /// Typedefs: name → the type it stands for.
     typedefs: BTreeMap<String, String>,
+    /// Bit-field accessors of structs: name → methods (#75).
+    methods: BTreeMap<String, String>,
+    /// Record layouts for the target, by struct name (clang's `-fdump-record-layouts`).
+    layouts: BTreeMap<String, RecLayout>,
+    /// The target's pointer size in bytes.
+    ptr_size: u64,
+    /// Struct tags that aren't usable names, by the typedef naming the struct (`_div_t` →
+    /// `div_t`).
+    tag_alias: BTreeMap<String, String>,
+}
+
+/// A record's layout as clang dumps it: size, alignment, and each top-level field's byte offset
+/// and, for a bit-field, its bit range (`None` for a zero-width one).
+#[derive(Clone, Debug, Default)]
+struct RecLayout {
+    size: u64,
+    align: u64,
+    fields: Vec<LayField>,
+}
+
+#[derive(Clone, Debug)]
+struct LayField {
+    offset: u64,
+    /// The bit range within the bytes from `offset`, for a bit-field (`None` for a zero-width
+    /// one).
+    bits: Option<(u64, u64)>,
+    bitfield: bool,
+}
+
+/// clang's `-fdump-record-layouts-complete` output: each struct's layout by name.
+fn parse_layouts(text: &str) -> BTreeMap<String, RecLayout> {
+    let mut out = BTreeMap::new();
+    let mut cur: Option<(String, RecLayout)> = None;
+    for line in text.lines() {
+        if line.starts_with("*** Dumping AST Record Layout") {
+            cur = None;
+            continue;
+        }
+        let Some((left, right)) = line.split_once('|') else {
+            continue;
+        };
+        let left = left.trim();
+        let depth = right.len() - right.trim_start().len();
+        let body = right.trim();
+        if left.is_empty() {
+            // `[sizeof=24, align=8, …]`
+            if let Some((name, mut l)) = cur.take()
+                && let Some(inner) = body.strip_prefix('[')
+            {
+                for part in inner.trim_end_matches(']').split(',') {
+                    let (k, v) = part.trim().split_once('=').unwrap_or(("", ""));
+                    let n = v.trim().parse().unwrap_or(0);
+                    match k {
+                        "sizeof" => l.size = n,
+                        "align" => l.align = n,
+                        _ => {}
+                    }
+                }
+                out.entry(name).or_insert(l);
+            }
+            continue;
+        }
+        if depth == 1 {
+            // The record itself: `0 | struct Name`.
+            if let Some(name) = body.strip_prefix("struct ") {
+                cur = Some((name.trim().to_string(), RecLayout::default()));
+            } else {
+                cur = None;
+            }
+            continue;
+        }
+        if depth != 3 {
+            continue;
+        }
+        let Some((_, l)) = cur.as_mut() else {
+            continue;
+        };
+        let (offset, bits, bitfield) = match left.split_once(':') {
+            Some((o, b)) => {
+                let o: u64 = o.parse().unwrap_or(0);
+                match b.split_once('-') {
+                    Some((lo, hi)) if !hi.is_empty() => (
+                        o,
+                        Some((lo.parse().unwrap_or(0), hi.parse().unwrap_or(0))),
+                        true,
+                    ),
+                    _ => (o, None, true),
+                }
+            }
+            None => (left.parse().unwrap_or(0), None, false),
+        };
+        // (Fields pair with the AST's by position: names aren't needed here.)
+        l.fields.push(LayField {
+            offset,
+            bits,
+            bitfield,
+        });
+    }
+    out
 }
 
 /// What a C type is in pico.
@@ -281,16 +463,41 @@ impl Gen {
                 self.typedefs.insert(name.to_string(), c_type(d));
             }
         }
+        // `typedef struct { … } div_t;`: the anonymous struct takes the typedef's name (#75).
+        // (So does one whose tag isn't a usable name: mingw's `typedef struct _div_t {…} div_t`.)
+        let mut typedef_of: BTreeMap<String, String> = BTreeMap::new();
+        for d in &decls {
+            if d["kind"] == "TypedefDecl"
+                && let Some(name) = d["name"].as_str()
+                && ok_name(name)
+                && let Some(id) = d["inner"][0]["decl"]["id"].as_str()
+            {
+                let tag = d["inner"][0]["decl"]["name"].as_str().unwrap_or("");
+                if tag.is_empty() || !ok_name(tag) {
+                    typedef_of.insert(id.to_string(), name.to_string());
+                    if !tag.is_empty() {
+                        self.tag_alias.insert(tag.to_string(), name.to_string());
+                    }
+                }
+            }
+        }
         // Structs first: their names make pointers to them typed.
         let mut pending: Vec<(String, &Value)> = Vec::new();
         for d in &decls {
             if d["kind"] == "RecordDecl"
                 && d["tagUsed"] == "struct"
                 && d["completeDefinition"].as_bool().unwrap_or(false)
-                && let Some(name) = d["name"].as_str()
-                && ok_name(name)
             {
-                pending.push((name.to_string(), d));
+                let typedef = d["id"].as_str().and_then(|id| typedef_of.get(id).cloned());
+                let name = match d["name"].as_str().filter(|n| !n.is_empty() && ok_name(n)) {
+                    Some(n) => Some(n.to_string()),
+                    None => typedef,
+                };
+                if let Some(name) = name
+                    && ok_name(&name)
+                {
+                    pending.push((name, d));
+                }
             }
         }
         // (A struct whose fields name structs that don't map doesn't map either: iterate.)
@@ -345,7 +552,12 @@ impl Gen {
                 continue;
             }
             let fs: Vec<String> = fields.iter().map(|(n, t)| format!("  {n}: {t}")).collect();
-            let _ = writeln!(out, "@pod export struct {name} {{\n{}\n}}\n", fs.join("\n"));
+            let methods = self.methods.get(name).cloned().unwrap_or_default();
+            let _ = writeln!(
+                out,
+                "@pod export struct {name} {{\n{}\n{methods}}}\n",
+                fs.join("\n")
+            );
         }
         for l in link {
             let _ = writeln!(out, "@link({l:?})");
@@ -357,15 +569,24 @@ impl Gen {
         out
     }
 
-    /// A struct's fields, if all of them map.
-    fn fields(&self, d: &Value, known: &BTreeSet<String>) -> Option<Vec<(String, String)>> {
+    /// A struct's fields, if all of them map (a struct with bit-fields through its layout).
+    fn fields(&mut self, d: &Value, known: &BTreeSet<String>) -> Option<Vec<(String, String)>> {
+        let decls: Vec<&Value> = d["inner"]
+            .as_array()?
+            .iter()
+            .filter(|f| f["kind"] == "FieldDecl")
+            .collect();
+        if decls
+            .iter()
+            .any(|f| f["isBitfield"].as_bool().unwrap_or(false))
+        {
+            let name = d["name"].as_str().filter(|n| !n.is_empty())?;
+            return self.bit_fields(name, &decls, known);
+        }
         let mut out = Vec::new();
         for f in d["inner"].as_array()? {
             if f["kind"] != "FieldDecl" {
                 continue;
-            }
-            if f["isBitfield"].as_bool().unwrap_or(false) {
-                return None;
             }
             let name = f["name"].as_str()?;
             let t = c_type(f);
@@ -393,6 +614,163 @@ impl Gen {
         }
     }
 
+    /// The size and alignment of a field type (as the target lays it out), if known.
+    fn size_align(&self, ty: &str) -> Option<(u64, u64)> {
+        let p = self.ptr_size;
+        let prim = match ty {
+            "i8" | "u8" | "bool" => Some(1),
+            "i16" | "u16" => Some(2),
+            "i32" | "u32" | "f32" => Some(4),
+            "i64" | "u64" | "f64" => Some(8),
+            "isize" | "usize" => Some(p),
+            _ => None,
+        };
+        if let Some(n) = prim {
+            return Some((n, n));
+        }
+        if ty.starts_with("ptr<") || ty.starts_with("extern") {
+            return Some((p, p));
+        }
+        if let Some(inner) = ty.strip_prefix('[').and_then(|t| t.strip_suffix(']')) {
+            let (elem, n) = inner.rsplit_once(';')?;
+            let n: u64 = n.trim().parse().ok()?;
+            let (es, ea) = self.size_align(elem.trim())?;
+            return Some((es * n, ea));
+        }
+        self.layouts.get(ty).map(|l| (l.size, l.align))
+    }
+
+    /// A struct with bit-fields (#75): its fields at clang's offsets for the target, each run of
+    /// bit-fields as storage (`__bitsN`, bytes or the declared unit's integers), and accessors;
+    /// `None` unless the result has exactly clang's size and alignment.
+    fn bit_fields(
+        &mut self,
+        name: &str,
+        decls: &[&Value],
+        known: &BTreeSet<String>,
+    ) -> Option<Vec<(String, String)>> {
+        let lay = self.layouts.get(name)?.clone();
+        if lay.fields.len() != decls.len() {
+            return None;
+        }
+        let mut out: Vec<(String, String)> = Vec::new();
+        let mut methods = String::new();
+        let mut pos: u64 = 0;
+        let mut align: u64 = 1;
+        let mut pads = 0;
+        let mut runs = 0;
+        let align_up = |x: u64, a: u64| x.div_ceil(a) * a;
+        let mut i = 0;
+        while i < lay.fields.len() {
+            let f = &lay.fields[i];
+            if !f.bitfield {
+                let ty = self.field_type(&c_type(decls[i]), known)?;
+                let (sz, al) = self.size_align(&ty)?;
+                if f.offset % al != 0 || f.offset < pos {
+                    return None;
+                }
+                if align_up(pos, al) != f.offset {
+                    out.push((format!("__pad{pads}"), format!("[u8; {}]", f.offset - pos)));
+                    pads += 1;
+                }
+                out.push((pico_field(decls[i]["name"].as_str()?), ty));
+                pos = f.offset + sz;
+                align = align.max(al);
+                i += 1;
+                continue;
+            }
+            // A run of bit-fields whose bytes touch.
+            let start = f.offset;
+            let mut end = start;
+            let mut members: Vec<usize> = Vec::new();
+            let mut j = i;
+            while j < lay.fields.len() && lay.fields[j].bitfield {
+                let g = &lay.fields[j];
+                let Some((_, hi)) = g.bits else {
+                    // (A zero-width bit-field ends the run.)
+                    j += 1;
+                    break;
+                };
+                if !members.is_empty() && g.offset > end {
+                    break;
+                }
+                end = end.max(g.offset + hi / 8 + 1);
+                members.push(j);
+                j += 1;
+            }
+            if members.is_empty() {
+                i = j;
+                continue;
+            }
+            if start < pos {
+                return None;
+            }
+            // The storage: the declared unit's integers when they fit before the next field.
+            let unit = {
+                let t = clean(&c_type(decls[members[0]]));
+                let mapped = self.field_type(&t, known).unwrap_or_else(|| "u8".into());
+                self.size_align(&mapped).map(|(s, _)| s).unwrap_or(1)
+            };
+            let next = lay.fields.get(j).map(|g| g.offset).unwrap_or(lay.size);
+            let widened = align_up(end, unit);
+            let (elem, count, esize) = if start % unit == 0 && widened <= next && unit > 1 {
+                (format!("u{}", unit * 8), (widened - start) / unit, unit)
+            } else {
+                ("u8".to_string(), end - start, 1)
+            };
+            let span_end = start + count * esize;
+            if align_up(pos, esize) != start {
+                out.push((format!("__pad{pads}"), format!("[u8; {}]", start - pos)));
+                pads += 1;
+            }
+            let storage = format!("__bits{runs}");
+            runs += 1;
+            out.push((storage.clone(), format!("[{elem}; {count}]")));
+            for &m in &members {
+                let g = &lay.fields[m];
+                let Some(fname) = decls[m]["name"].as_str().filter(|n| !n.is_empty()) else {
+                    continue;
+                };
+                let (lo, hi) = g.bits?;
+                let bit = (g.offset - start) * 8 + lo;
+                let width = hi - lo + 1;
+                // (Wider ones don't fit pico's `int` arithmetic here.)
+                if width >= 63 || bit + width > 62 + esize * 8 {
+                    return None;
+                }
+                let signed = {
+                    let t = clean(&c_type(decls[m]));
+                    !t.contains("unsigned") && !t.contains("_Bool") && t != "bool"
+                };
+                let _ = write!(
+                    methods,
+                    "{}",
+                    bit_accessors(
+                        &pico_field(fname),
+                        &storage,
+                        esize,
+                        count,
+                        bit,
+                        width,
+                        signed
+                    )
+                );
+            }
+            pos = span_end;
+            align = align.max(esize);
+            i = j;
+        }
+        if align_up(pos, align) != lay.size && pos <= lay.size {
+            out.push((format!("__pad{pads}"), format!("[u8; {}]", lay.size - pos)));
+            pos = lay.size;
+        }
+        if align != lay.align || align_up(pos, align) != lay.size {
+            return None;
+        }
+        self.methods.insert(name.to_string(), methods);
+        Some(out)
+    }
+
     /// `(params): R` for a function, if its signature maps.
     fn function(&self, d: &Value) -> Option<String> {
         let ft = d["type"]["qualType"].as_str()?;
@@ -408,6 +786,8 @@ impl Gen {
             CTy::Void => "void".to_string(),
             CTy::Ty(s) => s,
             CTy::ConstStr => "ptr<u8>".into(),
+            // (By value through a C shim, decision 330; #75.)
+            CTy::Struct(s) if known.contains(&s) => s,
             CTy::Struct(_) => return None,
         };
         let mut params = Vec::new();
@@ -423,6 +803,7 @@ impl Gen {
             let ty = match self.map(&t, true, &known) {
                 CTy::Ty(s) => s,
                 CTy::ConstStr => "string".into(),
+                CTy::Struct(s) if known.contains(&s) => s,
                 _ => return None,
             };
             let name = p["name"]
@@ -503,7 +884,13 @@ impl Gen {
             };
         }
         if let Some(s) = t.strip_prefix("struct ") {
-            return CTy::Struct(s.trim().to_string());
+            let tag = s.trim();
+            return CTy::Struct(
+                self.tag_alias
+                    .get(tag)
+                    .cloned()
+                    .unwrap_or_else(|| tag.to_string()),
+            );
         }
         if t.starts_with("enum ") {
             return CTy::Ty("c_int".into());
@@ -578,7 +965,25 @@ impl Gen {
                 Some((n, v)) => (n, v.trim()),
                 None => continue,
             };
-            if name.contains('(') || !ok_name(name) || self.used.contains(name) {
+            if let Some(open) = name.find('(') {
+                // `MAX(a, b)`: the parameters run to the first `)` (#75).
+                let whole = rest;
+                let Some(close) = whole.find(')') else {
+                    continue;
+                };
+                let fname = &whole[..open];
+                let params = &whole[open + 1..close];
+                let body = whole[close + 1..].trim();
+                if !ok_name(fname) || self.used.contains(fname) {
+                    continue;
+                }
+                if let Some(f) = macro_function(fname, params, body) {
+                    self.used.insert(fname.to_string());
+                    out.push_str(&f);
+                }
+                continue;
+            }
+            if !ok_name(name) || self.used.contains(name) {
                 continue;
             }
             let Some((ty, lit)) = literal(value) else {
@@ -676,6 +1081,127 @@ fn split_top(s: &str) -> Vec<String> {
         out.push(cur.trim().to_string());
     }
     out
+}
+
+/// Methods reading and writing a bit-field (#75): `width` bits from bit `bit` of `storage`
+/// (`count` little-endian integers of `esize` bytes), sign-extended when `signed`.
+fn bit_accessors(
+    name: &str,
+    storage: &str,
+    esize: u64,
+    count: u64,
+    bit: u64,
+    width: u64,
+    signed: bool,
+) -> String {
+    let ebits = esize * 8;
+    // The elements the field touches.
+    let first = bit / ebits;
+    let last = (bit + width - 1) / ebits;
+    let mask: u128 = (1u128 << width) - 1;
+    let mut get = String::from("    let v = 0\n");
+    for e in first..=last.min(count - 1) {
+        let shift = e * ebits;
+        let _ = writeln!(get, "    v = v | ((this.{storage}[{e}] as int) << {shift})");
+    }
+    let _ = writeln!(get, "    v = (v >> {bit}) & {mask}");
+    if signed {
+        let _ = writeln!(
+            get,
+            "    if (v >= {}) v -= {}",
+            1u128 << (width - 1),
+            1u128 << width
+        );
+    }
+    let setter = {
+        let mut cap = name.to_string();
+        if let Some(c) = cap.get(0..1) {
+            cap.replace_range(0..1, &c.to_ascii_uppercase());
+        }
+        format!("set{cap}")
+    };
+    let mut set = String::new();
+    let _ = writeln!(set, "    const bits = (value & {mask}) << {bit}");
+    let _ = writeln!(set, "    const keep = ~({mask} << {bit})");
+    for e in first..=last.min(count - 1) {
+        let shift = e * ebits;
+        let emask: u128 = (1u128 << ebits) - 1;
+        let _ = writeln!(
+            set,
+            "    this.{storage}[{e}] = ((((this.{storage}[{e}] as int) << {shift}) & keep | bits) >> {shift} & {emask}) as u{ebits}"
+        );
+    }
+    format!(
+        "\n  /// The `{name}` bit-field ({width} bits).\n  {name}(): int {{\n{get}    return v\n  }}\n\n  /// Sets the `{name}` bit-field (its low {width} bits).\n  {setter}(value: int): void {{\n{set}  }}\n"
+    )
+}
+
+/// A function for a function-like macro whose body is integer arithmetic over its parameters
+/// and literals (#75): `+ - * / % << >> & | ^ ~` and parentheses. Anything else (calls, casts,
+/// comparisons, `?:`, strings, other names) and it's left out.
+fn macro_function(name: &str, params: &str, body: &str) -> Option<String> {
+    let ps: Vec<String> = params
+        .split(',')
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty())
+        .collect();
+    if ps.iter().any(|p| !ok_name(p) || p == "...") || body.is_empty() {
+        return None;
+    }
+    let mut out = String::new();
+    let b = body.as_bytes();
+    let mut i = 0;
+    let mut any_param = false;
+    while i < b.len() {
+        let c = b[i] as char;
+        if c.is_ascii_whitespace() {
+            out.push(' ');
+            i += 1;
+        } else if c.is_ascii_alphabetic() || c == '_' {
+            let st = i;
+            while i < b.len() && ((b[i] as char).is_ascii_alphanumeric() || b[i] == b'_') {
+                i += 1;
+            }
+            let w = &body[st..i];
+            if !ps.iter().any(|p| p == w) {
+                return None;
+            }
+            any_param = true;
+            out.push_str(&pico_field(w));
+        } else if c.is_ascii_digit() {
+            let st = i;
+            while i < b.len() && ((b[i] as char).is_ascii_alphanumeric()) {
+                i += 1;
+            }
+            let (ty, lit) = literal(&body[st..i])?;
+            if ty.starts_with('f') {
+                return None;
+            }
+            out.push_str(&lit);
+        } else if "+-*/%&|^~()".contains(c) {
+            out.push(c);
+            i += 1;
+        } else if (c == '<' || c == '>') && i + 1 < b.len() && b[i + 1] as char == c {
+            out.push(c);
+            out.push(c);
+            i += 2;
+        } else {
+            return None;
+        }
+    }
+    if !any_param {
+        return None;
+    }
+    let sig: Vec<String> = ps
+        .iter()
+        .map(|p| format!("{}: int", pico_field(p)))
+        .collect();
+    Some(format!(
+        "/// The C macro `{name}({})`.\nexport function {name}({}): int {{\n  return {}\n}}\n",
+        ps.join(", "),
+        sig.join(", "),
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    ))
 }
 
 /// A macro's value as a pico literal and its type.

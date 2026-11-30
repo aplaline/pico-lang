@@ -64,6 +64,8 @@ struct Loader<'s> {
     js_names: Option<BTreeMap<String, BTreeSet<String>>>,
     /// The target's `target.os`.
     os: String,
+    /// The target (`c:` headers are read as it sees them, #75).
+    target: crate::Target,
     /// When the entry is a test (`*.test.pi`, `*.bench.pi`): its package's directory, whose
     /// files see its `devDependencies` (spec §8.3).
     dev_root: Option<PathBuf>,
@@ -80,12 +82,13 @@ pub fn load(
     module: ast::Module,
     dir: &Path,
     os: &str,
+    target: crate::Target,
 ) -> Loaded {
-    let first = load_pass(sm, entry, module.clone(), dir, os, None);
+    let first = load_pass(sm, entry, module.clone(), dir, os, target, None);
     match first {
         Ok(loaded) => loaded,
         // `js:` imports: again, generating those modules.
-        Err(requests) => match load_pass(sm, entry, module, dir, os, Some(requests)) {
+        Err(requests) => match load_pass(sm, entry, module, dir, os, target, Some(requests)) {
             Ok(loaded) => loaded,
             Err(_) => unreachable!("the second pass generates js: modules"),
         },
@@ -98,6 +101,7 @@ fn load_pass(
     module: ast::Module,
     dir: &Path,
     os: &str,
+    target: crate::Target,
     js_names: Option<BTreeMap<String, BTreeSet<String>>>,
 ) -> Result<Loaded, BTreeMap<String, BTreeSet<String>>> {
     let mut l = Loader {
@@ -113,6 +117,7 @@ fn load_pass(
         js_requests: BTreeMap::new(),
         js_names,
         os: os.to_string(),
+        target,
         dev_root: None,
         prepared: None,
     };
@@ -546,7 +551,7 @@ impl Loader<'_> {
             .cloned()
             .unwrap_or_default();
         let text = crate::cheader::config(&entry_dir)
-            .and_then(|cfg| crate::cheader::generate(header, &dir, &cfg));
+            .and_then(|cfg| crate::cheader::generate(header, &dir, &cfg, self.target));
         let text = match text {
             Ok(t) => t,
             Err(why) => {

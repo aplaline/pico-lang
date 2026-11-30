@@ -142,16 +142,29 @@ import * as m from "c:math.h"
 sdl.SDL_Init(sdl.SDL_INIT_VIDEO)
 ```
 The compiler parses the header with an embedded libclang and generates `extern`
-declarations, `@pod` structs, enums and `#define` constants that are simple literals.
-Function-like macros are skipped. Include paths and link flags come from `project.json`
+declarations, `@pod` structs, enums, `#define` constants that are simple literals, and
+functions for function-like macros whose body is integer arithmetic over their parameters
+(`#define VERSION(major, minor) (((major) << 16) | (minor))` is `VERSION(major: int, minor:
+int): int`; #75: `+ - * / % << >> & | ^ ~`, literals and parentheses; other macros are left
+out). Include paths and link flags come from `project.json`
 (`"c": { "include": [...], "link": [...], "libDirs": [...], "pkgConfig": ["sdl2"] }`, found in
 the program's directory or above) or pkg-config. `c:./x.h` is a header next to the importing file.
 
 The compiler reads the header through clang's JSON AST (decision 262). Variadic functions end
-with `...`; functions that pass structs or unions by value are left out for now, as are
-bit-fields and unions;
+with `...`; functions that pass structs by value are imported (through C shims, decision 330;
+#75: `div` returns a `div_t`), and a `typedef struct { … } name` is the struct `name`. A
+struct with bit-fields (#75) is laid out at clang's offsets for the target (its record
+layout, so SysV and mingw's differ as C's do): each run of bit-fields is storage
+(`__bitsN`, bytes or the declared unit's integers), read and written through generated
+`name()` and `setName(v)` methods (signed fields sign-extended); a layout pico can't match
+exactly (packed or over-aligned) leaves the struct out. Unions are left out;
 pointers to opaque types are `ptr<void>`, `char *` is `ptr<u8>` and a `const char *` parameter
-`string` (`const char *restrict` too). Enumerators are `c_int` constants.
+`string` (`const char *restrict` too). Enumerators are `c_int` constants. For a cross target
+(`--target`), the header is read as that target sees it: its triple, and pico's bundled libc
+headers (glibc, musl, mingw, WASI, macOS: what the runtime is built with), plus the project's
+`include` paths (#75). A generated module is cached (in the user cache directory's
+`c-headers/`), keyed by the contents of every file the header includes, the flags, the
+target and the generator itself: an unchanged header isn't read by clang again.
 
 ## 12.3 JavaScript (wasm32-browser)
 ### Typed imports via `.d.ts`
