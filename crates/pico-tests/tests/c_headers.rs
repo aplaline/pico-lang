@@ -25,7 +25,7 @@ fn zlib() {
     assert!(!checked.has_errors(), "{}", checked.render_diagnostics());
     let exe = std::env::temp_dir().join(format!("pico-c-zlib-{}", std::process::id()));
     pico_driver::build_native(&checked, &exe, pico_driver::BuildOptions::default()).unwrap();
-    let out = std::process::Command::new(&exe).output().unwrap();
+    let out = pico_driver::spawn::output(&mut std::process::Command::new(&exe)).unwrap();
     let _ = std::fs::remove_file(&exe);
     let want = std::fs::read_to_string(dir.join("expected.out")).unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stdout), want);
