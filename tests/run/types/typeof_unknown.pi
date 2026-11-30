@@ -1,0 +1,35 @@
+// `typeof` on an `unknown` names the type of the value it holds (#367), and `Array.isArray`
+// sees an array in it.
+// expect: i64[] true
+// expect: string[] true
+// expect: string false
+// expect: i64 false
+// expect: f64 false
+// expect: bool false
+// expect: null false
+// expect: Dog false
+// expect: Animal false
+// expect: Box<i64> false
+// expect: Map<string, i64>
+class Animal {}
+class Dog extends Animal {}
+class Box<T> {
+  constructor(public v: T) {}
+}
+
+function show(u: unknown): void {
+  println(`${typeof u} ${Array.isArray(u)}`)
+}
+
+show([1, 2])
+show(["a"])
+show("x")
+show(3)
+show(2.5)
+show(true)
+show(null)
+show(new Dog())
+show(new Animal())
+show(new Box<int>(1))
+const m: unknown = new Map<string, int>()
+println(typeof m)

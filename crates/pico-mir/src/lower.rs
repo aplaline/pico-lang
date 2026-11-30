@@ -175,7 +175,7 @@ pub fn lower(
             next += 1;
         }
         let tests: Vec<usize> = (0..cx.synths.len())
-            .filter(|k| matches!(cx.synths[*k].0, Synth::UnknownTest(_)))
+            .filter(|k| matches!(cx.synths[*k].0, Synth::UnknownTest(_) | Synth::UnknownName))
             .collect();
         if tests.is_empty() || tests_saw == Some(cx.unknown_tags.len()) {
             break;
@@ -1380,6 +1380,9 @@ enum Synth {
     /// `(u: unknown) -> T?`: what an `unknown` holds as class or interface type `T`, or null
     /// (#53). Built once the rest is lowered (it lists the types that went into `unknown`).
     UnknownTest(Ty),
+    /// `(u: unknown) -> string`: `typeof` of what an `unknown` holds (#367). Built once the
+    /// rest is lowered, like `UnknownTest`.
+    UnknownName,
 }
 
 /// `s` as a JSON string literal (as `__jsonQuote` writes it).
@@ -1760,7 +1763,7 @@ impl Cx<'_> {
             | Synth::Debug(t) => t,
             Synth::Info { of, .. } => of,
             Synth::JsonRead(t) | Synth::JsonWrite(t) | Synth::UnknownTest(t) => t,
-            Synth::CVariadic(..) | Synth::Export(..) => &Ty::Void,
+            Synth::CVariadic(..) | Synth::Export(..) | Synth::UnknownName => &Ty::Void,
         };
         let span = match about {
             Ty::Struct(sid, _, _) | Ty::Class(sid, _, _) => self.program.struct_def(*sid).name_span,
@@ -1845,6 +1848,11 @@ impl Cx<'_> {
                     t.clone().nullable(),
                     Some(v),
                 )
+            }
+            Synth::UnknownName => {
+                let u = b.temp(Ty::Unknown);
+                let v = b.unknown_name_body(u, span);
+                ("unknown.<typeof>".to_string(), vec![u], Ty::Str, Some(v))
             }
             Synth::FieldShow(t) => {
                 let obj = b.temp(t.clone());
@@ -4297,6 +4305,85 @@ impl FnBuilder<'_, '_> {
             self.switch_to(no);
         }
         self.terminate(Terminator::Goto(done));
+        self.switch_to(done);
+        Operand::Copy(res)
+    }
+
+    /// The body of `Synth::UnknownName`: the name of the type of what `u` holds, by its tag
+    /// (#367). Tag 0 is null; tag 1 an object of a non-generic class (the deepest class it is
+    /// an instance of); the others name their type.
+    fn unknown_name_body(&mut self, u: Local, span: Span) -> Operand {
+        let p = self.cx.program;
+        let res = Place::local(self.temp(Ty::Str));
+        let done = self.new_block();
+        let uo = || Operand::Copy(Place::local(u));
+        let tag = self.rvalue_to_temp(Rvalue::UnknownTag(uo()), Ty::Int(IntTy::U32), span);
+        let set = |b: &mut Self, s: String| {
+            b.assign(
+                res.clone(),
+                Rvalue::Use(Operand::Const(Const::Str(s))),
+                span,
+            );
+            b.terminate(Terminator::Goto(done));
+        };
+        let depth = |mut c: StructId| {
+            let mut d = 0;
+            while let Some(b) = p.struct_def(c).base {
+                d += 1;
+                c = b;
+            }
+            d
+        };
+        let mut classes: Vec<StructId> = (0..p.structs.len())
+            .map(|i| StructId(i as u32))
+            .filter(|s| {
+                let d = p.struct_def(*s);
+                d.is_class && !d.is_interface && d.generics.is_empty()
+            })
+            .collect();
+        classes.sort_by_key(|s| std::cmp::Reverse(depth(*s)));
+        let mut cands: Vec<(u32, Ty)> = vec![(0, Ty::Null)];
+        cands.extend(classes.into_iter().map(|c| (1, p.struct_ty(c))));
+        for x in self.cx.unknown_tags.clone() {
+            let k = self.cx.unknown_tag(&x);
+            cands.push((k, x));
+        }
+        for (k, held) in cands {
+            let eq = self.rvalue_to_temp(
+                Rvalue::Binary(
+                    mir::BinOp::Eq,
+                    tag.clone(),
+                    Operand::Const(Const::Int(k as i128, IntTy::U32)),
+                ),
+                Ty::Bool,
+                span,
+            );
+            let (yes, no) = (self.new_block(), self.new_block());
+            self.terminate(Terminator::Branch {
+                cond: eq,
+                then: yes,
+                else_: no,
+            });
+            self.switch_to(yes);
+            if k == 1 {
+                let value = self.unknown_value(uo(), &held, span);
+                let is = self.rvalue_to_temp(
+                    Rvalue::InstanceOf(Operand::Copy(value), held.clone()),
+                    Ty::Bool,
+                    span,
+                );
+                let hit = self.new_block();
+                self.terminate(Terminator::Branch {
+                    cond: is,
+                    then: hit,
+                    else_: no,
+                });
+                self.switch_to(hit);
+            }
+            set(self, held.erase().to_string());
+            self.switch_to(no);
+        }
+        set(self, "unknown".to_string());
         self.switch_to(done);
         Operand::Copy(res)
     }
@@ -8532,8 +8619,15 @@ impl FnBuilder<'_, '_> {
         p
     }
 
-    /// `typeof v`: the type's name; for a union, the name of the member it holds.
+    /// `typeof v`: the type's name; for a union, the name of the member it holds; for an
+    /// `unknown`, the name of the type of what it holds (#367).
     fn type_name(&mut self, v: Operand, t: &Ty, span: Span) -> Operand {
+        if *t == Ty::Unknown {
+            let f = self.cx.synth(Synth::UnknownName);
+            let r = Place::local(self.temp(Ty::Str));
+            self.call_into(f, vec![v], r.clone(), span);
+            return Operand::Copy(r);
+        }
         let Ty::Union(_, ms) = t else {
             let name = match t {
                 Ty::Nullable(_) => {
