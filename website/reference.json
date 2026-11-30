@@ -1064,7 +1064,7 @@
               "code": "const b = new Blob([\"hello, \", Uint8Array.from([119, 111, 114, 108, 100])], type: \"text/plain\")\nprintln(b.size)           // 12\nprintln(b.type)           // text/plain\nprintln(await b.text())   // hello, world"
             }
           ],
-          "source": "core/fetch.pi:1698",
+          "source": "core/fetch.pi:1717",
           "members": [
             {
               "name": "type",
@@ -1072,7 +1072,7 @@
               "signature": "public readonly type: string",
               "doc": "<p>The media type it was given (<code>\"\"</code> for none), lower-cased.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:1701",
+              "source": "core/fetch.pi:1720",
               "members": []
             },
             {
@@ -1086,7 +1086,7 @@
                   "code": "const b = new Blob([\"ab\", new Blob([\"c\"])])\nprintln(b.size)   // 3"
                 }
               ],
-              "source": "core/fetch.pi:1710",
+              "source": "core/fetch.pi:1729",
               "members": []
             },
             {
@@ -1100,7 +1100,7 @@
                   "code": "println(new Blob([\"héllo\"]).size)   // 6"
                 }
               ],
-              "source": "core/fetch.pi:1722",
+              "source": "core/fetch.pi:1741",
               "members": []
             },
             {
@@ -1114,7 +1114,7 @@
                   "code": "println(await new Blob([\"hi\"]).text())   // hi"
                 }
               ],
-              "source": "core/fetch.pi:1732",
+              "source": "core/fetch.pi:1751",
               "members": []
             },
             {
@@ -1128,7 +1128,7 @@
                   "code": "const bytes = await new Blob([\"ab\"]).bytes()\nprintln(bytes.get(0))   // 97"
                 }
               ],
-              "source": "core/fetch.pi:1743",
+              "source": "core/fetch.pi:1762",
               "members": []
             },
             {
@@ -1142,7 +1142,7 @@
                   "code": "const buf = await new Blob([\"abc\"]).arrayBuffer()\nprintln(buf.byteLength)   // 3"
                 }
               ],
-              "source": "core/fetch.pi:1754",
+              "source": "core/fetch.pi:1773",
               "members": []
             },
             {
@@ -1156,7 +1156,7 @@
                   "code": "const b = new Blob([\"hello\"])\nprintln(await b.slice(1, 3).text())   // el\nprintln(await b.slice(-2).text())     // lo"
                 }
               ],
-              "source": "core/fetch.pi:1767",
+              "source": "core/fetch.pi:1786",
               "members": []
             },
             {
@@ -1170,7 +1170,7 @@
                   "code": "for await (const chunk of new Blob([\"abc\"]).stream()) {\n  println(chunk.length)   // 3\n}"
                 }
               ],
-              "source": "core/fetch.pi:1781",
+              "source": "core/fetch.pi:1800",
               "members": []
             }
           ]
@@ -1181,7 +1181,7 @@
           "signature": "type BlobPart = string | BufferSource | Blob",
           "doc": "<p>What a <code>Blob</code> is made of, as in browsers: text (UTF-8), binary data, or another blob.</p>\n",
           "examples": [],
-          "source": "core/fetch.pi:1662",
+          "source": "core/fetch.pi:1681",
           "members": []
         },
         {
@@ -1190,7 +1190,7 @@
           "signature": "type BodyInit = string | Uint8Array | ReadableStream<Uint8Array> | URLSearchParams | FormData",
           "doc": "<p>What a request or response body can be made from.</p>\n",
           "examples": [],
-          "source": "core/fetch.pi:222",
+          "source": "core/fetch.pi:241",
           "members": []
         },
         {
@@ -1199,7 +1199,7 @@
           "signature": "type BufferSource = ArrayBuffer | Uint8Array | Int32Array | Uint32Array | Float32Array | Float64Array | DataView",
           "doc": "<p>Binary data as Web APIs take it: an <code>ArrayBuffer</code>, or a view of one (a typed array or a\n<code>DataView</code>).</p>\n",
           "examples": [],
-          "source": "core/fetch.pi:1658",
+          "source": "core/fetch.pi:1677",
           "members": []
         },
         {
@@ -3485,7 +3485,7 @@
               "code": "const f = new File([\"hello\"], \"hello.txt\", { type: \"text/plain\" })\nprintln(`${f.name} ${f.size} ${f.type}`)   // hello.txt 5 text/plain"
             }
           ],
-          "source": "core/fetch.pi:1808",
+          "source": "core/fetch.pi:1827",
           "members": [
             {
               "name": "name",
@@ -3493,7 +3493,7 @@
               "signature": "public readonly name: string",
               "doc": "<p>The file's name.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:1810",
+              "source": "core/fetch.pi:1829",
               "members": []
             },
             {
@@ -3502,7 +3502,7 @@
               "signature": "public readonly lastModified: int",
               "doc": "<p>When it was last modified, in milliseconds since the epoch.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:1812",
+              "source": "core/fetch.pi:1831",
               "members": []
             },
             {
@@ -3516,7 +3516,7 @@
                   "code": "println(new File([new Uint8Array(3)], \"data.bin\").size)   // 3"
                 }
               ],
-              "source": "core/fetch.pi:1820",
+              "source": "core/fetch.pi:1839",
               "members": []
             }
           ]
@@ -3532,7 +3532,7 @@
               "code": "const opts: FilePropertyBag = { type: \"text/plain\", lastModified: 0 }\nprintln(new File([\"hi\"], \"a.txt\", opts).lastModified)   // 0"
             }
           ],
-          "source": "core/fetch.pi:1793",
+          "source": "core/fetch.pi:1812",
           "members": [
             {
               "name": "type",
@@ -3540,7 +3540,7 @@
               "signature": "type?: string",
               "doc": "<p>The media type (empty unless given).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:1795",
+              "source": "core/fetch.pi:1814",
               "members": []
             },
             {
@@ -3549,7 +3549,7 @@
               "signature": "lastModified?: int",
               "doc": "<p>When it was last modified (now unless given).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:1797",
+              "source": "core/fetch.pi:1816",
               "members": []
             }
           ]
@@ -3916,7 +3916,7 @@
               "code": "const form = new FormData()\nform.append(\"tag\", \"a\")\nform.append(\"tag\", \"b\")\nform.set(\"name\", \"ann\")\nprintln(form.getAll(\"tag\").length)   // 2\nprintln(form.get(\"name\"))            // ann"
             }
           ],
-          "source": "core/fetch.pi:1842",
+          "source": "core/fetch.pi:1861",
           "members": [
             {
               "name": "constructor",
@@ -3929,7 +3929,7 @@
                   "code": "println(new FormData().has(\"x\"))   // false"
                 }
               ],
-              "source": "core/fetch.pi:1852",
+              "source": "core/fetch.pi:1871",
               "members": []
             },
             {
@@ -3943,7 +3943,7 @@
                   "code": "const form = new FormData()\nform.append(\"q\", \"pico\")\nmatch (form.get(\"q\")) {\n  s: string => println(s)   // pico\n  _ => println(\"no q\")\n}"
                 }
               ],
-              "source": "core/fetch.pi:1865",
+              "source": "core/fetch.pi:1884",
               "members": []
             },
             {
@@ -3957,7 +3957,7 @@
                   "code": "const form = new FormData()\nform.append(\"doc\", new Blob([\"x\"]), \"x.txt\")\nmatch (form.get(\"doc\")) {\n  f: File => println(f.name)   // x.txt\n  _ => println(\"not a file\")\n}"
                 }
               ],
-              "source": "core/fetch.pi:1880",
+              "source": "core/fetch.pi:1899",
               "members": []
             },
             {
@@ -3971,7 +3971,7 @@
                   "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nform.append(\"a\", \"2\")\nform.set(\"a\", \"3\")\nprintln(form.getAll(\"a\").length)   // 1"
                 }
               ],
-              "source": "core/fetch.pi:1894",
+              "source": "core/fetch.pi:1913",
               "members": []
             },
             {
@@ -3985,7 +3985,7 @@
                   "code": "const form = new FormData()\nform.set(\"f\", new Blob([\"y\"]), \"y.txt\")\nprintln(form.has(\"f\"))   // true"
                 }
               ],
-              "source": "core/fetch.pi:1906",
+              "source": "core/fetch.pi:1925",
               "members": []
             },
             {
@@ -3999,7 +3999,7 @@
                   "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nform.delete(\"a\")\nprintln(form.has(\"a\"))   // false"
                 }
               ],
-              "source": "core/fetch.pi:1937",
+              "source": "core/fetch.pi:1956",
               "members": []
             },
             {
@@ -4013,7 +4013,7 @@
                   "code": "const form = new FormData()\nprintln(form.get(\"missing\"))   // null"
                 }
               ],
-              "source": "core/fetch.pi:1948",
+              "source": "core/fetch.pi:1967",
               "members": []
             },
             {
@@ -4027,7 +4027,7 @@
                   "code": "const form = new FormData()\nform.append(\"x\", \"1\")\nform.append(\"x\", \"2\")\nprintln(form.getAll(\"x\").length)   // 2"
                 }
               ],
-              "source": "core/fetch.pi:1964",
+              "source": "core/fetch.pi:1983",
               "members": []
             },
             {
@@ -4041,49 +4041,49 @@
                   "code": "const form = new FormData()\nform.append(\"x\", \"1\")\nprintln(form.has(\"x\"))   // true"
                 }
               ],
-              "source": "core/fetch.pi:1978",
+              "source": "core/fetch.pi:1997",
               "members": []
             },
             {
               "name": "keys",
               "kind": "method",
-              "signature": "public keys(): string[]",
+              "signature": "public keys(): Iterator<string>",
               "doc": "<p>The fields' names, in order (repeated names repeated).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nform.append(\"b\", \"2\")\nprintln(form.keys().join(\",\"))   // a,b"
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nform.append(\"b\", \"2\")\nprintln(form.keys().toArray().join(\",\"))   // a,b"
                 }
               ],
-              "source": "core/fetch.pi:1991",
+              "source": "core/fetch.pi:2010",
               "members": []
             },
             {
               "name": "values",
               "kind": "method",
-              "signature": "public values(): FormDataEntryValue[]",
+              "signature": "public values(): Iterator<FormDataEntryValue>",
               "doc": "<p>The fields' values, in order.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nprintln(form.values().length)   // 1"
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nprintln(form.values().toArray().length)   // 1"
                 }
               ],
-              "source": "core/fetch.pi:2003",
+              "source": "core/fetch.pi:2022",
               "members": []
             },
             {
               "name": "entries",
               "kind": "method",
-              "signature": "public entries(): [string, FormDataEntryValue][]",
+              "signature": "public entries(): Iterator<[string, FormDataEntryValue]>",
               "doc": "<p>The fields as name/value pairs, in order.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nprintln(form.entries().length)   // 1"
+                  "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nprintln(form.entries().toArray().length)   // 1"
                 }
               ],
-              "source": "core/fetch.pi:2015",
+              "source": "core/fetch.pi:2034",
               "members": []
             },
             {
@@ -4097,7 +4097,7 @@
                   "code": "const form = new FormData()\nform.append(\"a\", \"1\")\nfor (const [name, value] of form) println(name)   // a"
                 }
               ],
-              "source": "core/fetch.pi:2027",
+              "source": "core/fetch.pi:2046",
               "members": []
             }
           ]
@@ -4108,7 +4108,7 @@
           "signature": "type FormDataEntryValue = string | File",
           "doc": "<p>A form field's value: text, or a file.</p>\n",
           "examples": [],
-          "source": "core/fetch.pi:1828",
+          "source": "core/fetch.pi:1847",
           "members": []
         },
         {
@@ -4263,7 +4263,7 @@
             {
               "name": "entries",
               "kind": "method",
-              "signature": "public entries(): [string, string][]",
+              "signature": "public entries(): Iterator<[string, string]>",
               "doc": "<p>The fields sorted by name, values of a name joined (except <code>set-cookie</code>).</p>\n",
               "examples": [
                 {
@@ -4277,15 +4277,29 @@
             {
               "name": "keys",
               "kind": "method",
-              "signature": "public keys(): string[]",
+              "signature": "public keys(): Iterator<string>",
               "doc": "<p>The field names, sorted, once each (<code>set-cookie</code> once per value, as in <code>entries</code>).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const headers = new Headers([[\"Host\", \"localhost\"], [\"Accept\", \"*/*\"]])\nprintln(headers.keys().join(\", \"))   // accept, host"
+                  "code": "const headers = new Headers([[\"Host\", \"localhost\"], [\"Accept\", \"*/*\"]])\nprintln(headers.keys().toArray().join(\", \"))   // accept, host"
                 }
               ],
-              "source": "core/fetch.pi:192",
+              "source": "core/fetch.pi:196",
+              "members": []
+            },
+            {
+              "name": "values",
+              "kind": "method",
+              "signature": "public values(): Iterator<string>",
+              "doc": "<p>The field values, in the order of <code>keys()</code> (values of a name joined, except <code>set-cookie</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const headers = new Headers([[\"X-B\", \"2\"], [\"X-A\", \"1\"]])\nprintln(headers.values().toArray().join(\", \"))   // 1, 2"
+                }
+              ],
+              "source": "core/fetch.pi:211",
               "members": []
             },
             {
@@ -4299,7 +4313,7 @@
                   "code": "const headers = new Headers([[\"Content-Length\", \"12\"], [\"Content-Type\", \"text/plain\"]])\nfor (const [name, value] of headers) {\n  println(`${name}=${value}`)\n}\n// content-length=12\n// content-type=text/plain"
                 }
               ],
-              "source": "core/fetch.pi:211",
+              "source": "core/fetch.pi:230",
               "members": []
             }
           ]
@@ -5174,7 +5188,7 @@
               "code": "const ages = new Map<string, int>()\nages.set(\"ann\", 31).set(\"bob\", 27)\nfor (const [name, age] of ages) {\n  println(`${name}: ${age}`)\n}\n// ann: 31\n// bob: 27"
             }
           ],
-          "source": "core/map.pi:29",
+          "source": "core/map.pi:33",
           "members": [
             {
               "name": "constructor",
@@ -5187,7 +5201,7 @@
                   "code": "const m = new Map<string, int>()\nprintln(m.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:44",
+              "source": "core/map.pi:53",
               "members": []
             },
             {
@@ -5201,7 +5215,7 @@
                   "code": "const a = new Map<string, int>()\na.set(\"x\", 1)\nconst b = new Map(a)\nb.set(\"y\", 2)\nprintln(a.size)   // 1\nprintln(b.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:57",
+              "source": "core/map.pi:66",
               "members": []
             },
             {
@@ -5215,7 +5229,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nprintln(m.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:110",
+              "source": "core/map.pi:120",
               "members": []
             },
             {
@@ -5229,7 +5243,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.has(\"a\"))   // true\nprintln(m.has(\"z\"))   // false"
                 }
               ],
-              "source": "core/map.pi:124",
+              "source": "core/map.pi:134",
               "members": []
             },
             {
@@ -5243,7 +5257,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.get(\"a\"))   // 1\nprintln(m.get(\"z\"))   // null"
                 }
               ],
-              "source": "core/map.pi:138",
+              "source": "core/map.pi:148",
               "members": []
             },
             {
@@ -5257,7 +5271,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2).set(\"a\", 3)\nprintln(m)   // Map { \"a\" => 3, \"b\" => 2 }"
                 }
               ],
-              "source": "core/map.pi:156",
+              "source": "core/map.pi:166",
               "members": []
             },
             {
@@ -5271,7 +5285,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.delete(\"a\"))   // true\nprintln(m.delete(\"a\"))   // false"
                 }
               ],
-              "source": "core/map.pi:187",
+              "source": "core/map.pi:198",
               "members": []
             },
             {
@@ -5285,69 +5299,69 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nm.clear()\nprintln(m.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:222",
+              "source": "core/map.pi:233",
               "members": []
             },
             {
               "name": "keys",
               "kind": "method",
-              "signature": "public keys(): K[]",
-              "doc": "<p>The keys, in insertion order (a new array).</p>\n",
+              "signature": "public keys(): Iterator<K>",
+              "doc": "<p>An iterator over the keys, in insertion order. It's live, as in JavaScript: keys added\nwhile it runs are visited, deleted ones are skipped.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.keys().join(\", \"))   // b, a"
+                  "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.keys().toArray().join(\", \"))   // b, a\nfor (const k of m.keys()) println(k)\n// b\n// a"
                 }
               ],
-              "source": "core/map.pi:237",
+              "source": "core/map.pi:254",
               "members": []
             },
             {
               "name": "values",
               "kind": "method",
-              "signature": "public values(): V[]",
-              "doc": "<p>The values, in insertion order (a new array).</p>\n",
+              "signature": "public values(): Iterator<V>",
+              "doc": "<p>An iterator over the values, in insertion order (live, as <code>keys()</code>). For a nullable value\ntype it stops at the first <code>null</code> value (spec §5.7): use <code>forEach</code> or <code>entries()</code> then.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.values().join(\", \"))   // 2, 1"
+                  "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.values().toArray().join(\", \"))   // 2, 1"
                 }
               ],
-              "source": "core/map.pi:256",
+              "source": "core/map.pi:272",
               "members": []
             },
             {
               "name": "entries",
               "kind": "method",
-              "signature": "public entries(): [K, V][]",
-              "doc": "<p>The entries as <code>[key, value]</code> pairs, in insertion order (a new array).</p>\n",
+              "signature": "public entries(): Iterator<[K, V]>",
+              "doc": "<p>An iterator over the entries as <code>[key, value]</code> pairs, in insertion order (live, as\n<code>keys()</code>).</p>\n",
               "examples": [
                 {
                   "caption": "",
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nfor (const [k, v] of m.entries()) {\n  println(`${k}=${v}`)\n}\n// a=1\n// b=2"
                 }
               ],
-              "source": "core/map.pi:279",
+              "source": "core/map.pi:294",
               "members": []
             },
             {
               "name": "iterator",
               "kind": "method",
               "signature": "public iterator(): Iterator<[K, V]>",
-              "doc": "<p><code>for (const [k, v] of map)</code>: the entries in insertion order.</p>\n",
+              "doc": "<p><code>for (const [k, v] of map)</code>: the entries in insertion order (live, as <code>entries()</code>).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nconst it = m.iterator()\nconst first = it.next()\nif (first != null) {\n  const [k, v] = first\n  println(`${k}=${v}`)   // a=1\n}"
+                  "code": "const m = new Map<string, int>()\nm.set(\"x\", 1).set(\"y\", 2)\nfor (const [k, v] of m) println(`${k}: ${v}`)\n// x: 1\n// y: 2"
                 }
               ],
-              "source": "core/map.pi:303",
+              "source": "core/map.pi:359",
               "members": []
             },
             {
               "name": "forEach",
               "kind": "method",
-              "signature": "public forEach<E extends Error>(f: (value: V, key: K) => void throws E): void throws E",
+              "signature": "public forEach<E extends Error>( f: (value: V, key: K, map: Map<K, V>) => void throws E, ): void throws E",
               "doc": "<p>Calls <code>f</code> with each value and its key, in insertion order.</p>\n",
               "examples": [
                 {
@@ -5355,7 +5369,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nm.forEach((value, key) => println(`${key} -> ${value}`))\n// a -> 1\n// b -> 2"
                 }
               ],
-              "source": "core/map.pi:318",
+              "source": "core/map.pi:373",
               "members": []
             },
             {
@@ -5369,7 +5383,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nprintln(m.toString())   // Map { \"a\" => 1, \"b\" => 2 }"
                 }
               ],
-              "source": "core/map.pi:334",
+              "source": "core/map.pi:393",
               "members": []
             }
           ]
@@ -7812,7 +7826,7 @@
               "code": "const req = new Request(\"http://127.0.0.1:8080/echo?x=1\", { method: \"put\", body: \"hello\" })\nprintln(req.method)          // PUT\nprintln(req.url)             // http://127.0.0.1:8080/echo?x=1\nprintln(await req.text())    // hello"
             }
           ],
-          "source": "core/fetch.pi:458",
+          "source": "core/fetch.pi:477",
           "members": [
             {
               "name": "method",
@@ -7820,7 +7834,7 @@
               "signature": "public readonly method: string",
               "doc": "<p>The method, uppercased (<code>\"GET\"</code>, <code>\"POST\"</code>, …).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:460",
+              "source": "core/fetch.pi:479",
               "members": []
             },
             {
@@ -7829,7 +7843,7 @@
               "signature": "public readonly url: string",
               "doc": "<p>The URL, normalized (as <code>URL.href</code>).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:462",
+              "source": "core/fetch.pi:481",
               "members": []
             },
             {
@@ -7838,7 +7852,7 @@
               "signature": "public readonly redirect: string",
               "doc": "<p>How <code>fetch</code> treats redirects: <code>\"follow\"</code>, <code>\"manual\"</code> or <code>\"error\"</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:464",
+              "source": "core/fetch.pi:483",
               "members": []
             },
             {
@@ -7847,7 +7861,7 @@
               "signature": "public readonly signal: AbortSignal?",
               "doc": "<p>The signal that cancels this request, if any.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:471",
+              "source": "core/fetch.pi:490",
               "members": []
             },
             {
@@ -7861,7 +7875,7 @@
                   "code": "const req = new Request(new URL(\"http://localhost/a/../b\"))\nprintln(req.method)   // GET\nprintln(req.url)      // http://localhost/b\ntry {\n  const bad = new Request(\"http://localhost/\", { method: \"GET\", body: \"x\" })\n  println(bad.url)\n} catch (e: TypeError) {\n  println(e.message)   // a GET request can't have a body\n}"
                 }
               ],
-              "source": "core/fetch.pi:492",
+              "source": "core/fetch.pi:511",
               "members": []
             },
             {
@@ -7875,7 +7889,7 @@
                   "code": "const req = new Request(\"http://localhost/items\", { method: \"POST\", body: \"x=1\" })\nconst copy = req.clone()\nprintln(`${copy.method} ${copy.url}`)   // POST http://localhost/items\nprintln(await req.text())                // x=1\nprintln(await copy.text())               // x=1"
                 }
               ],
-              "source": "core/fetch.pi:531",
+              "source": "core/fetch.pi:550",
               "members": []
             }
           ]
@@ -7891,7 +7905,7 @@
               "code": "const init: RequestInit = {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: \"{\\\"id\\\":1}\",\n}\nconst req = new Request(\"http://127.0.0.1:8080/items\", init)\nprintln(req.method)                        // POST\nprintln(req.headers.get(\"content-type\"))   // application/json"
             }
           ],
-          "source": "core/fetch.pi:418",
+          "source": "core/fetch.pi:437",
           "members": [
             {
               "name": "method",
@@ -7899,7 +7913,7 @@
               "signature": "method?: string",
               "doc": "<p>The method (uppercased; <code>\"GET\"</code> by default).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:420",
+              "source": "core/fetch.pi:439",
               "members": []
             },
             {
@@ -7908,7 +7922,7 @@
               "signature": "headers?: HeadersInit",
               "doc": "<p>The header fields (copied): pairs, a map (<code>{ \"Content-Type\": \"application/json\" }</code>) or\n<code>Headers</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:423",
+              "source": "core/fetch.pi:442",
               "members": []
             },
             {
@@ -7917,7 +7931,7 @@
               "signature": "body?: BodyInit",
               "doc": "<p>The body; a <code>GET</code> or <code>HEAD</code> request can't have one.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:425",
+              "source": "core/fetch.pi:444",
               "members": []
             },
             {
@@ -7926,7 +7940,7 @@
               "signature": "redirect?: string",
               "doc": "<p><code>\"follow\"</code> (the default: up to 20 redirects), <code>\"manual\"</code> (the 3xx response) or <code>\"error\"</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:427",
+              "source": "core/fetch.pi:446",
               "members": []
             },
             {
@@ -7935,7 +7949,7 @@
               "signature": "caCerts?: string[]",
               "doc": "<p>(pico) Extra certificates (PEM) to trust for https:, besides the system's roots.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:429",
+              "source": "core/fetch.pi:448",
               "members": []
             },
             {
@@ -7944,7 +7958,7 @@
               "signature": "clientCert?: string",
               "doc": "<p>(pico) A client certificate chain (PEM) for servers that ask for one (#68: mutual TLS);\nneeds <code>clientKey</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:432",
+              "source": "core/fetch.pi:451",
               "members": []
             },
             {
@@ -7953,7 +7967,7 @@
               "signature": "clientKey?: string",
               "doc": "<p>(pico) The private key (PEM) of <code>clientCert</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:434",
+              "source": "core/fetch.pi:453",
               "members": []
             },
             {
@@ -7962,7 +7976,7 @@
               "signature": "signal?: AbortSignal",
               "doc": "<p>Cancels the request: once it's aborted, <code>fetch</code> rejects with the signal's <code>AbortError</code>\nand closes the connection (<code>AbortSignal.timeout(ms)</code> gives a deadline).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:437",
+              "source": "core/fetch.pi:456",
               "members": []
             },
             {
@@ -7971,7 +7985,7 @@
               "signature": "timeout?: int",
               "doc": "<p>(pico) Milliseconds for the whole fetch, redirects and body included; past it, <code>fetch</code>\nrejects with an <code>AbortError</code> whose <code>cause</code> says it timed out (#136).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:440",
+              "source": "core/fetch.pi:459",
               "members": []
             },
             {
@@ -7980,7 +7994,7 @@
               "signature": "connectTimeout?: int",
               "doc": "<p>(pico) Milliseconds for each connection to be made, TLS handshake included; past it,\n<code>fetch</code> rejects with an <code>AbortError</code> (#136).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:443",
+              "source": "core/fetch.pi:462",
               "members": []
             },
             {
@@ -7989,7 +8003,7 @@
               "signature": "maxBodyBytes?: int",
               "doc": "<p>(pico) The most bytes a response body may have: <code>fetch</code> rejects with a <code>TypeError</code> as\nsoon as the body passes it, or before reading it when its <code>content-length</code> does (#136).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:446",
+              "source": "core/fetch.pi:465",
               "members": []
             }
           ]
@@ -8005,7 +8019,7 @@
               "code": "const res = new Response(\"not here\", { status: 404 })\nprintln(`${res.status} ${res.statusText}`)   // 404 Not Found\nprintln(res.ok)                              // false\nprintln(await res.text())                    // not here"
             }
           ],
-          "source": "core/fetch.pi:612",
+          "source": "core/fetch.pi:631",
           "members": [
             {
               "name": "status",
@@ -8013,7 +8027,7 @@
               "signature": "public readonly status: int",
               "doc": "<p>The status code (<code>200</code>, <code>404</code>, …).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:614",
+              "source": "core/fetch.pi:633",
               "members": []
             },
             {
@@ -8022,7 +8036,7 @@
               "signature": "public readonly statusText: string",
               "doc": "<p>The reason phrase (<code>\"OK\"</code>, <code>\"Not Found\"</code>, …): the server's for a fetched response.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:616",
+              "source": "core/fetch.pi:635",
               "members": []
             },
             {
@@ -8031,7 +8045,7 @@
               "signature": "public url: string = \"\"",
               "doc": "<p>The URL it came from (after redirects); \"\" for one made here.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:618",
+              "source": "core/fetch.pi:637",
               "members": []
             },
             {
@@ -8040,7 +8054,7 @@
               "signature": "public redirected: bool = false",
               "doc": "<p>Whether <code>fetch</code> followed at least one redirect to get it.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:620",
+              "source": "core/fetch.pi:639",
               "members": []
             },
             {
@@ -8054,7 +8068,7 @@
                   "code": "const res = new Response(\"<h1>Hi</h1>\", { headers: { \"Content-Type\": \"text/html\" } })\nprintln(res.status)                        // 200\nprintln(res.headers.get(\"content-type\"))   // text/html\nprintln(await res.text())                  // <h1>Hi</h1>"
                 }
               ],
-              "source": "core/fetch.pi:634",
+              "source": "core/fetch.pi:653",
               "members": []
             },
             {
@@ -8068,7 +8082,7 @@
                   "code": "const res = new Response(\"hello\", { status: 201 })\nconst copy = res.clone()\nprintln(`${copy.status} ${await copy.text()}`)   // 201 hello\nprintln(await res.text())                         // hello"
                 }
               ],
-              "source": "core/fetch.pi:656",
+              "source": "core/fetch.pi:675",
               "members": []
             },
             {
@@ -8082,7 +8096,7 @@
                   "code": "println(new Response(\"fine\").ok)                       // true\nprintln(new Response(\"oops\", { status: 500 }).ok)      // false"
                 }
               ],
-              "source": "core/fetch.pi:675",
+              "source": "core/fetch.pi:694",
               "members": []
             },
             {
@@ -8096,7 +8110,7 @@
                   "code": "struct Point {\n  x: int\n  y: int\n}\n\nconst p: Point = { x: 1, y: 2 }\nconst res = Response.json(p, { status: 201 })\nprintln(res.headers.get(\"content-type\"))   // application/json\nprintln(await res.text())                  // {\"x\":1,\"y\":2}"
                 }
               ],
-              "source": "core/fetch.pi:693",
+              "source": "core/fetch.pi:712",
               "members": []
             },
             {
@@ -8110,7 +8124,7 @@
                   "code": "const res = Response.redirect(\"/login\", 303)\nprintln(res.status)                    // 303\nprintln(res.headers.get(\"location\"))   // /login"
                 }
               ],
-              "source": "core/fetch.pi:713",
+              "source": "core/fetch.pi:732",
               "members": []
             }
           ]
@@ -8126,7 +8140,7 @@
               "code": "const init: ResponseInit = { status: 201, headers: [[\"Location\", \"/items/7\"]] }\nconst res = new Response(\"created\", init)\nprintln(res.status)                   // 201\nprintln(res.statusText)               // Created\nprintln(res.headers.get(\"location\"))  // /items/7"
             }
           ],
-          "source": "core/fetch.pi:559",
+          "source": "core/fetch.pi:578",
           "members": [
             {
               "name": "status",
@@ -8134,7 +8148,7 @@
               "signature": "status?: int",
               "doc": "<p>The status code (200 by default; 101 or 200–599).</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:561",
+              "source": "core/fetch.pi:580",
               "members": []
             },
             {
@@ -8143,7 +8157,7 @@
               "signature": "statusText?: string",
               "doc": "<p>The reason phrase (by default the usual one for <code>status</code>, or \"\").</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:563",
+              "source": "core/fetch.pi:582",
               "members": []
             },
             {
@@ -8152,7 +8166,7 @@
               "signature": "headers?: HeadersInit",
               "doc": "<p>The header fields (copied): pairs, a map or <code>Headers</code>.</p>\n",
               "examples": [],
-              "source": "core/fetch.pi:565",
+              "source": "core/fetch.pi:584",
               "members": []
             }
           ]
@@ -8168,7 +8182,7 @@
               "code": "const seen = new Set<string>()\nseen.add(\"a\").add(\"b\").add(\"a\")\nprintln(seen.size)   // 2\nfor (const x of seen) {\n  println(x)\n}\n// a\n// b"
             }
           ],
-          "source": "core/map.pi:373",
+          "source": "core/map.pi:432",
           "members": [
             {
               "name": "constructor",
@@ -8181,7 +8195,7 @@
                   "code": "const s = new Set<int>()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:383",
+              "source": "core/map.pi:442",
               "members": []
             },
             {
@@ -8195,7 +8209,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2).add(2)\nprintln(s.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:393",
+              "source": "core/map.pi:452",
               "members": []
             },
             {
@@ -8209,7 +8223,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"red\")\nprintln(s.has(\"red\"))    // true\nprintln(s.has(\"blue\"))   // false"
                 }
               ],
-              "source": "core/map.pi:406",
+              "source": "core/map.pi:465",
               "members": []
             },
             {
@@ -8223,7 +8237,7 @@
                   "code": "const s = new Set<int>()\ns.add(3).add(1).add(3)\nprintln(s)   // Set { 3, 1 }"
                 }
               ],
-              "source": "core/map.pi:418",
+              "source": "core/map.pi:477",
               "members": []
             },
             {
@@ -8237,7 +8251,7 @@
                   "code": "const s = new Set<int>()\ns.add(1)\nprintln(s.delete(1))   // true\nprintln(s.delete(1))   // false"
                 }
               ],
-              "source": "core/map.pi:432",
+              "source": "core/map.pi:491",
               "members": []
             },
             {
@@ -8251,63 +8265,91 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\ns.clear()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:445",
+              "source": "core/map.pi:504",
               "members": []
             },
             {
               "name": "values",
               "kind": "method",
-              "signature": "public values(): T[]",
-              "doc": "<p>The values, in insertion order (a new array).</p>\n",
+              "signature": "public values(): Iterator<T>",
+              "doc": "<p>An iterator over the values, in insertion order. It's live, as in JavaScript: values added\nwhile it runs are visited, deleted ones are skipped.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const s = new Set<string>()\ns.add(\"x\").add(\"y\")\nprintln(s.values().join(\", \"))   // x, y"
+                  "code": "const s = new Set<string>()\ns.add(\"x\").add(\"y\")\nprintln(s.values().toArray().join(\", \"))   // x, y"
                 }
               ],
-              "source": "core/map.pi:457",
+              "source": "core/map.pi:517",
+              "members": []
+            },
+            {
+              "name": "keys",
+              "kind": "method",
+              "signature": "public keys(): Iterator<T>",
+              "doc": "<p>The same as <code>values()</code>, as in JavaScript (a set's keys are its values).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.keys().toArray().join(\", \"))   // 1, 2"
+                }
+              ],
+              "source": "core/map.pi:529",
+              "members": []
+            },
+            {
+              "name": "entries",
+              "kind": "method",
+              "signature": "public entries(): Iterator<[T, T]>",
+              "doc": "<p>An iterator over <code>[value, value]</code> pairs, in insertion order, as in JavaScript (the shape of\n<code>Map.entries()</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const s = new Set<string>()\ns.add(\"a\")\nfor (const [k, v] of s.entries()) println(`${k}=${v}`)   // a=a"
+                }
+              ],
+              "source": "core/map.pi:542",
               "members": []
             },
             {
               "name": "iterator",
               "kind": "method",
               "signature": "public iterator(): Iterator<T>",
-              "doc": "<p><code>for (const x of set)</code>: the values in insertion order.</p>\n",
+              "doc": "<p><code>for (const v of set)</code>: the values in insertion order (live, as <code>values()</code>).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const s = new Set<int>()\ns.add(10).add(20)\nconst it = s.iterator()\nprintln(it.next())   // 10\nprintln(it.next())   // 20\nprintln(it.next())   // null"
+                  "code": "const s = new Set<int>()\ns.add(3).add(1)\nfor (const v of s) println(v)\n// 3\n// 1"
                 }
               ],
-              "source": "core/map.pi:472",
+              "source": "core/map.pi:564",
               "members": []
             },
             {
               "name": "forEach",
               "kind": "method",
-              "signature": "public forEach<E extends Error>(f: (value: T) => void throws E): void throws E",
-              "doc": "<p>Calls <code>f</code> with each value, in insertion order.</p>\n",
+              "signature": "public forEach<E extends Error>( f: (value: T, key: T, set: Set<T>) => void throws E ): void throws E",
+              "doc": "<p>Calls <code>f(value, value, set)</code> for each value in insertion order (live: values added meanwhile\nare visited), as in JavaScript.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const s = new Set<string>()\ns.add(\"x\").add(\"y\")\ns.forEach((v) => println(v))\n// x\n// y"
+                  "code": "const s = new Set<string>()\ns.add(\"a\").add(\"b\")\ns.forEach((v) => println(v))\n// a\n// b"
                 }
               ],
-              "source": "core/map.pi:486",
+              "source": "core/map.pi:579",
               "members": []
             },
             {
               "name": "toString",
               "kind": "method",
               "signature": "public toString(): string",
-              "doc": "<p><code>Set { 1, 2 }</code>: the values' debug forms, in insertion order (#11).</p>\n",
+              "doc": "<p>The values in insertion order, as <code>Set { 1, 2 }</code> (<code>Set {}</code> when empty).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const s = new Set<string>()\ns.add(\"x\").add(\"y\")\nprintln(s.toString())   // Set { \"x\", \"y\" }"
+                  "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.toString())   // Set { 1, 2 }"
                 }
               ],
-              "source": "core/map.pi:500",
+              "source": "core/map.pi:595",
               "members": []
             }
           ]
@@ -9293,7 +9335,7 @@
               "code": "const url = new URL(\"https://example.com:8080/docs/index.html?v=2#intro\")\nprintln(url.hostname)   // example.com\nprintln(url.port)       // 8080\nprintln(url.pathname)   // /docs/index.html\nprintln(url.hash)       // #intro"
             }
           ],
-          "source": "core/url.pi:386",
+          "source": "core/url.pi:409",
           "members": [
             {
               "name": "username",
@@ -9301,7 +9343,7 @@
               "signature": "public username: string = \"\"",
               "doc": "<p>The user name (percent-encoded), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:389",
+              "source": "core/url.pi:412",
               "members": []
             },
             {
@@ -9310,7 +9352,7 @@
               "signature": "public password: string = \"\"",
               "doc": "<p>The password (percent-encoded), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:391",
+              "source": "core/url.pi:414",
               "members": []
             },
             {
@@ -9319,7 +9361,7 @@
               "signature": "public hostname: string = \"\"",
               "doc": "<p>The host, lowercased (an IPv6 address in brackets, <code>[::1]</code>), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:393",
+              "source": "core/url.pi:416",
               "members": []
             },
             {
@@ -9328,7 +9370,7 @@
               "signature": "public port: string = \"\"",
               "doc": "<p>The port as text, or \"\" when there's none or it's the scheme's default (<code>80</code> for <code>http:</code>).</p>\n",
               "examples": [],
-              "source": "core/url.pi:395",
+              "source": "core/url.pi:418",
               "members": []
             },
             {
@@ -9342,7 +9384,7 @@
                   "code": "const abs = new URL(\"https://example.com/a/b\")\nprintln(abs.href)   // https://example.com/a/b\nconst rel = new URL(\"../c?x=1\", \"https://example.com/a/b/\")\nprintln(rel.href)   // https://example.com/a/c?x=1\ntry {\n  const bad = new URL(\"not a url\")\n  println(bad.href)\n} catch (e: TypeError) {\n  println(e.message)   // Invalid URL: not a url\n}"
                 }
               ],
-              "source": "core/url.pi:420",
+              "source": "core/url.pi:443",
               "members": []
             },
             {
@@ -9356,7 +9398,7 @@
                   "code": "const good = URL.parse(\"http://localhost:3000/api\")\nprintln(good?.port)                  // 3000\nprintln(URL.parse(\"::nonsense::\"))   // null"
                 }
               ],
-              "source": "core/url.pi:438",
+              "source": "core/url.pi:461",
               "members": []
             },
             {
@@ -9370,7 +9412,7 @@
                   "code": "println(URL.canParse(\"https://example.com\"))      // true\nprintln(URL.canParse(\"/relative/path\"))           // false\nprintln(URL.canParse(\"/relative/path\", \"https://example.com\"))   // true"
                 }
               ],
-              "source": "core/url.pi:453",
+              "source": "core/url.pi:476",
               "members": []
             },
             {
@@ -9384,7 +9426,7 @@
                   "code": "const url = new URL(\"HTTPS://example.com\")\nprintln(url.protocol)   // https:"
                 }
               ],
-              "source": "core/url.pi:725",
+              "source": "core/url.pi:748",
               "members": []
             },
             {
@@ -9398,7 +9440,7 @@
                   "code": "println(new URL(\"http://example.com:8080/\").host)   // example.com:8080\nprintln(new URL(\"http://example.com:80/\").host)     // example.com"
                 }
               ],
-              "source": "core/url.pi:736",
+              "source": "core/url.pi:759",
               "members": []
             },
             {
@@ -9412,7 +9454,7 @@
                   "code": "const url = new URL(\"https://example.com/a/./b/../c\")\nprintln(url.pathname)   // /a/c"
                 }
               ],
-              "source": "core/url.pi:748",
+              "source": "core/url.pi:771",
               "members": []
             },
             {
@@ -9426,7 +9468,7 @@
                   "code": "println(new URL(\"https://example.com/find?q=pico\").search)   // ?q=pico\nprintln(new URL(\"https://example.com/find\").search.length)   // 0"
                 }
               ],
-              "source": "core/url.pi:759",
+              "source": "core/url.pi:782",
               "members": []
             },
             {
@@ -9440,7 +9482,7 @@
                   "code": "const url = new URL(\"https://example.com/guide#install\")\nprintln(url.hash)   // #install"
                 }
               ],
-              "source": "core/url.pi:771",
+              "source": "core/url.pi:794",
               "members": []
             },
             {
@@ -9454,7 +9496,7 @@
                   "code": "println(new URL(\"https://example.com:8443/x?y\").origin)   // https://example.com:8443\nprintln(new URL(\"mailto:ada@example.com\").origin)         // null"
                 }
               ],
-              "source": "core/url.pi:783",
+              "source": "core/url.pi:806",
               "members": []
             },
             {
@@ -9468,7 +9510,7 @@
                   "code": "const url = new URL(\"https://example.com/search?q=pico\")\nprintln(url.searchParams.get(\"q\"))   // pico\nurl.searchParams.append(\"page\", \"2\")\nprintln(url.href)   // https://example.com/search?q=pico&page=2"
                 }
               ],
-              "source": "core/url.pi:796",
+              "source": "core/url.pi:819",
               "members": []
             },
             {
@@ -9482,7 +9524,7 @@
                   "code": "const url = new URL(\"HTTP://User@Example.COM:80/a/../b?x#y\")\nprintln(url.href)   // http://User@example.com/b?x#y"
                 }
               ],
-              "source": "core/url.pi:815",
+              "source": "core/url.pi:838",
               "members": []
             },
             {
@@ -9496,7 +9538,7 @@
                   "code": "const url = new URL(\"https://example.com/a?x=1\")\nurl.pathname = \"/docs/read me\"\nprintln(url.href)   // https://example.com/docs/read%20me?x=1"
                 }
               ],
-              "source": "core/url.pi:849",
+              "source": "core/url.pi:872",
               "members": []
             },
             {
@@ -9510,7 +9552,7 @@
                   "code": "const url = new URL(\"https://example.com/find?q=old#top\")\nurl.search = \"q=new&page=2\"\nprintln(url.href)                    // https://example.com/find?q=new&page=2#top\nprintln(url.searchParams.get(\"page\"))   // 2"
                 }
               ],
-              "source": "core/url.pi:866",
+              "source": "core/url.pi:889",
               "members": []
             },
             {
@@ -9524,7 +9566,7 @@
                   "code": "const url = new URL(\"https://example.com/guide\")\nurl.hash = \"install\"\nprintln(url.href)   // https://example.com/guide#install"
                 }
               ],
-              "source": "core/url.pi:879",
+              "source": "core/url.pi:902",
               "members": []
             },
             {
@@ -9538,7 +9580,7 @@
                   "code": "const url = new URL(\"https://example.com/a\")\nurl.host = \"pico.dev:8443\"\nprintln(url.href)   // https://pico.dev:8443/a"
                 }
               ],
-              "source": "core/url.pi:893",
+              "source": "core/url.pi:916",
               "members": []
             },
             {
@@ -9552,7 +9594,7 @@
                   "code": "const url = new URL(\"http://example.com:443/\")\nurl.protocol = \"https\"\nprintln(url.href)   // https://example.com/"
                 }
               ],
-              "source": "core/url.pi:914",
+              "source": "core/url.pi:937",
               "members": []
             },
             {
@@ -9566,7 +9608,7 @@
                   "code": "const url = new URL(\"https://example.com/path\")\nprintln(url.toString())   // https://example.com/path\nprintln(`link: ${url}`)   // link: https://example.com/path"
                 }
               ],
-              "source": "core/url.pi:961",
+              "source": "core/url.pi:984",
               "members": []
             },
             {
@@ -9580,7 +9622,7 @@
                   "code": "const url = new URL(\"https://example.com/a\")\nprintln(url.toJSON())   // https://example.com/a"
                 }
               ],
-              "source": "core/url.pi:972",
+              "source": "core/url.pi:995",
               "members": []
             }
           ]
@@ -9727,21 +9769,35 @@
             {
               "name": "keys",
               "kind": "method",
-              "signature": "public keys(): string[]",
+              "signature": "public keys(): Iterator<string>",
               "doc": "<p>Every pair's name, in order (repeats included).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nprintln(params.keys().join(\" \"))   // a b a"
+                  "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nprintln(params.keys().toArray().join(\" \"))   // a b a"
                 }
               ],
               "source": "core/url.pi:312",
               "members": []
             },
             {
+              "name": "values",
+              "kind": "method",
+              "signature": "public values(): Iterator<string>",
+              "doc": "<p>Every pair's value, in order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nprintln(params.values().toArray().join(\" \"))   // 1 2 3"
+                }
+              ],
+              "source": "core/url.pi:323",
+              "members": []
+            },
+            {
               "name": "entries",
               "kind": "method",
-              "signature": "public entries(): [string, string][]",
+              "signature": "public entries(): Iterator<[string, string]>",
               "doc": "<p>The pairs, in order (a copy).</p>\n",
               "examples": [
                 {
@@ -9749,7 +9805,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2\")\nfor (const [name, value] of params.entries()) {\n  println(`${name} -> ${value}`)\n}\n// a -> 1\n// b -> 2"
                 }
               ],
-              "source": "core/url.pi:331",
+              "source": "core/url.pi:350",
               "members": []
             },
             {
@@ -9763,7 +9819,7 @@
                   "code": "const params = new URLSearchParams(\"x=10&y=20\")\nfor (const [name, value] of params) {\n  println(`${name}=${value}`)\n}\n// x=10\n// y=20"
                 }
               ],
-              "source": "core/url.pi:350",
+              "source": "core/url.pi:373",
               "members": []
             },
             {
@@ -9777,7 +9833,7 @@
                   "code": "const params = new URLSearchParams()\nparams.append(\"q\", \"hello world\")\nparams.append(\"lang\", \"en&de\")\nprintln(params.toString())   // q=hello+world&lang=en%26de"
                 }
               ],
-              "source": "core/url.pi:363",
+              "source": "core/url.pi:386",
               "members": []
             }
           ]
@@ -11631,7 +11687,7 @@
               "code": "import { serve } from \"std/http\"\n\nasync function handle(req: Request): Promise<Response> throws Error {\n  new Response(`you asked for ${new URL(req.url).pathname}`)\n}\n\nconst server = await serve({ port: 0 }, handle)\nconst res = await fetch(`http://127.0.0.1:${server.addr.port}/hello`)\nprintln(res.status)         // 200\nprintln(await res.text())   // you asked for /hello\nawait server.shutdown()"
             }
           ],
-          "source": "core/fetch.pi:1545",
+          "source": "core/fetch.pi:1564",
           "members": []
         },
         {

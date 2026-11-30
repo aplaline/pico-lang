@@ -158,7 +158,11 @@ class Headers implements Iterable<[string, string]> {
   /// // x-a: 1
   /// // x-b: 2
   /// ```
-  public entries(): [string, string][] {
+  public entries(): Iterator<[string, string]> {
+    __Array_iterator(this.__entries())
+  }
+
+  __entries(): [string, string][] {
     const names: string[] = []
     for (const [k, _v] of this.list) {
       if (!names.includes(k)) {
@@ -187,14 +191,29 @@ class Headers implements Iterable<[string, string]> {
   /// @example
   /// ```ts
   /// const headers = new Headers([["Host", "localhost"], ["Accept", "*/*"]])
-  /// println(headers.keys().join(", "))   // accept, host
+  /// println(headers.keys().toArray().join(", "))   // accept, host
   /// ```
-  public keys(): string[] {
+  public keys(): Iterator<string> {
     const out: string[] = []
-    for (const [k, _v] of this.entries()) {
+    for (const [k, _v] of this.__entries()) {
       out.push(k)
     }
-    return out
+    __Array_iterator(out)
+  }
+
+  /// The field values, in the order of `keys()` (values of a name joined, except `set-cookie`).
+  ///
+  /// @example
+  /// ```ts
+  /// const headers = new Headers([["X-B", "2"], ["X-A", "1"]])
+  /// println(headers.values().toArray().join(", "))   // 1, 2
+  /// ```
+  public values(): Iterator<string> {
+    const out: string[] = []
+    for (const [_k, v] of this.__entries()) {
+      out.push(v)
+    }
+    __Array_iterator(out)
   }
 
   /// `for (const [name, value] of headers)`.
@@ -209,7 +228,7 @@ class Headers implements Iterable<[string, string]> {
   /// // content-type=text/plain
   /// ```
   public iterator(): Iterator<[string, string]> {
-    __Array_iterator(this.entries())
+    __Array_iterator(this.__entries())
   }
 
   /// The fields in the order they were added (as sent).
@@ -1986,10 +2005,10 @@ class FormData implements Iterable<[string, FormDataEntryValue]> {
   /// const form = new FormData()
   /// form.append("a", "1")
   /// form.append("b", "2")
-  /// println(form.keys().join(","))   // a,b
+  /// println(form.keys().toArray().join(","))   // a,b
   /// ```
-  public keys(): string[] {
-    return this.__list.map((e: [string, FormDataEntryValue]) => e[0])
+  public keys(): Iterator<string> {
+    __Array_iterator(this.__list.map((e: [string, FormDataEntryValue]) => e[0]))
   }
 
   /// The fields' values, in order.
@@ -1998,10 +2017,10 @@ class FormData implements Iterable<[string, FormDataEntryValue]> {
   /// ```ts
   /// const form = new FormData()
   /// form.append("a", "1")
-  /// println(form.values().length)   // 1
+  /// println(form.values().toArray().length)   // 1
   /// ```
-  public values(): FormDataEntryValue[] {
-    return this.__list.map((e: [string, FormDataEntryValue]) => e[1])
+  public values(): Iterator<FormDataEntryValue> {
+    __Array_iterator(this.__list.map((e: [string, FormDataEntryValue]) => e[1]))
   }
 
   /// The fields as name/value pairs, in order.
@@ -2010,10 +2029,10 @@ class FormData implements Iterable<[string, FormDataEntryValue]> {
   /// ```ts
   /// const form = new FormData()
   /// form.append("a", "1")
-  /// println(form.entries().length)   // 1
+  /// println(form.entries().toArray().length)   // 1
   /// ```
-  public entries(): [string, FormDataEntryValue][] {
-    return this.__list.slice(0)
+  public entries(): Iterator<[string, FormDataEntryValue]> {
+    __Array_iterator(this.__list.slice(0))
   }
 
   /// The fields, for `for (const [name, value] of form)`.
@@ -2025,7 +2044,7 @@ class FormData implements Iterable<[string, FormDataEntryValue]> {
   /// for (const [name, value] of form) println(name)   // a
   /// ```
   public iterator(): Iterator<[string, FormDataEntryValue]> {
-    __Array_iterator(this.entries())
+    this.entries()
   }
 }
 

@@ -1266,7 +1266,7 @@ export class MultiMap<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   /// m.add("b", 1).add("a", 2).add("b", 3)
   /// println(m.keys().join(", "))   // b, a
   /// ```
-  public keys(): K[] { this.map.keys() }
+  public keys(): K[] { this.map.keys().toArray() }
   /// Every `[key, value]` pair, key by key.
   ///
   /// @example

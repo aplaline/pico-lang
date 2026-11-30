@@ -35,6 +35,15 @@ end?)`, `flat()` (one level, on a `T[][]`), `flatMap(f)`, `keys()`, `values()` a
 f?)`, `Array.of(...items)` and `Array.isArray(x)` are statics of the global `Array` (`isArray`
 goes by the value's static type, and for a union or nullable by what it holds; it's false for an
 `unknown`).
+
+`Map` and `Set` iterate as JavaScript's do (decision 395, #362): `keys()`, `values()` and
+`entries()` (and `for-of`) return **live iterators** in insertion order, so entries added while
+one runs are visited and deleted ones are skipped, also after the map compacts itself or is
+cleared. `Set.keys()` is `values()`, `Set.entries()` gives `[v, v]` pairs, and `forEach` passes
+`(value, key, map)` (`(value, value, set)` for a set). For an array, `Array.from(m.keys())`. The
+iterator protocol's `null` for "done" (§5.7) stops `values()` at a `null` value of a nullable
+value type: use `entries()` or `forEach` then. `Headers`, `URLSearchParams` and `FormData` return
+iterators from `keys()`, `values()` and `entries()` too (snapshots, taken when called).
 `DataView` (§13.5) and `Promise.withResolvers<T, E>()` (ES2024: a pending `promise` with `resolve(value)`
 and `reject(error)` methods) are globals too, and `string.fromUtf8(bytes)` and `string.fromCBytes(bytes)`
 make text of bytes without throwing (decision 345).

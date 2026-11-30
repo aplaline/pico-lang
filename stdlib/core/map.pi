@@ -5,9 +5,13 @@ class __MapEntry<K, V> {
   public key: K
   public value: V
   public live: bool = true
-  constructor(key: K, value: V) {
+  /// Its place in insertion order (a map's entries are sorted by it): what a live iterator
+  /// finds its way back with after a rehash moves the entries (#362).
+  public seq: int
+  constructor(key: K, value: V, seq: int) {
     this.key = key
     this.value = value
+    this.seq = seq
   }
 }
 
@@ -33,6 +37,11 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   /// Per bucket: indices into `items`.
   buckets: int[][] = []
   count: int = 0
+  /// The next entry's `seq`.
+  nextSeq: int = 0
+  /// Bumped when `items` is replaced (a rehash, `clear`): live iterators then look their place
+  /// up again.
+  epoch: int = 0
 
   /// An empty map (`new Map<string, int>()`).
   ///
@@ -85,6 +94,7 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
       }
     }
     this.items = kept
+    this.epoch += 1
     const buckets: int[][] = []
     let k = 0
     while (k < n) {
@@ -168,7 +178,8 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
         if (this.buckets.length < 8) 8 else if (grow) this.buckets.length * 2 else this.buckets.length
       )
     }
-    this.items.push(new __MapEntry(key, value))
+    this.items.push(new __MapEntry(key, value, this.nextSeq))
+    this.nextSeq += 1
     this.buckets[this.bucket(key)].push(this.items.length - 1)
     this.count += 1
     if (__reactivity_on()) __triggerObject(this)
@@ -220,51 +231,55 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   /// println(m.size)   // 0
   /// ```
   public clear(): void {
+    for (const e of this.items) e.live = false
     this.items = []
     this.buckets = []
     this.count = 0
+    this.epoch += 1
     if (__reactivity_on()) __triggerObject(this)
   }
 
-  /// The keys, in insertion order (a new array).
+  /// An iterator over the keys, in insertion order. It's live, as in JavaScript: keys added
+  /// while it runs are visited, deleted ones are skipped.
   ///
   /// @example
   /// ```ts
   /// const m = new Map<string, int>()
   /// m.set("b", 2).set("a", 1)
-  /// println(m.keys().join(", "))   // b, a
+  /// println(m.keys().toArray().join(", "))   // b, a
+  /// for (const k of m.keys()) println(k)
+  /// // b
+  /// // a
   /// ```
-  public keys(): K[] {
+  public keys(): Iterator<K> {
     if (__reactivity_on()) __trackObject(this)
-    const out: K[] = []
-    for (const e of this.items) {
-      if (e.live) {
-        out.push(e.key)
-      }
-    }
-    return out
+    const step = this.__cursor()
+    new Iterator<K>(() => {
+      const e = step()
+      if (e == null) null else e.key
+    })
   }
 
-  /// The values, in insertion order (a new array).
+  /// An iterator over the values, in insertion order (live, as `keys()`). For a nullable value
+  /// type it stops at the first `null` value (spec §5.7): use `forEach` or `entries()` then.
   ///
   /// @example
   /// ```ts
   /// const m = new Map<string, int>()
   /// m.set("b", 2).set("a", 1)
-  /// println(m.values().join(", "))   // 2, 1
+  /// println(m.values().toArray().join(", "))   // 2, 1
   /// ```
-  public values(): V[] {
+  public values(): Iterator<V> {
     if (__reactivity_on()) __trackObject(this)
-    const out: V[] = []
-    for (const e of this.items) {
-      if (e.live) {
-        out.push(e.value)
-      }
-    }
-    return out
+    const step = this.__cursor()
+    new Iterator<V>(() => {
+      const e = step()
+      if (e == null) null else e.value
+    })
   }
 
-  /// The entries as `[key, value]` pairs, in insertion order (a new array).
+  /// An iterator over the entries as `[key, value]` pairs, in insertion order (live, as
+  /// `keys()`).
   ///
   /// @example
   /// ```ts
@@ -276,33 +291,73 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   /// // a=1
   /// // b=2
   /// ```
-  public entries(): [K, V][] {
+  public entries(): Iterator<[K, V]> {
     if (__reactivity_on()) __trackObject(this)
-    const out: [K, V][] = []
-    for (const e of this.items) {
-      if (e.live) {
-        out.push([e.key, e.value])
+    const step = this.__cursor()
+    new Iterator<[K, V]>(() => {
+      const e = step()
+      if (e == null) {
+        return null
       }
-    }
-    return out
+      const pair: [K, V] = [e.key, e.value]
+      return pair
+    })
   }
 
-  /// `for (const [k, v] of map)`: the entries in insertion order.
+  /// A live walk over the entries in insertion order: each call gives the next live one, or
+  /// `null` at the end (and from then on). After a rehash or `clear` it finds its place again by
+  /// `seq`, so entries added meanwhile are visited and deleted ones skipped, as JavaScript's map
+  /// iterators do (#362).
+  __cursor(): () => __MapEntry<K, V>? {
+    const map = this
+    let i = 0
+    let epoch = this.epoch
+    let last = -1
+    let done = false
+    return () => {
+      if (done) {
+        return null
+      }
+      if (map.epoch != epoch) {
+        epoch = map.epoch
+        // (The first entry after the last one given: `items` is sorted by `seq`.)
+        let lo = 0
+        let hi = map.items.length
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1
+          if (map.items[mid].seq <= last) {
+            lo = mid + 1
+          } else {
+            hi = mid
+          }
+        }
+        i = lo
+      }
+      while (i < map.items.length) {
+        const e = map.items[i]
+        i += 1
+        if (e.live) {
+          last = e.seq
+          return e
+        }
+      }
+      done = true
+      return null
+    }
+  }
+
+  /// `for (const [k, v] of map)`: the entries in insertion order (live, as `entries()`).
   ///
   /// @example
   /// ```ts
   /// const m = new Map<string, int>()
-  /// m.set("a", 1).set("b", 2)
-  /// const it = m.iterator()
-  /// const first = it.next()
-  /// if (first != null) {
-  ///   const [k, v] = first
-  ///   println(`${k}=${v}`)   // a=1
-  /// }
+  /// m.set("x", 1).set("y", 2)
+  /// for (const [k, v] of m) println(`${k}: ${v}`)
+  /// // x: 1
+  /// // y: 2
   /// ```
   public iterator(): Iterator<[K, V]> {
-    if (__reactivity_on()) __trackObject(this)
-    __Array_iterator(this.entries())
+    this.entries()
   }
 
   /// Calls `f` with each value and its key, in insertion order.
@@ -315,11 +370,15 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   /// // a -> 1
   /// // b -> 2
   /// ```
-  public forEach<E extends Error>(f: (value: V, key: K) => void throws E): void throws E {
-    for (const e of this.items) {
-      if (e.live) {
-        f(e.value, e.key)
-      }
+  public forEach<E extends Error>(
+    f: (value: V, key: K, map: Map<K, V>) => void throws E,
+  ): void throws E {
+    // (Live, as in JavaScript: entries added meanwhile are visited, deleted ones skipped.)
+    const step = this.__cursor()
+    let e = step()
+    while (e != null) {
+      f(e.value, e.key, this)
+      e = step()
     }
   }
 
@@ -446,59 +505,95 @@ class Set<T extends Hashable<T>> implements Iterable<T> {
     this.map.clear()
   }
 
-  /// The values, in insertion order (a new array).
+  /// An iterator over the values, in insertion order. It's live, as in JavaScript: values added
+  /// while it runs are visited, deleted ones are skipped.
   ///
   /// @example
   /// ```ts
   /// const s = new Set<string>()
   /// s.add("x").add("y")
-  /// println(s.values().join(", "))   // x, y
+  /// println(s.values().toArray().join(", "))   // x, y
   /// ```
-  public values(): T[] {
+  public values(): Iterator<T> {
     this.map.keys()
   }
 
-  /// `for (const x of set)`: the values in insertion order.
+  /// The same as `values()`, as in JavaScript (a set's keys are its values).
   ///
   /// @example
   /// ```ts
   /// const s = new Set<int>()
-  /// s.add(10).add(20)
-  /// const it = s.iterator()
-  /// println(it.next())   // 10
-  /// println(it.next())   // 20
-  /// println(it.next())   // null
+  /// s.add(1).add(2)
+  /// println(s.keys().toArray().join(", "))   // 1, 2
   /// ```
-  public iterator(): Iterator<T> {
-    __Array_iterator(this.map.keys())
+  public keys(): Iterator<T> {
+    this.map.keys()
   }
 
-  /// Calls `f` with each value, in insertion order.
+  /// An iterator over `[value, value]` pairs, in insertion order, as in JavaScript (the shape of
+  /// `Map.entries()`).
   ///
   /// @example
   /// ```ts
   /// const s = new Set<string>()
-  /// s.add("x").add("y")
-  /// s.forEach((v) => println(v))
-  /// // x
-  /// // y
+  /// s.add("a")
+  /// for (const [k, v] of s.entries()) println(`${k}=${v}`)   // a=a
   /// ```
-  public forEach<E extends Error>(f: (value: T) => void throws E): void throws E {
+  public entries(): Iterator<[T, T]> {
+    const keys = this.map.keys()
+    new Iterator<[T, T]>(() => {
+      const v = keys.next()
+      if (v == null) {
+        return null
+      }
+      const pair: [T, T] = [v, v]
+      return pair
+    })
+  }
+
+  /// `for (const v of set)`: the values in insertion order (live, as `values()`).
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new Set<int>()
+  /// s.add(3).add(1)
+  /// for (const v of s) println(v)
+  /// // 3
+  /// // 1
+  /// ```
+  public iterator(): Iterator<T> {
+    this.map.keys()
+  }
+
+  /// Calls `f(value, value, set)` for each value in insertion order (live: values added meanwhile
+  /// are visited), as in JavaScript.
+  ///
+  /// @example
+  /// ```ts
+  /// const s = new Set<string>()
+  /// s.add("a").add("b")
+  /// s.forEach((v) => println(v))
+  /// // a
+  /// // b
+  /// ```
+  public forEach<E extends Error>(
+    f: (value: T, key: T, set: Set<T>) => void throws E
+  ): void throws E {
     for (const v of this.map.keys()) {
-      f(v)
+      f(v, v, this)
     }
   }
 
-  /// `Set { 1, 2 }`: the values' debug forms, in insertion order (#11).
+  /// The values in insertion order, as `Set { 1, 2 }` (`Set {}` when empty).
   ///
   /// @example
   /// ```ts
-  /// const s = new Set<string>()
-  /// s.add("x").add("y")
-  /// println(s.toString())   // Set { "x", "y" }
+  /// const s = new Set<int>()
+  /// s.add(1).add(2)
+  /// println(s.toString())   // Set { 1, 2 }
   /// ```
   public toString(): string {
-    const vs = this.map.keys()
+    const vs = this.map.keys().toArray()
     if (vs.length == 0) return "Set {}"
     let out = "Set { "
     for (let i = 0; i < vs.length; i++) {
