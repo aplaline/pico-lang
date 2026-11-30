@@ -1,5 +1,6 @@
-// An arrow may leave out only trailing `void` parameters (#88, decision 323).
+// An arrow may leave out parameters the expected type has (#361, decision 394), as in
+// TypeScript, but it can't take more than it's given.
 // error: E0308
-// at: 5:14
+// at: 6:14
 function call(f: (x: int) => int): int { f(1) }
-println(call(() => 2))
+println(call((x: int, y: int) => x + y))

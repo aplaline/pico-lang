@@ -64,6 +64,7 @@ pub fn lower(
         cur_subst: Vec::new(),
         fn_values: Vec::new(),
         bound_values: Vec::new(),
+        padded_values: Vec::new(),
         cur_mir: FnId(0),
         gen_frames: HashMap::new(),
         skip_files: program.workers.iter().copied().collect(),
@@ -1227,6 +1228,10 @@ struct Cx<'a> {
     /// receiver's type, the adapter's placeholder id). The adapter's environment holds the
     /// receiver.
     bound_values: Vec<(FnId, Option<u32>, Ty, FnId)>,
+    /// Function values taking fewer parameters than their expected type (#361): (the value's
+    /// type, the expected type, the adapter's placeholder id). The adapter's environment holds
+    /// the value; it calls it with the leading arguments and ignores the rest.
+    padded_values: Vec<(Ty, Ty, FnId)>,
     /// The program's file (the entry module).
     file_id: pico_diag::FileId,
     /// Every file, for panic locations in modules and the core library (#3).
@@ -1963,9 +1968,91 @@ impl Cx<'_> {
         a
     }
 
+    /// The adapter giving a function value of type `from` the expected type `to`, which takes
+    /// more parameters (#361).
+    fn padded_value(&mut self, from: &Ty, to: &Ty) -> FnId {
+        if let Some((.., a)) = self
+            .padded_values
+            .iter()
+            .find(|(f, t, _)| f == from && t == to)
+        {
+            return *a;
+        }
+        let a = FnId(u32::MAX - self.padded_values.len() as u32 - 2_000_000);
+        self.padded_values.push((from.clone(), to.clone(), a));
+        a
+    }
+
     /// Appends the function-value adapters and patches references to them.
     fn build_fn_values(&mut self, fns: &mut Vec<mir::Function>) {
         let mut map = HashMap::new();
+        for (from, to, placeholder) in self.padded_values.clone() {
+            let real = FnId(fns.len() as u32);
+            map.insert(placeholder, real);
+            let (Ty::Fn(fps, _, _), Ty::Fn(tps, tr, _)) = (&from, &to) else {
+                unreachable!("padded values are functions")
+            };
+            let mut locals = vec![LocalDecl {
+                ty: Ty::Ref(Box::new(Ty::Tuple(vec![from.clone()]))),
+                name: Some("env".into()),
+            }];
+            for t in tps.iter() {
+                locals.push(LocalDecl {
+                    ty: t.clone(),
+                    name: None,
+                });
+            }
+            let params: Vec<Local> = (0..=tps.len() as u32).map(Local).collect();
+            locals.push(LocalDecl {
+                ty: from.clone(),
+                name: Some("f".into()),
+            });
+            let inner = Local(locals.len() as u32 - 1);
+            let ret = (**tr).clone();
+            let result = has_value(&ret).then(|| {
+                locals.push(LocalDecl {
+                    ty: ret.clone(),
+                    name: None,
+                });
+                Local(locals.len() as u32 - 1)
+            });
+            let mut args = vec![Operand::Copy(Place::local(inner))];
+            args.extend(
+                params[1..=fps.len()]
+                    .iter()
+                    .map(|l| Operand::Copy(Place::local(*l))),
+            );
+            fns.push(mir::Function {
+                name: "<padded>".into(),
+                library: true,
+                track_caller: false,
+                params,
+                ret,
+                locals,
+                blocks: vec![
+                    mir::BasicBlock {
+                        term_loc: Default::default(),
+                        stmts: vec![mir::Statement {
+                            place: Place::local(inner),
+                            rvalue: Rvalue::Use(Operand::Copy(Place::deref(Local(0)).field(0))),
+                            loc: Loc::default(),
+                        }],
+                        term: Terminator::Call {
+                            callee: Callee::Indirect,
+                            args,
+                            dest: result.map(Place::local),
+                            next: BlockId(1),
+                            loc: Loc::default(),
+                        },
+                    },
+                    mir::BasicBlock {
+                        term_loc: Default::default(),
+                        stmts: Vec::new(),
+                        term: Terminator::Return(result.map(|r| Operand::Copy(Place::local(r)))),
+                    },
+                ],
+            });
+        }
         for (m, slot, recv, placeholder) in self.bound_values.clone() {
             let real = FnId(fns.len() as u32);
             map.insert(placeholder, real);
@@ -4327,6 +4414,14 @@ impl FnBuilder<'_, '_> {
         };
         if class_ref(from) && class_ref(to) {
             return v;
+        }
+        // A function taking fewer parameters than expected (#361): an adapter that ignores the
+        // rest. (Its result: the same reference when it's an upcast.)
+        if let (Ty::Fn(p1, ..), Ty::Fn(p2, ..)) = (from, to)
+            && p1.len() < p2.len()
+        {
+            let a = self.cx.padded_value(from, to);
+            return self.rvalue_to_temp(Rvalue::Closure(a, vec![v]), to.clone(), span);
         }
         // A function returning a subclass reference is the same function value.
         if let (Ty::Fn(p1, r1, _), Ty::Fn(p2, r2, _)) = (from, to)

@@ -69,7 +69,8 @@ class Command {
 ```
 The overloads of a method share its visibility and `readonly`. A closure with untyped
 parameters (`(v) => v.length`) has no type before an overload is chosen: it fits a function
-type that takes as many parameters, and then gets that overload's parameter types.
+type that takes as many parameters or more (§5.6), and then gets that overload's parameter types.
+An overload taking exactly as many parameters as the closure wins over one taking more (#361).
 
 Overloads work across inheritance (decision 337). A subclass's method with other parameter
 types than the inherited ones is one more overload: `Sub.f(string)` doesn't hide `Base.f(int)`.
@@ -132,8 +133,12 @@ type Mapper<T, U, E extends Error = never> = (x: T) => U throws E   // see §7
 A function value fits where a function type with the same parameter types is expected if it
 throws less (§7) and returns the same type or, for object references, a subclass (or a class
 instance with other type arguments, such as `Promise<T, never>` for `Promise<T, Error>`).
-An arrow function may leave out trailing parameters of type `void` that the expected type has
-(`delay(10).then(() => "done")` for a `(value: void) => U`, as in TypeScript; decision 323).
+A function value taking **fewer parameters** than the expected type fits too, as in TypeScript,
+and ignores the rest (decision 394, #361): `xs.map((x) => x * 2)` and `xs.map(double)` where the
+callback type is `(x: T, i: int, xs: T[]) => U`, and `delay(10).then(() => "done")` for a
+`(value: void) => U` (decision 323). The parameters it does take must have the expected types.
+(A closure simply takes the others and ignores them; any other function value is wrapped in an
+adapter that does.)
 A field or struct field holding a function is called like a method, `button.onClick(x)` (or
 `(button.onClick)(x)`); a method of the same name wins, and a nullable one (`((x: int) => void)?`)
 needs a check first (#331).
