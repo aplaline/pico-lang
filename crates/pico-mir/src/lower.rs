@@ -7842,8 +7842,9 @@ impl FnBuilder<'_, '_> {
             // `Map<string, V>`: an object in insertion order.
             t if let Some((kt, vt)) = self.cx.program.map_args(t) => {
                 let (kt, vt) = (kt.clone(), vt.clone());
-                let keys_f = self.map_method(t, "keys");
-                let values_f = self.map_method(t, "values");
+                // (Arrays: `keys()`/`values()` are iterators, #362.)
+                let keys_f = self.map_method(t, "__keysArray");
+                let values_f = self.map_method(t, "__valuesArray");
                 let (ka, va) = (
                     Ty::Array(Box::new(kt.clone())),
                     Ty::Array(Box::new(vt.clone())),

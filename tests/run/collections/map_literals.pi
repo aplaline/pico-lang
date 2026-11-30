@@ -27,7 +27,7 @@ println(line)
 
 // Shorthand and computed keys.
 const ages: Map<string, string> = { name, ["x" + "y"]: "z" }
-println(`${ages.get("xy")!} ${ages.keys()[1]}`)
+println(`${ages.get("xy")!} ${Array.from(ages.keys())[1]}`)
 
 // Any key type with computed keys; spreads copy entries in order, later keys replace values in
 // place.
@@ -86,7 +86,7 @@ function next(): string {
   `k${i}`
 }
 const ordered: Map<string, string> = { [next()]: "x", [next()]: "y", [next()]: "z" }
-println(ordered.entries().map((e) => `${e[0]}=${e[1]}`).join(" "))
+println(Array.from(ordered.entries()).map((e) => `${e[0]}=${e[1]}`).join(" "))
 
 // Inside a block, `{ [a, b] = … }` is still a block.
 let a = "second"
@@ -98,7 +98,7 @@ println(`${a} ${b}`)
 
 // A generic function's type arguments from a map literal argument.
 function firstValue<K extends Hashable<K>, V>(m: Map<K, V>): V? {
-  m.values()[0]
+  Array.from(m.values())[0]
 }
 function valueOf<V>(m: Map<string, V>, k: string): V? {
   m.get(k)

@@ -31,7 +31,7 @@ const m = new Map<string, int>()
 m.set("a", 1).set("b", 2).set("a", 3)
 const copy = new Map(m)
 copy.set("c", 4)
-println(`${m.size} ${m.get("a") ?? 0} ${m.keys().join(",")} ${m.size} ${copy.size}`)
+println(`${m.size} ${m.get("a") ?? 0} ${Array.from(m.keys()).join(",")} ${m.size} ${copy.size}`)
 
 const cs: char[] = ['7', 'x', 'Q', '_', '\t', 'é']
 println(`${cs[0].isDigit()} ${cs[1].isDigit()} ${cs[2].isAlpha()} ${cs[3].isAlphanumeric()} ${cs[4].isWhitespace()} ${cs[5].isAlpha()}`)
