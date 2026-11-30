@@ -466,8 +466,9 @@ impl Interp<'_, '_> {
             // std/js: only in the browser.
             return Value::Int(-3);
         }
-        if op == 138 {
-            // The browser's event loop hands waits to its host (wasm32-browser only).
+        if op == 138 || op == 148 {
+            // The browser's event loop hands waits to its host, and its blocking ones (a
+            // top-level `await`, #352) too (wasm32-browser only).
             return Value::Int(0);
         }
         if op == 133 {

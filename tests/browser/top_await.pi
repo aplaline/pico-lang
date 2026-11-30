@@ -1,0 +1,19 @@
+// A top-level `await` in the browser hands control back to it (#352): JavaScript keeps
+// running while the program waits (top_await.mjs counts its interval's ticks meanwhile).
+import { js, JsValue } from "std/js"
+
+println("before")
+await new Promise<void>((resolve, reject) => setTimeout(() => resolve(), 30))
+println("after the timer")
+
+// A promise that JavaScript code settles, later.
+let settle: (() => void)? = null
+const fromJs = new Promise<void>((resolve, reject) => {
+  settle = () => resolve()
+})
+js.global.set("picoSettle", JsValue.fn((args: JsValue) => {
+  const f = settle
+  if (f != null) f()
+}))
+await fromJs
+println("settled by JavaScript")

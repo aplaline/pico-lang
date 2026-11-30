@@ -783,7 +783,7 @@
               "code": "class Session implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"session closed\")\n  }\n}\n\nasync function run(): Promise<void> {\n  await using s = new Session()\n  println(\"working\")   // working\n}                      // session closed\n\nawait run()"
             }
           ],
-          "source": "core/promise.pi:815",
+          "source": "core/promise.pi:816",
           "members": [
             {
               "name": "disposeAsync",
@@ -796,7 +796,7 @@
                   "code": "class Upload implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"upload finished\")\n  }\n}\n\nconst u = new Upload()\nawait u.disposeAsync()   // upload finished"
                 }
               ],
-              "source": "core/promise.pi:829",
+              "source": "core/promise.pi:830",
               "members": []
             }
           ]
@@ -812,7 +812,7 @@
               "code": "async function* count(n: int): AsyncIterator<int> {\n  for (let i = 1; i <= n; i++) yield i\n}\n\nasync function sum(xs: AsyncIterable<int>): Promise<int> {\n  let n = 0\n  for await (const x of xs) n += x\n  n\n}\nprintln(await sum(count(3)))   // 6"
             }
           ],
-          "source": "core/promise.pi:562",
+          "source": "core/promise.pi:563",
           "members": [
             {
               "name": "asyncIterator",
@@ -825,7 +825,7 @@
                   "code": "async function* two(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst xs: AsyncIterable<string> = two()\nprintln(await xs.asyncIterator().next())   // a"
                 }
               ],
-              "source": "core/promise.pi:575",
+              "source": "core/promise.pi:576",
               "members": []
             }
           ]
@@ -841,7 +841,7 @@
               "code": "async function* countdown(n: int): AsyncIterator<int> {\n  for (let i = n; i > 0; i--) {\n    yield i\n  }\n}\n\nfor await (const i of countdown(3)) {\n  println(i)   // 3, 2, 1\n}"
             }
           ],
-          "source": "core/promise.pi:595",
+          "source": "core/promise.pi:596",
           "members": [
             {
               "name": "constructor",
@@ -854,7 +854,7 @@
                   "code": "// `async function*` makes the iterators that produce values; this one is empty.\nconst it = new AsyncIterator<int>()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:615",
+              "source": "core/promise.pi:616",
               "members": []
             },
             {
@@ -868,7 +868,7 @@
                   "code": "async function* letters(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst it = letters()\nprintln(await it.next())   // a\nprintln(await it.next())   // b\nprintln(await it.next())   // null"
                 }
               ],
-              "source": "core/promise.pi:647",
+              "source": "core/promise.pi:648",
               "members": []
             },
             {
@@ -882,7 +882,7 @@
                   "code": "async function* one(): AsyncIterator<int> {\n  yield 1\n}\n\nconst it = one()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:671",
+              "source": "core/promise.pi:672",
               "members": []
             }
           ]
@@ -11434,7 +11434,7 @@
               "code": "let n = 0\nconst id: int = setInterval(() => {\n  n += 1\n}, 5)\nsetTimeout(() => {\n  clearInterval(id)\n  println(n > 0)   // true\n}, 30)"
             }
           ],
-          "source": "core/event.pi:247",
+          "source": "core/event.pi:255",
           "members": []
         },
         {
@@ -11448,7 +11448,7 @@
               "code": "const id = setTimeout(() => println(\"never printed\"), 10)\nclearTimeout(id)\nprintln(\"cancelled\")   // cancelled"
             }
           ],
-          "source": "core/event.pi:230",
+          "source": "core/event.pi:238",
           "members": []
         },
         {
@@ -11659,7 +11659,7 @@
               "code": "setTimeout(() => println(\"timer\"), 0)\nqueueMicrotask(() => println(\"microtask\"))\nprintln(\"sync\")   // sync, then: microtask, timer"
             }
           ],
-          "source": "core/event.pi:259",
+          "source": "core/event.pi:267",
           "members": []
         },
         {
@@ -11673,7 +11673,7 @@
               "code": "let ticks = 0\nconst id: int = setInterval(() => {\n  ticks += 1\n  println(`tick ${ticks}`)   // tick 1, tick 2, tick 3\n  if (ticks == 3) clearInterval(id)\n}, 5)"
             }
           ],
-          "source": "core/event.pi:216",
+          "source": "core/event.pi:224",
           "members": []
         },
         {
@@ -11687,7 +11687,7 @@
               "code": "setTimeout(() => println(\"later\"), 10)\nprintln(\"now\")   // now, then: later"
             }
           ],
-          "source": "core/event.pi:201",
+          "source": "core/event.pi:209",
           "members": []
         },
         {

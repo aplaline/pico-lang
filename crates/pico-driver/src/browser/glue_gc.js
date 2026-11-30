@@ -478,15 +478,33 @@ export default async function init(options = {}) {
       ex.js___jsCallback(BigInt(id), BigInt(ah));
       if (depth === 1) ex.resume();
     });
+    wakeHost?.(); // (a suspended top level checks what this did, #352)
   }
 
   /** Weak references (#78): an ephemeron's value lives in `ephemerons` under its key, so it's
    * held only while the key is (a value that refers to its key doesn't keep it). */
   const ephemerons = new WeakMap();
+  /** `gc.collect()`s so far: `gc.stats().collections` (finalization runs after one). */
+  let collections = 0;
   const weakNew = (x) => (x === null || x === undefined ? null : new WeakRef(x));
   const weakGet = (w) => (w instanceof WeakRef ? (w.deref() ?? null) : (w ?? null));
+  // A blocking wait of the top level (#352): with JSPI the program is suspended and the
+  // browser runs until a timer or a callback into pico wakes it; without, the loop blocks.
+  const jspi = typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
+  let wakeHost = null;
+  const hostWait = (ms) =>
+    new Promise((resolve) => {
+      const t = ms >= 0 ? setTimeout(() => done(), Number(ms)) : null;
+      const done = () => {
+        if (t !== null) clearTimeout(t);
+        wakeHost = null;
+        resolve(1n);
+      };
+      wakeHost = done;
+    });
   const pico = {
     ...fmtSpec,
+    host_wait: jspi ? new WebAssembly.Suspending(hostWait) : () => 0n,
     weak_new: weakNew,
     weak_get: weakGet,
     eph_new(w, v) {
@@ -506,7 +524,11 @@ export default async function init(options = {}) {
       const v = ephemerons.get(k)?.get(token);
       return v === undefined ? null : v;
     },
-    gc_collect: () => globalThis.gc?.(),
+    gc_collect() {
+      globalThis.gc?.();
+      collections++;
+    },
+    gc_collections: () => BigInt(collections),
     /** A `std/crypto` operation in the companion module: the bytes in, the result out. */
     crypto_op(op, arr, n) {
       if (!cx) throw new Error("std/crypto: the crypto module wasn't built");
@@ -659,27 +681,48 @@ export default async function init(options = {}) {
     try {
       r = f();
     } catch (e) {
-      depth--;
-      flush();
-      // (A bad argument is a TypeError for the outermost caller; an array's element is
-      // converted in a nested call, #77.)
-      if (e instanceof ArgError) throw depth > 0 ? e : new TypeError(e.message);
-      if (depth > 0) throw e; // (the outermost call ends the program)
-      finished = true;
-      if (timer !== null) clearTimeout(timer);
-      if (e instanceof WebAssembly.Exception && e.is(ex.panic)) {
-        const line = ex.panic_line.value;
-        err.put(`panic: ${str(ex.panic_msg.value)}\n` + (line ? `  at ${FILE}:${line}:${ex.panic_col.value}\n` : ""));
-        err.flush();
-        e = new Exit(101);
-      }
-      if (e instanceof Exit) {
-        resolveDone(e.code);
-        throw new Error(`the program exited (${e.code})`);
-      }
-      rejectDone(e);
-      throw e;
+      failed(e);
     }
+    return left(r);
+  }
+  /** `enter` for the program's start under JSPI (#352): a top-level `await` suspends it and
+   * the browser runs meanwhile. */
+  async function enterAsync(f) {
+    if (finished) throw new Error("the program has exited");
+    let r;
+    depth++;
+    try {
+      r = await f();
+    } catch (e) {
+      failed(e);
+    }
+    return left(r);
+  }
+  /** An exception out of a call (the outermost one's ends the program). */
+  function failed(e) {
+    depth--;
+    flush();
+    // (A bad argument is a TypeError for the outermost caller; an array's element is
+    // converted in a nested call, #77.)
+    if (e instanceof ArgError) throw depth > 0 ? e : new TypeError(e.message);
+    if (depth > 0) throw e; // (the outermost call ends the program)
+    finished = true;
+    if (timer !== null) clearTimeout(timer);
+    if (e instanceof WebAssembly.Exception && e.is(ex.panic)) {
+      const line = ex.panic_line.value;
+      err.put(`panic: ${str(ex.panic_msg.value)}\n` + (line ? `  at ${FILE}:${line}:${ex.panic_col.value}\n` : ""));
+      err.flush();
+      e = new Exit(101);
+    }
+    if (e instanceof Exit) {
+      resolveDone(e.code);
+      throw new Error(`the program exited (${e.code})`);
+    }
+    rejectDone(e);
+    throw e;
+  }
+  /** After a call: the loop's next turn on a timer (or the program's end). */
+  function left(r) {
     depth--;
     flush();
     if (depth > 0) return r;
@@ -702,7 +745,9 @@ export default async function init(options = {}) {
     return r;
   }
   try {
-    enter(() => ex.start());
+    // (Under JSPI the start is resumable: `init` resolves when the top level has finished.)
+    if (jspi) await enterAsync(WebAssembly.promising(ex.start));
+    else enter(() => ex.start());
   } catch {
     // (Reported through `done`.)
   }

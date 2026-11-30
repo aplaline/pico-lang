@@ -45,14 +45,9 @@ let finalized: string[] = []
 const registry = new FinalizationRegistry<string>((held) => { finalized.push(held) })
 registerOne(registry)
 
-// (Not a top-level `await`: that blocks, and on WasmGC one blocking run is a single job.)
-async function check(): Promise<void> {
-  await settle()
-  println(`kept: ${strong.deref()?.name ?? "gone"}`)
-  println(`temp: ${temp.deref()?.name ?? "gone"}`)
-  println(`key: ${keyRef.deref()?.name ?? "gone"}`)
-  await settle()
-  println(`finalized: ${finalized.join(",")}`)
-}
-
-const checked = check()
+await settle()
+println(`kept: ${strong.deref()?.name ?? "gone"}`)
+println(`temp: ${temp.deref()?.name ?? "gone"}`)
+println(`key: ${keyRef.deref()?.name ?? "gone"}`)
+await settle()
+println(`finalized: ${finalized.join(",")}`)
