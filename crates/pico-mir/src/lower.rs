@@ -3279,7 +3279,9 @@ impl FnBuilder<'_, '_> {
             })
             .collect();
         classes.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.0.cmp(&b.1.0)));
-        let text = Operand::Copy(raw.field(0));
+        // Its message, then where it was made, as Node prints an uncaught error's stack (#364).
+        let f = self.cx.core_fn("__uncaughtText");
+        let text = self.call_fn_value(f, vec![Operand::Copy(raw.clone())], Ty::Str, span);
         self.assign(msg.clone(), Rvalue::Use(text), span);
         for (_, s) in classes {
             let is = self.rvalue_to_temp(

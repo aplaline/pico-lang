@@ -3005,7 +3005,7 @@
               "code": "class Connection implements Disposable {\n  constructor(public name: string) {}\n  public dispose(): void { println(`close ${this.name}`) }\n}\n\nfunction work(): void {\n  using c = new Connection(\"db\")\n  println(`using ${c.name}`)   // using db\n}                              // close db\n\nwork()"
             }
           ],
-          "source": "core/error.pi:203",
+          "source": "core/error.pi:260",
           "members": [
             {
               "name": "dispose",
@@ -3018,7 +3018,7 @@
                   "code": "class TempFile implements Disposable {\n  public dispose(): void { println(\"deleted\") }\n}\n\nconst f = new TempFile()\nf.dispose()   // deleted"
                 }
               ],
-              "source": "core/error.pi:216",
+              "source": "core/error.pi:273",
               "members": []
             }
           ]
@@ -3116,6 +3116,48 @@
               "members": []
             },
             {
+              "name": "name",
+              "kind": "property",
+              "signature": "public get name(): string",
+              "doc": "<p>The error's name: its class's (<code>\"TypeError\"</code>), unless set, as JavaScript code often does\n(<code>this.name = \"ValidationError\"</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new RangeError(\"too big\").name)   // RangeError\nconst e = new Error(\"x\")\ne.name = \"Custom\"\nprintln(e.name)                           // Custom"
+                }
+              ],
+              "source": "core/error.pi:43",
+              "members": []
+            },
+            {
+              "name": "name",
+              "kind": "property",
+              "signature": "public set name(value: string)",
+              "doc": "<p>Sets the name <code>name</code> and <code>stack</code> report.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"x\")\ne.name = \"Custom\"\nprintln(e.name)   // Custom"
+                }
+              ],
+              "source": "core/error.pi:55",
+              "members": []
+            },
+            {
+              "name": "stack",
+              "kind": "property",
+              "signature": "public get stack(): string",
+              "doc": "<p><code>name: message</code>, then where the error was made, innermost call first, as in JavaScript:\na line <code>    at f</code> per pico function (<code>&lt;main&gt;</code> for the top level). Release builds name the\nfunctions as <code>app+0x…</code> offsets, which <code>pico symbolize</code> turns into names; where a target\ncan't walk its stack (musl, Windows, the browser), there's only the first line.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "function check(): void throws Error {\n  throw new Error(\"bad input\")\n}\ntry {\n  check()\n} catch (e) {\n  println(e.stack.split(\"\\n\")[0])   // Error: bad input\n}"
+                }
+              ],
+              "source": "core/error.pi:75",
+              "members": []
+            },
+            {
               "name": "constructor",
               "kind": "constructor",
               "signature": "constructor(message: string)",
@@ -3126,7 +3168,7 @@
                   "code": "const e = new Error(\"disk full\")\nprintln(e.message)          // disk full\nprintln(e.cause == null)    // true"
                 }
               ],
-              "source": "core/error.pi:36",
+              "source": "core/error.pi:93",
               "members": []
             },
             {
@@ -3140,7 +3182,7 @@
                   "code": "const low = new Error(\"connection reset\")\nconst e = new Error(\"can't load config\", low)\nprintln(e.message)           // can't load config\nprintln(e.cause!.message)    // connection reset"
                 }
               ],
-              "source": "core/error.pi:46",
+              "source": "core/error.pi:103",
               "members": []
             }
           ]
@@ -4436,7 +4478,7 @@
               "code": "function load(path: string): string throws IoError {\n  throw new IoError(path, \"no such file\", \"NotFound\")\n}\n\ntry {\n  println(load(\"config.json\"))\n} catch (e: IoError) {\n  println(`${e.path}: ${e.kind}`)   // config.json: NotFound\n}"
             }
           ],
-          "source": "core/error.pi:120",
+          "source": "core/error.pi:177",
           "members": [
             {
               "name": "path",
@@ -4444,7 +4486,7 @@
               "signature": "public path: string",
               "doc": "<p>The path the operation was on.</p>\n",
               "examples": [],
-              "source": "core/error.pi:122",
+              "source": "core/error.pi:179",
               "members": []
             },
             {
@@ -4453,7 +4495,7 @@
               "signature": "public kind: string = \"Other\"",
               "doc": "<p>What went wrong, as one of the kinds above (<code>\"Other\"</code> unless given).</p>\n",
               "examples": [],
-              "source": "core/error.pi:124",
+              "source": "core/error.pi:181",
               "members": []
             },
             {
@@ -4467,7 +4509,7 @@
                   "code": "const e = new IoError(\"/data/log.txt\", \"the disk is full\")\nprintln(e.path)      // /data/log.txt\nprintln(e.kind)      // Other\nprintln(e.message)   // the disk is full"
                 }
               ],
-              "source": "core/error.pi:134",
+              "source": "core/error.pi:191",
               "members": []
             },
             {
@@ -4481,7 +4523,7 @@
                   "code": "const e = new IoError(\"out.txt\", \"permission denied\", \"PermissionDenied\")\nprintln(`${e.kind} on ${e.path}`)   // PermissionDenied on out.txt"
                 }
               ],
-              "source": "core/error.pi:145",
+              "source": "core/error.pi:202",
               "members": []
             }
           ]
@@ -6541,7 +6583,7 @@
               "code": "function percent(x: int): int throws RangeError {\n  if (x < 0 || x > 100) throw new RangeError(`${x} is not in 0..100`)\n  return x\n}\n\ntry {\n  println(percent(150))\n} catch (e: RangeError) {\n  println(e.message)   // 150 is not in 0..100\n}"
             }
           ],
-          "source": "core/error.pi:93",
+          "source": "core/error.pi:150",
           "members": [
             {
               "name": "constructor",
@@ -6554,7 +6596,7 @@
                   "code": "const e = new RangeError(\"index 7 out of range\")\nprintln(e.message)   // index 7 out of range"
                 }
               ],
-              "source": "core/error.pi:101",
+              "source": "core/error.pi:158",
               "members": []
             }
           ]
@@ -8943,7 +8985,7 @@
               "code": "struct Overflow implements Throwable {\n  limit: int\n  message(): string { `over the limit of ${this.limit}` }\n}\n\nfunction add(a: int, b: int): int throws Overflow {\n  if (a + b > 100) throw Overflow { limit: 100 }\n  return a + b\n}\n\ntry {\n  println(add(70, 50))\n} catch (e: Overflow) {\n  println(e.message())   // over the limit of 100\n}"
             }
           ],
-          "source": "core/error.pi:172",
+          "source": "core/error.pi:229",
           "members": [
             {
               "name": "message",
@@ -8956,7 +8998,7 @@
                   "code": "struct Eof implements Throwable {\n  message(): string { \"unexpected end of input\" }\n}\n\nconst e = Eof {}\nprintln(e.message())   // unexpected end of input"
                 }
               ],
-              "source": "core/error.pi:184",
+              "source": "core/error.pi:241",
               "members": []
             }
           ]
@@ -9179,7 +9221,7 @@
               "code": "function check(x: int): void throws TypeError {\n  if (x < 0) throw new TypeError(\"expected a non-negative number\")\n}\n\ntry {\n  check(-1)\n} catch (e: TypeError) {\n  println(e.message)   // expected a non-negative number\n}"
             }
           ],
-          "source": "core/error.pi:67",
+          "source": "core/error.pi:124",
           "members": [
             {
               "name": "constructor",
@@ -9192,7 +9234,7 @@
                   "code": "const e = new TypeError(\"not a number\")\nprintln(e.message)   // not a number"
                 }
               ],
-              "source": "core/error.pi:75",
+              "source": "core/error.pi:132",
               "members": []
             }
           ]

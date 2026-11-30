@@ -492,7 +492,11 @@ impl<'p, 'o> Interp<'p, 'o> {
                 let msg = match r {
                     Err(p) if p.exit.is_some() => None,
                     Err(p) if p.msg.starts_with('\u{0}') => None,
-                    Err(p) if p.uncaught => Some(IMsg::Error(format!("uncaught {}", p.msg))),
+                    // (The message, without the stack's lines: #364.)
+                    Err(p) if p.uncaught => Some(IMsg::Error(format!(
+                        "uncaught {}",
+                        p.msg.split("\n    at ").next().unwrap_or_default()
+                    ))),
                     Err(p) => Some(IMsg::Error(p.msg)),
                     Ok(_) => Some(IMsg::Exit),
                 };

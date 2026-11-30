@@ -5573,6 +5573,22 @@ int64_t pico_io(int64_t op, int64_t a, int64_t b, int64_t c, const PicoStr *s, c
         j->r2 = (int64_t)n;
         return j->id;
     }
+    case 141: { /* `Error.stack` (#364): the caller's frames as text (hex addresses) */
+        Job *j = result_job(q);
+        size_t n = 0;
+        char *f = pico_frames_capture(&n);
+        if (f) text_add(j, f, n);
+        free(f);
+        return j->id;
+    }
+    case 142: { /* the frames s (from 141) named, one per line */
+        Job *j = result_job(q);
+        size_t n = 0;
+        char *f = pico_frames_format(s->data, (size_t)s->byte_len, &n);
+        if (f) text_add(j, f, n);
+        free(f);
+        return j->id;
+    }
     case 137: { /* the system's local zone as an IANA id, where it isn't TZ or /etc/localtime
                  * (Windows): text ("" when unknown) */
         extern const char *pico_tz_local_id(void);
