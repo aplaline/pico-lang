@@ -274,6 +274,10 @@ void pico_guard_push(void *buf);
 void pico_guard_pop(void);
 _Noreturn void pico_resume(void);
 PicoStr *pico_panic_taken(void);
+/* `Error.stack` (#364): the caller's frames as hex addresses, and those named one per line
+ * (malloc'd; NULL or "" when there are none). */
+char *pico_frames_capture(size_t *len);
+char *pico_frames_format(const char *s, size_t n, size_t *len);
 _Noreturn void pico_panic(const char *msg, int64_t msg_len, const char *file, int64_t file_len,
                          int32_t line, int32_t col);
 

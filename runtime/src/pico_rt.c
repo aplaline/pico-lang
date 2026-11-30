@@ -1085,6 +1085,83 @@ static void find_build_id(void) { dl_iterate_phdr(build_id_note, NULL); }
 #endif
 #endif
 
+/* `Error.stack` (#364). Capturing is cheap: the return addresses as hex text, which the error
+ * keeps; naming them waits until `stack` is read. (No backtraces on musl or Windows: "".) */
+char *pico_frames_capture(size_t *len) {
+    *len = 0;
+#if PICO_BACKTRACE
+    void *frames[PICO_MAX_FRAMES];
+    int n = backtrace(frames, PICO_MAX_FRAMES);
+    char *out = malloc((size_t)n * 17 + 1);
+    if (!out) return NULL;
+    size_t k = 0;
+    for (int i = 0; i < n; i++) {
+        k += (size_t)sprintf(out + k, "%s%" PRIxPTR, i ? " " : "", (uintptr_t)frames[i]);
+    }
+    *len = k;
+    return out;
+#else
+    return NULL;
+#endif
+}
+
+/* The captured frames named, one per line: a pico function's name (`<main>` for the top level),
+ * or in release builds `app+0xOFFSET` for `pico symbolize`. The runtime's and libc's frames are
+ * left out. */
+char *pico_frames_format(const char *s, size_t n, size_t *len) {
+    *len = 0;
+    size_t cap = 256, k = 0;
+    char *out = malloc(cap);
+    if (!out) return NULL;
+#if PICO_BACKTRACE
+    int release = *(volatile int32_t *)&pico_release_trace;
+    size_t i = 0;
+    while (i < n) {
+        char hex[20];
+        size_t h = 0;
+        while (i < n && s[i] != ' ' && h < sizeof hex - 1) hex[h++] = s[i++];
+        hex[h] = 0;
+        while (i < n && s[i] == ' ') i++;
+        void *addr = (void *)(uintptr_t)strtoull(hex, NULL, 16);
+        const char *name = frame_name(addr);
+        if (!name) continue;
+        char line[512];
+        int m;
+        if (*name && !release) {
+            m = snprintf(line, sizeof line, "%s\n", name);
+        } else {
+            Dl_info info;
+            if (dladdr(addr, &info) && info.dli_fname && info.dli_fbase) {
+                const char *base = strrchr(info.dli_fname, '/');
+                base = base ? base + 1 : info.dli_fname;
+                m = snprintf(line, sizeof line, "%s+0x%" PRIxPTR "\n", base,
+                             (uintptr_t)addr - (uintptr_t)info.dli_fbase);
+            } else {
+                m = snprintf(line, sizeof line, "%p\n", addr);
+            }
+        }
+        if (m <= 0) continue;
+        if ((size_t)m >= sizeof line) m = (int)sizeof line - 1;
+        while (k + (size_t)m + 1 > cap) {
+            cap *= 2;
+            char *grown = realloc(out, cap);
+            if (!grown) {
+                free(out);
+                return NULL;
+            }
+            out = grown;
+        }
+        memcpy(out + k, line, (size_t)m);
+        k += (size_t)m;
+    }
+#else
+    (void)s;
+    (void)n;
+#endif
+    *len = k;
+    return out;
+}
+
 static _Noreturn void report_panic(void) {
     /* In a worker: it ends, and its parent's `onerror` gets the message. */
     pico_worker_failed(panic_msg ? panic_msg : "", panic_msg_len);
@@ -1184,14 +1261,22 @@ _Noreturn void pico_panic_str(const PicoStr *msg, const char *file, int64_t file
 
 _Noreturn void pico_uncaught(const PicoStr *cls, const PicoStr *msg) {
     {
-        /* In a worker: it ends, and its parent's `onerror` hears about it. */
-        size_t n = 9 + (size_t)cls->byte_len + 2 + (size_t)msg->byte_len;
+        /* In a worker: it ends, and its parent's `onerror` hears about it (the message, without
+         * the stack's `\n    at …` lines, #364). */
+        size_t mlen = (size_t)msg->byte_len;
+        for (size_t i = 0; i + 8 <= mlen; i++) {
+            if (memcmp(msg->data + i, "\n    at ", 8) == 0) {
+                mlen = i;
+                break;
+            }
+        }
+        size_t n = 9 + (size_t)cls->byte_len + 2 + mlen;
         char *text = malloc(n);
         if (text) {
             memcpy(text, "uncaught ", 9);
             memcpy(text + 9, cls->data, (size_t)cls->byte_len);
             memcpy(text + 9 + cls->byte_len, ": ", 2);
-            memcpy(text + 11 + cls->byte_len, msg->data, (size_t)msg->byte_len);
+            memcpy(text + 11 + cls->byte_len, msg->data, mlen);
             pico_worker_failed(text, (int64_t)n);
             free(text);
         }

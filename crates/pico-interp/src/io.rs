@@ -504,6 +504,30 @@ impl Interp<'_, '_> {
             });
             return Value::Int(i128::from(st.next_id));
         }
+        if op == 141 || op == 142 {
+            // `Error.stack` (#364): the active functions' names, innermost first, are already
+            // what the native runtime's 142 makes of its addresses.
+            let text = if op == 141 {
+                self.stack
+                    .iter()
+                    .rev()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            } else {
+                s(4)
+            };
+            let st = &mut self.io;
+            st.next_id += 1;
+            st.taken.push(Job {
+                id: st.next_id,
+                r: 0,
+                r2: 0,
+                text,
+                bytes: None,
+            });
+            return Value::Int(i128::from(st.next_id));
+        }
         if (134..=137).contains(&op) {
             // Read a file now (time zone data), or a symbolic link's target. The bundled tz
             // database (136) and a system zone outside TZ and /etc/localtime (137) are for
