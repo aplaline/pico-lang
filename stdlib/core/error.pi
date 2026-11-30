@@ -41,7 +41,7 @@ class Error {
   /// println(e.name)                           // Custom
   /// ```
   public get name(): string {
-    this.__name ?? __reflectTypeOf(this).name
+    return this.__name ?? __reflectTypeOf(this).name
   }
 
   /// Sets the name `name` and `stack` report.
@@ -278,7 +278,7 @@ function __captureFrames(): string {
   const job = __io(141, 0, 0, 0, "", "")
   const text = __io_text(job)
   __io(104, job, 0, 0, "", "")
-  text
+  return text
 }
 
 /// `Error.stack`'s frame lines: `    at name` for each pico function after the error's own
@@ -307,7 +307,7 @@ function __frameNames(frames: string): string {
 }
 
 function __isConstructorFrame(name: string): bool {
-  name.endsWith(".constructor") || name.includes(".constructor#") || name.includes(".<init>")
+  return name.endsWith(".constructor") || name.includes(".constructor#") || name.includes(".<init>")
 }
 
 /// An uncaught error's text after its class (#364): the message, then the frames as in `stack`.
