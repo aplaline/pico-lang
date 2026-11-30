@@ -114,7 +114,7 @@ if [ "$os" = macos ]; then
   bad=$(echo "$libs" | grep -v -E '^(/usr/lib/|/System/)' || true)
 elif [ "$os" = windows ]; then
   libs=$(objdump -p "$bin" | sed -n 's/.*DLL Name: //p')
-  bad=$(echo "$libs" | grep -v -i -E '^(kernel32|kernelbase|ntdll|user32|advapi32|shell32|ole32|oleaut32|ws2_32|crypt32|bcrypt|bcryptprimitives|psapi|version|userenv|dbghelp|secur32|shlwapi|uuid|ucrtbase|msvcrt|api-ms-win-[a-z0-9-]+)\.dll$' || true)
+  bad=$(echo "$libs" | grep -v -i -E '^(kernel32|kernelbase|ntdll|user32|advapi32|shell32|ole32|oleaut32|ws2_32|crypt32|bcrypt|bcryptprimitives|psapi|iphlpapi|version|userenv|dbghelp|secur32|shlwapi|uuid|ucrtbase|msvcrt|api-ms-win-[a-z0-9-]+)\.dll$' || true)
 else
   libs=$(readelf -d "$bin" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')
   bad=$(echo "$libs" | grep -v -E '^(libc|libm|libdl|librt|libpthread|libgcc_s|libstdc\+\+|libz|ld-linux.*)\.so' || true)
