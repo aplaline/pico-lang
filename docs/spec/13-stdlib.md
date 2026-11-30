@@ -581,8 +581,8 @@ connection was lost). A `WebSocket` is an `EventTarget` (#67): `addEventListener
 (e) => …)` gets a `MessageEvent`, `"close"` a `CloseEvent`, `"open"`/`"error"` an `Event`
 (each after its `on*` property; `once: true`; `removeEventListener` by the same function).
 `send(data: string | Uint8Array | Blob)` (throws `InvalidStateError` while connecting, declared:
-an `on…` handler or event listener may throw, and what escapes one ends the program as an
-uncaught error, as in Node.js; decision 397) and
+an `on…` handler or event listener may throw, and what escapes one is reported on stderr with its
+stack while the program carries on, as in browsers; decision 397) and
 `close(code = 1000, reason = "")` (codes 1000 or 3000–4999, reason ≤ 123 bytes). Pings are
 answered; client frames are masked with random keys. On the server:
 ```ts

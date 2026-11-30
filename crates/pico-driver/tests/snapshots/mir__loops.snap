@@ -49,6 +49,8 @@ global @g43: __TypeInfo<Error>? // __typeInfo6
 global @g44: __TypeInfo<Error>? // __typeInfo7
 global @g45: __TypeInfo<Error>? // __typeInfo8
 global @g46: __TypeInfo<Error>? // __typeInfo9
+global @g47: __TypeInfo<Error>? // __typeInfo10
+global @g48: __TypeInfo<Error>? // __typeInfo11
 
 fn sum(_0: i64) -> i64 {
     let _1: i64 // total

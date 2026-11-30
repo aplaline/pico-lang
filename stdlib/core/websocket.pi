@@ -221,14 +221,15 @@ struct __Listener {
 }
 
 /// Whether two listeners are the same function for the same type.
-/// Calls an event listener or `on…` handler. What it throws ends the program as an uncaught
-/// error, as an error thrown in a Node.js listener does (#363): handlers may throw, so a call
-/// such as `ws.send` (which throws `InvalidStateError`) needs no `try` in them.
+/// Calls an event listener or `on…` handler. Handlers may throw, so a call such as `ws.send`
+/// (which throws `InvalidStateError`) needs no `try` in them (#363). What escapes one is
+/// reported on stderr with its stack and the program carries on, as browsers do (the user's
+/// call): one bad message mustn't take a server's other connections down.
 function __callListener<E>(f: (e: E) => void throws Error, e: E): void {
   try {
     f(e)
   } catch (err) {
-    __exit_uncaught(err)
+    eprintln(`uncaught in an event handler: ${err.stack}`)
   }
 }
 
