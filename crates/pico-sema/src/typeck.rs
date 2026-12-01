@@ -6828,6 +6828,17 @@ impl<'p> Checker<'p> {
                         let fit = lit_member
                             || match &tys[*i] {
                                 Some(t) => {
+                                    // (A function taking fewer parameters, the first ones of
+                                    // `p`'s: as one taking them all, #88, #361.)
+                                    let padded = match (t, p) {
+                                        (Ty::Fn(tp, tr, te), Ty::Fn(pp, ..))
+                                            if tp.len() < pp.len() && pp.starts_with(tp) =>
+                                        {
+                                            Some(Ty::Fn(pp.clone(), tr.clone(), te.clone()))
+                                        }
+                                        _ => None,
+                                    };
+                                    let t = padded.as_ref().unwrap_or(t);
                                     t == p
                                 || t.widens_to(p)
                                 || self.upcasts(t, p)
