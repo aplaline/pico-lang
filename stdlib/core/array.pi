@@ -263,6 +263,11 @@ function __Array_join<T>(xs: T[]): string {
   __Array_join(xs, ",")
 }
 
+/// `${xs}`: the elements joined with commas, as JavaScript's `String(xs)` (#379).
+function __showArray<T>(xs: T[]): string {
+  return __Array_join(xs, ",")
+}
+
 /// The elements' string forms joined with `separator`: `["a", "b"].join(", ")` is `"a, b"`.
 ///
 /// @example

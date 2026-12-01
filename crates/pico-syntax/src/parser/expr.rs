@@ -180,15 +180,10 @@ impl Parser {
                 break;
             }
             let op_span = self.bump().span;
-            // `a === b`
+            // `a === b`: `==` (#390; pico's `==` never converts between types).
             if matches!(kind, BinKind::Op(BinOp::Eq | BinOp::Ne)) && self.at(Punct::Eq) {
-                let span = op_span.to(self.span());
+                let _ = op_span;
                 self.bump();
-                self.report(
-                    Diagnostic::error(codes::UNEXPECTED_TOKEN, "pico has no `===` or `!==`")
-                        .primary(span, "use `==` or `!=`")
-                        .note("`==` is already strict: it never converts between types"),
-                );
             }
             self.skip_newlines();
             lhs = match kind {
@@ -230,6 +225,9 @@ impl Parser {
                     let next = if op == BinOp::Pow { prec } else { prec + 1 };
                     let rhs = self.binary(next);
                     self.check_nullish_mix(op, &lhs, &rhs);
+                    if op == BinOp::Pow {
+                        self.check_unary_pow(&lhs);
+                    }
                     let span = lhs.span.to(rhs.span);
                     mk(
                         ExprKind::Binary {
@@ -243,6 +241,32 @@ impl Parser {
             };
         }
         lhs
+    }
+
+    /// `-2 ** 2`: JavaScript rejects a unary operator right before `**` (which one applies
+    /// first isn't obvious), so pico does too (#392).
+    fn check_unary_pow(&mut self, lhs: &Expr) {
+        let ExprKind::Unary { op, .. } = &lhs.kind else {
+            return;
+        };
+        let sym = match op {
+            UnOp::Neg => "-",
+            UnOp::Plus => "+",
+            UnOp::Not => "!",
+            UnOp::BitNot => "~",
+            UnOp::Typeof => "typeof ",
+            _ => return,
+        };
+        self.report(
+            Diagnostic::error(
+                codes::UNARY_POW,
+                format!("`{sym}` right before `**` needs parentheses"),
+            )
+            .primary(lhs.span, "a unary operator applied to the base")
+            .help(format!(
+                "write `({sym}x) ** y` for a power of the result, or `{sym}(x ** y)` for the opposite of the power"
+            )),
+        );
     }
 
     /// `??` can't be mixed with `&&`/`||` without parentheses (spec §3.3).

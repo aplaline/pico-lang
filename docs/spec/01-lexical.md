@@ -124,7 +124,9 @@ Rules:
 - `?` shows strings and `char`s quoted, with `\\`, the quote, `\n`, `\r`, `\t`, `\0` and
   `\u{…}` escapes.
 
-A class instance shows its string form (§6.1: `toString()` or `Name (field = value, …)`). Its
+An array or tuple shows its elements' string forms joined with commas, as JavaScript's
+`String(xs)` (`${[1, 2]}` is `1,2`; #379). A class instance shows its string form (§6.1:
+`toString()` or `Name (field = value, …)`). Its
 debug form `${obj:?}` is its `toString()` if it has one, else `Name { field: value, … }` with each
 field's debug form (`Name { … }` for an object already being shown), also inside arrays,
 nullables, structs and tuples (#11). `Map` and `Set` show their contents (`Map { "a" => 1 }`,
