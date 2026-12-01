@@ -103,6 +103,7 @@ class Number {
   /// ```ts
   /// println(Number.isNaN(Number.NaN))   // true
   /// ```
+  // pico-lint-disable-next-line W0001
   public static get NaN(): number { return __parse_f64("NaN") }
 
   /// Positive infinity.
