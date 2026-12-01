@@ -1,0 +1,78 @@
+// JSON's replacer, reviver and untyped values (#382): JSON.parse<unknown> reads a tree of unknowns,
+// stringify takes a replacer function or key list and a string indent, parse a reviver (as Node).
+// expect: object with 2 keys
+// expect: {"a":[1,"x",null,true],"b":{"c":2.5}}
+// expect: {
+// expect:   "a": [
+// expect:     1,
+// expect:     "x",
+// expect:     null,
+// expect:     true
+// expect:   ],
+// expect:   "b": {
+// expect:     "c": 2.5
+// expect:   }
+// expect: }
+// expect: [
+// expect: --[
+// expect: ----1
+// expect: --],
+// expect: --[
+// expect: ----2
+// expect: --]
+// expect: ]
+// expect: {"user":"ada"}
+// expect: {"z":3,"x":1}
+// expect: [1,null,3]
+// expect: 13
+// expect: b,a,0,c,
+struct Login {
+  user: string
+  password: string
+}
+struct P {
+  x: int
+  y: int
+  z: int
+}
+struct Item {
+  name: string
+  price: int
+}
+const v = JSON.parse<unknown>(`{"a": [1, "x", null, true], "b": {"c": 2.5}}`)
+match (v) {
+  m: Map<string, unknown> => println(`object with ${m.size} keys`)
+  _ => println("other")
+}
+println(JSON.stringify(v))
+println(JSON.stringify(v, 2))
+println(JSON.stringify([[1], [2]], "--"))
+const text = JSON.stringify(
+  Login { user: "ada", password: "x" },
+  (key: string, value: unknown): unknown => if (key == "password") null else value
+)
+println(text)
+println(JSON.stringify(P { x: 1, y: 2, z: 3 }, ["z", "x"]))
+println(
+  JSON.stringify(
+    [1, 2, 3],
+    (
+      k: string,
+      value: unknown
+    ): unknown => if (value is number && (value as number) == 2.0) null else value
+  )
+)
+const it = JSON.parse<Item>(
+  `{"name": "pen", "price": "12"}`,
+  (
+    key: string,
+    value: unknown
+  ): unknown => if (key == "price" && value is string) parseInt(value as string) else value
+)
+println(it.price + 1)
+const keys: string[] = []
+JSON.parse<unknown>(`{"a": {"b": 1}, "c": [2]}`, (key: string, value: unknown): unknown => {
+  keys.push(key)
+  value
+})
+println(keys.join(","))

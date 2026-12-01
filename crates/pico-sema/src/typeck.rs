@@ -538,8 +538,21 @@ const NULL_HELP: &str = "the value may be null: check it first (`if (x != null) 
 /// In `Types::objects`' field order: a spread (`{ ...p }`), which sets every field.
 pub const SPREAD_SLOT: u32 = u32::MAX - 1;
 
-/// Expressions whose type comes from what's expected (literals, `[]`, `null`, `{ … }`):
-/// generic inference looks at the other arguments first.
+/// Whether `e` is an `if` with a branch that [`needs_context`].
+fn branch_needs_context(e: &Expr) -> bool {
+    let deep = |x: &Expr| match &x.kind {
+        ExprKind::Block(b) if b.stmts.is_empty() => b
+            .tail
+            .as_deref()
+            .is_some_and(|t| needs_context(t) || branch_needs_context(t)),
+        _ => needs_context(x) || branch_needs_context(x),
+    };
+    match &e.kind {
+        ExprKind::If { then, else_, .. } => deep(then) || else_.as_deref().is_some_and(deep),
+        _ => false,
+    }
+}
+
 /// A literal's kind (string, number, bool), for telling tuples and anonymous objects from
 /// arrays and maps.
 fn literal_kind(x: &Expr) -> Option<u8> {
@@ -582,6 +595,8 @@ fn tuple_rows(e: &Expr) -> Option<usize> {
     mixed.then_some(n)
 }
 
+/// Expressions whose type comes from what's expected (literals, `[]`, `null`, `{ … }`):
+/// generic inference looks at the other arguments first.
 fn needs_context(e: &Expr) -> bool {
     tuple_rows(e).is_some()
         || untyped_lit(e)
@@ -665,6 +680,8 @@ fn suffix_ty(s: NumSuffix) -> Ty {
 pub fn json_ok(p: &Program, t: &Ty, seen: &mut Vec<Ty>) -> Result<(), Ty> {
     match t {
         Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Char | Ty::Str | Ty::Error => Ok(()),
+        // Any JSON, as a tree: objects `Map<string, unknown>`, arrays `unknown[]` (#382).
+        Ty::Unknown => Ok(()),
         Ty::Nullable(e) | Ty::Array(e) => json_ok(p, e, seen),
         // `Map<string, V>` is a JSON object.
         t if let Some((k, v)) = p.map_args(t) => {
@@ -6747,6 +6764,24 @@ impl<'p> Checker<'p> {
             {
                 self.check_fn(*c);
             }
+        }
+        // An `if` with a branch only an expected type can type, and only one candidate taking
+        // this many arguments: that one, so its parameter types type the branches
+        // (`JSON.stringify<T[]>(if (c) xs else [])`).
+        let by_count: Vec<FnId> = cands
+            .iter()
+            .copied()
+            .filter(|c| {
+                let params = self.types.sigs[c.0 as usize].params.clone();
+                self.map_args(e, *c, &params, args, true).is_some()
+            })
+            .collect();
+        if let [only] = by_count[..]
+            && args
+                .iter()
+                .any(|a| branch_needs_context(Self::arg_value(a)))
+        {
+            return Some(only);
         }
         // Argument types (literals are flexible: they fit any type that can hold them; so does a
         // closure with untyped parameters, which only an expected type can type).
