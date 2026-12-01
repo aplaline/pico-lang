@@ -7739,12 +7739,25 @@ impl<'p> Checker<'p> {
             Ty::Array(_) => "Array",
             Ty::Str => "String",
             Ty::Char => "Char",
+            // `n.toString(16)`, `x.toFixed(2)` (#376): `__Int_…` take an `i64`, `__Float_…` an
+            // `f64`.
+            Ty::Int(_) => "Int",
+            Ty::Float(_) => "Float",
             _ => return None,
         };
         let ids = self
             .program
             .extensions
             .get(&(kind.to_string(), name.to_string()))?;
+        // (A number's own `toString()` stays the built-in one: only the overloads taking these
+        // arguments apply, #376.)
+        if matches!(kind, "Int" | "Float")
+            && !ids
+                .iter()
+                .any(|f| self.program.func(*f).params.len() == args.len() + 1)
+        {
+            return None;
+        }
         // Several of this arity (`replaceAll(string, …)` and `replaceAll(RegExp, …)`, #363):
         // the first whose parameters the arguments' types fit. (Arguments that only their
         // parameter can type, such as untyped closures, fit any.)

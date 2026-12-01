@@ -17,6 +17,7 @@
     "Blob": "core#Blob",
     "BlobPart": "core#BlobPart",
     "BodyInit": "core#BodyInit",
+    "Boolean": "core#Boolean",
     "BufferSource": "core#BufferSource",
     "BuildInfo": "core#BuildInfo",
     "ByteLengthQueuingStrategy": "core#ByteLengthQueuingStrategy",
@@ -68,6 +69,7 @@
     "NamedCurve": "core#NamedCurve",
     "NetError": "core#NetError",
     "NetworkInterface": "core#NetworkInterface",
+    "Number": "core#Number",
     "Object": "core#Object",
     "Performance": "core#Performance",
     "Promise": "core#Promise",
@@ -96,6 +98,7 @@
     "Settled": "core#Settled",
     "StreamIteratorOptions": "core#StreamIteratorOptions",
     "StreamPipeOptions": "core#StreamPipeOptions",
+    "String": "core#String",
     "StringBuilder": "core#StringBuilder",
     "SubtleCrypto": "core#SubtleCrypto",
     "SyntaxError": "core#SyntaxError",
@@ -130,7 +133,6 @@
     "WritableStreamDefaultController": "core#WritableStreamDefaultController",
     "WritableStreamDefaultWriter": "core#WritableStreamDefaultWriter",
     "navigator": "core#navigator",
-    "String": "type-String",
     "ByteBuffer": "std-bytes#ByteBuffer",
     "CrcSpec": "std-checksum#CrcSpec",
     "Crc": "std-checksum#Crc",
@@ -1194,6 +1196,20 @@
           "doc": "<p>What a request or response body can be made from.</p>\n",
           "examples": [],
           "source": "core/fetch.pi:241",
+          "members": []
+        },
+        {
+          "name": "Boolean",
+          "kind": "class",
+          "signature": "class Boolean",
+          "doc": "<p>JavaScript's <code>Boolean</code>: called as a function, whether a value is truthy in JavaScript's\nsense: false for <code>false</code>, 0, <code>NaN</code>, <code>\"\"</code> and <code>null</code>, true otherwise. (pico's conditions\nthemselves take only <code>bool</code>s.)</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(Boolean(\"\"))     // false\nprintln(Boolean(\"a\"))    // true\nprintln(Boolean(0))      // false"
+            }
+          ],
+          "source": "core/number.pi:256",
           "members": []
         },
         {
@@ -6384,6 +6400,273 @@
           ]
         },
         {
+          "name": "Number",
+          "kind": "class",
+          "signature": "class Number",
+          "doc": "<p>JavaScript's <code>Number</code>: called as a function, it converts a value to a <code>number</code> (<code>Number(\"12\")</code>\nis 12, <code>Number(\"\")</code> is 0, <code>Number(\"x\")</code> is <code>NaN</code>); its statics are the number constants and\ntests.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(Number(\"  42 \"))                  // 42\nprintln(Number(\"0x1f\"))                   // 31\nprintln(Number.isInteger(5.0))            // true\nprintln(Number.MAX_SAFE_INTEGER)          // 9007199254740991"
+            }
+          ],
+          "source": "core/number.pi:16",
+          "members": [
+            {
+              "name": "MAX_SAFE_INTEGER",
+              "kind": "property",
+              "signature": "public static get MAX_SAFE_INTEGER(): int",
+              "doc": "<p>The largest integer <code>n</code> such that <code>n</code> and <code>n + 1</code> are exact numbers: 2^53 − 1.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.MAX_SAFE_INTEGER)   // 9007199254740991"
+                }
+              ],
+              "source": "core/number.pi:66",
+              "members": []
+            },
+            {
+              "name": "MIN_SAFE_INTEGER",
+              "kind": "property",
+              "signature": "public static get MIN_SAFE_INTEGER(): int",
+              "doc": "<p>The smallest safe integer: −(2^53 − 1).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.MIN_SAFE_INTEGER)   // -9007199254740991"
+                }
+              ],
+              "source": "core/number.pi:74",
+              "members": []
+            },
+            {
+              "name": "EPSILON",
+              "kind": "property",
+              "signature": "public static get EPSILON(): number",
+              "doc": "<p>The difference between 1 and the next number above it: 2^−52.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.EPSILON)   // 2.220446049250313e-16"
+                }
+              ],
+              "source": "core/number.pi:82",
+              "members": []
+            },
+            {
+              "name": "MAX_VALUE",
+              "kind": "property",
+              "signature": "public static get MAX_VALUE(): number",
+              "doc": "<p>The largest finite number.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.MAX_VALUE)   // 1.7976931348623157e+308"
+                }
+              ],
+              "source": "core/number.pi:90",
+              "members": []
+            },
+            {
+              "name": "MIN_VALUE",
+              "kind": "property",
+              "signature": "public static get MIN_VALUE(): number",
+              "doc": "<p>The smallest number above 0 (a subnormal one).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.MIN_VALUE)   // 5e-324"
+                }
+              ],
+              "source": "core/number.pi:98",
+              "members": []
+            },
+            {
+              "name": "NaN",
+              "kind": "property",
+              "signature": "public static get NaN(): number",
+              "doc": "<p>Not a number.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isNaN(Number.NaN))   // true"
+                }
+              ],
+              "source": "core/number.pi:106",
+              "members": []
+            },
+            {
+              "name": "POSITIVE_INFINITY",
+              "kind": "property",
+              "signature": "public static get POSITIVE_INFINITY(): number",
+              "doc": "<p>Positive infinity.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.POSITIVE_INFINITY)   // Infinity"
+                }
+              ],
+              "source": "core/number.pi:114",
+              "members": []
+            },
+            {
+              "name": "NEGATIVE_INFINITY",
+              "kind": "property",
+              "signature": "public static get NEGATIVE_INFINITY(): number",
+              "doc": "<p>Negative infinity.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.NEGATIVE_INFINITY)   // -Infinity"
+                }
+              ],
+              "source": "core/number.pi:122",
+              "members": []
+            },
+            {
+              "name": "isNaN",
+              "kind": "method",
+              "signature": "public static isNaN(x: number): bool",
+              "doc": "<p>Whether <code>x</code> is <code>NaN</code> (no conversion, unlike the global <code>isNaN</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isNaN(0.0 / 0.0))   // true"
+                }
+              ],
+              "source": "core/number.pi:130",
+              "members": []
+            },
+            {
+              "name": "isNaN",
+              "kind": "method",
+              "signature": "public static isNaN(_x: int): bool",
+              "doc": "<p>Always false: an <code>int</code> is never <code>NaN</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isNaN(3))   // false"
+                }
+              ],
+              "source": "core/number.pi:140",
+              "members": []
+            },
+            {
+              "name": "isFinite",
+              "kind": "method",
+              "signature": "public static isFinite(x: number): bool",
+              "doc": "<p>Whether <code>x</code> is neither infinite nor <code>NaN</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isFinite(1.0 / 0.0))   // false"
+                }
+              ],
+              "source": "core/number.pi:150",
+              "members": []
+            },
+            {
+              "name": "isFinite",
+              "kind": "method",
+              "signature": "public static isFinite(_x: int): bool",
+              "doc": "<p>Always true: an <code>int</code> is finite.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isFinite(3))   // true"
+                }
+              ],
+              "source": "core/number.pi:160",
+              "members": []
+            },
+            {
+              "name": "isInteger",
+              "kind": "method",
+              "signature": "public static isInteger(x: number): bool",
+              "doc": "<p>Whether <code>x</code> is a finite number without a fraction.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isInteger(5.0))   // true\nprintln(Number.isInteger(5.5))   // false"
+                }
+              ],
+              "source": "core/number.pi:171",
+              "members": []
+            },
+            {
+              "name": "isInteger",
+              "kind": "method",
+              "signature": "public static isInteger(_x: int): bool",
+              "doc": "<p>Always true.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isInteger(5))   // true"
+                }
+              ],
+              "source": "core/number.pi:181",
+              "members": []
+            },
+            {
+              "name": "isSafeInteger",
+              "kind": "method",
+              "signature": "public static isSafeInteger(x: number): bool",
+              "doc": "<p>Whether <code>x</code> is an integer between <code>MIN_SAFE_INTEGER</code> and <code>MAX_SAFE_INTEGER</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isSafeInteger(2.0 ** 53.0))   // false"
+                }
+              ],
+              "source": "core/number.pi:191",
+              "members": []
+            },
+            {
+              "name": "isSafeInteger",
+              "kind": "method",
+              "signature": "public static isSafeInteger(x: int): bool",
+              "doc": "<p>Whether <code>x</code> is between <code>MIN_SAFE_INTEGER</code> and <code>MAX_SAFE_INTEGER</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.isSafeInteger(42))   // true"
+                }
+              ],
+              "source": "core/number.pi:201",
+              "members": []
+            },
+            {
+              "name": "parseFloat",
+              "kind": "method",
+              "signature": "public static parseFloat(s: string): number",
+              "doc": "<p>The global <code>parseFloat</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.parseFloat(\"2.5kg\"))   // 2.5"
+                }
+              ],
+              "source": "core/number.pi:211",
+              "members": []
+            },
+            {
+              "name": "parseInt",
+              "kind": "method",
+              "signature": "public static parseInt(s: string, radix: int = 0): int",
+              "doc": "<p>The global <code>parseInt</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Number.parseInt(\"ff\", 16))   // 255"
+                }
+              ],
+              "source": "core/number.pi:221",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "Object",
           "kind": "class",
           "signature": "class Object",
@@ -8744,6 +9027,20 @@
           ]
         },
         {
+          "name": "String",
+          "kind": "class",
+          "signature": "class String",
+          "doc": "<p>JavaScript's <code>String</code>: called as a function, the string form of a value (as <code>${x}</code> writes\nit).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(String(42) + \"!\")    // 42!\nprintln(String(true))        // true"
+            }
+          ],
+          "source": "core/number.pi:234",
+          "members": []
+        },
+        {
           "name": "StringBuilder",
           "kind": "class",
           "signature": "class StringBuilder",
@@ -8754,7 +9051,7 @@
               "code": "const b = new StringBuilder()\nfor (let i = 1; i <= 3; i++) b.append(i).append(\",\")\nprintln(b.toString())   // 1,2,3,\nprintln(b.length)       // 6"
             }
           ],
-          "source": "core/string.pi:757",
+          "source": "core/string.pi:784",
           "members": [
             {
               "name": "constructor",
@@ -8767,7 +9064,7 @@
                   "code": "println(new StringBuilder().length)   // 0"
                 }
               ],
-              "source": "core/string.pi:767",
+              "source": "core/string.pi:794",
               "members": []
             },
             {
@@ -8781,7 +9078,7 @@
                   "code": "const b = new StringBuilder()\nb.append(\"x = \").append(4.5).append(true)\nprintln(b.toString())   // x = 4.5true"
                 }
               ],
-              "source": "core/string.pi:777",
+              "source": "core/string.pi:804",
               "members": []
             },
             {
@@ -8795,7 +9092,7 @@
                   "code": "println(new StringBuilder().append(\"héllo\").length)   // 5"
                 }
               ],
-              "source": "core/string.pi:792",
+              "source": "core/string.pi:819",
               "members": []
             },
             {
@@ -8809,7 +9106,7 @@
                   "code": "const b = new StringBuilder().append(\"a\")\nb.clear()\nprintln(b.append(\"b\").toString())   // b"
                 }
               ],
-              "source": "core/string.pi:804",
+              "source": "core/string.pi:831",
               "members": []
             },
             {
@@ -8823,7 +9120,7 @@
                   "code": "println(new StringBuilder().append(\"a\").append(\"b\").toString())   // ab"
                 }
               ],
-              "source": "core/string.pi:815",
+              "source": "core/string.pi:842",
               "members": []
             }
           ]
@@ -11945,7 +12242,7 @@
               "code": "eprint(\"warning: \")\neprintln(\"disk almost full\")   // stderr: warning: disk almost full"
             }
           ],
-          "source": "core/string.pi:668",
+          "source": "core/string.pi:695",
           "members": []
         },
         {
@@ -11959,7 +12256,7 @@
               "code": "eprintln(\"something went wrong\")   // written to stderr"
             }
           ],
-          "source": "core/string.pi:678",
+          "source": "core/string.pi:705",
           "members": []
         },
         {
@@ -11974,6 +12271,62 @@
             }
           ],
           "source": "core/fetch.pi:1564",
+          "members": []
+        },
+        {
+          "name": "isFinite",
+          "kind": "function",
+          "signature": "function isFinite(x: number): bool",
+          "doc": "<p>Whether <code>x</code> is neither infinite nor <code>NaN</code> (JavaScript's global <code>isFinite</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(isFinite(1.0 / 0.0))   // false"
+            }
+          ],
+          "source": "core/number.pi:337",
+          "members": []
+        },
+        {
+          "name": "isFinite",
+          "kind": "function",
+          "signature": "function isFinite(s: string): bool",
+          "doc": "<p>Whether <code>s</code> is a finite number once converted (<code>Number(s)</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(isFinite(\"12\"))   // true"
+            }
+          ],
+          "source": "core/number.pi:347",
+          "members": []
+        },
+        {
+          "name": "isNaN",
+          "kind": "function",
+          "signature": "function isNaN(x: number): bool",
+          "doc": "<p>Whether <code>x</code> is <code>NaN</code> (JavaScript's global <code>isNaN</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(isNaN(0.0 / 0.0))   // true\nprintln(isNaN(1.5))         // false"
+            }
+          ],
+          "source": "core/number.pi:316",
+          "members": []
+        },
+        {
+          "name": "isNaN",
+          "kind": "function",
+          "signature": "function isNaN(s: string): bool",
+          "doc": "<p>Whether <code>s</code> isn't a number: JavaScript's global <code>isNaN</code> converts it first (<code>Number(s)</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(isNaN(\"abc\"))   // true\nprintln(isNaN(\"12\"))    // false"
+            }
+          ],
+          "source": "core/number.pi:327",
           "members": []
         },
         {
@@ -12030,21 +12383,21 @@
               "code": "println(parseFloat(\"3.14 m\"))   // 3.14\nprintln(parseFloat(\"abc\"))      // NaN"
             }
           ],
-          "source": "core/string.pi:607",
+          "source": "core/string.pi:634",
           "members": []
         },
         {
           "name": "parseInt",
           "kind": "function",
-          "signature": "function parseInt(s: string): int",
-          "doc": "<p>The integer at the start of <code>s</code>, like JavaScript's <code>parseInt(s)</code> in base 10: leading\nwhitespace, an optional sign, then digits up to the first non-digit. Panics without any\ndigits (<code>int</code> has no <code>NaN</code>).</p>\n",
+          "signature": "function parseInt(s: string, radix: int = 0): int",
+          "doc": "<p>The integer at the start of <code>s</code>, like JavaScript's <code>parseInt(s, radix)</code>: leading\nwhitespace, an optional sign, then the digits valid in <code>radix</code> up to the first other\ncharacter. Without a <code>radix</code> (or with 0) it's 10, or 16 when the digits start with <code>0x</code>/<code>0X</code>;\nwith 16 a <code>0x</code> prefix is skipped too (#374). Unlike JavaScript it gives an <code>int</code>: it panics\nwithout any digits (<code>int</code> has no <code>NaN</code>), when the value doesn't fit an <code>int</code>, and for a\n<code>radix</code> outside 2–36.</p>\n",
           "examples": [
             {
               "caption": "",
-              "code": "println(parseInt(\"42\"))         // 42\nprintln(parseInt(\"  -7 apples\"))   // -7"
+              "code": "println(parseInt(\"42\"))            // 42\nprintln(parseInt(\"  -7 apples\"))   // -7\nprintln(parseInt(\"0x1A\"))          // 26\nprintln(parseInt(\"ff\", 16))        // 255\nprintln(parseInt(\"101\", 2))        // 5"
             }
           ],
-          "source": "core/string.pi:416",
+          "source": "core/string.pi:422",
           "members": []
         },
         {
@@ -12149,7 +12502,7 @@
               "code": "println(\"A€\".codePointAt(1))   // 8364\nprintln(\"A€\".codePointAt(5))   // null"
             }
           ],
-          "source": "core/string.pi:637",
+          "source": "core/string.pi:664",
           "members": []
         },
         {
@@ -12219,7 +12572,7 @@
               "code": "println(\"a/b/c\".lastIndexOf(\"/\"))   // 3\nprintln(\"a/b/c\".lastIndexOf(\"x\"))   // -1"
             }
           ],
-          "source": "core/string.pi:709",
+          "source": "core/string.pi:736",
           "members": []
         },
         {
@@ -12247,7 +12600,7 @@
               "code": "const names = [\"bob\", \"Alice\", \"carol\"]\nnames.sort((a, b) => a.localeCompare(b))\nprintln(names.join(\", \"))   // Alice, bob, carol"
             }
           ],
-          "source": "core/string.pi:652",
+          "source": "core/string.pi:679",
           "members": []
         },
         {
@@ -12457,7 +12810,7 @@
               "code": "println(\"Hello, world\".substring(7))      // world\nprintln(\"Hello, world\".substring(5, 0))   // Hello"
             }
           ],
-          "source": "core/string.pi:622",
+          "source": "core/string.pi:649",
           "members": []
         },
         {
