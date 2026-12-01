@@ -6843,6 +6843,42 @@ impl FnBuilder<'_, '_> {
         if let Ty::Immutable(inner) | Ty::Distinct(_, _, inner) = t {
             return self.show_value(v, inner, span, quote);
         }
+        // An array: its elements' string forms joined with commas, as JavaScript's `String(xs)`
+        // (null ones as nothing; #379).
+        // (At the top only: inside a debug or field display, `quote`, arrays keep `[1, 2]`.)
+        if let Ty::Array(elem) = t
+            && !quote
+            && printable(elem)
+        {
+            let f = self.cx.core_fn("__showArray");
+            let f = self.cx.instance(f, vec![(f.0, vec![(**elem).clone()])]);
+            return self.call_fn_value(f, vec![v], Ty::Str, span);
+        }
+        // A tuple too (JavaScript's tuples are arrays).
+        if let Ty::Tuple(ts) = t
+            && !quote
+            && ts.iter().all(printable)
+        {
+            let Operand::Copy(vp) = v else {
+                return Operand::Const(Const::Str(String::new()));
+            };
+            let mut acc = Operand::Const(Const::Str(String::new()));
+            for (i, m) in ts.iter().enumerate() {
+                if i > 0 {
+                    let comma = Operand::Const(Const::Str(",".into()));
+                    acc = self.rvalue_to_temp(
+                        Rvalue::Binary(mir::BinOp::Add, acc, comma),
+                        Ty::Str,
+                        span,
+                    );
+                }
+                let part = Operand::Copy(vp.field(i as u32));
+                let text = self.show_value(part, m, span, false);
+                acc =
+                    self.rvalue_to_temp(Rvalue::Binary(mir::BinOp::Add, acc, text), Ty::Str, span);
+            }
+            return acc;
+        }
         if let Ty::Union(_, ms) = t {
             // The string form of the member it holds.
             let res = Place::local(self.temp(Ty::Str));
@@ -10394,7 +10430,12 @@ impl FnBuilder<'_, '_> {
                     let has_class = |t: &Ty| matches!(t.erase(), Ty::Class(..));
                     let with_class = matches!(&t, Ty::Union(_, ms) if ms.iter().any(has_class));
                     ops.push(
-                        if with_class || matches!(t, Ty::Nullable(_) | Ty::Class(..)) {
+                        if with_class
+                            || matches!(
+                                t.erase(),
+                                Ty::Nullable(_) | Ty::Class(..) | Ty::Array(_) | Ty::Tuple(_)
+                            )
+                        {
                             self.stringify(v, &t, a.span)
                         } else {
                             v
@@ -10661,4 +10702,28 @@ fn method_signature(
         })
         .collect();
     format!("({}): {}", params.join(", "), sig.ret.subst(owner, args))
+}
+
+/// Whether `t` has a string form of its own (the checker's rule for `${…}`), so an array or tuple
+/// of it shows as JavaScript's `String(xs)` (#379).
+fn printable(t: &Ty) -> bool {
+    match t {
+        Ty::Nullable(inner)
+        | Ty::Lits(inner, _)
+        | Ty::Distinct(_, _, inner)
+        | Ty::Immutable(inner) => printable(inner),
+        Ty::Union(_, ms) => ms.iter().all(printable),
+        Ty::Array(e) => printable(e),
+        Ty::Tuple(ts) => ts.iter().all(printable),
+        _ => matches!(
+            t,
+            Ty::Int(_)
+                | Ty::Float(_)
+                | Ty::Bool
+                | Ty::Char
+                | Ty::Str
+                | Ty::Param(..)
+                | Ty::Class(..)
+        ),
+    }
 }

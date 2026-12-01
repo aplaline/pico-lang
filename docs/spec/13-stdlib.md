@@ -4,7 +4,10 @@ The stdlib is **batteries included**, and its API is **Web/Deno-compatible** whe
 standard exists. Porting TS code should mostly mean adding types. All I/O is **async only**.
 
 ## 13.1 Globals
-`print`, `println`, `assert`, `panic`, `Math`, `JSON`, `Array`, `Map`, `Set`, `Promise`, `Error` and
+`print`, `println`, `console` (#379: `log`, `info`, `debug` to stdout, `error`, `warn` to stderr,
+up to 6 arguments separated by spaces, strings as they are and other values in their debug form
+`${x:?}`; `assert(condition, message?)` writes `Assertion failed` and carries on), `assert`,
+`panic`, `Math`, `JSON`, `Array`, `Map`, `Set`, `Promise`, `Error` and
 the built-in error classes, `fetch`, `Request`, `Response`, `Headers`, `URL`, `URLSearchParams`,
 `TextEncoder`, `TextDecoder`, `setTimeout`, `setInterval`, `clearTimeout`, `queueMicrotask`,
 `structuredClone`, `crypto` (`getRandomValues`, `randomUUID`, `subtle`), `performance.now()`,
