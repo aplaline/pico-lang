@@ -2337,6 +2337,7 @@ impl<'p> Checker<'p> {
                 body,
                 catches,
                 finally,
+                ..
             } => {
                 let statement = want.is_some_and(|w| w.ty == Ty::Void);
                 let want = want.filter(|w| w.ty != Ty::Void);
