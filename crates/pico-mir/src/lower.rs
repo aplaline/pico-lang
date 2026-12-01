@@ -6845,13 +6845,20 @@ impl FnBuilder<'_, '_> {
         }
         // An array: its elements' string forms joined with commas, as JavaScript's `String(xs)`
         // (null ones as nothing; #379).
-        if let Ty::Array(elem) = t {
+        // (At the top only: inside a debug or field display, `quote`, arrays keep `[1, 2]`.)
+        if let Ty::Array(elem) = t
+            && !quote
+            && printable(elem)
+        {
             let f = self.cx.core_fn("__showArray");
             let f = self.cx.instance(f, vec![(f.0, vec![(**elem).clone()])]);
             return self.call_fn_value(f, vec![v], Ty::Str, span);
         }
         // A tuple too (JavaScript's tuples are arrays).
-        if let Ty::Tuple(ts) = t {
+        if let Ty::Tuple(ts) = t
+            && !quote
+            && ts.iter().all(printable)
+        {
             let Operand::Copy(vp) = v else {
                 return Operand::Const(Const::Str(String::new()));
             };
@@ -10695,4 +10702,28 @@ fn method_signature(
         })
         .collect();
     format!("({}): {}", params.join(", "), sig.ret.subst(owner, args))
+}
+
+/// Whether `t` has a string form of its own (the checker's rule for `${…}`), so an array or tuple
+/// of it shows as JavaScript's `String(xs)` (#379).
+fn printable(t: &Ty) -> bool {
+    match t {
+        Ty::Nullable(inner)
+        | Ty::Lits(inner, _)
+        | Ty::Distinct(_, _, inner)
+        | Ty::Immutable(inner) => printable(inner),
+        Ty::Union(_, ms) => ms.iter().all(printable),
+        Ty::Array(e) => printable(e),
+        Ty::Tuple(ts) => ts.iter().all(printable),
+        _ => matches!(
+            t,
+            Ty::Int(_)
+                | Ty::Float(_)
+                | Ty::Bool
+                | Ty::Char
+                | Ty::Str
+                | Ty::Param(..)
+                | Ty::Class(..)
+        ),
+    }
 }
