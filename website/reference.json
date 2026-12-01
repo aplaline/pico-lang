@@ -4925,6 +4925,62 @@
               ],
               "source": "core/json.pi:94",
               "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public static stringify<T>(value: T, indent: string): string",
+              "doc": "<p><code>value</code> as JSON text indented with <code>indent</code> (up to 10 characters of it per level), as\n<code>JSON.stringify(v, null, \"\\t\")</code> (#382).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(JSON.stringify([1], \"--\"))\n// [\n// --1\n// ]"
+                }
+              ],
+              "source": "core/json.pi:110",
+              "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public static stringify<T>( value: T, replacer: (key: string, value: unknown) => unknown, space: int = 0 ): string",
+              "doc": "<p><code>value</code> as JSON text after <code>replacer</code> has had a say on every value, as JavaScript's\n<code>JSON.stringify(v, replacer, space)</code> (#382): it's called with the key (<code>\"\"</code> for the\nwhole value, an index as a string inside arrays) and the value as JSON sees it (a tree of\n<code>unknown</code>s: <code>Map&lt;string, unknown&gt;</code> objects, <code>unknown[]</code> arrays, numbers, strings, <code>bool</code>s,\n<code>null</code>), and what it returns is written instead. Returning <code>null</code> (JavaScript's\n<code>undefined</code>) leaves an object's member out, and writes <code>null</code> in an array.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "struct Login { user: string; password: string }\nconst text = JSON.stringify(Login { user: \"ada\", password: \"x\" },\n  (key: string, value: unknown): unknown => if (key == \"password\") null else value)\nprintln(text)   // {\"user\":\"ada\"}"
+                }
+              ],
+              "source": "core/json.pi:130",
+              "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public static stringify<T>(value: T, keys: string[], space: int = 0): string",
+              "doc": "<p><code>value</code> as JSON text with only the object members named in <code>keys</code> (at every level, in\nthat order), as <code>JSON.stringify(v, [\"a\", \"b\"], space)</code> (#382).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "struct P { x: int; y: int; z: int }\nprintln(JSON.stringify(P { x: 1, y: 2, z: 3 }, [\"z\", \"x\"]))   // {\"z\":3,\"x\":1}"
+                }
+              ],
+              "source": "core/json.pi:150",
+              "members": []
+            },
+            {
+              "name": "parse",
+              "kind": "method",
+              "signature": "public static parse<T>( text: string, reviver: (key: string, value: unknown) => unknown ): T throws JsonError",
+              "doc": "<p>The <code>T</code> that <code>text</code> holds, after <code>reviver</code> has transformed every value, innermost first,\nas JavaScript's <code>JSON.parse(text, reviver)</code> (#382). It's called with the key (<code>\"\"</code> for\nthe whole value) and the value as a tree of <code>unknown</code>s; returning <code>null</code> (JavaScript's\n<code>undefined</code>) removes an object's member.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "struct Item { name: string; price: int }\nconst it = JSON.parse<Item>(`{\"name\": \"pen\", \"price\": \"12\"}`,\n  (key: string, value: unknown): unknown => if (key == \"price\" && value is string) parseInt(value as string) else value)\nprintln(it.price + 1)   // 13"
+                }
+              ],
+              "source": "core/json.pi:168",
+              "members": []
             }
           ]
         },
