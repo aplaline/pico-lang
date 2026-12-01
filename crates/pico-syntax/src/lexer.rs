@@ -243,6 +243,8 @@ impl<'a> Lexer<'a> {
         let text = &self.src[start..self.pos];
         let kind = match Kw::parse(text) {
             Some(k) => TokenKind::Kw(k),
+            // JavaScript's `undefined` is pico's `null`, as a value and as a type (#390).
+            None if text == "undefined" => TokenKind::Kw(Kw::Null),
             None => TokenKind::Ident(text.to_string()),
         };
         self.push(kind, start);

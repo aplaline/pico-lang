@@ -57,9 +57,10 @@ In order of precedence, highest first:
 | `=` `+=` `-=` `*=` `/=` `%=` `**=` `<<=` `>>=` `&=` `\|=` `^=` `&&=` `\|\|=` `??=` | assignment |
 
 Rows that list several operators keep JavaScript's order inside the row: `||` and `??` bind
-loosest, then `&&`; among the bitwise operators `|` is loosest, then `^`, then `&`. Unary
-operators bind tighter than `**`, so `-2 ** 2` is `(-2) ** 2`, and `as` sits between them
-(`x as i32 + 1` is `(x as i32) + 1`).
+loosest, then `&&`; among the bitwise operators `|` is loosest, then `^`, then `&`. A unary
+operator right before `**` is an error, as in JavaScript (E0107, #392): `-2 ** 2` must be written
+`(-2) ** 2` or `-(2 ** 2)`; one on the exponent is fine (`2 ** -1.0`). `as` binds tighter than
+binary operators (`x as i32 + 1` is `(x as i32) + 1`).
 
 `+` with a string on either side concatenates the other side's string form (any value that can
 go in a template: numbers, `bool`, `char`, nullables, unions of those, class instances (§6.1)),

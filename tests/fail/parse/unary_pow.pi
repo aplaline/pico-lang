@@ -1,0 +1,5 @@
+// error: E0107
+// at: 4:11
+// `-2 ** 2` needs parentheses, as in JavaScript (#392).
+const x = -2 ** 2
+const ok = (-2) ** 2 + -(2 ** 2) + 2 ** 2
