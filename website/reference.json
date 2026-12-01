@@ -8754,7 +8754,7 @@
               "code": "const b = new StringBuilder()\nfor (let i = 1; i <= 3; i++) b.append(i).append(\",\")\nprintln(b.toString())   // 1,2,3,\nprintln(b.length)       // 6"
             }
           ],
-          "source": "core/string.pi:757",
+          "source": "core/string.pi:764",
           "members": [
             {
               "name": "constructor",
@@ -8767,7 +8767,7 @@
                   "code": "println(new StringBuilder().length)   // 0"
                 }
               ],
-              "source": "core/string.pi:767",
+              "source": "core/string.pi:774",
               "members": []
             },
             {
@@ -8781,7 +8781,7 @@
                   "code": "const b = new StringBuilder()\nb.append(\"x = \").append(4.5).append(true)\nprintln(b.toString())   // x = 4.5true"
                 }
               ],
-              "source": "core/string.pi:777",
+              "source": "core/string.pi:784",
               "members": []
             },
             {
@@ -8795,7 +8795,7 @@
                   "code": "println(new StringBuilder().append(\"héllo\").length)   // 5"
                 }
               ],
-              "source": "core/string.pi:792",
+              "source": "core/string.pi:799",
               "members": []
             },
             {
@@ -8809,7 +8809,7 @@
                   "code": "const b = new StringBuilder().append(\"a\")\nb.clear()\nprintln(b.append(\"b\").toString())   // b"
                 }
               ],
-              "source": "core/string.pi:804",
+              "source": "core/string.pi:811",
               "members": []
             },
             {
@@ -8823,7 +8823,7 @@
                   "code": "println(new StringBuilder().append(\"a\").append(\"b\").toString())   // ab"
                 }
               ],
-              "source": "core/string.pi:815",
+              "source": "core/string.pi:822",
               "members": []
             }
           ]
@@ -11945,7 +11945,7 @@
               "code": "eprint(\"warning: \")\neprintln(\"disk almost full\")   // stderr: warning: disk almost full"
             }
           ],
-          "source": "core/string.pi:668",
+          "source": "core/string.pi:675",
           "members": []
         },
         {
@@ -11959,7 +11959,7 @@
               "code": "eprintln(\"something went wrong\")   // written to stderr"
             }
           ],
-          "source": "core/string.pi:678",
+          "source": "core/string.pi:685",
           "members": []
         },
         {
@@ -12030,7 +12030,7 @@
               "code": "println(parseFloat(\"3.14 m\"))   // 3.14\nprintln(parseFloat(\"abc\"))      // NaN"
             }
           ],
-          "source": "core/string.pi:607",
+          "source": "core/string.pi:614",
           "members": []
         },
         {
@@ -12044,7 +12044,7 @@
               "code": "println(parseInt(\"42\"))         // 42\nprintln(parseInt(\"  -7 apples\"))   // -7"
             }
           ],
-          "source": "core/string.pi:416",
+          "source": "core/string.pi:423",
           "members": []
         },
         {
@@ -12149,7 +12149,7 @@
               "code": "println(\"A€\".codePointAt(1))   // 8364\nprintln(\"A€\".codePointAt(5))   // null"
             }
           ],
-          "source": "core/string.pi:637",
+          "source": "core/string.pi:644",
           "members": []
         },
         {
@@ -12219,7 +12219,7 @@
               "code": "println(\"a/b/c\".lastIndexOf(\"/\"))   // 3\nprintln(\"a/b/c\".lastIndexOf(\"x\"))   // -1"
             }
           ],
-          "source": "core/string.pi:709",
+          "source": "core/string.pi:716",
           "members": []
         },
         {
@@ -12247,7 +12247,7 @@
               "code": "const names = [\"bob\", \"Alice\", \"carol\"]\nnames.sort((a, b) => a.localeCompare(b))\nprintln(names.join(\", \"))   // Alice, bob, carol"
             }
           ],
-          "source": "core/string.pi:652",
+          "source": "core/string.pi:659",
           "members": []
         },
         {
@@ -12261,21 +12261,21 @@
               "code": "const m = \"v1.20\".match(/(\\d+)\\.(\\d+)/)\nif (m != null) {\n  println(`${m[1]} ${m[2]}`)   // 1 20\n}\nconst all = \"a1b22c333\".match(/\\d+/g)\nif (all != null) {\n  println(all.length)   // 3\n  println(all[2])       // 333\n}"
             }
           ],
-          "source": "core/string.pi:272",
+          "source": "core/string.pi:275",
           "members": []
         },
         {
           "name": "matchAll",
           "kind": "method",
-          "signature": "matchAll(re: RegExp): RegExpMatch[]",
-          "doc": "<p>Every match of <code>re</code>, with its groups and index.</p>\n",
+          "signature": "matchAll(re: RegExp): Iterator<RegExpMatch> throws TypeError",
+          "doc": "<p>The matches of <code>re</code> (which must have the <code>g</code> flag: else a <code>TypeError</code>, as in JavaScript), with\ntheir groups and indices, as an iterator (#383).</p>\n",
           "examples": [
             {
               "caption": "",
               "code": "for (const m of \"x=1, y=2\".matchAll(/(\\w)=(\\d)/g)) {\n  println(`${m[1]} is ${m[2]} at ${m.index}`)\n}\n// x is 1 at 0\n// y is 2 at 5"
             }
           ],
-          "source": "core/string.pi:298",
+          "source": "core/string.pi:302",
           "members": []
         },
         {
@@ -12289,7 +12289,7 @@
               "code": "println(`[${\"ab\".padEnd(5)}]`)   // [ab   ]"
             }
           ],
-          "source": "core/string.pi:392",
+          "source": "core/string.pi:399",
           "members": []
         },
         {
@@ -12303,7 +12303,7 @@
               "code": "println(\"ab\".padEnd(6, \"-=\"))   // ab-=-="
             }
           ],
-          "source": "core/string.pi:403",
+          "source": "core/string.pi:410",
           "members": []
         },
         {
@@ -12317,7 +12317,7 @@
               "code": "println(`[${\"7\".padStart(3)}]`)   // [  7]"
             }
           ],
-          "source": "core/string.pi:370",
+          "source": "core/string.pi:377",
           "members": []
         },
         {
@@ -12331,7 +12331,7 @@
               "code": "println(\"7\".padStart(3, \"0\"))   // 007"
             }
           ],
-          "source": "core/string.pi:381",
+          "source": "core/string.pi:388",
           "members": []
         },
         {
@@ -12345,27 +12345,27 @@
               "code": "println(\"ab\".repeat(3))   // ababab"
             }
           ],
-          "source": "core/string.pi:338",
+          "source": "core/string.pi:345",
           "members": []
         },
         {
           "name": "replace",
           "kind": "method",
-          "signature": "replace(search: string | RegExp, replacement: string | ((m: RegExpMatch) => string) ): string",
-          "doc": "<p>Replaces the first occurrence of <code>search</code> (every match for a <code>RegExp</code> with the <code>g</code> flag).\n<code>replacement</code> may use <code>$&amp;</code>, <code>$1</code>, <code>$&lt;name&gt;</code>, <code>$`</code>, <code>$'</code> and <code>$$</code>, or be a function of the\nmatch.</p>\n",
+          "signature": "replace(search: string | RegExp, replacement: __Replacement ): string",
+          "doc": "<p>Replaces the first occurrence of <code>search</code> (every match for a <code>RegExp</code> with the <code>g</code> flag).\n<code>replacement</code> may use <code>$&amp;</code>, <code>$1</code>, <code>$&lt;name&gt;</code>, <code>$`</code>, <code>$'</code> and <code>$$</code>, or be a function of the\nmatch (a <code>RegExpMatch</code>), or JavaScript's <code>(match, p1, p2, …) =&gt; …</code> with the groups as strings\n(#383).</p>\n",
           "examples": [
             {
               "caption": "",
-              "code": "println(\"one two two\".replace(\"two\", \"2\"))         // one 2 two\nprintln(\"a1b22\".replace(/\\d+/g, \"#\"))              // a#b#\nprintln(\"john smith\".replace(/(\\w+) (\\w+)/, \"$2, $1\"))   // smith, john"
+              "code": "println(\"one two two\".replace(\"two\", \"2\"))         // one 2 two\nprintln(\"a1b22\".replace(/\\d+/g, \"#\"))              // a#b#\nprintln(\"john smith\".replace(/(\\w+) (\\w+)/, \"$2, $1\"))   // smith, john\nprintln(\"x-y\".replace(/(\\w)-(\\w)/, (m: string, a: string, b: string) => `${b}-${a}`))   // y-x"
             }
           ],
-          "source": "core/string.pi:195",
+          "source": "core/string.pi:197",
           "members": []
         },
         {
           "name": "replaceAll",
           "kind": "method",
-          "signature": "replaceAll(search: string, replacement: string | ((m: RegExpMatch) => string), ): string",
+          "signature": "replaceAll(search: string, replacement: __Replacement, ): string",
           "doc": "<p>Replaces every occurrence of <code>search</code>.</p>\n",
           "examples": [
             {
@@ -12373,13 +12373,13 @@
               "code": "println(\"one two two\".replaceAll(\"two\", \"2\"))   // one 2 2"
             }
           ],
-          "source": "core/string.pi:219",
+          "source": "core/string.pi:221",
           "members": []
         },
         {
           "name": "replaceAll",
           "kind": "method",
-          "signature": "replaceAll(re: RegExp, replacement: string | ((m: RegExpMatch) => string), ): string throws TypeError",
+          "signature": "replaceAll(re: RegExp, replacement: __Replacement, ): string throws TypeError",
           "doc": "<p>Replaces every match of <code>re</code>, which needs the <code>g</code> flag: without it, a <code>TypeError</code>, as in\nJavaScript (#363).</p>\n",
           "examples": [
             {
@@ -12387,7 +12387,7 @@
               "code": "println(\"a-b_c\".replaceAll(/[-_]/g, (m) => \".\"))   // a.b.c\ntry {\n  println(\"a-b\".replaceAll(/-/, \"+\"))\n} catch (e: TypeError) {\n  println(e.message)   // replaceAll must be called with a global RegExp\n}"
             }
           ],
-          "source": "core/string.pi:247",
+          "source": "core/string.pi:250",
           "members": []
         },
         {
@@ -12401,7 +12401,7 @@
               "code": "println(\"abc123\".search(/\\d/))   // 3"
             }
           ],
-          "source": "core/string.pi:308",
+          "source": "core/string.pi:315",
           "members": []
         },
         {
@@ -12457,7 +12457,7 @@
               "code": "println(\"Hello, world\".substring(7))      // world\nprintln(\"Hello, world\".substring(5, 0))   // Hello"
             }
           ],
-          "source": "core/string.pi:622",
+          "source": "core/string.pi:629",
           "members": []
         },
         {
