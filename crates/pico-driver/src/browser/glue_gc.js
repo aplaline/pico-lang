@@ -655,6 +655,7 @@ export default async function init(options = {}) {
       }
     },
     pow_f64: Math.pow,
+    rem_f64: (a, b) => a % b,
     clock_ms: () => BigInt(Math.floor(performance.now())),
     clock_ns: (which) =>
       BigInt(Math.round((which === 1 ? performance.now() : performance.timeOrigin + performance.now()) * 1e6)),

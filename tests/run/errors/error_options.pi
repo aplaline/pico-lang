@@ -1,0 +1,67 @@
+// JavaScript's error options and aggregates (#381): new Error(msg, { cause }), SuppressedError when
+// dispose() fails during an exception in `using`, AggregateError from Promise.any.
+// expect: timeout
+// expect: TypeError NaN
+// expect: true
+// expect: disposing
+// expect: suppressed: close failed / work failed / An error was suppressed during disposal.
+// expect: disposing
+// expect: plain: work failed
+// expect: disposing
+// expect: dispose only: close failed
+// expect: 2
+// expect: All promises were rejected: x,y
+// expect: 0
+class Res implements Disposable {
+  constructor(public fail: bool) {}
+  public dispose(): void throws Error {
+    println("disposing")
+    if (this.fail) throw new Error("close failed")
+  }
+}
+
+const low = new Error("timeout")
+const e = new Error("request failed", { cause: low })
+println(e.cause!.message)
+const t = new TypeError("bad input", { cause: new Error("NaN") })
+println(`${t.name} ${t.cause!.message}`)
+const r = new RangeError("r", {})
+println(r.cause == null)
+
+function work(fail: bool): void throws Error {
+  using x = new Res(fail)
+  throw new Error("work failed")
+}
+try {
+  work(true)
+} catch (e: SuppressedError) {
+  println(`suppressed: ${e.error!.message} / ${e.suppressed!.message} / ${e.message}`)
+} catch (e) {
+  println(`other: ${e.message}`)
+}
+try {
+  work(false)
+} catch (e) {
+  println(`plain: ${e.message}`)
+}
+function ok(): int throws Error {
+  using x = new Res(true)
+  return 1
+}
+try {
+  println(ok())
+} catch (e) {
+  println(`dispose only: ${e.message}`)
+}
+const v = await Promise.any([Promise.reject<int>(new Error("a")), Promise.resolve(2)])
+println(v)
+try {
+  await Promise.any([Promise.reject<int>(new Error("x")), Promise.reject<int>(new Error("y"))])
+} catch (e: AggregateError) {
+  println(`${e.message}: ${e.errors.map((x) => x.message).join(",")}`)
+}
+try {
+  await Promise.any<int, Error>([])
+} catch (e: AggregateError) {
+  println(e.errors.length)
+}

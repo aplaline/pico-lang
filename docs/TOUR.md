@@ -180,7 +180,7 @@ if (u is i64) println(u + 1)
 function fail(msg: string): never { panic(msg) }   // never returns
 function log(msg: string): void { println(msg) }
 ```
-There's no `any` and no `undefined`.
+There's no `any`; `undefined` is just another spelling of `null`.
 
 ### Numeric conversions
 ```ts
@@ -461,7 +461,7 @@ const pow = 2 ** 3 ** 2           // 512: `**` is right-associative
 const bits = (flags & MASK) | 0b100 ^ ~other
 const shifted = x << 2 >> 1 >>> 3
 const r = 0..10                   // exclusive range
-const eq = a == b                 // strict only; there's no ===
+const eq = a == b                 // strict; a === b is the same
 const neither = a ?? (b || c)     // `??` needs parens to mix with && / ||
 const t = ready ? "go" : "wait"
 
@@ -616,7 +616,7 @@ const { port = 8080, host = "localhost" } = opts   // defaults apply when the fi
 let [p, q] = [1, 2]
 [p, q] = [q, p]                   // swap
 ```
-There's no `var` and no hoisting. Using a binding before its declaration is an error, except for
+`var` is accepted as `let`, but there's no hoisting: using a binding before its declaration is an error, except for
 top-level functions and types:
 ```ts
 println(double(2))                // ok: top-level functions are visible everywhere
@@ -645,7 +645,7 @@ for (const item of items) println(item)
 for (const i of 0..10) println(i)               // 0 to 9
 for (const i of (0..100).step(5)) println(i)    // 0, 5, …, 95
 for (const [k, v] of ages) println(`${k}: ${v}`)
-for (const k of ages.keys()) println(k)         // there's no for-in
+for (const k in ages) println(k)                // keys, as for (const k of Object.keys(ages))
 
 while (queue.length > 0) process(queue.pop()!)
 do { line = readLine() } while (line != null)
@@ -1057,7 +1057,7 @@ import { document } from "js:dom"         // JS, wasm32-browser only
 
 export { Vec2 } from "./geometry"         // re-export
 ```
-There's no `export default`.
+`export default` and `import x from "./m"` work as in TypeScript: the export is named `default`.
 
 Initialization cycles across modules are a compile error:
 ```ts

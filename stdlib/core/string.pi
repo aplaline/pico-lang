@@ -518,19 +518,26 @@ function __String_padEnd(s: string, length: int, fill: string): string {
   if (s.length >= length) s else s + __padding(length - s.length, fill)
 }
 
-/// The integer at the start of `s`, like JavaScript's `parseInt(s)` in base 10: leading
-/// whitespace, an optional sign, then digits up to the first non-digit. Panics without any
-/// digits (`int` has no `NaN`).
+/// The integer at the start of `s`, like JavaScript's `parseInt(s, radix)`: leading
+/// whitespace, an optional sign, then the digits valid in `radix` up to the first other
+/// character. Without a `radix` (or with 0) it's 10, or 16 when the digits start with `0x`/`0X`;
+/// with 16 a `0x` prefix is skipped too (#374). Unlike JavaScript it gives an `int`: it panics
+/// without any digits (`int` has no `NaN`), when the value doesn't fit an `int`, and for a
+/// `radix` outside 2–36.
 ///
 /// @example
 /// ```ts
-/// println(parseInt("42"))         // 42
+/// println(parseInt("42"))            // 42
 /// println(parseInt("  -7 apples"))   // -7
+/// println(parseInt("0x1A"))          // 26
+/// println(parseInt("ff", 16))        // 255
+/// println(parseInt("101", 2))        // 5
 /// ```
-function parseInt(s: string): int {
+function parseInt(s: string, radix: int = 0): int {
+  if (radix != 0) __checkRadix(radix)
   let i = 0
   const n = s.length
-  while (i < n && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r')) {
+  while (i < n && __isJsSpace(s[i])) {
     i += 1
   }
   let negative = false
@@ -538,16 +545,36 @@ function parseInt(s: string): int {
     negative = s[i] == '-'
     i += 1
   }
+  let base = if (radix == 0) 10 else radix
+  if ((radix == 0 || radix == 16) && i + 1 < n && s[i] == '0' && (
+    s[i + 1] == 'x' || s[i + 1] == 'X'
+  )) {
+    base = 16
+    i += 2
+  }
   const start = i
   let value = 0
-  while (i < n && s[i] >= '0' && s[i] <= '9') {
-    value = value * 10 + ((s[i] as u32) as int - 48)
+  while (i < n) {
+    const d = __digitValue(s[i])
+    if (d < 0 || d >= base) break
+    // (Negative while reading, so the smallest `int` fits.)
+    value = value * base - d
     i += 1
   }
   if (i == start) {
     panic(`parseInt: no digits in "${s}"`)
   }
-  if (negative) -value else value
+  if (negative) value else -value
+}
+
+/// Whether `c` is JavaScript white space or a line terminator (what `trim` and `parseInt`
+/// skip).
+function __isJsSpace(c: char): bool {
+  const n = (c as u32) as int
+  if (n == 9 || n == 10 || n == 11 || n == 12 || n == 13 || n == 32) return true
+  if (n < 128) return false
+  return n == 0xA0 || n == 0x1680 || (n >= 0x2000 && n <= 0x200A) || n == 0x2028 || n == 0x2029
+    || n == 0x202F || n == 0x205F || n == 0x3000 || n == 0xFEFF
 }
 
 /// The value of digit `c` in bases up to 36 (`0`–`9`, then `a`–`z` or `A`–`Z`), or -1.

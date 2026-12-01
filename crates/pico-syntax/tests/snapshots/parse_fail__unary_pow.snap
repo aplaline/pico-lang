@@ -1,0 +1,19 @@
+---
+source: crates/pico-syntax/tests/parse_fail.rs
+expression: "render_all(&diags, &sm)"
+---
+error[E0107]: `-` right before `**` needs parentheses
+  ┌─ parse/unary_pow.pi:6:11
+  │
+6 │ const x = -2 ** 2
+  │           ^^ a unary operator applied to the base
+  │
+  = help: write `(-x) ** y` for a power of the result, or `-(x ** y)` for the opposite of the power
+
+error[E0107]: `~` right before `**` needs parentheses
+  ┌─ parse/unary_pow.pi:7:11
+  │
+7 │ const y = ~2 ** 2
+  │           ^^ a unary operator applied to the base
+  │
+  = help: write `(~x) ** y` for a power of the result, or `~(x ** y)` for the opposite of the power

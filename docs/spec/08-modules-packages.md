@@ -14,7 +14,7 @@ import * as geo from "./geometry"
 import { dot as dotProduct } from "./geometry"
 export { Vec2 } from "./geometry"           // re-export
 ```
-There's no `export default`. Everything is exported by name. A namespace import (`geo`) names
+`export default` (a declaration, an expression or a name) exports it under the name `default`, and `import x from "./m"` (also `import x, { y } from …`) imports that name as `x` (#390): `export { x as default }` and `import { default as x }` written the JavaScript way. An anonymous default function or class, or an expression, is called `__default` in its module. A namespace import (`geo`) names
 the module's exported values (`geo.dot`), types (`geo.Vec2`), and enums' variants and static
 methods (`geo.Axis.X`, `geo.Shape.unit()`; #81).
 
