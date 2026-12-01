@@ -4562,7 +4562,7 @@ impl<'p> Checker<'p> {
             }
             cols.push(t);
         }
-        Some(Ty::Array(Box::new(Ty::Tuple(cols.into()))))
+        Some(Ty::Array(Box::new(Ty::Tuple(cols))))
     }
 
     fn array_lit(&mut self, e: &Expr, elems: &[Expr], want: Option<&Expect>) -> Ty {
