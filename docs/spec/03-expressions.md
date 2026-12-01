@@ -50,7 +50,7 @@ In order of precedence, highest first:
 | `<<` `>>` `>>>` | |
 | `..` | exclusive range |
 | `<` `<=` `>` `>=` `instanceof` `is` | |
-| `==` `!=` | strict only (no `===`) |
+| `==` `!=` (`===` `!==` are the same) | strict: never converts between types |
 | `&` `^` `\|` | |
 | `&&` `\|\|` `??` | `??` can't be mixed with `&&`/`\|\|` without parens |
 | `?:` | ternary |
