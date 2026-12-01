@@ -454,6 +454,52 @@ class Promise<T, E extends Throwable = never> {
     return out
   }
 
+  /// The first of `ps` to fulfil; rejected with an `AggregateError` of all their errors, in
+  /// order, when every one was rejected (or `ps` is empty), as JavaScript's `Promise.any` (#381).
+  ///
+  /// @example
+  /// ```ts
+  /// const v = await Promise.any([Promise.reject<int>(new Error("a")), Promise.resolve(2)])
+  /// println(v)   // 2
+  /// try {
+  ///   await Promise.any([Promise.reject<int>(new Error("x"))])
+  /// } catch (e: AggregateError) {
+  ///   println(e.errors[0].message)   // x
+  /// }
+  /// ```
+  public static any<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U, AggregateError> {
+    const out = new Promise<U, AggregateError>()
+    const errors: Error[][] = []
+    for (const _ of ps) {
+      errors.push([])
+    }
+    let left = ps.length
+    let done = false
+    if (left == 0) {
+      out.__reject(new AggregateError([], "All promises were rejected"))
+    }
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i]
+      p.__onSettle(() => {
+        if (done) return
+        if (p.state == 2) {
+          errors[i].push(p.error ?? new Error("rejected"))
+          left -= 1
+          if (left == 0) {
+            done = true
+            const all: Error[] = []
+            for (const e of errors) all.push(e[0])
+            out.__reject(new AggregateError(all, "All promises were rejected"))
+          }
+        } else {
+          done = true
+          out.__resolve(p.values[0])
+        }
+      })
+    }
+    return out
+  }
+
   /// A pending promise and the functions that settle it (ES2024), for code that settles it from
   /// outside an executor: `const r = Promise.withResolvers<int, Error>()`, then `r.resolve(1)`.
   ///

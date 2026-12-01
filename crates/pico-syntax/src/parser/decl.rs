@@ -2,7 +2,7 @@
 
 use super::Parser;
 use crate::ast::*;
-use crate::token::{Kw, Punct, TokenKind};
+use crate::token::{Kw, Punct, Token, TokenKind};
 use pico_diag::{Diagnostic, Span, codes};
 
 /// Which member forms a body allows.
@@ -79,6 +79,9 @@ impl Parser {
         let start = self.span();
         let decorators = self.decorators();
         let exported = self.eat_kw(Kw::Export);
+        if exported && self.at_kw(Kw::Default) {
+            self.export_default();
+        }
         if exported {
             match self.peek() {
                 TokenKind::Punct(Punct::LBrace) => {
@@ -829,6 +832,88 @@ impl Parser {
         }
     }
 
+    /// `export default …` (#390), after `export`: rewritten in the tokens to
+    /// `{ name as default }` followed by `export <the declaration>`, so the export list (parsed
+    /// next) names it. A function or class without a name, or an expression, is named
+    /// `__default` (`export const __default = <expr>`); a lone name is exported as it is.
+    fn export_default(&mut self) {
+        let at = self.pos;
+        let span = self.span();
+        let tok = |kind: TokenKind| Token {
+            kind,
+            span,
+            newline_before: false,
+        };
+        let ident = |n: &str| TokenKind::Ident(n.to_string());
+        let kw = TokenKind::Kw;
+        // Where a declaration's name goes: after `function`, `async function`, `class`, ….
+        let mut k = at + 1;
+        let mut is_decl = false;
+        loop {
+            match &self.tokens.get(k).map(|t| t.kind.clone()) {
+                Some(TokenKind::Kw(Kw::Async | Kw::Abstract | Kw::Final)) => k += 1,
+                Some(TokenKind::Kw(
+                    Kw::Function | Kw::Class | Kw::Struct | Kw::Enum | Kw::Interface,
+                )) => {
+                    is_decl = true;
+                    k += 1;
+                    if matches!(
+                        self.tokens.get(k).map(|t| &t.kind),
+                        Some(TokenKind::Punct(Punct::Star))
+                    ) {
+                        k += 1;
+                    }
+                    break;
+                }
+                _ => break,
+            }
+        }
+        let lone = matches!(
+            self.tokens.get(at + 1).map(|t| &t.kind),
+            Some(TokenKind::Ident(_))
+        ) && matches!(
+            self.tokens.get(at + 2).map(|t| &t.kind),
+            Some(TokenKind::Newline | TokenKind::Eof | TokenKind::Punct(Punct::Semi)) | None
+        );
+        let name = if is_decl {
+            match self.tokens.get(k).map(|t| t.kind.clone()) {
+                Some(TokenKind::Ident(n)) => n,
+                _ => {
+                    self.tokens.insert(k, tok(ident("__default")));
+                    "__default".to_string()
+                }
+            }
+        } else if lone {
+            match &self.tokens[at + 1].kind {
+                TokenKind::Ident(n) => n.clone(),
+                _ => unreachable!(),
+            }
+        } else {
+            "__default".to_string()
+        };
+        // `default` → `{ name as default }`, a newline, then `export` and the rest (or
+        // nothing more for a lone name).
+        let mut list = vec![
+            tok(TokenKind::Punct(Punct::LBrace)),
+            tok(ident(&name)),
+            tok(kw(Kw::As)),
+            tok(kw(Kw::Default)),
+            tok(TokenKind::Punct(Punct::RBrace)),
+        ];
+        if lone {
+            self.tokens.remove(at + 1);
+        } else {
+            list.push(tok(TokenKind::Newline));
+            list.push(tok(kw(Kw::Export)));
+            if !is_decl {
+                list.push(tok(kw(Kw::Const)));
+                list.push(tok(ident("__default")));
+                list.push(tok(TokenKind::Punct(Punct::Eq)));
+            }
+        }
+        self.tokens.splice(at..at + 1, list);
+    }
+
     /// `{ a, b as c }`
     fn import_names(&mut self) -> Vec<ImportName> {
         let open = self.bump().span; // {
@@ -841,8 +926,9 @@ impl Parser {
             let Some(name) = self.property_name() else {
                 break;
             };
+            // (`as default`: a keyword as an export's name, #390.)
             let alias = if self.eat_kw(Kw::As) {
-                self.ident()
+                self.property_name()
             } else {
                 None
             };
@@ -859,11 +945,39 @@ impl Parser {
 
     fn import_decl(&mut self) -> Option<DeclKind> {
         self.bump(); // import
-        let kind = if self.eat(Punct::Star) {
+        // `import x from "m"`, `import x, { y } from "m"`: the default export (#390).
+        let mut default = None;
+        if let TokenKind::Ident(n) = self.peek().clone()
+            && n != "from"
+        {
+            let span = self.bump().span;
+            default = Some(ImportName {
+                name: Ident {
+                    name: "default".into(),
+                    span,
+                },
+                alias: Some(Ident { name: n, span }),
+            });
+            if !self.eat(Punct::Comma) {
+                if !self.eat_word("from") {
+                    self.error_expected("`from`");
+                    return None;
+                }
+                let (from, from_span) = self.module_specifier()?;
+                return Some(DeclKind::Import(ImportDecl {
+                    kind: ImportKind::Named(default.into_iter().collect()),
+                    from,
+                    from_span,
+                }));
+            }
+        }
+        let kind = if default.is_none() && self.eat(Punct::Star) {
             self.expect_kw(Kw::As);
             ImportKind::Namespace(self.ident()?)
         } else if self.at(Punct::LBrace) {
-            ImportKind::Named(self.import_names())
+            let mut names = self.import_names();
+            names.extend(default);
+            ImportKind::Named(names)
         } else {
             self.error_expected("`{` or `*`");
             return None;

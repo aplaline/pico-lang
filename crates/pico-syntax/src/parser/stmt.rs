@@ -75,17 +75,14 @@ impl Parser {
         let start = self.span();
         let kind = match self.peek().clone() {
             TokenKind::Kw(Kw::Const | Kw::Let) => self.let_stmt(false),
+            // `var` is `let` (#390: block-scoped; function scoping isn't emulated).
             TokenKind::Ident(w)
-                if w == "var" && matches!(self.peek_nth(1), TokenKind::Ident(_)) =>
+                if w == "var"
+                    && matches!(
+                        self.peek_nth(1),
+                        TokenKind::Ident(_) | TokenKind::Punct(Punct::LBrace | Punct::LBracket)
+                    ) =>
             {
-                let span = self.span();
-                self.report(
-                    Diagnostic::error(codes::UNEXPECTED_TOKEN, "pico has no `var`")
-                        .primary(span, "not a keyword in pico")
-                        .help("use `let` for a binding you reassign, or `const`"),
-                );
-                self.last_error_pos = Some(self.pos);
-                // Parse the rest as `let` so later code still gets checked.
                 self.tokens[self.pos].kind = TokenKind::Kw(Kw::Let);
                 self.let_stmt(false)
             }
@@ -287,14 +284,38 @@ impl Parser {
                     body,
                 };
             }
+            // `for (k in o)`: `for (k of Object.keys(o))`, an object's field names or a
+            // record's keys (#390).
             if self.at_kw(Kw::In) {
                 let span = self.bump().span;
-                self.report(
-                    Diagnostic::error(codes::UNEXPECTED_TOKEN, "pico has no `for-in` loop")
-                        .primary(span, "expected `of`")
-                        .help("iterate over keys with `for (const k of obj.keys())`"),
-                );
-                let iter = self.expr();
+                let obj = self.expr();
+                let at = obj.span;
+                let ident = |name: &str| Expr {
+                    kind: ExprKind::Ident(name.into()),
+                    span,
+                };
+                let iter = Expr {
+                    kind: ExprKind::Call {
+                        callee: Box::new(Expr {
+                            kind: ExprKind::Member {
+                                object: Box::new(ident("Object")),
+                                prop: Ident {
+                                    name: "keys".into(),
+                                    span,
+                                },
+                                optional: false,
+                            },
+                            span,
+                        }),
+                        type_args: Vec::new(),
+                        args: vec![Arg {
+                            name: None,
+                            spread: false,
+                            value: obj,
+                        }],
+                    },
+                    span: at,
+                };
                 self.expect_close(Punct::RParen, open);
                 let body = Box::new(self.branch());
                 return StmtKind::ForOf {
