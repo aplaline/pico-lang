@@ -68,6 +68,7 @@
     "NamedCurve": "core#NamedCurve",
     "NetError": "core#NetError",
     "NetworkInterface": "core#NetworkInterface",
+    "Object": "core#Object",
     "Performance": "core#Performance",
     "Promise": "core#Promise",
     "PromiseWithResolvers": "core#PromiseWithResolvers",
@@ -5309,15 +5310,15 @@
             {
               "name": "constructor",
               "kind": "constructor",
-              "signature": "constructor(other: Map<K, V>)",
-              "doc": "<p>A copy of <code>other</code>: the same entries in the same order (a shallow copy; decision 344).</p>\n",
+              "signature": "constructor(entries: Iterable<[K, V]>)",
+              "doc": "<p>A map of <code>entries</code>' key–value pairs, in order (a later one for a key replaces its value),\nas JavaScript's <code>new Map(iterable)</code> (#377). Another map gives a shallow copy: the same\nentries in the same order (decision 344).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const a = new Map<string, int>()\na.set(\"x\", 1)\nconst b = new Map(a)\nb.set(\"y\", 2)\nprintln(a.size)   // 1\nprintln(b.size)   // 2"
+                  "code": "const m = new Map([[\"a\", 1], [\"b\", 2]])\nprintln(m.get(\"b\"))   // 2\nconst copy = new Map(m)\ncopy.set(\"c\", 3)\nprintln(m.size)       // 2"
                 }
               ],
-              "source": "core/map.pi:66",
+              "source": "core/map.pi:67",
               "members": []
             },
             {
@@ -5331,7 +5332,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nprintln(m.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:120",
+              "source": "core/map.pi:121",
               "members": []
             },
             {
@@ -5345,7 +5346,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.has(\"a\"))   // true\nprintln(m.has(\"z\"))   // false"
                 }
               ],
-              "source": "core/map.pi:134",
+              "source": "core/map.pi:135",
               "members": []
             },
             {
@@ -5359,7 +5360,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.get(\"a\"))   // 1\nprintln(m.get(\"z\"))   // null"
                 }
               ],
-              "source": "core/map.pi:148",
+              "source": "core/map.pi:149",
               "members": []
             },
             {
@@ -5373,7 +5374,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2).set(\"a\", 3)\nprintln(m)   // Map { \"a\" => 3, \"b\" => 2 }"
                 }
               ],
-              "source": "core/map.pi:166",
+              "source": "core/map.pi:167",
               "members": []
             },
             {
@@ -5387,7 +5388,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.delete(\"a\"))   // true\nprintln(m.delete(\"a\"))   // false"
                 }
               ],
-              "source": "core/map.pi:198",
+              "source": "core/map.pi:199",
               "members": []
             },
             {
@@ -5401,7 +5402,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nm.clear()\nprintln(m.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:233",
+              "source": "core/map.pi:234",
               "members": []
             },
             {
@@ -5415,7 +5416,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.keys().toArray().join(\", \"))   // b, a\nfor (const k of m.keys()) println(k)\n// b\n// a"
                 }
               ],
-              "source": "core/map.pi:254",
+              "source": "core/map.pi:255",
               "members": []
             },
             {
@@ -5429,7 +5430,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.values().toArray().join(\", \"))   // 2, 1"
                 }
               ],
-              "source": "core/map.pi:272",
+              "source": "core/map.pi:273",
               "members": []
             },
             {
@@ -5443,7 +5444,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nfor (const [k, v] of m.entries()) {\n  println(`${k}=${v}`)\n}\n// a=1\n// b=2"
                 }
               ],
-              "source": "core/map.pi:294",
+              "source": "core/map.pi:295",
               "members": []
             },
             {
@@ -5457,7 +5458,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"x\", 1).set(\"y\", 2)\nfor (const [k, v] of m) println(`${k}: ${v}`)\n// x: 1\n// y: 2"
                 }
               ],
-              "source": "core/map.pi:381",
+              "source": "core/map.pi:382",
               "members": []
             },
             {
@@ -5471,7 +5472,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nm.forEach((value, key) => println(`${key} -> ${value}`))\n// a -> 1\n// b -> 2"
                 }
               ],
-              "source": "core/map.pi:395",
+              "source": "core/map.pi:396",
               "members": []
             },
             {
@@ -5485,7 +5486,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nprintln(m.toString())   // Map { \"a\" => 1, \"b\" => 2 }"
                 }
               ],
-              "source": "core/map.pi:415",
+              "source": "core/map.pi:416",
               "members": []
             }
           ]
@@ -6378,6 +6379,161 @@
               "doc": "<p>Whether it can send and receive multicast.</p>\n",
               "examples": [],
               "source": "core/net.pi:1306",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "Object",
+          "kind": "class",
+          "signature": "class Object",
+          "doc": "<p>JavaScript's <code>Object</code> functions: an object's properties are its public fields, in\ndeclaration order; <code>Map&lt;string, V&gt;</code> (what an object literal with computed keys is) has its\nown overloads, as a record object.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "class Point { constructor(public x: int, public y: int) {} }\nconst p = new Point(1, 2)\nprintln(Object.keys(p).join(\",\"))   // x,y\nconst m = Object.fromEntries([[\"a\", 1], [\"b\", 2]])\nprintln(m.get(\"b\"))                 // 2"
+            }
+          ],
+          "source": "core/object.pi:18",
+          "members": [
+            {
+              "name": "keys",
+              "kind": "method",
+              "signature": "public static keys<T>(o: T): string[]",
+              "doc": "<p>The names of <code>o</code>'s public fields, in declaration order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Object.keys({ name: \"Ada\", age: 36 }).join(\",\"))   // age,name"
+                }
+              ],
+              "source": "core/object.pi:25",
+              "members": []
+            },
+            {
+              "name": "keys",
+              "kind": "method",
+              "signature": "public static keys<V>(o: Map<string, V>): string[]",
+              "doc": "<p>The map's keys, in insertion order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const m = new Map([[\"x\", 1]])\nprintln(Object.keys(m).join(\",\"))   // x"
+                }
+              ],
+              "source": "core/object.pi:36",
+              "members": []
+            },
+            {
+              "name": "values",
+              "kind": "method",
+              "signature": "public static values<T>(o: T): unknown[]",
+              "doc": "<p>The values of <code>o</code>'s public fields, in declaration order (as <code>unknown</code>s: they have\ndifferent types).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const vs = Object.values({ a: 1, b: \"two\" })\nprintln(vs.length)   // 2"
+                }
+              ],
+              "source": "core/object.pi:48",
+              "members": []
+            },
+            {
+              "name": "values",
+              "kind": "method",
+              "signature": "public static values<V>(o: Map<string, V>): V[]",
+              "doc": "<p>The map's values, in insertion order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const m = new Map([[\"x\", 1], [\"y\", 2]])\nprintln(Object.values(m).join(\",\"))   // 1,2"
+                }
+              ],
+              "source": "core/object.pi:59",
+              "members": []
+            },
+            {
+              "name": "entries",
+              "kind": "method",
+              "signature": "public static entries<T>(o: T): [string, unknown][]",
+              "doc": "<p><code>[name, value]</code> for each of <code>o</code>'s public fields, in declaration order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "for (const [k, v] of Object.entries({ a: 1 })) println(`${k} ${v is int}`)   // a true"
+                }
+              ],
+              "source": "core/object.pi:69",
+              "members": []
+            },
+            {
+              "name": "entries",
+              "kind": "method",
+              "signature": "public static entries<V>(o: Map<string, V>): [string, V][]",
+              "doc": "<p>The map's <code>[key, value]</code> pairs, in insertion order.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const m = new Map([[\"x\", 1]])\nprintln(Object.entries(m)[0][1])   // 1"
+                }
+              ],
+              "source": "core/object.pi:80",
+              "members": []
+            },
+            {
+              "name": "fromEntries",
+              "kind": "method",
+              "signature": "public static fromEntries<V>(entries: Iterable<[string, V]>): Map<string, V>",
+              "doc": "<p>A record (<code>Map&lt;string, V&gt;</code>) of <code>entries</code>' pairs, in order: JavaScript's\n<code>Object.fromEntries</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const m = Object.fromEntries([[\"a\", 1], [\"b\", 2]])\nprintln(m.get(\"a\"))   // 1"
+                }
+              ],
+              "source": "core/object.pi:92",
+              "members": []
+            },
+            {
+              "name": "assign",
+              "kind": "method",
+              "signature": "public static assign<T, S>(target: T, source: S): T",
+              "doc": "<p>Copies the public fields of <code>source</code> onto the fields of <code>target</code> with the same names, and\nreturns <code>target</code>, as JavaScript's <code>Object.assign</code>. Fields of <code>target</code> that <code>source</code>\ndoesn't have keep their values; ones <code>source</code> has but <code>target</code> doesn't are skipped (an\nobject can't gain fields), and so are <code>target</code>'s <code>readonly</code> ones. A value of another type\nthan the field's panics. <code>target</code> must be a class instance (a struct is copied when\npassed).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "class Options { constructor(public host: string, public port: int) {} }\nconst o = Object.assign(new Options(\"localhost\", 80), { port: 8080 })\nprintln(`${o.host}:${o.port}`)   // localhost:8080"
+                }
+              ],
+              "source": "core/object.pi:109",
+              "members": []
+            },
+            {
+              "name": "assign",
+              "kind": "method",
+              "signature": "public static assign<T, A, B>(target: T, a: A, b: B): T",
+              "doc": "<p><code>Object.assign(target, a)</code> then <code>Object.assign(target, b)</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "class Size { constructor(public w: int, public h: int) {} }\nconst s = Object.assign(new Size(1, 1), { w: 2 }, { h: 3 })\nprintln(`${s.w}x${s.h}`)   // 2x3"
+                }
+              ],
+              "source": "core/object.pi:121",
+              "members": []
+            },
+            {
+              "name": "assign",
+              "kind": "method",
+              "signature": "public static assign<V>(target: Map<string, V>, source: Map<string, V>): Map<string, V>",
+              "doc": "<p>Sets each of <code>source</code>'s entries in <code>target</code> and returns <code>target</code> (records).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const m = Object.assign(new Map([[\"a\", 1]]), new Map([[\"b\", 2]]))\nprintln(m.size)   // 2"
+                }
+              ],
+              "source": "core/object.pi:133",
               "members": []
             }
           ]
@@ -8284,7 +8440,7 @@
               "code": "const seen = new Set<string>()\nseen.add(\"a\").add(\"b\").add(\"a\")\nprintln(seen.size)   // 2\nfor (const x of seen) {\n  println(x)\n}\n// a\n// b"
             }
           ],
-          "source": "core/map.pi:454",
+          "source": "core/map.pi:455",
           "members": [
             {
               "name": "constructor",
@@ -8297,7 +8453,21 @@
                   "code": "const s = new Set<int>()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:464",
+              "source": "core/map.pi:465",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(values: Iterable<T>)",
+              "doc": "<p>A set of <code>values</code> (duplicates once, in first-seen order), as JavaScript's\n<code>new Set(iterable)</code> (#377): an array, a string's characters, another set, an iterator.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const s = new Set([3, 1, 3, 2])\nprintln(s.size)   // 3"
+                }
+              ],
+              "source": "core/map.pi:475",
               "members": []
             },
             {
@@ -8311,7 +8481,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2).add(2)\nprintln(s.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:474",
+              "source": "core/map.pi:487",
               "members": []
             },
             {
@@ -8325,7 +8495,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"red\")\nprintln(s.has(\"red\"))    // true\nprintln(s.has(\"blue\"))   // false"
                 }
               ],
-              "source": "core/map.pi:487",
+              "source": "core/map.pi:500",
               "members": []
             },
             {
@@ -8339,7 +8509,7 @@
                   "code": "const s = new Set<int>()\ns.add(3).add(1).add(3)\nprintln(s)   // Set { 3, 1 }"
                 }
               ],
-              "source": "core/map.pi:499",
+              "source": "core/map.pi:512",
               "members": []
             },
             {
@@ -8353,7 +8523,7 @@
                   "code": "const s = new Set<int>()\ns.add(1)\nprintln(s.delete(1))   // true\nprintln(s.delete(1))   // false"
                 }
               ],
-              "source": "core/map.pi:513",
+              "source": "core/map.pi:526",
               "members": []
             },
             {
@@ -8367,7 +8537,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\ns.clear()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:526",
+              "source": "core/map.pi:539",
               "members": []
             },
             {
@@ -8381,7 +8551,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"x\").add(\"y\")\nprintln(s.values().toArray().join(\", \"))   // x, y"
                 }
               ],
-              "source": "core/map.pi:539",
+              "source": "core/map.pi:552",
               "members": []
             },
             {
@@ -8395,7 +8565,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.keys().toArray().join(\", \"))   // 1, 2"
                 }
               ],
-              "source": "core/map.pi:551",
+              "source": "core/map.pi:564",
               "members": []
             },
             {
@@ -8409,7 +8579,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"a\")\nfor (const [k, v] of s.entries()) println(`${k}=${v}`)   // a=a"
                 }
               ],
-              "source": "core/map.pi:564",
+              "source": "core/map.pi:577",
               "members": []
             },
             {
@@ -8423,7 +8593,7 @@
                   "code": "const s = new Set<int>()\ns.add(3).add(1)\nfor (const v of s) println(v)\n// 3\n// 1"
                 }
               ],
-              "source": "core/map.pi:586",
+              "source": "core/map.pi:599",
               "members": []
             },
             {
@@ -8437,7 +8607,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"a\").add(\"b\")\ns.forEach((v) => println(v))\n// a\n// b"
                 }
               ],
-              "source": "core/map.pi:601",
+              "source": "core/map.pi:614",
               "members": []
             },
             {
@@ -8451,7 +8621,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.toString())   // Set { 1, 2 }"
                 }
               ],
-              "source": "core/map.pi:617",
+              "source": "core/map.pi:630",
               "members": []
             }
           ]
