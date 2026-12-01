@@ -11741,9 +11741,14 @@
           "name": "console",
           "kind": "class",
           "signature": "class console",
-          "doc": "",
-          "examples": [],
-          "source": "core/console.pi:16",
+          "doc": "<p>JavaScript's <code>console</code>: <code>console.log(...)</code>, <code>info</code> and <code>debug</code> write a line to stdout, <code>error</code>\nand <code>warn</code> to stderr. Arguments are separated by spaces; strings are written as they are and\nother values in their debug form (<code>${x:?}</code>: arrays as <code>[1, 2]</code>, objects with their fields),\nas Node.js shows them. Up to 6 arguments.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "console.log(\"total:\", 42)        // total: 42\nconsole.log([1, 2], { a: 1 })    // [1, 2] { a: 1 }"
+            }
+          ],
+          "source": "core/console.pi:15",
           "members": [
             {
               "name": "log",
@@ -11756,7 +11761,7 @@
                   "code": "console.log()"
                 }
               ],
-              "source": "core/console.pi:23",
+              "source": "core/console.pi:22",
               "members": []
             },
             {
@@ -11770,7 +11775,7 @@
                   "code": "console.log(\"a\")"
                 }
               ],
-              "source": "core/console.pi:33",
+              "source": "core/console.pi:32",
               "members": []
             },
             {
@@ -11784,7 +11789,7 @@
                   "code": "console.log(\"a\", 1)"
                 }
               ],
-              "source": "core/console.pi:43",
+              "source": "core/console.pi:42",
               "members": []
             },
             {
@@ -11798,7 +11803,7 @@
                   "code": "console.log(\"a\", 1, true)"
                 }
               ],
-              "source": "core/console.pi:53",
+              "source": "core/console.pi:52",
               "members": []
             },
             {
@@ -11812,7 +11817,7 @@
                   "code": "console.log(\"a\", 1, true, 2.5)"
                 }
               ],
-              "source": "core/console.pi:63",
+              "source": "core/console.pi:62",
               "members": []
             },
             {
@@ -11826,7 +11831,7 @@
                   "code": "console.log(\"a\", 1, true, 2.5, \"b\")"
                 }
               ],
-              "source": "core/console.pi:75",
+              "source": "core/console.pi:74",
               "members": []
             },
             {
@@ -11840,7 +11845,7 @@
                   "code": "console.log(\"a\", 1, true, 2.5, \"b\", [1])"
                 }
               ],
-              "source": "core/console.pi:91",
+              "source": "core/console.pi:90",
               "members": []
             },
             {
@@ -11854,7 +11859,7 @@
                   "code": "console.info()"
                 }
               ],
-              "source": "core/console.pi:109",
+              "source": "core/console.pi:108",
               "members": []
             },
             {
@@ -11868,7 +11873,7 @@
                   "code": "console.info(\"a\")"
                 }
               ],
-              "source": "core/console.pi:119",
+              "source": "core/console.pi:118",
               "members": []
             },
             {
@@ -11882,7 +11887,7 @@
                   "code": "console.info(\"a\", 1)"
                 }
               ],
-              "source": "core/console.pi:129",
+              "source": "core/console.pi:128",
               "members": []
             },
             {
@@ -11896,7 +11901,7 @@
                   "code": "console.info(\"a\", 1, true)"
                 }
               ],
-              "source": "core/console.pi:139",
+              "source": "core/console.pi:138",
               "members": []
             },
             {
@@ -11910,7 +11915,7 @@
                   "code": "console.info(\"a\", 1, true, 2.5)"
                 }
               ],
-              "source": "core/console.pi:149",
+              "source": "core/console.pi:148",
               "members": []
             },
             {
@@ -11924,7 +11929,7 @@
                   "code": "console.info(\"a\", 1, true, 2.5, \"b\")"
                 }
               ],
-              "source": "core/console.pi:161",
+              "source": "core/console.pi:160",
               "members": []
             },
             {
@@ -11938,7 +11943,7 @@
                   "code": "console.info(\"a\", 1, true, 2.5, \"b\", [1])"
                 }
               ],
-              "source": "core/console.pi:177",
+              "source": "core/console.pi:176",
               "members": []
             },
             {
@@ -11952,7 +11957,7 @@
                   "code": "console.debug()"
                 }
               ],
-              "source": "core/console.pi:195",
+              "source": "core/console.pi:194",
               "members": []
             },
             {
@@ -11966,7 +11971,7 @@
                   "code": "console.debug(\"a\")"
                 }
               ],
-              "source": "core/console.pi:205",
+              "source": "core/console.pi:204",
               "members": []
             },
             {
@@ -11980,7 +11985,7 @@
                   "code": "console.debug(\"a\", 1)"
                 }
               ],
-              "source": "core/console.pi:215",
+              "source": "core/console.pi:214",
               "members": []
             },
             {
@@ -11994,7 +11999,7 @@
                   "code": "console.debug(\"a\", 1, true)"
                 }
               ],
-              "source": "core/console.pi:225",
+              "source": "core/console.pi:224",
               "members": []
             },
             {
@@ -12008,7 +12013,7 @@
                   "code": "console.debug(\"a\", 1, true, 2.5)"
                 }
               ],
-              "source": "core/console.pi:235",
+              "source": "core/console.pi:234",
               "members": []
             },
             {
@@ -12022,7 +12027,7 @@
                   "code": "console.debug(\"a\", 1, true, 2.5, \"b\")"
                 }
               ],
-              "source": "core/console.pi:247",
+              "source": "core/console.pi:246",
               "members": []
             },
             {
@@ -12036,7 +12041,7 @@
                   "code": "console.debug(\"a\", 1, true, 2.5, \"b\", [1])"
                 }
               ],
-              "source": "core/console.pi:263",
+              "source": "core/console.pi:262",
               "members": []
             },
             {
@@ -12050,7 +12055,7 @@
                   "code": "console.error()"
                 }
               ],
-              "source": "core/console.pi:281",
+              "source": "core/console.pi:280",
               "members": []
             },
             {
@@ -12064,7 +12069,7 @@
                   "code": "console.error(\"a\")"
                 }
               ],
-              "source": "core/console.pi:291",
+              "source": "core/console.pi:290",
               "members": []
             },
             {
@@ -12078,7 +12083,7 @@
                   "code": "console.error(\"a\", 1)"
                 }
               ],
-              "source": "core/console.pi:301",
+              "source": "core/console.pi:300",
               "members": []
             },
             {
@@ -12092,7 +12097,7 @@
                   "code": "console.error(\"a\", 1, true)"
                 }
               ],
-              "source": "core/console.pi:311",
+              "source": "core/console.pi:310",
               "members": []
             },
             {
@@ -12106,7 +12111,7 @@
                   "code": "console.error(\"a\", 1, true, 2.5)"
                 }
               ],
-              "source": "core/console.pi:321",
+              "source": "core/console.pi:320",
               "members": []
             },
             {
@@ -12120,7 +12125,7 @@
                   "code": "console.error(\"a\", 1, true, 2.5, \"b\")"
                 }
               ],
-              "source": "core/console.pi:333",
+              "source": "core/console.pi:332",
               "members": []
             },
             {
@@ -12134,7 +12139,7 @@
                   "code": "console.error(\"a\", 1, true, 2.5, \"b\", [1])"
                 }
               ],
-              "source": "core/console.pi:349",
+              "source": "core/console.pi:348",
               "members": []
             },
             {
@@ -12148,7 +12153,7 @@
                   "code": "console.warn()"
                 }
               ],
-              "source": "core/console.pi:367",
+              "source": "core/console.pi:366",
               "members": []
             },
             {
@@ -12162,7 +12167,7 @@
                   "code": "console.warn(\"a\")"
                 }
               ],
-              "source": "core/console.pi:377",
+              "source": "core/console.pi:376",
               "members": []
             },
             {
@@ -12176,7 +12181,7 @@
                   "code": "console.warn(\"a\", 1)"
                 }
               ],
-              "source": "core/console.pi:387",
+              "source": "core/console.pi:386",
               "members": []
             },
             {
@@ -12190,7 +12195,7 @@
                   "code": "console.warn(\"a\", 1, true)"
                 }
               ],
-              "source": "core/console.pi:397",
+              "source": "core/console.pi:396",
               "members": []
             },
             {
@@ -12204,7 +12209,7 @@
                   "code": "console.warn(\"a\", 1, true, 2.5)"
                 }
               ],
-              "source": "core/console.pi:407",
+              "source": "core/console.pi:406",
               "members": []
             },
             {
@@ -12218,7 +12223,7 @@
                   "code": "console.warn(\"a\", 1, true, 2.5, \"b\")"
                 }
               ],
-              "source": "core/console.pi:419",
+              "source": "core/console.pi:418",
               "members": []
             },
             {
@@ -12232,7 +12237,7 @@
                   "code": "console.warn(\"a\", 1, true, 2.5, \"b\", [1])"
                 }
               ],
-              "source": "core/console.pi:435",
+              "source": "core/console.pi:434",
               "members": []
             },
             {
@@ -12246,7 +12251,7 @@
                   "code": "console.assert(1 + 1 == 2, \"math\")   // (nothing)"
                 }
               ],
-              "source": "core/console.pi:454",
+              "source": "core/console.pi:453",
               "members": []
             }
           ]
