@@ -1,0 +1,28 @@
+// JavaScript's Object statics (#377, #378): keys/values/entries of objects (public fields) and
+// records (Map<string, V>), fromEntries, assign through reflection (an unknown set into a field).
+// expect: x,y
+// expect: age,name
+// expect: x,y 1,2 1
+// expect: 2
+// expect: a true
+// expect: 2
+// expect: localhost:8080
+// expect: 2x3
+// expect: 2
+class Point { constructor(public x: int, public y: int) {} }
+class Options { constructor(public host: string, public port: int) {} }
+class Size { constructor(public w: int, public h: int) {} }
+const p = new Point(1, 2)
+println(Object.keys(p).join(","))
+println(Object.keys({ name: "Ada", age: 36 }).join(","))
+const m = new Map([["x", 1], ["y", 2]])
+println(`${Object.keys(m).join(",")} ${Object.values(m).join(",")} ${Object.entries(m)[0][1]}`)
+println(Object.values({ a: 1, b: "two" }).length)
+for (const [k, v] of Object.entries({ a: 1 })) println(`${k} ${v is int}`)
+const f = Object.fromEntries([["a", 1], ["b", 2]])
+println(f.get("b"))
+const o = Object.assign(new Options("localhost", 80), { port: 8080 })
+println(`${o.host}:${o.port}`)
+const s = Object.assign(new Size(1, 1), { w: 2 }, { h: 3 })
+println(`${s.w}x${s.h}`)
+println(Object.assign(new Map([["a", 1]]), new Map([["b", 2]])).size)

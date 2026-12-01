@@ -62,9 +62,11 @@ operators bind tighter than `**`, so `-2 ** 2` is `(-2) ** 2`, and `as` sits bet
 (`x as i32 + 1` is `(x as i32) + 1`).
 
 `+` with a string on either side concatenates the other side's string form (any value that can
-go in a template: numbers, `bool`, `char`, nullables, unions of those, class instances (§6.1)),
-so `"n = " + 1` is `"n = 1"` and `1 + 2 + "x"` is `"3x"`. `s += v` does the same. Arrays, structs
-and other compound values need an explicit form (`${v:?}`).
+go in a template: numbers, `bool`, `char`, nullables, unions of those, class instances (§6.1),
+arrays and tuples), so `"n = " + 1` is `"n = 1"` and `1 + 2 + "x"` is `"3x"`. `s += v` does the
+same. An array's (or tuple's) string form is JavaScript's, its elements' joined with commas (a
+null one as nothing): `"" + [1, 2]` is `"1,2"` (#379). Structs and other compound values need an
+explicit form (`${v:?}`).
 
 `++`/`--` and compound assignment work as in TS. Overflow from `++` panics like any other
 integer overflow.

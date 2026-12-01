@@ -6444,6 +6444,34 @@ impl Resolver {
                     type_args: Vec::new(),
                 }
             }
+            // `Number(x)`: a class called without `new` is its static `__call` (#375), as
+            // JavaScript's `Number`, `String` and `Boolean` are functions and classes at once.
+            A::Call {
+                callee,
+                args,
+                type_args,
+            } if self.callable_class(callee) => {
+                let member = ast::Expr {
+                    kind: A::Member {
+                        object: callee.clone(),
+                        prop: ast::Ident {
+                            name: "__call".into(),
+                            span: callee.span,
+                        },
+                        optional: false,
+                    },
+                    span: callee.span,
+                };
+                let call = ast::Expr {
+                    kind: A::Call {
+                        callee: Box::new(member),
+                        type_args: type_args.clone(),
+                        args: args.clone(),
+                    },
+                    span,
+                };
+                return self.lower_expr(&call);
+            }
             A::Call { callee, args, .. } if self.names_enum_member(callee) => {
                 let Some((enum_, variant)) = self.variant_ref(callee) else {
                     return self.error_expr(span);
@@ -7288,6 +7316,15 @@ impl Resolver {
             // `string.fromUtf8(bytes)` (#181): the core library's `__string_fromUtf8`.
             "string" => "string",
             _ => return None,
+        })
+    }
+
+    /// Whether `e` names a class with a static `__call` method (`Number(x)`: #375).
+    fn callable_class(&self, e: &ast::Expr) -> bool {
+        self.struct_named(e).is_some_and(|id| {
+            self.structs[id.0 as usize]
+                .static_method("__call")
+                .is_some()
         })
     }
 
