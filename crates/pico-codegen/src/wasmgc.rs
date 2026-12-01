@@ -3504,6 +3504,24 @@ impl<'p> Gen<'p> {
                 self.operand(fx, s, o)?;
                 s.struct_get(it, 0);
                 match self.wasm_ty(to) {
+                    // A class: null when it holds another one (an object of another class has
+                    // tag 1 too; `InstanceOf` then says false, as natively, where it's the
+                    // same pointer; #367).
+                    Some(ValType::Ref(r)) if matches!(to.erase(), Ty::Class(..)) => {
+                        let tmp = fx.scratch(ANYREF);
+                        let res = ValType::Ref(RefType {
+                            nullable: true,
+                            heap_type: r.heap_type,
+                        });
+                        s.local_tee(tmp)
+                            .ref_test_nullable(r.heap_type)
+                            .if_(BlockType::Result(res))
+                            .local_get(tmp)
+                            .ref_cast_nullable(r.heap_type)
+                            .else_()
+                            .ref_null(r.heap_type)
+                            .end();
+                    }
                     Some(ValType::Ref(r)) => {
                         s.ref_cast_nullable(r.heap_type);
                     }

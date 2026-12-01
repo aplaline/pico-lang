@@ -99,7 +99,7 @@ boxed with its type. It's used only after narrowing: `match` (type patterns `n: 
 a `_` arm is required, since there are infinitely many types), `is`, or a checked `as` that
 panics when the value has another type. A class object is kept as itself, so `x: Animal` also
 matches a `Dog`, and a test for an interface matches the classes, structs and enums that
-implement it (`x: Named` matches a `User` that `implements Named`). Nothing else applies to an `unknown` (no members, operators or string form).
+implement it (`x: Named` matches a `User` that `implements Named`). `typeof u` names the type of the value it holds (`"i64[]"`, `"Dog"`, `"null"`; #367), as for a union, so `Array.isArray(u)` sees an array in it. Nothing else applies to an `unknown` (no members, operators or string form).
 ```ts
 function describe(u: unknown): string {
   match (u) {

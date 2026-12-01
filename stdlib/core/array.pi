@@ -941,9 +941,8 @@ class Array {
     return items
   }
 
-  /// Whether `x` is an array: true for a `T[]`, and for a union or nullable value that holds one
-  /// at run time. (Its static type decides, so it's false for an `unknown`: test that with
-  /// `x is T[]`.)
+  /// Whether `x` is an array: true for a `T[]`, and for a union, nullable or `unknown` value
+  /// that holds one at run time.
   ///
   /// @example
   /// ```ts
