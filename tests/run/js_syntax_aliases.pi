@@ -1,0 +1,39 @@
+// TypeScript spellings pico accepts (#390): === and !== (pico's == is strict), var (as let),
+// undefined (null), for-in (Object.keys: fields, record keys, array indices).
+// expect: true
+// expect: true
+// expect: true
+// expect: 2
+// expect: null
+// expect: none
+// expect: b
+// expect: a
+// expect: x
+// expect: y
+// expect: 0
+// expect: 1
+// expect: k1
+// expect: k2
+// expect: 7
+// expect: 0.5
+class P { constructor(public x: int, public y: int) {} }
+println(1 == = 1)
+println("a" != = "b")
+const p = new P(1, 2)
+const q = p
+println(p == = q)
+var n = 1
+n += 1
+println(n)
+let y: int | undefined = undefined
+println(y)
+function opt(x: string | undefined): string { x ?? "none" }
+println(opt(undefined))
+for (const k in { b: 1, a: 2 }) println(k)
+for (const k in p) println(k)
+for (const i in ["x", "y"]) println(i)
+const rec = new Map([["k1", 1], ["k2", 2]])
+for (const k in rec) println(k)
+var [a, b] = [3, 4]
+println(a + b)
+println(2.0 ** -1.0)

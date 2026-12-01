@@ -3610,6 +3610,7 @@ impl FnBuilder<'_, '_> {
         body: &Expr,
         catches: &[hir::CatchClause],
         finally: Option<&Expr>,
+        disposing: bool,
         ty: Ty,
         span: Span,
     ) -> Operand {
@@ -3692,10 +3693,55 @@ impl FnBuilder<'_, '_> {
             self.switch_to(b);
             self.unguard();
             let (held, htag) = self.take_exception(span);
+            // `using`: an error from `dispose()` now joins the one on its way out (#381).
+            let failed = disposing.then(|| self.new_block());
+            if let Some(b) = failed {
+                self.handlers.push(b);
+            }
             self.expr(f);
-            self.set_exception(Operand::Copy(held), Operand::Copy(htag), span);
+            if failed.is_some() {
+                self.handlers.pop();
+            }
+            self.set_exception(
+                Operand::Copy(held.clone()),
+                Operand::Copy(htag.clone()),
+                span,
+            );
             let target = self.raise_target();
             self.terminate(Terminator::Goto(target));
+            if let Some(b) = failed {
+                self.switch_to(b);
+                let (d, dtag) = self.take_exception(span);
+                // Both `Error`s (tag 0): `new SuppressedError(d, held)`; else `d`, as before.
+                let both = {
+                    let a = self.tag_is(&dtag, 0, span);
+                    let b = self.tag_is(&htag, 0, span);
+                    self.rvalue_to_temp(Rvalue::Binary(mir::BinOp::BitAnd, a, b), Ty::Bool, span)
+                };
+                let (wrap, plain) = (self.new_block(), self.new_block());
+                self.terminate(Terminator::Branch {
+                    cond: both,
+                    then: wrap,
+                    else_: plain,
+                });
+                self.switch_to(wrap);
+                let err = self.cx.program.error_class.expect("prelude");
+                let err_ty = self.cx.program.struct_def(err).self_ty(err);
+                let f = self.cx.core_fn("__suppressed");
+                let s = self.call_fn_value(
+                    f,
+                    vec![Operand::Copy(d.clone()), Operand::Copy(held)],
+                    err_ty,
+                    span,
+                );
+                self.set_exception(s, Operand::Copy(dtag.clone()), span);
+                let target = self.raise_target();
+                self.terminate(Terminator::Goto(target));
+                self.switch_to(plain);
+                self.set_exception(Operand::Copy(d), Operand::Copy(dtag), span);
+                let target = self.raise_target();
+                self.terminate(Terminator::Goto(target));
+            }
             self.switch_to(after);
         }
         match result {
@@ -5531,7 +5577,8 @@ impl FnBuilder<'_, '_> {
                 body,
                 catches,
                 finally,
-            } => self.try_expr(body, catches, finally.as_deref(), ty, e.span),
+                disposing,
+            } => self.try_expr(body, catches, finally.as_deref(), *disposing, ty, e.span),
             ExprKind::Break(value) => {
                 let v = value.as_ref().map(|v| (self.expr(v), self.ty(v)));
                 let v = match v {
@@ -6843,6 +6890,42 @@ impl FnBuilder<'_, '_> {
         if let Ty::Immutable(inner) | Ty::Distinct(_, _, inner) = t {
             return self.show_value(v, inner, span, quote);
         }
+        // An array: its elements' string forms joined with commas, as JavaScript's `String(xs)`
+        // (null ones as nothing; #379).
+        // (At the top only: inside a debug or field display, `quote`, arrays keep `[1, 2]`.)
+        if let Ty::Array(elem) = t
+            && !quote
+            && printable(elem)
+        {
+            let f = self.cx.core_fn("__showArray");
+            let f = self.cx.instance(f, vec![(f.0, vec![(**elem).clone()])]);
+            return self.call_fn_value(f, vec![v], Ty::Str, span);
+        }
+        // A tuple too (JavaScript's tuples are arrays).
+        if let Ty::Tuple(ts) = t
+            && !quote
+            && ts.iter().all(printable)
+        {
+            let Operand::Copy(vp) = v else {
+                return Operand::Const(Const::Str(String::new()));
+            };
+            let mut acc = Operand::Const(Const::Str(String::new()));
+            for (i, m) in ts.iter().enumerate() {
+                if i > 0 {
+                    let comma = Operand::Const(Const::Str(",".into()));
+                    acc = self.rvalue_to_temp(
+                        Rvalue::Binary(mir::BinOp::Add, acc, comma),
+                        Ty::Str,
+                        span,
+                    );
+                }
+                let part = Operand::Copy(vp.field(i as u32));
+                let text = self.show_value(part, m, span, false);
+                acc =
+                    self.rvalue_to_temp(Rvalue::Binary(mir::BinOp::Add, acc, text), Ty::Str, span);
+            }
+            return acc;
+        }
         if let Ty::Union(_, ms) = t {
             // The string form of the member it holds.
             let res = Place::local(self.temp(Ty::Str));
@@ -7342,7 +7425,10 @@ impl FnBuilder<'_, '_> {
                     let u = self.box_unknown(x, &fty, span);
                     self.terminate(Terminator::Return(Some(u)));
                 }
-                Access::Get(v) | Access::Set(v) if fty.erase() != v.erase() => {
+                Access::Get(v) | Access::Set(v)
+                    if fty.erase() != v.erase()
+                        && !(matches!(access, Access::Set(_)) && *v == Ty::Unknown) =>
+                {
                     self.panic_with(
                         format!("reflection: field `{fname}` is `{fty}`, not `{v}`"),
                         span,
@@ -7362,6 +7448,26 @@ impl FnBuilder<'_, '_> {
                 Access::Set(_) if kd.fields[i].readonly => {
                     self.panic_with(format!("reflection: field `{fname}` is readonly"), span);
                     self.terminate(Terminator::Unreachable);
+                }
+                // Untyped (`Object.assign`, #378): what the `unknown` holds, if it's a `fty`.
+                Access::Set(v) if *v == Ty::Unknown && fty.erase() != Ty::Unknown => {
+                    let u = Operand::Copy(Place::local(value.expect("a value")));
+                    let (ok, held) = self.unknown_narrow(u, &fty, span);
+                    let (fine, bad) = (self.new_block(), self.new_block());
+                    self.terminate(Terminator::Branch {
+                        cond: ok,
+                        then: fine,
+                        else_: bad,
+                    });
+                    self.switch_to(bad);
+                    self.panic_with(
+                        format!("reflection: field `{fname}` is `{fty}`; the value isn't one"),
+                        span,
+                    );
+                    self.terminate(Terminator::Unreachable);
+                    self.switch_to(fine);
+                    self.assign(fplace, Rvalue::Use(Operand::Copy(held)), span);
+                    self.terminate(Terminator::Return(None));
                 }
                 Access::Set(_) => {
                     let v = Operand::Copy(Place::local(value.expect("a value")));
@@ -10371,7 +10477,12 @@ impl FnBuilder<'_, '_> {
                     let has_class = |t: &Ty| matches!(t.erase(), Ty::Class(..));
                     let with_class = matches!(&t, Ty::Union(_, ms) if ms.iter().any(has_class));
                     ops.push(
-                        if with_class || matches!(t, Ty::Nullable(_) | Ty::Class(..)) {
+                        if with_class
+                            || matches!(
+                                t.erase(),
+                                Ty::Nullable(_) | Ty::Class(..) | Ty::Array(_) | Ty::Tuple(_)
+                            )
+                        {
                             self.stringify(v, &t, a.span)
                         } else {
                             v
@@ -10638,4 +10749,28 @@ fn method_signature(
         })
         .collect();
     format!("({}): {}", params.join(", "), sig.ret.subst(owner, args))
+}
+
+/// Whether `t` has a string form of its own (the checker's rule for `${…}`), so an array or tuple
+/// of it shows as JavaScript's `String(xs)` (#379).
+fn printable(t: &Ty) -> bool {
+    match t {
+        Ty::Nullable(inner)
+        | Ty::Lits(inner, _)
+        | Ty::Distinct(_, _, inner)
+        | Ty::Immutable(inner) => printable(inner),
+        Ty::Union(_, ms) => ms.iter().all(printable),
+        Ty::Array(e) => printable(e),
+        Ty::Tuple(ts) => ts.iter().all(printable),
+        _ => matches!(
+            t,
+            Ty::Int(_)
+                | Ty::Float(_)
+                | Ty::Bool
+                | Ty::Char
+                | Ty::Str
+                | Ty::Param(..)
+                | Ty::Class(..)
+        ),
+    }
 }

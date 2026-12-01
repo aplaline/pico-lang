@@ -1,0 +1,35 @@
+// JavaScript's call/apply/bind on function values (#388): thisArg is ignored (method values are
+// bound), apply takes the arguments as an array or tuple, bind fixes leading arguments.
+// expect: 5
+// expect: 9
+// expect: 20
+// expect: 30
+// expect: 42
+// expect: hi ada!
+// expect: hi bob?
+// expect: 5
+// expect: 7
+// expect: said
+class Counter {
+  n: int = 0
+  public add(k: int): int { this.n += k; this.n }
+}
+function add(a: int, b: int): int { a + b }
+function greet(name: string, punct: string): string { `hi ${name}${punct}` }
+const f = (a: int): int => a * 10
+println(add.call(null, 2, 3))
+println(add.apply(null, [4, 5]))
+println(f.call(null, 2))
+println(f.apply(null, [3]))
+const inc = add.bind(null, 1)
+println(inc(41))
+const g = greet.bind(null)
+println(g("ada", "!"))
+const hello = greet.bind(null, "bob", "?")
+println(hello())
+const c = new Counter()
+const m = c.add
+println(m.call(c, 5))
+println(m.bind(null)(2))
+const say = (): void => println("said")
+say.call(null)
