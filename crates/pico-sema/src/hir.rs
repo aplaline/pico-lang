@@ -1476,6 +1476,9 @@ pub enum ExprKind {
         body: Box<Expr>,
         catches: Vec<CatchClause>,
         finally: Option<Box<Expr>>,
+        /// `using`'s: an error from `finally` (`dispose()`) while one is on its way out
+        /// becomes a `SuppressedError` of both (#381).
+        disposing: bool,
     },
     Break(Option<Box<Expr>>),
     Continue,
@@ -1546,6 +1549,7 @@ impl Expr {
                 body,
                 catches,
                 finally,
+                ..
             } => {
                 f(body);
                 for c in catches {

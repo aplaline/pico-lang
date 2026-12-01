@@ -5,6 +5,7 @@
     "AbortError": "core#AbortError",
     "AbortSignal": "core#AbortSignal",
     "Addr": "core#Addr",
+    "AggregateError": "core#AggregateError",
     "Algorithm": "core#Algorithm",
     "Arena": "core#Arena",
     "Array": "core#Array",
@@ -36,6 +37,7 @@
     "Disposable": "core#Disposable",
     "EffectScope": "core#EffectScope",
     "Error": "core#Error",
+    "ErrorOptions": "core#ErrorOptions",
     "Event": "core#Event",
     "EventTarget": "core#EventTarget",
     "FieldInfo": "core#FieldInfo",
@@ -101,6 +103,7 @@
     "String": "core#String",
     "StringBuilder": "core#StringBuilder",
     "SubtleCrypto": "core#SubtleCrypto",
+    "SuppressedError": "core#SuppressedError",
     "SyntaxError": "core#SyntaxError",
     "Target": "core#Target",
     "TextDecodeOptions": "core#TextDecodeOptions",
@@ -478,6 +481,44 @@
               "doc": "<p>The port number; -1 for a Unix-domain socket.</p>\n",
               "examples": [],
               "source": "core/net.pi:84",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "AggregateError",
+          "kind": "class",
+          "signature": "class AggregateError extends Error",
+          "doc": "<p>Several errors at once, as JavaScript's: <code>Promise.any</code> rejects with one when every promise\nwas rejected (#381).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const e = new AggregateError([new Error(\"a\"), new Error(\"b\")], \"all failed\")\nprintln(`${e.message}: ${e.errors.length}`)   // all failed: 2"
+            }
+          ],
+          "source": "core/error.pi:185",
+          "members": [
+            {
+              "name": "errors",
+              "kind": "field",
+              "signature": "public errors: Error[]",
+              "doc": "<p>The errors, in order.</p>\n",
+              "examples": [],
+              "source": "core/error.pi:187",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(errors: Error[], message: string = \"\")",
+              "doc": "<p><code>errors</code> together, with <code>message</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new AggregateError([new Error(\"x\")])\nprintln(e.errors[0].message)   // x"
+                }
+              ],
+              "source": "core/error.pi:196",
               "members": []
             }
           ]
@@ -874,7 +915,7 @@
               "code": "class Session implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"session closed\")\n  }\n}\n\nasync function run(): Promise<void> {\n  await using s = new Session()\n  println(\"working\")   // working\n}                      // session closed\n\nawait run()"
             }
           ],
-          "source": "core/promise.pi:816",
+          "source": "core/promise.pi:862",
           "members": [
             {
               "name": "disposeAsync",
@@ -887,7 +928,7 @@
                   "code": "class Upload implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"upload finished\")\n  }\n}\n\nconst u = new Upload()\nawait u.disposeAsync()   // upload finished"
                 }
               ],
-              "source": "core/promise.pi:830",
+              "source": "core/promise.pi:876",
               "members": []
             }
           ]
@@ -903,7 +944,7 @@
               "code": "async function* count(n: int): AsyncIterator<int> {\n  for (let i = 1; i <= n; i++) yield i\n}\n\nasync function sum(xs: AsyncIterable<int>): Promise<int> {\n  let n = 0\n  for await (const x of xs) n += x\n  n\n}\nprintln(await sum(count(3)))   // 6"
             }
           ],
-          "source": "core/promise.pi:563",
+          "source": "core/promise.pi:609",
           "members": [
             {
               "name": "asyncIterator",
@@ -916,7 +957,7 @@
                   "code": "async function* two(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst xs: AsyncIterable<string> = two()\nprintln(await xs.asyncIterator().next())   // a"
                 }
               ],
-              "source": "core/promise.pi:576",
+              "source": "core/promise.pi:622",
               "members": []
             }
           ]
@@ -932,7 +973,7 @@
               "code": "async function* countdown(n: int): AsyncIterator<int> {\n  for (let i = n; i > 0; i--) {\n    yield i\n  }\n}\n\nfor await (const i of countdown(3)) {\n  println(i)   // 3, 2, 1\n}"
             }
           ],
-          "source": "core/promise.pi:596",
+          "source": "core/promise.pi:642",
           "members": [
             {
               "name": "constructor",
@@ -945,7 +986,7 @@
                   "code": "// `async function*` makes the iterators that produce values; this one is empty.\nconst it = new AsyncIterator<int>()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:616",
+              "source": "core/promise.pi:662",
               "members": []
             },
             {
@@ -959,7 +1000,7 @@
                   "code": "async function* letters(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst it = letters()\nprintln(await it.next())   // a\nprintln(await it.next())   // b\nprintln(await it.next())   // null"
                 }
               ],
-              "source": "core/promise.pi:648",
+              "source": "core/promise.pi:694",
               "members": []
             },
             {
@@ -973,7 +1014,7 @@
                   "code": "async function* one(): AsyncIterator<int> {\n  yield 1\n}\n\nconst it = one()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:672",
+              "source": "core/promise.pi:718",
               "members": []
             }
           ]
@@ -3110,7 +3151,7 @@
               "code": "class Connection implements Disposable {\n  constructor(public name: string) {}\n  public dispose(): void { println(`close ${this.name}`) }\n}\n\nfunction work(): void {\n  using c = new Connection(\"db\")\n  println(`using ${c.name}`)   // using db\n}                              // close db\n\nwork()"
             }
           ],
-          "source": "core/error.pi:302",
+          "source": "core/error.pi:427",
           "members": [
             {
               "name": "dispose",
@@ -3123,7 +3164,7 @@
                   "code": "class TempFile implements Disposable {\n  public dispose(): void { println(\"deleted\") }\n}\n\nconst f = new TempFile()\nf.dispose()   // deleted"
                 }
               ],
-              "source": "core/error.pi:315",
+              "source": "core/error.pi:440",
               "members": []
             }
           ]
@@ -3288,6 +3329,44 @@
                 }
               ],
               "source": "core/error.pi:103",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>An error with <code>message</code> and JavaScript's options object: <code>new Error(msg, { cause })</code> (#381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const low = new Error(\"timeout\")\nconst e = new Error(\"request failed\", { cause: low })\nprintln(e.cause!.message)   // timeout"
+                }
+              ],
+              "source": "core/error.pi:115",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "ErrorOptions",
+          "kind": "struct",
+          "signature": "struct ErrorOptions",
+          "doc": "<p>The options of an error's constructor, as JavaScript's (<code>{ cause }</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const e = new TypeError(\"bad input\", { cause: new Error(\"NaN\") })\nprintln(e.cause!.message)   // NaN"
+            }
+          ],
+          "source": "core/error.pi:128",
+          "members": [
+            {
+              "name": "cause",
+              "kind": "field",
+              "signature": "cause?: Error",
+              "doc": "<p>The error that caused this one.</p>\n",
+              "examples": [],
+              "source": "core/error.pi:130",
               "members": []
             }
           ]
@@ -4597,7 +4676,7 @@
               "code": "try {\n  throw new InvalidAccessError(\"code 1001 isn't allowed\")\n} catch (e: InvalidAccessError) {\n  println(e.message)   // code 1001 isn't allowed\n}"
             }
           ],
-          "source": "core/error.pi:193",
+          "source": "core/error.pi:310",
           "members": [
             {
               "name": "constructor",
@@ -4610,7 +4689,21 @@
                   "code": "println(new InvalidAccessError(\"no\").message)   // no"
                 }
               ],
-              "source": "core/error.pi:200",
+              "source": "core/error.pi:317",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>One with <code>message</code> and JavaScript's options (<code>{ cause }</code>, #381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"outer\", { cause: new Error(\"inner\") })\nprintln(e.cause!.message)   // inner"
+                }
+              ],
+              "source": "core/error.pi:325",
               "members": []
             }
           ]
@@ -4626,7 +4719,7 @@
               "code": "try {\n  throw new InvalidStateError(\"not open yet\")\n} catch (e: InvalidStateError) {\n  println(e.message)   // not open yet\n}"
             }
           ],
-          "source": "core/error.pi:172",
+          "source": "core/error.pi:281",
           "members": [
             {
               "name": "constructor",
@@ -4639,7 +4732,21 @@
                   "code": "println(new InvalidStateError(\"closed\").message)   // closed"
                 }
               ],
-              "source": "core/error.pi:179",
+              "source": "core/error.pi:288",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>One with <code>message</code> and JavaScript's options (<code>{ cause }</code>, #381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"outer\", { cause: new Error(\"inner\") })\nprintln(e.cause!.message)   // inner"
+                }
+              ],
+              "source": "core/error.pi:296",
               "members": []
             }
           ]
@@ -4655,7 +4762,7 @@
               "code": "function load(path: string): string throws IoError {\n  throw new IoError(path, \"no such file\", \"NotFound\")\n}\n\ntry {\n  println(load(\"config.json\"))\n} catch (e: IoError) {\n  println(`${e.path}: ${e.kind}`)   // config.json: NotFound\n}"
             }
           ],
-          "source": "core/error.pi:219",
+          "source": "core/error.pi:344",
           "members": [
             {
               "name": "path",
@@ -4663,7 +4770,7 @@
               "signature": "public path: string",
               "doc": "<p>The path the operation was on.</p>\n",
               "examples": [],
-              "source": "core/error.pi:221",
+              "source": "core/error.pi:346",
               "members": []
             },
             {
@@ -4672,7 +4779,7 @@
               "signature": "public kind: string = \"Other\"",
               "doc": "<p>What went wrong, as one of the kinds above (<code>\"Other\"</code> unless given).</p>\n",
               "examples": [],
-              "source": "core/error.pi:223",
+              "source": "core/error.pi:348",
               "members": []
             },
             {
@@ -4686,7 +4793,7 @@
                   "code": "const e = new IoError(\"/data/log.txt\", \"the disk is full\")\nprintln(e.path)      // /data/log.txt\nprintln(e.kind)      // Other\nprintln(e.message)   // the disk is full"
                 }
               ],
-              "source": "core/error.pi:233",
+              "source": "core/error.pi:358",
               "members": []
             },
             {
@@ -4700,7 +4807,7 @@
                   "code": "const e = new IoError(\"out.txt\", \"permission denied\", \"PermissionDenied\")\nprintln(`${e.kind} on ${e.path}`)   // PermissionDenied on out.txt"
                 }
               ],
-              "source": "core/error.pi:244",
+              "source": "core/error.pi:369",
               "members": []
             }
           ]
@@ -4914,7 +5021,7 @@
               "code": "struct Point {\n  x: int\n  y: int\n}\n\nconst p = JSON.parse<Point>(`{\"x\": 1, \"y\": 2}`)\nprintln(p.x + p.y)            // 3\nprintln(JSON.stringify(p))    // {\"x\":1,\"y\":2}"
             }
           ],
-          "source": "core/json.pi:48",
+          "source": "core/json.pi:56",
           "members": [
             {
               "name": "parse",
@@ -4927,7 +5034,7 @@
                   "code": "struct User {\n  name: string\n  email: string?\n}\n\nconst u = JSON.parse<User>(`{\"name\": \"ann\", \"age\": 31}`)\nprintln(u.name)    // ann\nprintln(u.email)   // null\nconst xs = JSON.parse<int[]>(\"[1, 2, 3]\")\nprintln(xs.length)   // 3"
                 }
               ],
-              "source": "core/json.pi:66",
+              "source": "core/json.pi:74",
               "members": []
             },
             {
@@ -4941,7 +5048,7 @@
                   "code": "struct Point {\n  x: int\n  y: int\n}\n\nprintln(JSON.stringify(Point { x: 1, y: 2 }))   // {\"x\":1,\"y\":2}\nprintln(JSON.stringify([1, 2], 2))\n// [\n//   1,\n//   2\n// ]"
                 }
               ],
-              "source": "core/json.pi:94",
+              "source": "core/json.pi:102",
               "members": []
             }
           ]
@@ -4971,6 +5078,20 @@
                 }
               ],
               "source": "core/json.pi:32",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>One with <code>message</code> and JavaScript's options (<code>{ cause }</code>, #381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"outer\", { cause: new Error(\"inner\") })\nprintln(e.cause!.message)   // inner"
+                }
+              ],
+              "source": "core/json.pi:40",
               "members": []
             }
           ]
@@ -7019,6 +7140,20 @@
               "members": []
             },
             {
+              "name": "any",
+              "kind": "method",
+              "signature": "public static any<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U, AggregateError>",
+              "doc": "<p>The first of <code>ps</code> to fulfil; rejected with an <code>AggregateError</code> of all their errors, in\norder, when every one was rejected (or <code>ps</code> is empty), as JavaScript's <code>Promise.any</code> (#381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const v = await Promise.any([Promise.reject<int>(new Error(\"a\")), Promise.resolve(2)])\nprintln(v)   // 2\ntry {\n  await Promise.any([Promise.reject<int>(new Error(\"x\"))])\n} catch (e: AggregateError) {\n  println(e.errors[0].message)   // x\n}"
+                }
+              ],
+              "source": "core/promise.pi:399",
+              "members": []
+            },
+            {
               "name": "withResolvers",
               "kind": "method",
               "signature": "public static withResolvers<U, F extends Throwable>(): PromiseWithResolvers<U, F>",
@@ -7029,7 +7164,7 @@
                   "code": "const r = Promise.withResolvers<int, Error>()\nsetTimeout(() => r.resolve(7), 10)\nprintln(await r.promise)   // 7"
                 }
               ],
-              "source": "core/promise.pi:395",
+              "source": "core/promise.pi:441",
               "members": []
             },
             {
@@ -7043,7 +7178,7 @@
                   "code": "const results = await Promise.allSettled([Promise.resolve(1), Promise.reject<int>(new Error(\"boom\"))])\nfor (const r of results) {\n  println(r.status)   // fulfilled, then: rejected\n}\nprintln(results[1].reason!.message)   // boom"
                 }
               ],
-              "source": "core/promise.pi:409",
+              "source": "core/promise.pi:455",
               "members": []
             }
           ]
@@ -7059,7 +7194,7 @@
               "code": "const r = Promise.withResolvers<string, Error>()\nr.resolve(\"ready\")\nprintln(await r.promise)   // ready"
             }
           ],
-          "source": "core/promise.pi:451",
+          "source": "core/promise.pi:497",
           "members": [
             {
               "name": "promise",
@@ -7067,7 +7202,7 @@
               "signature": "public readonly promise: Promise<T, E>",
               "doc": "<p>The pending promise.</p>\n",
               "examples": [],
-              "source": "core/promise.pi:453",
+              "source": "core/promise.pi:499",
               "members": []
             },
             {
@@ -7081,7 +7216,7 @@
                   "code": "const r = new PromiseWithResolvers<int, Error>(new Promise<int, Error>())\nr.resolve(5)\nprintln(await r.promise)   // 5"
                 }
               ],
-              "source": "core/promise.pi:461",
+              "source": "core/promise.pi:507",
               "members": []
             },
             {
@@ -7095,7 +7230,7 @@
                   "code": "const r = Promise.withResolvers<int, Error>()\nr.resolve(1)\nr.resolve(2)               // ignored: the first call wins\nprintln(await r.promise)   // 1"
                 }
               ],
-              "source": "core/promise.pi:474",
+              "source": "core/promise.pi:520",
               "members": []
             },
             {
@@ -7109,7 +7244,7 @@
                   "code": "const r = Promise.withResolvers<int, Error>()\nr.reject(new Error(\"cancelled\"))\ntry {\n  println(await r.promise)\n} catch (e: Error) {\n  println(e.message)   // cancelled\n}"
                 }
               ],
-              "source": "core/promise.pi:490",
+              "source": "core/promise.pi:536",
               "members": []
             }
           ]
@@ -7182,7 +7317,7 @@
               "code": "function percent(x: int): int throws RangeError {\n  if (x < 0 || x > 100) throw new RangeError(`${x} is not in 0..100`)\n  return x\n}\n\ntry {\n  println(percent(150))\n} catch (e: RangeError) {\n  println(e.message)   // 150 is not in 0..100\n}"
             }
           ],
-          "source": "core/error.pi:150",
+          "source": "core/error.pi:251",
           "members": [
             {
               "name": "constructor",
@@ -7195,7 +7330,21 @@
                   "code": "const e = new RangeError(\"index 7 out of range\")\nprintln(e.message)   // index 7 out of range"
                 }
               ],
-              "source": "core/error.pi:158",
+              "source": "core/error.pi:259",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>One with <code>message</code> and JavaScript's options (<code>{ cause }</code>, #381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"outer\", { cause: new Error(\"inner\") })\nprintln(e.cause!.message)   // inner"
+                }
+              ],
+              "source": "core/error.pi:267",
               "members": []
             }
           ]
@@ -7994,7 +8143,7 @@
               "code": "const date = /(\\d{4})-(\\d{2})-(\\d{2})/\nprintln(date.test(\"on 2024-03-10\"))   // true\nconst m = date.exec(\"on 2024-03-10\")\nif (m != null) {\n  println(m[1])                       // 2024\n}\nconst word = new RegExp(\"\\\\bcat\\\\b\", \"i\")\nprintln(word.test(\"A Cat sat\"))       // true"
             }
           ],
-          "source": "core/regex.pi:1574",
+          "source": "core/regex.pi:1582",
           "members": [
             {
               "name": "source",
@@ -8002,7 +8151,7 @@
               "signature": "public readonly source: string",
               "doc": "<p>The pattern's text (<code>\"(?:)\"</code> for an empty pattern).</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1576",
+              "source": "core/regex.pi:1584",
               "members": []
             },
             {
@@ -8011,7 +8160,7 @@
               "signature": "public readonly flags: string",
               "doc": "<p>The flags, in canonical order (<code>\"dgimsuvy\"</code>).</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1578",
+              "source": "core/regex.pi:1586",
               "members": []
             },
             {
@@ -8020,7 +8169,7 @@
               "signature": "public lastIndex: int = 0",
               "doc": "<p>Where the next <code>exec</code> or <code>test</code> starts with the <code>g</code> or <code>y</code> flag, in code points; other regexes\nignore it.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1581",
+              "source": "core/regex.pi:1589",
               "members": []
             },
             {
@@ -8034,7 +8183,7 @@
                   "code": "const re = new RegExp(\"^[a-z]+\\\\d*$\", \"i\")\nprintln(re)                 // /^[a-z]+\\d*$/i\nprintln(re.test(\"Abc12\"))   // true\ntry {\n  const bad = new RegExp(\"a\", \"gg\")\n  println(bad)\n} catch (e: SyntaxError) {\n  println(e.message)        // Invalid flags supplied to RegExp constructor 'gg'\n}"
                 }
               ],
-              "source": "core/regex.pi:1603",
+              "source": "core/regex.pi:1611",
               "members": []
             },
             {
@@ -8048,7 +8197,7 @@
                   "code": "const re = /a+/g\nprintln(new RegExp(re))         // /a+/g\nprintln(new RegExp(re, \"i\"))    // /a+/i"
                 }
               ],
-              "source": "core/regex.pi:1623",
+              "source": "core/regex.pi:1631",
               "members": []
             },
             {
@@ -8062,7 +8211,7 @@
                   "code": "println(/o/g.global)   // true\nprintln(/o/.global)    // false"
                 }
               ],
-              "source": "core/regex.pi:1711",
+              "source": "core/regex.pi:1719",
               "members": []
             },
             {
@@ -8076,7 +8225,7 @@
                   "code": "const re = /hello/i\nprintln(re.ignoreCase)      // true\nprintln(re.test(\"HeLLo\"))   // true"
                 }
               ],
-              "source": "core/regex.pi:1720",
+              "source": "core/regex.pi:1728",
               "members": []
             },
             {
@@ -8090,7 +8239,7 @@
                   "code": "const re = /^b/m\nprintln(re.multiline)        // true\nprintln(re.test(\"a\\nb\"))     // true"
                 }
               ],
-              "source": "core/regex.pi:1729",
+              "source": "core/regex.pi:1737",
               "members": []
             },
             {
@@ -8104,7 +8253,7 @@
                   "code": "const re = /a.b/s\nprintln(re.dotAll)          // true\nprintln(re.test(\"a\\nb\"))    // true"
                 }
               ],
-              "source": "core/regex.pi:1738",
+              "source": "core/regex.pi:1746",
               "members": []
             },
             {
@@ -8118,7 +8267,7 @@
                   "code": "println(/x/u.unicode)   // true\nprintln(/x/.unicode)    // false"
                 }
               ],
-              "source": "core/regex.pi:1746",
+              "source": "core/regex.pi:1754",
               "members": []
             },
             {
@@ -8132,7 +8281,7 @@
                   "code": "const re = /\\d/y\nprintln(re.sticky)      // true\nprintln(re.test(\"a1\"))  // false\nre.lastIndex = 1\nprintln(re.test(\"a1\"))  // true"
                 }
               ],
-              "source": "core/regex.pi:1757",
+              "source": "core/regex.pi:1765",
               "members": []
             },
             {
@@ -8146,7 +8295,7 @@
                   "code": "println(/x/d.hasIndices)   // true\nprintln(/x/.hasIndices)    // false"
                 }
               ],
-              "source": "core/regex.pi:1765",
+              "source": "core/regex.pi:1773",
               "members": []
             },
             {
@@ -8160,7 +8309,7 @@
                   "code": "const re = /(\\w+)=(\\d+)/g\nconst s = \"a=1 b=22\"\nlet m = re.exec(s)\nwhile (m != null) {\n  println(`${m[1]} -> ${m[2]} at ${m.index}`)\n  m = re.exec(s)\n}\n// Prints:\n// a -> 1 at 0\n// b -> 22 at 4"
                 }
               ],
-              "source": "core/regex.pi:1840",
+              "source": "core/regex.pi:1848",
               "members": []
             },
             {
@@ -8174,7 +8323,7 @@
                   "code": "const digits = /^\\d+$/\nprintln(digits.test(\"123\"))   // true\nprintln(digits.test(\"12a\"))   // false"
                 }
               ],
-              "source": "core/regex.pi:1865",
+              "source": "core/regex.pi:1873",
               "members": []
             },
             {
@@ -8188,7 +8337,7 @@
                   "code": "const re = new RegExp(\"a/b\", \"gi\")\nprintln(re.toString())   // /a\\/b/gi\nprintln(re.source)       // a\\/b\nprintln(re.flags)        // gi"
                 }
               ],
-              "source": "core/regex.pi:1878",
+              "source": "core/regex.pi:1886",
               "members": []
             }
           ]
@@ -8204,7 +8353,7 @@
               "code": "const m = /(\\d+)-(\\d+)?/d.exec(\"id 12-\")\nif (m != null) {\n  const ix = m.indices\n  if (ix != null) {\n    println(`${ix.length} ${ix[0]:?} ${ix[1]:?} ${ix[2]:?}`)   // 3 [3, 6] [3, 5] null\n  }\n}"
             }
           ],
-          "source": "core/regex.pi:1386",
+          "source": "core/regex.pi:1394",
           "members": [
             {
               "name": "groups",
@@ -8212,7 +8361,7 @@
               "signature": "public readonly groups: Map<string, [int, int]?>?",
               "doc": "<p>The named groups' positions by name, or <code>null</code> when the pattern has no named groups.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1389",
+              "source": "core/regex.pi:1397",
               "members": []
             },
             {
@@ -8226,7 +8375,7 @@
                   "code": "// They usually come from a `d`-flag match; they can also be built directly.\nconst ix = new RegExpIndices([[0, 2], null], null)\nprintln(`${ix[0]:?} ${ix[1]:?}`)   // [0, 2] null"
                 }
               ],
-              "source": "core/regex.pi:1399",
+              "source": "core/regex.pi:1407",
               "members": []
             },
             {
@@ -8240,7 +8389,7 @@
                   "code": "const m = /(a)(b)?/d.exec(\"a\")\nprintln(m?.indices?.length)   // 3"
                 }
               ],
-              "source": "core/regex.pi:1411",
+              "source": "core/regex.pi:1419",
               "members": []
             }
           ]
@@ -8256,7 +8405,7 @@
               "code": "const m = /(?<year>\\d{4})-(\\d{2})/.exec(\"due 2024-03\")\nif (m != null) {\n  println(m[0])                       // 2024-03\n  println(m[2])                       // 03\n  println(m.index)                    // 4\n  println(m.groups?.get(\"year\"))      // 2024\n}"
             }
           ],
-          "source": "core/regex.pi:1434",
+          "source": "core/regex.pi:1442",
           "members": [
             {
               "name": "index",
@@ -8264,7 +8413,7 @@
               "signature": "public readonly index: int",
               "doc": "<p>Where the match starts in <code>input</code>, in code points (-1 for a <code>g</code>-flag <code>string.match</code> result).</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1437",
+              "source": "core/regex.pi:1445",
               "members": []
             },
             {
@@ -8273,7 +8422,7 @@
               "signature": "public readonly input: string",
               "doc": "<p>The string that was searched.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1439",
+              "source": "core/regex.pi:1447",
               "members": []
             },
             {
@@ -8282,7 +8431,7 @@
               "signature": "public readonly groups: Map<string, string?>?",
               "doc": "<p>The named groups' texts by name (<code>null</code> for one that didn't take part), or <code>null</code> when the\npattern has no named groups.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1442",
+              "source": "core/regex.pi:1450",
               "members": []
             },
             {
@@ -8296,7 +8445,7 @@
                   "code": "const m = /a(?<b>b+)/d.exec(\"xabb\")\nif (m != null) {\n  println(`${m.indices?.[0]:?} ${m.indices?.[1]:?}`)    // [1, 4] [2, 4]\n  println(`${m.indices?.groups?.get(\"b\"):?}`)           // [2, 4]\n}"
                 }
               ],
-              "source": "core/regex.pi:1454",
+              "source": "core/regex.pi:1462",
               "members": []
             },
             {
@@ -8310,7 +8459,7 @@
                   "code": "// Matches usually come from `exec` or `string.match`; one can also be built directly.\nconst m = new RegExpMatch([\"ab\", \"b\"], 3, \"xxxab\", null)\nprintln(m[0])      // ab\nprintln(m.index)   // 3"
                 }
               ],
-              "source": "core/regex.pi:1465",
+              "source": "core/regex.pi:1473",
               "members": []
             },
             {
@@ -8324,7 +8473,7 @@
                   "code": "const m = /(\\w+)@(\\w+)/.exec(\"mail ann@home\")\nif (m != null) {\n  println(m.length)   // 3\n}"
                 }
               ],
-              "source": "core/regex.pi:1481",
+              "source": "core/regex.pi:1489",
               "members": []
             },
             {
@@ -8338,7 +8487,7 @@
                   "code": "const m = /(\\d+)x(\\d+)?/.exec(\"size 640x\")\nif (m != null) {\n  const parts = m.toArray()\n  println(parts.length)                               // 3\n  println(parts.map(s => s ?? \"(none)\").join(\", \"))   // 640x, 640, (none)\n}"
                 }
               ],
-              "source": "core/regex.pi:1500",
+              "source": "core/regex.pi:1508",
               "members": []
             },
             {
@@ -8352,7 +8501,7 @@
                   "code": "const m = /(\\d{4})-(\\d{2})-(\\d{2})/.exec(\"2024-03-10\")\nif (m != null) {\n  for (const part of m) {\n    println(part)\n  }\n}\n// Prints:\n// 2024-03-10\n// 2024\n// 03\n// 10"
                 }
               ],
-              "source": "core/regex.pi:1520",
+              "source": "core/regex.pi:1528",
               "members": []
             }
           ]
@@ -8921,7 +9070,7 @@
               "code": "const [a, b] = await Promise.allSettled([Promise.resolve(10), Promise.reject<int>(new Error(\"bad\"))])\nprintln(`${a.status} ${a.value}`)            // fulfilled 10\nprintln(`${b.status} ${b.reason!.message}`)  // rejected bad"
             }
           ],
-          "source": "core/promise.pi:504",
+          "source": "core/promise.pi:550",
           "members": [
             {
               "name": "status",
@@ -8929,7 +9078,7 @@
               "signature": "status: string",
               "doc": "<p><code>\"fulfilled\"</code> or <code>\"rejected\"</code>.</p>\n",
               "examples": [],
-              "source": "core/promise.pi:506",
+              "source": "core/promise.pi:552",
               "members": []
             },
             {
@@ -8938,7 +9087,7 @@
               "signature": "value: T?",
               "doc": "<p>The value, if it was fulfilled (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:508",
+              "source": "core/promise.pi:554",
               "members": []
             },
             {
@@ -8947,7 +9096,7 @@
               "signature": "reason: Error?",
               "doc": "<p>The error, if it was rejected (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:510",
+              "source": "core/promise.pi:556",
               "members": []
             }
           ]
@@ -9338,6 +9487,53 @@
           ]
         },
         {
+          "name": "SuppressedError",
+          "kind": "class",
+          "signature": "class SuppressedError extends Error",
+          "doc": "<p>Two errors at once, as JavaScript's: <code>error</code> happened while <code>suppressed</code> was on its way out.\n<code>using</code> throws one when a <code>dispose()</code> fails during an exception (#381).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "class Res implements Disposable {\n  public dispose(): void throws Error { throw new Error(\"close failed\") }\n}\ntry {\n  using r = new Res()\n  throw new Error(\"work failed\")\n} catch (e: SuppressedError) {\n  println(`${e.error!.message} / ${e.suppressed!.message}`)   // close failed / work failed\n}"
+            }
+          ],
+          "source": "core/error.pi:148",
+          "members": [
+            {
+              "name": "error",
+              "kind": "field",
+              "signature": "public error: Error?",
+              "doc": "<p>The later error (from <code>dispose()</code>).</p>\n",
+              "examples": [],
+              "source": "core/error.pi:150",
+              "members": []
+            },
+            {
+              "name": "suppressed",
+              "kind": "field",
+              "signature": "public suppressed: Error?",
+              "doc": "<p>The error it happened during.</p>\n",
+              "examples": [],
+              "source": "core/error.pi:152",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor( error: Error?, suppressed: Error?, message: string = \"An error was suppressed during disposal.\" )",
+              "doc": "<p><code>error</code> happened while <code>suppressed</code> was on its way out.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new SuppressedError(new Error(\"b\"), new Error(\"a\"), \"both\")\nprintln(e.message)   // both"
+                }
+              ],
+              "source": "core/error.pi:161",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "SyntaxError",
           "kind": "class",
           "signature": "class SyntaxError extends Error",
@@ -9362,6 +9558,20 @@
                 }
               ],
               "source": "core/regex.pi:35",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>One with <code>message</code> and JavaScript's options (<code>{ cause }</code>, #381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"outer\", { cause: new Error(\"inner\") })\nprintln(e.cause!.message)   // inner"
+                }
+              ],
+              "source": "core/regex.pi:43",
               "members": []
             }
           ]
@@ -9640,7 +9850,7 @@
               "code": "struct Overflow implements Throwable {\n  limit: int\n  message(): string { `over the limit of ${this.limit}` }\n}\n\nfunction add(a: int, b: int): int throws Overflow {\n  if (a + b > 100) throw Overflow { limit: 100 }\n  return a + b\n}\n\ntry {\n  println(add(70, 50))\n} catch (e: Overflow) {\n  println(e.message())   // over the limit of 100\n}"
             }
           ],
-          "source": "core/error.pi:271",
+          "source": "core/error.pi:396",
           "members": [
             {
               "name": "message",
@@ -9653,7 +9863,7 @@
                   "code": "struct Eof implements Throwable {\n  message(): string { \"unexpected end of input\" }\n}\n\nconst e = Eof {}\nprintln(e.message())   // unexpected end of input"
                 }
               ],
-              "source": "core/error.pi:283",
+              "source": "core/error.pi:408",
               "members": []
             }
           ]
@@ -9876,7 +10086,7 @@
               "code": "function check(x: int): void throws TypeError {\n  if (x < 0) throw new TypeError(\"expected a non-negative number\")\n}\n\ntry {\n  check(-1)\n} catch (e: TypeError) {\n  println(e.message)   // expected a non-negative number\n}"
             }
           ],
-          "source": "core/error.pi:124",
+          "source": "core/error.pi:217",
           "members": [
             {
               "name": "constructor",
@@ -9889,7 +10099,21 @@
                   "code": "const e = new TypeError(\"not a number\")\nprintln(e.message)   // not a number"
                 }
               ],
-              "source": "core/error.pi:132",
+              "source": "core/error.pi:225",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>One with <code>message</code> and JavaScript's options (<code>{ cause }</code>, #381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"outer\", { cause: new Error(\"inner\") })\nprintln(e.cause!.message)   // inner"
+                }
+              ],
+              "source": "core/error.pi:233",
               "members": []
             }
           ]
@@ -27036,7 +27260,7 @@
               "code": "const date = /(\\d{4})-(\\d{2})-(\\d{2})/\nprintln(date.test(\"on 2024-03-10\"))   // true\nconst m = date.exec(\"on 2024-03-10\")\nif (m != null) {\n  println(m[1])                       // 2024\n}\nconst word = new RegExp(\"\\\\bcat\\\\b\", \"i\")\nprintln(word.test(\"A Cat sat\"))       // true"
             }
           ],
-          "source": "core/regex.pi:1574",
+          "source": "core/regex.pi:1582",
           "members": [
             {
               "name": "source",
@@ -27044,7 +27268,7 @@
               "signature": "public readonly source: string",
               "doc": "<p>The pattern's text (<code>\"(?:)\"</code> for an empty pattern).</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1576",
+              "source": "core/regex.pi:1584",
               "members": []
             },
             {
@@ -27053,7 +27277,7 @@
               "signature": "public readonly flags: string",
               "doc": "<p>The flags, in canonical order (<code>\"dgimsuvy\"</code>).</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1578",
+              "source": "core/regex.pi:1586",
               "members": []
             },
             {
@@ -27062,7 +27286,7 @@
               "signature": "public lastIndex: int = 0",
               "doc": "<p>Where the next <code>exec</code> or <code>test</code> starts with the <code>g</code> or <code>y</code> flag, in code points; other regexes\nignore it.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1581",
+              "source": "core/regex.pi:1589",
               "members": []
             },
             {
@@ -27076,7 +27300,7 @@
                   "code": "const re = new RegExp(\"^[a-z]+\\\\d*$\", \"i\")\nprintln(re)                 // /^[a-z]+\\d*$/i\nprintln(re.test(\"Abc12\"))   // true\ntry {\n  const bad = new RegExp(\"a\", \"gg\")\n  println(bad)\n} catch (e: SyntaxError) {\n  println(e.message)        // Invalid flags supplied to RegExp constructor 'gg'\n}"
                 }
               ],
-              "source": "core/regex.pi:1603",
+              "source": "core/regex.pi:1611",
               "members": []
             },
             {
@@ -27090,7 +27314,7 @@
                   "code": "const re = /a+/g\nprintln(new RegExp(re))         // /a+/g\nprintln(new RegExp(re, \"i\"))    // /a+/i"
                 }
               ],
-              "source": "core/regex.pi:1623",
+              "source": "core/regex.pi:1631",
               "members": []
             },
             {
@@ -27104,7 +27328,7 @@
                   "code": "println(/o/g.global)   // true\nprintln(/o/.global)    // false"
                 }
               ],
-              "source": "core/regex.pi:1711",
+              "source": "core/regex.pi:1719",
               "members": []
             },
             {
@@ -27118,7 +27342,7 @@
                   "code": "const re = /hello/i\nprintln(re.ignoreCase)      // true\nprintln(re.test(\"HeLLo\"))   // true"
                 }
               ],
-              "source": "core/regex.pi:1720",
+              "source": "core/regex.pi:1728",
               "members": []
             },
             {
@@ -27132,7 +27356,7 @@
                   "code": "const re = /^b/m\nprintln(re.multiline)        // true\nprintln(re.test(\"a\\nb\"))     // true"
                 }
               ],
-              "source": "core/regex.pi:1729",
+              "source": "core/regex.pi:1737",
               "members": []
             },
             {
@@ -27146,7 +27370,7 @@
                   "code": "const re = /a.b/s\nprintln(re.dotAll)          // true\nprintln(re.test(\"a\\nb\"))    // true"
                 }
               ],
-              "source": "core/regex.pi:1738",
+              "source": "core/regex.pi:1746",
               "members": []
             },
             {
@@ -27160,7 +27384,7 @@
                   "code": "println(/x/u.unicode)   // true\nprintln(/x/.unicode)    // false"
                 }
               ],
-              "source": "core/regex.pi:1746",
+              "source": "core/regex.pi:1754",
               "members": []
             },
             {
@@ -27174,7 +27398,7 @@
                   "code": "const re = /\\d/y\nprintln(re.sticky)      // true\nprintln(re.test(\"a1\"))  // false\nre.lastIndex = 1\nprintln(re.test(\"a1\"))  // true"
                 }
               ],
-              "source": "core/regex.pi:1757",
+              "source": "core/regex.pi:1765",
               "members": []
             },
             {
@@ -27188,7 +27412,7 @@
                   "code": "println(/x/d.hasIndices)   // true\nprintln(/x/.hasIndices)    // false"
                 }
               ],
-              "source": "core/regex.pi:1765",
+              "source": "core/regex.pi:1773",
               "members": []
             },
             {
@@ -27202,7 +27426,7 @@
                   "code": "const re = /(\\w+)=(\\d+)/g\nconst s = \"a=1 b=22\"\nlet m = re.exec(s)\nwhile (m != null) {\n  println(`${m[1]} -> ${m[2]} at ${m.index}`)\n  m = re.exec(s)\n}\n// Prints:\n// a -> 1 at 0\n// b -> 22 at 4"
                 }
               ],
-              "source": "core/regex.pi:1840",
+              "source": "core/regex.pi:1848",
               "members": []
             },
             {
@@ -27216,7 +27440,7 @@
                   "code": "const digits = /^\\d+$/\nprintln(digits.test(\"123\"))   // true\nprintln(digits.test(\"12a\"))   // false"
                 }
               ],
-              "source": "core/regex.pi:1865",
+              "source": "core/regex.pi:1873",
               "members": []
             },
             {
@@ -27230,7 +27454,7 @@
                   "code": "const re = new RegExp(\"a/b\", \"gi\")\nprintln(re.toString())   // /a\\/b/gi\nprintln(re.source)       // a\\/b\nprintln(re.flags)        // gi"
                 }
               ],
-              "source": "core/regex.pi:1878",
+              "source": "core/regex.pi:1886",
               "members": []
             }
           ]
@@ -27246,7 +27470,7 @@
               "code": "const m = /(\\d+)-(\\d+)?/d.exec(\"id 12-\")\nif (m != null) {\n  const ix = m.indices\n  if (ix != null) {\n    println(`${ix.length} ${ix[0]:?} ${ix[1]:?} ${ix[2]:?}`)   // 3 [3, 6] [3, 5] null\n  }\n}"
             }
           ],
-          "source": "core/regex.pi:1386",
+          "source": "core/regex.pi:1394",
           "members": [
             {
               "name": "groups",
@@ -27254,7 +27478,7 @@
               "signature": "public readonly groups: Map<string, [int, int]?>?",
               "doc": "<p>The named groups' positions by name, or <code>null</code> when the pattern has no named groups.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1389",
+              "source": "core/regex.pi:1397",
               "members": []
             },
             {
@@ -27268,7 +27492,7 @@
                   "code": "// They usually come from a `d`-flag match; they can also be built directly.\nconst ix = new RegExpIndices([[0, 2], null], null)\nprintln(`${ix[0]:?} ${ix[1]:?}`)   // [0, 2] null"
                 }
               ],
-              "source": "core/regex.pi:1399",
+              "source": "core/regex.pi:1407",
               "members": []
             },
             {
@@ -27282,7 +27506,7 @@
                   "code": "const m = /(a)(b)?/d.exec(\"a\")\nprintln(m?.indices?.length)   // 3"
                 }
               ],
-              "source": "core/regex.pi:1411",
+              "source": "core/regex.pi:1419",
               "members": []
             }
           ]
@@ -27298,7 +27522,7 @@
               "code": "const m = /(?<year>\\d{4})-(\\d{2})/.exec(\"due 2024-03\")\nif (m != null) {\n  println(m[0])                       // 2024-03\n  println(m[2])                       // 03\n  println(m.index)                    // 4\n  println(m.groups?.get(\"year\"))      // 2024\n}"
             }
           ],
-          "source": "core/regex.pi:1434",
+          "source": "core/regex.pi:1442",
           "members": [
             {
               "name": "index",
@@ -27306,7 +27530,7 @@
               "signature": "public readonly index: int",
               "doc": "<p>Where the match starts in <code>input</code>, in code points (-1 for a <code>g</code>-flag <code>string.match</code> result).</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1437",
+              "source": "core/regex.pi:1445",
               "members": []
             },
             {
@@ -27315,7 +27539,7 @@
               "signature": "public readonly input: string",
               "doc": "<p>The string that was searched.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1439",
+              "source": "core/regex.pi:1447",
               "members": []
             },
             {
@@ -27324,7 +27548,7 @@
               "signature": "public readonly groups: Map<string, string?>?",
               "doc": "<p>The named groups' texts by name (<code>null</code> for one that didn't take part), or <code>null</code> when the\npattern has no named groups.</p>\n",
               "examples": [],
-              "source": "core/regex.pi:1442",
+              "source": "core/regex.pi:1450",
               "members": []
             },
             {
@@ -27338,7 +27562,7 @@
                   "code": "const m = /a(?<b>b+)/d.exec(\"xabb\")\nif (m != null) {\n  println(`${m.indices?.[0]:?} ${m.indices?.[1]:?}`)    // [1, 4] [2, 4]\n  println(`${m.indices?.groups?.get(\"b\"):?}`)           // [2, 4]\n}"
                 }
               ],
-              "source": "core/regex.pi:1454",
+              "source": "core/regex.pi:1462",
               "members": []
             },
             {
@@ -27352,7 +27576,7 @@
                   "code": "// Matches usually come from `exec` or `string.match`; one can also be built directly.\nconst m = new RegExpMatch([\"ab\", \"b\"], 3, \"xxxab\", null)\nprintln(m[0])      // ab\nprintln(m.index)   // 3"
                 }
               ],
-              "source": "core/regex.pi:1465",
+              "source": "core/regex.pi:1473",
               "members": []
             },
             {
@@ -27366,7 +27590,7 @@
                   "code": "const m = /(\\w+)@(\\w+)/.exec(\"mail ann@home\")\nif (m != null) {\n  println(m.length)   // 3\n}"
                 }
               ],
-              "source": "core/regex.pi:1481",
+              "source": "core/regex.pi:1489",
               "members": []
             },
             {
@@ -27380,7 +27604,7 @@
                   "code": "const m = /(\\d+)x(\\d+)?/.exec(\"size 640x\")\nif (m != null) {\n  const parts = m.toArray()\n  println(parts.length)                               // 3\n  println(parts.map(s => s ?? \"(none)\").join(\", \"))   // 640x, 640, (none)\n}"
                 }
               ],
-              "source": "core/regex.pi:1500",
+              "source": "core/regex.pi:1508",
               "members": []
             },
             {
@@ -27394,7 +27618,7 @@
                   "code": "const m = /(\\d{4})-(\\d{2})-(\\d{2})/.exec(\"2024-03-10\")\nif (m != null) {\n  for (const part of m) {\n    println(part)\n  }\n}\n// Prints:\n// 2024-03-10\n// 2024\n// 03\n// 10"
                 }
               ],
-              "source": "core/regex.pi:1520",
+              "source": "core/regex.pi:1528",
               "members": []
             }
           ]
@@ -27424,6 +27648,20 @@
                 }
               ],
               "source": "core/regex.pi:35",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(message: string, options: ErrorOptions)",
+              "doc": "<p>One with <code>message</code> and JavaScript's options (<code>{ cause }</code>, #381).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const e = new Error(\"outer\", { cause: new Error(\"inner\") })\nprintln(e.cause!.message)   // inner"
+                }
+              ],
+              "source": "core/regex.pi:43",
               "members": []
             }
           ]

@@ -3610,6 +3610,7 @@ impl FnBuilder<'_, '_> {
         body: &Expr,
         catches: &[hir::CatchClause],
         finally: Option<&Expr>,
+        disposing: bool,
         ty: Ty,
         span: Span,
     ) -> Operand {
@@ -3692,10 +3693,55 @@ impl FnBuilder<'_, '_> {
             self.switch_to(b);
             self.unguard();
             let (held, htag) = self.take_exception(span);
+            // `using`: an error from `dispose()` now joins the one on its way out (#381).
+            let failed = disposing.then(|| self.new_block());
+            if let Some(b) = failed {
+                self.handlers.push(b);
+            }
             self.expr(f);
-            self.set_exception(Operand::Copy(held), Operand::Copy(htag), span);
+            if failed.is_some() {
+                self.handlers.pop();
+            }
+            self.set_exception(
+                Operand::Copy(held.clone()),
+                Operand::Copy(htag.clone()),
+                span,
+            );
             let target = self.raise_target();
             self.terminate(Terminator::Goto(target));
+            if let Some(b) = failed {
+                self.switch_to(b);
+                let (d, dtag) = self.take_exception(span);
+                // Both `Error`s (tag 0): `new SuppressedError(d, held)`; else `d`, as before.
+                let both = {
+                    let a = self.tag_is(&dtag, 0, span);
+                    let b = self.tag_is(&htag, 0, span);
+                    self.rvalue_to_temp(Rvalue::Binary(mir::BinOp::BitAnd, a, b), Ty::Bool, span)
+                };
+                let (wrap, plain) = (self.new_block(), self.new_block());
+                self.terminate(Terminator::Branch {
+                    cond: both,
+                    then: wrap,
+                    else_: plain,
+                });
+                self.switch_to(wrap);
+                let err = self.cx.program.error_class.expect("prelude");
+                let err_ty = self.cx.program.struct_def(err).self_ty(err);
+                let f = self.cx.core_fn("__suppressed");
+                let s = self.call_fn_value(
+                    f,
+                    vec![Operand::Copy(d.clone()), Operand::Copy(held)],
+                    err_ty,
+                    span,
+                );
+                self.set_exception(s, Operand::Copy(dtag.clone()), span);
+                let target = self.raise_target();
+                self.terminate(Terminator::Goto(target));
+                self.switch_to(plain);
+                self.set_exception(Operand::Copy(d), Operand::Copy(dtag), span);
+                let target = self.raise_target();
+                self.terminate(Terminator::Goto(target));
+            }
             self.switch_to(after);
         }
         match result {
@@ -5531,7 +5577,8 @@ impl FnBuilder<'_, '_> {
                 body,
                 catches,
                 finally,
-            } => self.try_expr(body, catches, finally.as_deref(), ty, e.span),
+                disposing,
+            } => self.try_expr(body, catches, finally.as_deref(), *disposing, ty, e.span),
             ExprKind::Break(value) => {
                 let v = value.as_ref().map(|v| (self.expr(v), self.ty(v)));
                 let v = match v {

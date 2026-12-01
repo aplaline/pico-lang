@@ -5706,6 +5706,7 @@ impl Resolver {
                         body: Box::new(body),
                         catches: Vec::new(),
                         finally: Some(Box::new(fin)),
+                        disposing: true,
                     },
                     s.span,
                 )));
@@ -6303,6 +6304,7 @@ impl Resolver {
                     body: Box::new(body),
                     catches,
                     finally,
+                    disposing: false,
                 }
             }
             A::This => match self.this_here() {
