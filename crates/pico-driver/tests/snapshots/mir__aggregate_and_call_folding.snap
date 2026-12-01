@@ -57,7 +57,7 @@ fn area() -> i32 {
     let _1: Size
     let _2: i32
   bb0:
-    _1 = struct#182{const 3_i32, const 4_i32}
+    _1 = struct#180{const 3_i32, const 4_i32}
     _0 = _1
     return const 12_i32
   bb1:
@@ -168,7 +168,7 @@ fn <main>() -> void {
     @g19 = const null<__UniData?>
     @g20 = const null<__IdnaData?>
     @g21 = const null<Map<string, __Zone>?>
-    _0 = struct#165{}
+    _0 = struct#163{}
     @g22 = _0
     @g23 = const null<__IntlData?>
     @g24 = const null<__Xoshiro128?>
@@ -178,8 +178,8 @@ fn <main>() -> void {
     @g28 = const "302e020100300506032b656e04220420"
     @g29 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
     @g30 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _1 = struct#180{}
-    _2 = struct#181{_1}
+    _1 = struct#178{}
+    _2 = struct#179{_1}
     @g31 = _2
     goto bb6
   bb6:

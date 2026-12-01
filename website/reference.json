@@ -17,7 +17,6 @@
     "Blob": "core#Blob",
     "BlobPart": "core#BlobPart",
     "BodyInit": "core#BodyInit",
-    "Boolean": "core#Boolean",
     "BufferSource": "core#BufferSource",
     "BuildInfo": "core#BuildInfo",
     "ByteLengthQueuingStrategy": "core#ByteLengthQueuingStrategy",
@@ -69,7 +68,7 @@
     "NamedCurve": "core#NamedCurve",
     "NetError": "core#NetError",
     "NetworkInterface": "core#NetworkInterface",
-    "Number": "core#Number",
+    "Object": "core#Object",
     "Performance": "core#Performance",
     "Promise": "core#Promise",
     "PromiseWithResolvers": "core#PromiseWithResolvers",
@@ -97,7 +96,6 @@
     "Settled": "core#Settled",
     "StreamIteratorOptions": "core#StreamIteratorOptions",
     "StreamPipeOptions": "core#StreamPipeOptions",
-    "String": "core#String",
     "StringBuilder": "core#StringBuilder",
     "SubtleCrypto": "core#SubtleCrypto",
     "SyntaxError": "core#SyntaxError",
@@ -132,6 +130,7 @@
     "WritableStreamDefaultController": "core#WritableStreamDefaultController",
     "WritableStreamDefaultWriter": "core#WritableStreamDefaultWriter",
     "navigator": "core#navigator",
+    "String": "type-String",
     "ByteBuffer": "std-bytes#ByteBuffer",
     "CrcSpec": "std-checksum#CrcSpec",
     "Crc": "std-checksum#Crc",
@@ -1195,20 +1194,6 @@
           "doc": "<p>What a request or response body can be made from.</p>\n",
           "examples": [],
           "source": "core/fetch.pi:241",
-          "members": []
-        },
-        {
-          "name": "Boolean",
-          "kind": "class",
-          "signature": "class Boolean",
-          "doc": "<p>JavaScript's <code>Boolean</code>: called as a function, whether a value is truthy in JavaScript's\nsense: false for <code>false</code>, 0, <code>NaN</code>, <code>\"\"</code> and <code>null</code>, true otherwise. (pico's conditions\nthemselves take only <code>bool</code>s.)</p>\n",
-          "examples": [
-            {
-              "caption": "",
-              "code": "println(Boolean(\"\"))     // false\nprintln(Boolean(\"a\"))    // true\nprintln(Boolean(0))      // false"
-            }
-          ],
-          "source": "core/number.pi:256",
           "members": []
         },
         {
@@ -5325,15 +5310,15 @@
             {
               "name": "constructor",
               "kind": "constructor",
-              "signature": "constructor(other: Map<K, V>)",
-              "doc": "<p>A copy of <code>other</code>: the same entries in the same order (a shallow copy; decision 344).</p>\n",
+              "signature": "constructor(entries: Iterable<[K, V]>)",
+              "doc": "<p>A map of <code>entries</code>' key–value pairs, in order (a later one for a key replaces its value),\nas JavaScript's <code>new Map(iterable)</code> (#377). Another map gives a shallow copy: the same\nentries in the same order (decision 344).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const a = new Map<string, int>()\na.set(\"x\", 1)\nconst b = new Map(a)\nb.set(\"y\", 2)\nprintln(a.size)   // 1\nprintln(b.size)   // 2"
+                  "code": "const m = new Map([[\"a\", 1], [\"b\", 2]])\nprintln(m.get(\"b\"))   // 2\nconst copy = new Map(m)\ncopy.set(\"c\", 3)\nprintln(m.size)       // 2"
                 }
               ],
-              "source": "core/map.pi:66",
+              "source": "core/map.pi:67",
               "members": []
             },
             {
@@ -5347,7 +5332,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nprintln(m.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:120",
+              "source": "core/map.pi:121",
               "members": []
             },
             {
@@ -5361,7 +5346,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.has(\"a\"))   // true\nprintln(m.has(\"z\"))   // false"
                 }
               ],
-              "source": "core/map.pi:134",
+              "source": "core/map.pi:135",
               "members": []
             },
             {
@@ -5375,7 +5360,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.get(\"a\"))   // 1\nprintln(m.get(\"z\"))   // null"
                 }
               ],
-              "source": "core/map.pi:148",
+              "source": "core/map.pi:149",
               "members": []
             },
             {
@@ -5389,7 +5374,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2).set(\"a\", 3)\nprintln(m)   // Map { \"a\" => 3, \"b\" => 2 }"
                 }
               ],
-              "source": "core/map.pi:166",
+              "source": "core/map.pi:167",
               "members": []
             },
             {
@@ -5403,7 +5388,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1)\nprintln(m.delete(\"a\"))   // true\nprintln(m.delete(\"a\"))   // false"
                 }
               ],
-              "source": "core/map.pi:198",
+              "source": "core/map.pi:199",
               "members": []
             },
             {
@@ -5417,7 +5402,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nm.clear()\nprintln(m.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:233",
+              "source": "core/map.pi:234",
               "members": []
             },
             {
@@ -5431,7 +5416,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.keys().toArray().join(\", \"))   // b, a\nfor (const k of m.keys()) println(k)\n// b\n// a"
                 }
               ],
-              "source": "core/map.pi:254",
+              "source": "core/map.pi:255",
               "members": []
             },
             {
@@ -5445,7 +5430,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"b\", 2).set(\"a\", 1)\nprintln(m.values().toArray().join(\", \"))   // 2, 1"
                 }
               ],
-              "source": "core/map.pi:272",
+              "source": "core/map.pi:273",
               "members": []
             },
             {
@@ -5459,7 +5444,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nfor (const [k, v] of m.entries()) {\n  println(`${k}=${v}`)\n}\n// a=1\n// b=2"
                 }
               ],
-              "source": "core/map.pi:294",
+              "source": "core/map.pi:295",
               "members": []
             },
             {
@@ -5473,7 +5458,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"x\", 1).set(\"y\", 2)\nfor (const [k, v] of m) println(`${k}: ${v}`)\n// x: 1\n// y: 2"
                 }
               ],
-              "source": "core/map.pi:381",
+              "source": "core/map.pi:382",
               "members": []
             },
             {
@@ -5487,7 +5472,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nm.forEach((value, key) => println(`${key} -> ${value}`))\n// a -> 1\n// b -> 2"
                 }
               ],
-              "source": "core/map.pi:395",
+              "source": "core/map.pi:396",
               "members": []
             },
             {
@@ -5501,7 +5486,7 @@
                   "code": "const m = new Map<string, int>()\nm.set(\"a\", 1).set(\"b\", 2)\nprintln(m.toString())   // Map { \"a\" => 1, \"b\" => 2 }"
                 }
               ],
-              "source": "core/map.pi:415",
+              "source": "core/map.pi:416",
               "members": []
             }
           ]
@@ -6399,268 +6384,156 @@
           ]
         },
         {
-          "name": "Number",
+          "name": "Object",
           "kind": "class",
-          "signature": "class Number",
-          "doc": "<p>JavaScript's <code>Number</code>: called as a function, it converts a value to a <code>number</code> (<code>Number(\"12\")</code>\nis 12, <code>Number(\"\")</code> is 0, <code>Number(\"x\")</code> is <code>NaN</code>); its statics are the number constants and\ntests.</p>\n",
+          "signature": "class Object",
+          "doc": "<p>JavaScript's <code>Object</code> functions: an object's properties are its public fields, in\ndeclaration order; <code>Map&lt;string, V&gt;</code> (what an object literal with computed keys is) has its\nown overloads, as a record object.</p>\n",
           "examples": [
             {
               "caption": "",
-              "code": "println(Number(\"  42 \"))                  // 42\nprintln(Number(\"0x1f\"))                   // 31\nprintln(Number.isInteger(5.0))            // true\nprintln(Number.MAX_SAFE_INTEGER)          // 9007199254740991"
+              "code": "class Point { constructor(public x: int, public y: int) {} }\nconst p = new Point(1, 2)\nprintln(Object.keys(p).join(\",\"))   // x,y\nconst m = Object.fromEntries([[\"a\", 1], [\"b\", 2]])\nprintln(m.get(\"b\"))                 // 2"
             }
           ],
-          "source": "core/number.pi:16",
+          "source": "core/object.pi:18",
           "members": [
             {
-              "name": "MAX_SAFE_INTEGER",
-              "kind": "property",
-              "signature": "public static get MAX_SAFE_INTEGER(): int",
-              "doc": "<p>The largest integer <code>n</code> such that <code>n</code> and <code>n + 1</code> are exact numbers: 2^53 − 1.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.MAX_SAFE_INTEGER)   // 9007199254740991"
-                }
-              ],
-              "source": "core/number.pi:66",
-              "members": []
-            },
-            {
-              "name": "MIN_SAFE_INTEGER",
-              "kind": "property",
-              "signature": "public static get MIN_SAFE_INTEGER(): int",
-              "doc": "<p>The smallest safe integer: −(2^53 − 1).</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.MIN_SAFE_INTEGER)   // -9007199254740991"
-                }
-              ],
-              "source": "core/number.pi:74",
-              "members": []
-            },
-            {
-              "name": "EPSILON",
-              "kind": "property",
-              "signature": "public static get EPSILON(): number",
-              "doc": "<p>The difference between 1 and the next number above it: 2^−52.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.EPSILON)   // 2.220446049250313e-16"
-                }
-              ],
-              "source": "core/number.pi:82",
-              "members": []
-            },
-            {
-              "name": "MAX_VALUE",
-              "kind": "property",
-              "signature": "public static get MAX_VALUE(): number",
-              "doc": "<p>The largest finite number.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.MAX_VALUE)   // 1.7976931348623157e+308"
-                }
-              ],
-              "source": "core/number.pi:90",
-              "members": []
-            },
-            {
-              "name": "MIN_VALUE",
-              "kind": "property",
-              "signature": "public static get MIN_VALUE(): number",
-              "doc": "<p>The smallest number above 0 (a subnormal one).</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.MIN_VALUE)   // 5e-324"
-                }
-              ],
-              "source": "core/number.pi:98",
-              "members": []
-            },
-            {
-              "name": "NaN",
-              "kind": "property",
-              "signature": "public static get NaN(): number",
-              "doc": "<p>Not a number.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.isNaN(Number.NaN))   // true"
-                }
-              ],
-              "source": "core/number.pi:106",
-              "members": []
-            },
-            {
-              "name": "POSITIVE_INFINITY",
-              "kind": "property",
-              "signature": "public static get POSITIVE_INFINITY(): number",
-              "doc": "<p>Positive infinity.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.POSITIVE_INFINITY)   // Infinity"
-                }
-              ],
-              "source": "core/number.pi:114",
-              "members": []
-            },
-            {
-              "name": "NEGATIVE_INFINITY",
-              "kind": "property",
-              "signature": "public static get NEGATIVE_INFINITY(): number",
-              "doc": "<p>Negative infinity.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "println(Number.NEGATIVE_INFINITY)   // -Infinity"
-                }
-              ],
-              "source": "core/number.pi:122",
-              "members": []
-            },
-            {
-              "name": "isNaN",
+              "name": "keys",
               "kind": "method",
-              "signature": "public static isNaN(x: number): bool",
-              "doc": "<p>Whether <code>x</code> is <code>NaN</code> (no conversion, unlike the global <code>isNaN</code>).</p>\n",
+              "signature": "public static keys<T>(o: T): string[]",
+              "doc": "<p>The names of <code>o</code>'s public fields, in declaration order.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isNaN(0.0 / 0.0))   // true"
+                  "code": "println(Object.keys({ name: \"Ada\", age: 36 }).join(\",\"))   // age,name"
                 }
               ],
-              "source": "core/number.pi:130",
+              "source": "core/object.pi:25",
               "members": []
             },
             {
-              "name": "isNaN",
+              "name": "keys",
               "kind": "method",
-              "signature": "public static isNaN(_x: int): bool",
-              "doc": "<p>Always false: an <code>int</code> is never <code>NaN</code>.</p>\n",
+              "signature": "public static keys<V>(o: Map<string, V>): string[]",
+              "doc": "<p>The map's keys, in insertion order.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isNaN(3))   // false"
+                  "code": "const m = new Map([[\"x\", 1]])\nprintln(Object.keys(m).join(\",\"))   // x"
                 }
               ],
-              "source": "core/number.pi:140",
+              "source": "core/object.pi:36",
               "members": []
             },
             {
-              "name": "isFinite",
+              "name": "values",
               "kind": "method",
-              "signature": "public static isFinite(x: number): bool",
-              "doc": "<p>Whether <code>x</code> is neither infinite nor <code>NaN</code>.</p>\n",
+              "signature": "public static values<T>(o: T): unknown[]",
+              "doc": "<p>The values of <code>o</code>'s public fields, in declaration order (as <code>unknown</code>s: they have\ndifferent types).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isFinite(1.0 / 0.0))   // false"
+                  "code": "const vs = Object.values({ a: 1, b: \"two\" })\nprintln(vs.length)   // 2"
                 }
               ],
-              "source": "core/number.pi:150",
+              "source": "core/object.pi:48",
               "members": []
             },
             {
-              "name": "isFinite",
+              "name": "values",
               "kind": "method",
-              "signature": "public static isFinite(_x: int): bool",
-              "doc": "<p>Always true: an <code>int</code> is finite.</p>\n",
+              "signature": "public static values<V>(o: Map<string, V>): V[]",
+              "doc": "<p>The map's values, in insertion order.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isFinite(3))   // true"
+                  "code": "const m = new Map([[\"x\", 1], [\"y\", 2]])\nprintln(Object.values(m).join(\",\"))   // 1,2"
                 }
               ],
-              "source": "core/number.pi:160",
+              "source": "core/object.pi:59",
               "members": []
             },
             {
-              "name": "isInteger",
+              "name": "entries",
               "kind": "method",
-              "signature": "public static isInteger(x: number): bool",
-              "doc": "<p>Whether <code>x</code> is a finite number without a fraction.</p>\n",
+              "signature": "public static entries<T>(o: T): [string, unknown][]",
+              "doc": "<p><code>[name, value]</code> for each of <code>o</code>'s public fields, in declaration order.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isInteger(5.0))   // true\nprintln(Number.isInteger(5.5))   // false"
+                  "code": "for (const [k, v] of Object.entries({ a: 1 })) println(`${k} ${v is int}`)   // a true"
                 }
               ],
-              "source": "core/number.pi:171",
+              "source": "core/object.pi:69",
               "members": []
             },
             {
-              "name": "isInteger",
+              "name": "entries",
               "kind": "method",
-              "signature": "public static isInteger(_x: int): bool",
-              "doc": "<p>Always true.</p>\n",
+              "signature": "public static entries<V>(o: Map<string, V>): [string, V][]",
+              "doc": "<p>The map's <code>[key, value]</code> pairs, in insertion order.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isInteger(5))   // true"
+                  "code": "const m = new Map([[\"x\", 1]])\nprintln(Object.entries(m)[0][1])   // 1"
                 }
               ],
-              "source": "core/number.pi:181",
+              "source": "core/object.pi:80",
               "members": []
             },
             {
-              "name": "isSafeInteger",
+              "name": "fromEntries",
               "kind": "method",
-              "signature": "public static isSafeInteger(x: number): bool",
-              "doc": "<p>Whether <code>x</code> is an integer between <code>MIN_SAFE_INTEGER</code> and <code>MAX_SAFE_INTEGER</code>.</p>\n",
+              "signature": "public static fromEntries<V>(entries: Iterable<[string, V]>): Map<string, V>",
+              "doc": "<p>A record (<code>Map&lt;string, V&gt;</code>) of <code>entries</code>' pairs, in order: JavaScript's\n<code>Object.fromEntries</code>.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isSafeInteger(2.0 ** 53.0))   // false"
+                  "code": "const m = Object.fromEntries([[\"a\", 1], [\"b\", 2]])\nprintln(m.get(\"a\"))   // 1"
                 }
               ],
-              "source": "core/number.pi:191",
+              "source": "core/object.pi:92",
               "members": []
             },
             {
-              "name": "isSafeInteger",
+              "name": "assign",
               "kind": "method",
-              "signature": "public static isSafeInteger(x: int): bool",
-              "doc": "<p>Whether <code>x</code> is between <code>MIN_SAFE_INTEGER</code> and <code>MAX_SAFE_INTEGER</code>.</p>\n",
+              "signature": "public static assign<T, S>(target: T, source: S): T",
+              "doc": "<p>Copies the public fields of <code>source</code> onto the fields of <code>target</code> with the same names, and\nreturns <code>target</code>, as JavaScript's <code>Object.assign</code>. Fields of <code>target</code> that <code>source</code>\ndoesn't have keep their values; ones <code>source</code> has but <code>target</code> doesn't are skipped (an\nobject can't gain fields), and so are <code>target</code>'s <code>readonly</code> ones. A value of another type\nthan the field's panics. <code>target</code> must be a class instance (a struct is copied when\npassed).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.isSafeInteger(42))   // true"
+                  "code": "class Options { constructor(public host: string, public port: int) {} }\nconst o = Object.assign(new Options(\"localhost\", 80), { port: 8080 })\nprintln(`${o.host}:${o.port}`)   // localhost:8080"
                 }
               ],
-              "source": "core/number.pi:201",
+              "source": "core/object.pi:109",
               "members": []
             },
             {
-              "name": "parseFloat",
+              "name": "assign",
               "kind": "method",
-              "signature": "public static parseFloat(s: string): number",
-              "doc": "<p>The global <code>parseFloat</code>.</p>\n",
+              "signature": "public static assign<T, A, B>(target: T, a: A, b: B): T",
+              "doc": "<p><code>Object.assign(target, a)</code> then <code>Object.assign(target, b)</code>.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.parseFloat(\"2.5kg\"))   // 2.5"
+                  "code": "class Size { constructor(public w: int, public h: int) {} }\nconst s = Object.assign(new Size(1, 1), { w: 2 }, { h: 3 })\nprintln(`${s.w}x${s.h}`)   // 2x3"
                 }
               ],
-              "source": "core/number.pi:211",
+              "source": "core/object.pi:121",
               "members": []
             },
             {
-              "name": "parseInt",
+              "name": "assign",
               "kind": "method",
-              "signature": "public static parseInt(s: string, radix: int = 0): int",
-              "doc": "<p>The global <code>parseInt</code>.</p>\n",
+              "signature": "public static assign<V>(target: Map<string, V>, source: Map<string, V>): Map<string, V>",
+              "doc": "<p>Sets each of <code>source</code>'s entries in <code>target</code> and returns <code>target</code> (records).</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "println(Number.parseInt(\"ff\", 16))   // 255"
+                  "code": "const m = Object.assign(new Map([[\"a\", 1]]), new Map([[\"b\", 2]]))\nprintln(m.size)   // 2"
                 }
               ],
-              "source": "core/number.pi:221",
+              "source": "core/object.pi:133",
               "members": []
             }
           ]
@@ -8567,7 +8440,7 @@
               "code": "const seen = new Set<string>()\nseen.add(\"a\").add(\"b\").add(\"a\")\nprintln(seen.size)   // 2\nfor (const x of seen) {\n  println(x)\n}\n// a\n// b"
             }
           ],
-          "source": "core/map.pi:454",
+          "source": "core/map.pi:455",
           "members": [
             {
               "name": "constructor",
@@ -8580,7 +8453,21 @@
                   "code": "const s = new Set<int>()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:464",
+              "source": "core/map.pi:465",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(values: Iterable<T>)",
+              "doc": "<p>A set of <code>values</code> (duplicates once, in first-seen order), as JavaScript's\n<code>new Set(iterable)</code> (#377): an array, a string's characters, another set, an iterator.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const s = new Set([3, 1, 3, 2])\nprintln(s.size)   // 3"
+                }
+              ],
+              "source": "core/map.pi:475",
               "members": []
             },
             {
@@ -8594,7 +8481,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2).add(2)\nprintln(s.size)   // 2"
                 }
               ],
-              "source": "core/map.pi:474",
+              "source": "core/map.pi:487",
               "members": []
             },
             {
@@ -8608,7 +8495,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"red\")\nprintln(s.has(\"red\"))    // true\nprintln(s.has(\"blue\"))   // false"
                 }
               ],
-              "source": "core/map.pi:487",
+              "source": "core/map.pi:500",
               "members": []
             },
             {
@@ -8622,7 +8509,7 @@
                   "code": "const s = new Set<int>()\ns.add(3).add(1).add(3)\nprintln(s)   // Set { 3, 1 }"
                 }
               ],
-              "source": "core/map.pi:499",
+              "source": "core/map.pi:512",
               "members": []
             },
             {
@@ -8636,7 +8523,7 @@
                   "code": "const s = new Set<int>()\ns.add(1)\nprintln(s.delete(1))   // true\nprintln(s.delete(1))   // false"
                 }
               ],
-              "source": "core/map.pi:513",
+              "source": "core/map.pi:526",
               "members": []
             },
             {
@@ -8650,7 +8537,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\ns.clear()\nprintln(s.size)   // 0"
                 }
               ],
-              "source": "core/map.pi:526",
+              "source": "core/map.pi:539",
               "members": []
             },
             {
@@ -8664,7 +8551,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"x\").add(\"y\")\nprintln(s.values().toArray().join(\", \"))   // x, y"
                 }
               ],
-              "source": "core/map.pi:539",
+              "source": "core/map.pi:552",
               "members": []
             },
             {
@@ -8678,7 +8565,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.keys().toArray().join(\", \"))   // 1, 2"
                 }
               ],
-              "source": "core/map.pi:551",
+              "source": "core/map.pi:564",
               "members": []
             },
             {
@@ -8692,7 +8579,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"a\")\nfor (const [k, v] of s.entries()) println(`${k}=${v}`)   // a=a"
                 }
               ],
-              "source": "core/map.pi:564",
+              "source": "core/map.pi:577",
               "members": []
             },
             {
@@ -8706,7 +8593,7 @@
                   "code": "const s = new Set<int>()\ns.add(3).add(1)\nfor (const v of s) println(v)\n// 3\n// 1"
                 }
               ],
-              "source": "core/map.pi:586",
+              "source": "core/map.pi:599",
               "members": []
             },
             {
@@ -8720,7 +8607,7 @@
                   "code": "const s = new Set<string>()\ns.add(\"a\").add(\"b\")\ns.forEach((v) => println(v))\n// a\n// b"
                 }
               ],
-              "source": "core/map.pi:601",
+              "source": "core/map.pi:614",
               "members": []
             },
             {
@@ -8734,7 +8621,7 @@
                   "code": "const s = new Set<int>()\ns.add(1).add(2)\nprintln(s.toString())   // Set { 1, 2 }"
                 }
               ],
-              "source": "core/map.pi:617",
+              "source": "core/map.pi:630",
               "members": []
             }
           ]
@@ -8857,20 +8744,6 @@
           ]
         },
         {
-          "name": "String",
-          "kind": "class",
-          "signature": "class String",
-          "doc": "<p>JavaScript's <code>String</code>: called as a function, the string form of a value (as <code>${x}</code> writes\nit).</p>\n",
-          "examples": [
-            {
-              "caption": "",
-              "code": "println(String(42) + \"!\")    // 42!\nprintln(String(true))        // true"
-            }
-          ],
-          "source": "core/number.pi:234",
-          "members": []
-        },
-        {
           "name": "StringBuilder",
           "kind": "class",
           "signature": "class StringBuilder",
@@ -8881,7 +8754,7 @@
               "code": "const b = new StringBuilder()\nfor (let i = 1; i <= 3; i++) b.append(i).append(\",\")\nprintln(b.toString())   // 1,2,3,\nprintln(b.length)       // 6"
             }
           ],
-          "source": "core/string.pi:784",
+          "source": "core/string.pi:757",
           "members": [
             {
               "name": "constructor",
@@ -8894,7 +8767,7 @@
                   "code": "println(new StringBuilder().length)   // 0"
                 }
               ],
-              "source": "core/string.pi:794",
+              "source": "core/string.pi:767",
               "members": []
             },
             {
@@ -8908,7 +8781,7 @@
                   "code": "const b = new StringBuilder()\nb.append(\"x = \").append(4.5).append(true)\nprintln(b.toString())   // x = 4.5true"
                 }
               ],
-              "source": "core/string.pi:804",
+              "source": "core/string.pi:777",
               "members": []
             },
             {
@@ -8922,7 +8795,7 @@
                   "code": "println(new StringBuilder().append(\"héllo\").length)   // 5"
                 }
               ],
-              "source": "core/string.pi:819",
+              "source": "core/string.pi:792",
               "members": []
             },
             {
@@ -8936,7 +8809,7 @@
                   "code": "const b = new StringBuilder().append(\"a\")\nb.clear()\nprintln(b.append(\"b\").toString())   // b"
                 }
               ],
-              "source": "core/string.pi:831",
+              "source": "core/string.pi:804",
               "members": []
             },
             {
@@ -8950,7 +8823,7 @@
                   "code": "println(new StringBuilder().append(\"a\").append(\"b\").toString())   // ab"
                 }
               ],
-              "source": "core/string.pi:842",
+              "source": "core/string.pi:815",
               "members": []
             }
           ]
@@ -12072,7 +11945,7 @@
               "code": "eprint(\"warning: \")\neprintln(\"disk almost full\")   // stderr: warning: disk almost full"
             }
           ],
-          "source": "core/string.pi:695",
+          "source": "core/string.pi:668",
           "members": []
         },
         {
@@ -12086,7 +11959,7 @@
               "code": "eprintln(\"something went wrong\")   // written to stderr"
             }
           ],
-          "source": "core/string.pi:705",
+          "source": "core/string.pi:678",
           "members": []
         },
         {
@@ -12101,62 +11974,6 @@
             }
           ],
           "source": "core/fetch.pi:1564",
-          "members": []
-        },
-        {
-          "name": "isFinite",
-          "kind": "function",
-          "signature": "function isFinite(x: number): bool",
-          "doc": "<p>Whether <code>x</code> is neither infinite nor <code>NaN</code> (JavaScript's global <code>isFinite</code>).</p>\n",
-          "examples": [
-            {
-              "caption": "",
-              "code": "println(isFinite(1.0 / 0.0))   // false"
-            }
-          ],
-          "source": "core/number.pi:337",
-          "members": []
-        },
-        {
-          "name": "isFinite",
-          "kind": "function",
-          "signature": "function isFinite(s: string): bool",
-          "doc": "<p>Whether <code>s</code> is a finite number once converted (<code>Number(s)</code>).</p>\n",
-          "examples": [
-            {
-              "caption": "",
-              "code": "println(isFinite(\"12\"))   // true"
-            }
-          ],
-          "source": "core/number.pi:347",
-          "members": []
-        },
-        {
-          "name": "isNaN",
-          "kind": "function",
-          "signature": "function isNaN(x: number): bool",
-          "doc": "<p>Whether <code>x</code> is <code>NaN</code> (JavaScript's global <code>isNaN</code>).</p>\n",
-          "examples": [
-            {
-              "caption": "",
-              "code": "println(isNaN(0.0 / 0.0))   // true\nprintln(isNaN(1.5))         // false"
-            }
-          ],
-          "source": "core/number.pi:316",
-          "members": []
-        },
-        {
-          "name": "isNaN",
-          "kind": "function",
-          "signature": "function isNaN(s: string): bool",
-          "doc": "<p>Whether <code>s</code> isn't a number: JavaScript's global <code>isNaN</code> converts it first (<code>Number(s)</code>).</p>\n",
-          "examples": [
-            {
-              "caption": "",
-              "code": "println(isNaN(\"abc\"))   // true\nprintln(isNaN(\"12\"))    // false"
-            }
-          ],
-          "source": "core/number.pi:327",
           "members": []
         },
         {
@@ -12213,21 +12030,21 @@
               "code": "println(parseFloat(\"3.14 m\"))   // 3.14\nprintln(parseFloat(\"abc\"))      // NaN"
             }
           ],
-          "source": "core/string.pi:634",
+          "source": "core/string.pi:607",
           "members": []
         },
         {
           "name": "parseInt",
           "kind": "function",
-          "signature": "function parseInt(s: string, radix: int = 0): int",
-          "doc": "<p>The integer at the start of <code>s</code>, like JavaScript's <code>parseInt(s, radix)</code>: leading\nwhitespace, an optional sign, then the digits valid in <code>radix</code> up to the first other\ncharacter. Without a <code>radix</code> (or with 0) it's 10, or 16 when the digits start with <code>0x</code>/<code>0X</code>;\nwith 16 a <code>0x</code> prefix is skipped too (#374). Unlike JavaScript it gives an <code>int</code>: it panics\nwithout any digits (<code>int</code> has no <code>NaN</code>), when the value doesn't fit an <code>int</code>, and for a\n<code>radix</code> outside 2–36.</p>\n",
+          "signature": "function parseInt(s: string): int",
+          "doc": "<p>The integer at the start of <code>s</code>, like JavaScript's <code>parseInt(s)</code> in base 10: leading\nwhitespace, an optional sign, then digits up to the first non-digit. Panics without any\ndigits (<code>int</code> has no <code>NaN</code>).</p>\n",
           "examples": [
             {
               "caption": "",
-              "code": "println(parseInt(\"42\"))            // 42\nprintln(parseInt(\"  -7 apples\"))   // -7\nprintln(parseInt(\"0x1A\"))          // 26\nprintln(parseInt(\"ff\", 16))        // 255\nprintln(parseInt(\"101\", 2))        // 5"
+              "code": "println(parseInt(\"42\"))         // 42\nprintln(parseInt(\"  -7 apples\"))   // -7"
             }
           ],
-          "source": "core/string.pi:422",
+          "source": "core/string.pi:416",
           "members": []
         },
         {
@@ -12332,7 +12149,7 @@
               "code": "println(\"A€\".codePointAt(1))   // 8364\nprintln(\"A€\".codePointAt(5))   // null"
             }
           ],
-          "source": "core/string.pi:664",
+          "source": "core/string.pi:637",
           "members": []
         },
         {
@@ -12402,7 +12219,7 @@
               "code": "println(\"a/b/c\".lastIndexOf(\"/\"))   // 3\nprintln(\"a/b/c\".lastIndexOf(\"x\"))   // -1"
             }
           ],
-          "source": "core/string.pi:736",
+          "source": "core/string.pi:709",
           "members": []
         },
         {
@@ -12430,7 +12247,7 @@
               "code": "const names = [\"bob\", \"Alice\", \"carol\"]\nnames.sort((a, b) => a.localeCompare(b))\nprintln(names.join(\", \"))   // Alice, bob, carol"
             }
           ],
-          "source": "core/string.pi:679",
+          "source": "core/string.pi:652",
           "members": []
         },
         {
@@ -12640,7 +12457,7 @@
               "code": "println(\"Hello, world\".substring(7))      // world\nprintln(\"Hello, world\".substring(5, 0))   // Hello"
             }
           ],
-          "source": "core/string.pi:649",
+          "source": "core/string.pi:622",
           "members": []
         },
         {

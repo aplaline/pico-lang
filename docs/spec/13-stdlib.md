@@ -22,7 +22,7 @@ have `sum()`; arrays have `shift()` and `unshift(...items)`, and strings `substr
 (JavaScript's clamping and swapping), `codePointAt(i)` (`null` outside; positions count code
 points) and `localeCompare(other)` (case-insensitive first, then lower case first, as ICU orders
 ASCII). Characters have `isDigit()`, `isAlpha()`, `isAlphanumeric()` and `isWhitespace()` (ASCII
-only), and `new Map(other)` copies a map: the same entries in the same order (decision 344). Numbers have JavaScript's `toString(radix)`, `toFixed(digits)`, `toPrecision(p)` and
+only), and `new Map(other)` copies a map: the same entries in the same order (decision 344); more generally `new Map(iterable)` takes `[key, value]` pairs and `new Set(iterable)` values (#377: an array literal of mixed pairs, `[["a", 1]]`, is typed as tuples there). `Object` (#378) has JavaScript's `keys`, `values`, `entries` (an object's public fields in declaration order, values as `unknown`; a `Map<string, V>` record's entries with their type), `fromEntries` (a `Map<string, V>`) and `assign` (fields of the same names, through reflection; an object can't gain fields). Numbers have JavaScript's `toString(radix)`, `toFixed(digits)`, `toPrecision(p)` and
 `toExponential(digits?)` (#376), rounding the exact binary value as JavaScript does (the larger
 on a tie: `(2.5).toFixed(0)` is `3`, `(1.005).toFixed(2)` is `1.00`); a fractional
 `toString(radix)` is V8's digits; arguments out of range throw `RangeError` (unchecked).
