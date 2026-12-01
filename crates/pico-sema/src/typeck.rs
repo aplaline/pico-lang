@@ -7743,6 +7743,8 @@ impl<'p> Checker<'p> {
             Ty::Array(_) => "Array",
             Ty::Str => "String",
             Ty::Char => "Char",
+            // `f.call(thisArg, …)`, `apply`, `bind` (#388).
+            Ty::Fn(..) => "Function",
             // `n.toString(16)`, `x.toFixed(2)` (#376): `__Int_…` take an `i64`, `__Float_…` an
             // `f64`.
             Ty::Int(_) => "Int",
@@ -7753,12 +7755,28 @@ impl<'p> Checker<'p> {
             .program
             .extensions
             .get(&(kind.to_string(), name.to_string()))?;
+        // A function's methods (#388): the overloads for its parameter count.
+        let by_arity: Vec<FnId>;
+        let ids = if let Ty::Fn(ps, ..) = t {
+            by_arity = ids
+                .iter()
+                .copied()
+                .filter(|f| {
+                    matches!(self.types.sigs[f.0 as usize].params.first(),
+                        Some(Ty::Fn(fs, ..)) if fs.len() == ps.len())
+                })
+                .collect();
+            &by_arity
+        } else {
+            ids
+        };
         // (A number's own `toString()` stays the built-in one: only the overloads taking these
         // arguments apply, #376.)
-        if matches!(kind, "Int" | "Float")
-            && !ids
-                .iter()
-                .any(|f| self.program.func(*f).params.len() == args.len() + 1)
+        if ids.is_empty()
+            || (matches!(kind, "Int" | "Float")
+                && !ids
+                    .iter()
+                    .any(|f| self.program.func(*f).params.len() == args.len() + 1))
         {
             return None;
         }
