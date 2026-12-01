@@ -465,6 +465,10 @@ const PRELUDE: &[(&str, &str)] = &[
         "<core>/string.pi",
         include_str!("../../../stdlib/core/string.pi"),
     ),
+    (
+        "<core>/function.pi",
+        include_str!("../../../stdlib/core/function.pi"),
+    ),
     ("<core>/map.pi", include_str!("../../../stdlib/core/map.pi")),
     (
         "<core>/iterator.pi",

@@ -7628,12 +7628,32 @@ impl<'p> Checker<'p> {
             Ty::Array(_) => "Array",
             Ty::Str => "String",
             Ty::Char => "Char",
+            // `f.call(thisArg, …)`, `apply`, `bind` (#388).
+            Ty::Fn(..) => "Function",
             _ => return None,
         };
         let ids = self
             .program
             .extensions
             .get(&(kind.to_string(), name.to_string()))?;
+        // A function's methods (#388): the overloads for its parameter count.
+        let by_arity: Vec<FnId>;
+        let ids = if let Ty::Fn(ps, ..) = t {
+            by_arity = ids
+                .iter()
+                .copied()
+                .filter(|f| {
+                    matches!(self.types.sigs[f.0 as usize].params.first(),
+                        Some(Ty::Fn(fs, ..)) if fs.len() == ps.len())
+                })
+                .collect();
+            &by_arity
+        } else {
+            ids
+        };
+        if ids.is_empty() {
+            return None;
+        }
         // Several of this arity (`replaceAll(string, …)` and `replaceAll(RegExp, …)`, #363):
         // the first whose parameters the arguments' types fit. (Arguments that only their
         // parameter can type, such as untyped closures, fit any.)

@@ -89,7 +89,10 @@ class Sub extends Base {
 An overloaded function used as a value needs an expected function type; the overload with its
 parameter types is the value (`const f: (x: int) => string = parse`). A class's method used as a
 value, `obj.m`, is a **bound method**: a function that calls `m` on that `obj` (virtually, if `m`
-is virtual), chosen among overloads the same way (decision 336).
+is virtual), chosen among overloads the same way (decision 336). Function values have
+JavaScript's `call(thisArg, …args)`, `apply(thisArg, args)` (an array, or a tuple for several
+parameters) and `bind(thisArg, …leading)` for up to 4 parameters (#388); `thisArg` is accepted and
+ignored, since a pico function has no `this` of its own and method values are already bound.
 
 ## 5.4.1 Guaranteed tail calls
 ```ts
