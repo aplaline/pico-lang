@@ -1,0 +1,697 @@
+// JavaScript's number API (#375, #376): `Number`, `String` and `Boolean` as functions,
+// `Number`'s statics, `isNaN`/`isFinite`, and `toString(radix)`, `toFixed`, `toPrecision`,
+// `toExponential` on numbers. Integers stay `int` (decision 394's literals; #374).
+
+/// JavaScript's `Number`: called as a function, it converts a value to a `number` (`Number("12")`
+/// is 12, `Number("")` is 0, `Number("x")` is `NaN`); its statics are the number constants and
+/// tests.
+///
+/// @example
+/// ```ts
+/// println(Number("  42 "))                  // 42
+/// println(Number("0x1f"))                   // 31
+/// println(Number.isInteger(5.0))            // true
+/// println(Number.MAX_SAFE_INTEGER)          // 9007199254740991
+/// ```
+class Number {
+  /// `x` as a number, by JavaScript's rules for strings: white space around it is ignored, `""`
+  /// is 0, `0x`/`0o`/`0b` prefixes, `Infinity`, decimal literals with an exponent; anything
+  /// else is `NaN`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number("1e3"))     // 1000
+  /// println(Number("12px"))    // NaN
+  /// ```
+  public static __call(x: string): number {
+    return __stringToNumber(x)
+  }
+
+  /// `x` itself.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number(2.5))   // 2.5
+  /// ```
+  public static __call(x: number): number {
+    return x
+  }
+
+  /// `x` as a number (the nearest one above 2^53).
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number(7))   // 7
+  /// ```
+  public static __call(x: int): number {
+    return x as number
+  }
+
+  /// 1 for `true`, 0 for `false`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number(true))   // 1
+  /// ```
+  public static __call(x: bool): number {
+    return if (x) 1.0 else 0.0
+  }
+
+  /// The largest integer `n` such that `n` and `n + 1` are exact numbers: 2^53 − 1.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.MAX_SAFE_INTEGER)   // 9007199254740991
+  /// ```
+  public static get MAX_SAFE_INTEGER(): int { return 9007199254740991 }
+
+  /// The smallest safe integer: −(2^53 − 1).
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.MIN_SAFE_INTEGER)   // -9007199254740991
+  /// ```
+  public static get MIN_SAFE_INTEGER(): int { return -9007199254740991 }
+
+  /// The difference between 1 and the next number above it: 2^−52.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.EPSILON)   // 2.220446049250313e-16
+  /// ```
+  public static get EPSILON(): number { return 2.220446049250313e-16 }
+
+  /// The largest finite number.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.MAX_VALUE)   // 1.7976931348623157e+308
+  /// ```
+  public static get MAX_VALUE(): number { return 1.7976931348623157e308 }
+
+  /// The smallest number above 0 (a subnormal one).
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.MIN_VALUE)   // 5e-324
+  /// ```
+  public static get MIN_VALUE(): number { return 5e-324 }
+
+  /// Not a number.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isNaN(Number.NaN))   // true
+  /// ```
+  public static get NaN(): number { return __parse_f64("NaN") }
+
+  /// Positive infinity.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.POSITIVE_INFINITY)   // Infinity
+  /// ```
+  public static get POSITIVE_INFINITY(): number { return __parse_f64("inf") }
+
+  /// Negative infinity.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.NEGATIVE_INFINITY)   // -Infinity
+  /// ```
+  public static get NEGATIVE_INFINITY(): number { return __parse_f64("-inf") }
+
+  /// Whether `x` is `NaN` (no conversion, unlike the global `isNaN`).
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isNaN(0.0 / 0.0))   // true
+  /// ```
+  public static isNaN(x: number): bool {
+    return x != x
+  }
+
+  /// Always false: an `int` is never `NaN`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isNaN(3))   // false
+  /// ```
+  public static isNaN(_x: int): bool {
+    return false
+  }
+
+  /// Whether `x` is neither infinite nor `NaN`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isFinite(1.0 / 0.0))   // false
+  /// ```
+  public static isFinite(x: number): bool {
+    return x == x && x != __parse_f64("inf") && x != __parse_f64("-inf")
+  }
+
+  /// Always true: an `int` is finite.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isFinite(3))   // true
+  /// ```
+  public static isFinite(_x: int): bool {
+    return true
+  }
+
+  /// Whether `x` is a finite number without a fraction.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isInteger(5.0))   // true
+  /// println(Number.isInteger(5.5))   // false
+  /// ```
+  public static isInteger(x: number): bool {
+    return Number.isFinite(x) && Math.trunc(x) == x
+  }
+
+  /// Always true.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isInteger(5))   // true
+  /// ```
+  public static isInteger(_x: int): bool {
+    return true
+  }
+
+  /// Whether `x` is an integer between `MIN_SAFE_INTEGER` and `MAX_SAFE_INTEGER`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isSafeInteger(2.0 ** 53.0))   // false
+  /// ```
+  public static isSafeInteger(x: number): bool {
+    return Number.isInteger(x) && Math.abs(x) <= 9007199254740991.0
+  }
+
+  /// Whether `x` is between `MIN_SAFE_INTEGER` and `MAX_SAFE_INTEGER`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.isSafeInteger(42))   // true
+  /// ```
+  public static isSafeInteger(x: int): bool {
+    return x <= 9007199254740991 && x >= -9007199254740991
+  }
+
+  /// The global `parseFloat`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.parseFloat("2.5kg"))   // 2.5
+  /// ```
+  public static parseFloat(s: string): number {
+    return parseFloat(s)
+  }
+
+  /// The global `parseInt`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Number.parseInt("ff", 16))   // 255
+  /// ```
+  public static parseInt(s: string, radix: int = 0): int {
+    return parseInt(s, radix)
+  }
+}
+
+/// JavaScript's `String`: called as a function, the string form of a value (as `${x}` writes
+/// it).
+///
+/// @example
+/// ```ts
+/// println(String(42) + "!")    // 42!
+/// println(String(true))        // true
+/// ```
+class String {
+  /// The string form of `x`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(String(1.5))   // 1.5
+  /// ```
+  public static __call<T>(x: T): string {
+    return `${x}`
+  }
+}
+
+/// JavaScript's `Boolean`: called as a function, whether a value is truthy in JavaScript's
+/// sense: false for `false`, 0, `NaN`, `""` and `null`, true otherwise. (pico's conditions
+/// themselves take only `bool`s.)
+///
+/// @example
+/// ```ts
+/// println(Boolean(""))     // false
+/// println(Boolean("a"))    // true
+/// println(Boolean(0))      // false
+/// ```
+class Boolean {
+  /// `x` itself.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Boolean(true))   // true
+  /// ```
+  public static __call(x: bool): bool {
+    return x
+  }
+
+  /// Whether `x` isn't 0.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Boolean(3))   // true
+  /// ```
+  public static __call(x: int): bool {
+    return x != 0
+  }
+
+  /// Whether `x` is neither 0 nor `NaN`.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Boolean(0.0 / 0.0))   // false
+  /// ```
+  public static __call(x: number): bool {
+    return x != 0.0 && x == x
+  }
+
+  /// Whether `x` isn't empty.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Boolean(""))   // false
+  /// ```
+  public static __call(x: string): bool {
+    return x.length > 0
+  }
+
+  /// Whether `x` isn't `null`.
+  ///
+  /// @example
+  /// ```ts
+  /// const xs: int[]? = null
+  /// println(Boolean(xs))   // false
+  /// ```
+  public static __call<T>(x: T?): bool {
+    return x != null
+  }
+}
+
+/// Whether `x` is `NaN` (JavaScript's global `isNaN`).
+///
+/// @example
+/// ```ts
+/// println(isNaN(0.0 / 0.0))   // true
+/// println(isNaN(1.5))         // false
+/// ```
+function isNaN(x: number): bool {
+  return x != x
+}
+
+/// Whether `s` isn't a number: JavaScript's global `isNaN` converts it first (`Number(s)`).
+///
+/// @example
+/// ```ts
+/// println(isNaN("abc"))   // true
+/// println(isNaN("12"))    // false
+/// ```
+function isNaN(s: string): bool {
+  return isNaN(__stringToNumber(s))
+}
+
+/// Whether `x` is neither infinite nor `NaN` (JavaScript's global `isFinite`).
+///
+/// @example
+/// ```ts
+/// println(isFinite(1.0 / 0.0))   // false
+/// ```
+function isFinite(x: number): bool {
+  return Number.isFinite(x)
+}
+
+/// Whether `s` is a finite number once converted (`Number(s)`).
+///
+/// @example
+/// ```ts
+/// println(isFinite("12"))   // true
+/// ```
+function isFinite(s: string): bool {
+  return Number.isFinite(__stringToNumber(s))
+}
+
+/// JavaScript's StringToNumber: trimmed; `""` is 0; `0x`/`0o`/`0b` integers; `Infinity` with a
+/// sign; a whole decimal literal; else `NaN`.
+function __stringToNumber(s: string): number {
+  const t = s.trim()
+  if (t.length == 0) return 0.0
+  if (t.length > 2 && t[0] == '0') {
+    const p = t[1]
+    const radix = if (p == 'x' || p == 'X') 16 else if (p == 'o' || p == 'O') 8 else if (p == 'b' || p == 'B') 2 else 0
+    if (radix != 0) {
+      let v = 0.0
+      let i = 2
+      while (i < t.length) {
+        const d = __digitValue(t[i])
+        if (d < 0 || d >= radix) return __parse_f64("NaN")
+        v = v * (radix as number) + (d as number)
+        i += 1
+      }
+      return v
+    }
+  }
+  if (__numberEnd(t) != t.length) return __parse_f64("NaN")
+  return __numberValue(t)
+}
+
+/// `n` in base `radix` (2–36), digits `0`–`9` then `a`–`z`, as JavaScript's
+/// `Number.prototype.toString(radix)` (#376).
+///
+/// @example
+/// ```ts
+/// println((255).toString(16))   // ff
+/// println((-5).toString(2))     // -101
+/// ```
+function __Int_toString(n: i64, radix: int): string {
+  __numberRadix(radix)
+  if (n == 0) return "0"
+  const chars = "0123456789abcdefghijklmnopqrstuvwxyz"
+  let out = ""
+  // (Negative while dividing, so the smallest `i64` works.)
+  let v = if (n < 0) n else -n
+  while (v != 0) {
+    const k = -(v % radix)
+    out = chars.slice(k, k + 1) + out
+    v = v / radix
+  }
+  return if (n < 0) "-" + out else out
+}
+
+/// `x` in base `radix` (2–36): JavaScript's `Number.prototype.toString(radix)`, digits after the
+/// point until the value is determined (V8's algorithm, so the digits are the same).
+///
+/// @example
+/// ```ts
+/// println((255.5).toString(16))   // ff.8
+/// println((0.1).toString(2))      // 0.0001100110011001100110011001100110011001100110011001101
+/// ```
+function __Float_toString(x: f64, radix: int): string {
+  __numberRadix(radix)
+  if (radix == 10 || x != x || !Number.isFinite(x)) return `${x}`
+  if (x == 0.0) return "0"
+  const chars = "0123456789abcdefghijklmnopqrstuvwxyz"
+  const negative = x < 0.0
+  const value = if (negative) -x else x
+  let integer = Math.floor(value)
+  let fraction = value - integer
+  let delta = 0.5 * (__nextUp(value) - value)
+  const tiny = __nextUp(0.0)
+  if (tiny > delta) delta = tiny
+  const r = radix as f64
+  let frac: int[] = []
+  if (fraction >= delta) {
+    let going = true
+    while (going) {
+      fraction *= r
+      delta *= r
+      const digit = fraction as int
+      frac.push(digit)
+      fraction -= digit as f64
+      if (fraction > 0.5 || (fraction == 0.5 && (digit & 1) == 1)) {
+        if (fraction + delta > 1.0) {
+          // Round up, carrying into earlier digits (or the integer part).
+          let carried = false
+          while (!carried) {
+            const last = frac.pop()
+            if (last == null) {
+              integer += 1.0
+              carried = true
+            } else if (last + 1 < radix) {
+              frac.push(last + 1)
+              carried = true
+            }
+          }
+          going = false
+        }
+      }
+      if (going && fraction < delta) going = false
+    }
+  }
+  let out = ""
+  // Digits below a 2^53 integer part's precision are zeros.
+  while (integer / r >= 9007199254740992.0) {
+    integer = integer / r
+    out += "0"
+  }
+  let more = true
+  while (more) {
+    const rem = integer % r
+    const k = rem as int
+    out = chars.slice(k, k + 1) + out
+    integer = (integer - rem) / r
+    more = integer > 0.0
+  }
+  if (negative) out = "-" + out
+  if (frac.length > 0) {
+    out += "."
+    for (const d of frac) out += chars.slice(d, d + 1)
+  }
+  return out
+}
+
+/// The next number above `x` (finite, not negative).
+function __nextUp(x: f64): f64 {
+  unsafe {
+    return unsafe.cast<f64>(unsafe.cast<i64>(x) + 1)
+  }
+}
+
+/// Checks a `toString` radix, as JavaScript does (`RangeError`).
+function __numberRadix(radix: int): void {
+  if (radix < 2 || radix > 36) {
+    __throw_unchecked(new RangeError("toString() radix must be between 2 and 36"))
+  }
+}
+
+/// Checks a digit count: 0–100 (`RangeError`, as in JavaScript); `what` names the method.
+function __numberDigits(d: int, low: int, what: string): void {
+  if (d < low || d > 100) {
+    __throw_unchecked(new RangeError(`${what}() argument must be between ${low} and 100`))
+  }
+}
+
+/// `n` with `digits` digits after the point (`toFixed`, #376).
+///
+/// @example
+/// ```ts
+/// println((5).toFixed(2))   // 5.00
+/// ```
+function __Int_toFixed(n: i64, digits: int): string {
+  __numberDigits(digits, 0, "toFixed")
+  if (digits == 0) return `${n}`
+  return `${n}.${"0".repeat(digits)}`
+}
+
+/// `x` with `digits` digits after the point, as JavaScript's `toFixed` rounds: the nearest such
+/// value to `x` exactly, the larger one on a tie (`(2.5).toFixed(0)` is `3`, `(1.005).toFixed(2)`
+/// is `1.00` since 1.005 is just under). From 10^21 on it's the plain string form.
+///
+/// @example
+/// ```ts
+/// println((3.14159).toFixed(2))   // 3.14
+/// println((2.5).toFixed(0))       // 3
+/// println((-0.001).toFixed(2))    // -0.00
+/// ```
+function __Float_toFixed(x: f64, digits: int): string {
+  __numberDigits(digits, 0, "toFixed")
+  if (x != x) return "NaN"
+  const a = Math.abs(x)
+  if (a >= 1e21) return `${x}`
+  // (The exact value's digits: formatting is exact.)
+  const s = `${a:.100f}`
+  const dot = s.indexOf(".")
+  let keep = s.slice(0, dot) + s.slice(dot + 1, dot + 1 + digits)
+  const next: char = if (dot + 1 + digits < s.length) s[dot + 1 + digits] else '0'
+  if (next >= '5') keep = __incrementDigits(keep)
+  const sign = if (x < 0.0) "-" else ""
+  if (digits == 0) return sign + keep
+  const point = keep.length - digits
+  return `${sign}${keep.slice(0, point)}.${keep.slice(point)}`
+}
+
+/// `digits` (decimal digits) plus one, as a string one longer when all were 9s.
+function __incrementDigits(digits: string): string {
+  const cs = digits.split("")
+  let i = cs.length - 1
+  while (i >= 0) {
+    if (cs[i] == "9") {
+      cs[i] = "0"
+      i -= 1
+    } else {
+      cs[i] = `${parseInt(cs[i]) + 1}`
+      return cs.join("")
+    }
+  }
+  return "1" + cs.join("")
+}
+
+/// The significant digits and exponent of `a` (not negative): `[digits, e]` with
+/// `a = d.ddd × 10^e`. Exact (101 digits), or the shortest round-tripping ones.
+function __sciDigits(a: f64, exact: bool): [string, int] {
+  if (a == 0.0) return ["0", 0]
+  if (exact) {
+    const s = `${a:.100e}`
+    const e = s.indexOf("e")
+    return [s.slice(0, 1) + s.slice(2, e), parseInt(s.slice(e + 1))]
+  }
+  // The shortest form: `123.45`, `0.00012`, `1.5e-7`, `1e+21`.
+  const s = `${a}`
+  const e = s.indexOf("e")
+  const mant = if (e < 0) s else s.slice(0, e)
+  let exp = if (e < 0) 0 else parseInt(s.slice(e + 1))
+  const dot = mant.indexOf(".")
+  const intPart = if (dot < 0) mant else mant.slice(0, dot)
+  const fracPart = if (dot < 0) "" else mant.slice(dot + 1)
+  let digits = intPart + fracPart
+  exp += intPart.length - 1
+  let lead = 0
+  while (lead < digits.length - 1 && digits[lead] == '0') lead += 1
+  exp -= lead
+  digits = digits.slice(lead)
+  let end = digits.length
+  while (end > 1 && digits[end - 1] == '0') end -= 1
+  return [digits.slice(0, end), exp]
+}
+
+/// `digits`/`e` rounded to `n` significant digits (the larger on a tie, as JavaScript's
+/// `toPrecision`/`toExponential`), padded with zeros.
+function __roundSig(digits: string, e: int, n: int): [string, int] {
+  if (digits.length <= n) return [digits + "0".repeat(n - digits.length), e]
+  let keep = digits.slice(0, n)
+  if (digits[n] >= '5') {
+    keep = __incrementDigits(keep)
+    if (keep.length > n) return [keep.slice(0, n), e + 1]
+  }
+  return [keep, e]
+}
+
+/// `d.ddd` with exponent `e` as JavaScript writes it: `1.5e+3`, `2e-7`.
+function __expForm(sign: string, digits: string, e: int): string {
+  const mant = if (digits.length > 1) `${digits.slice(0, 1)}.${digits.slice(1)}` else digits
+  const es = if (e >= 0) `+${e}` else `${e}`
+  return `${sign}${mant}e${es}`
+}
+
+/// `x` in exponential notation with `digits` digits after the point (JavaScript's
+/// `toExponential`, rounding as `toFixed` does).
+///
+/// @example
+/// ```ts
+/// println((123456.0).toExponential(2))   // 1.23e+5
+/// println((0.00015).toExponential(1))    // 1.5e-4
+/// ```
+function __Float_toExponential(x: f64, digits: int): string {
+  __numberDigits(digits, 0, "toExponential")
+  if (x != x || !Number.isFinite(x)) return `${x}`
+  const sign = if (x < 0.0) "-" else ""
+  const [d, e] = __sciDigits(Math.abs(x), true)
+  const [r, re] = __roundSig(d, e, digits + 1)
+  return __expForm(sign, r, if (x == 0.0) 0 else re)
+}
+
+/// `x` in exponential notation with as many digits as it takes to tell it apart from other
+/// numbers (JavaScript's `toExponential()`).
+///
+/// @example
+/// ```ts
+/// println((123456.0).toExponential())   // 1.23456e+5
+/// ```
+function __Float_toExponential(x: f64): string {
+  if (x != x || !Number.isFinite(x)) return `${x}`
+  const sign = if (x < 0.0) "-" else ""
+  const [d, e] = __sciDigits(Math.abs(x), false)
+  return __expForm(sign, d, e)
+}
+
+/// `x` with `precision` significant digits, in exponential notation when its exponent is
+/// below −6 or at least `precision` (JavaScript's `toPrecision`).
+///
+/// @example
+/// ```ts
+/// println((123.456).toPrecision(4))   // 123.5
+/// println((0.000123).toPrecision(2))  // 0.00012
+/// println((123456.0).toPrecision(2))  // 1.2e+5
+/// ```
+function __Float_toPrecision(x: f64, precision: int): string {
+  __numberDigits(precision, 1, "toPrecision")
+  if (x != x || !Number.isFinite(x)) return `${x}`
+  const sign = if (x < 0.0) "-" else ""
+  if (x == 0.0) {
+    return if (precision > 1) `${sign}0.${"0".repeat(precision - 1)}` else `${sign}0`
+  }
+  const [d, e0] = __sciDigits(Math.abs(x), true)
+  const [m, e] = __roundSig(d, e0, precision)
+  if (e < -6 || e >= precision) return __expForm(sign, m, e)
+  if (e == precision - 1) return sign + m
+  if (e >= 0) return `${sign}${m.slice(0, e + 1)}.${m.slice(e + 1)}`
+  return `${sign}0.${"0".repeat(-(e + 1))}${m}`
+}
+
+/// `n` in exponential notation with `digits` digits after the point.
+///
+/// @example
+/// ```ts
+/// println((12345).toExponential(1))   // 1.2e+4
+/// ```
+function __Int_toExponential(n: i64, digits: int): string {
+  __numberDigits(digits, 0, "toExponential")
+  const s = `${n}`
+  const sign = if (n < 0) "-" else ""
+  const d = if (n < 0) s.slice(1) else s
+  const [r, e] = __roundSig(d, d.length - 1, digits + 1)
+  return __expForm(sign, r, if (n == 0) 0 else e)
+}
+
+/// `n` in exponential notation with the digits it needs.
+///
+/// @example
+/// ```ts
+/// println((12000).toExponential())   // 1.2e+4
+/// ```
+function __Int_toExponential(n: i64): string {
+  const s = `${n}`
+  const sign = if (n < 0) "-" else ""
+  const d = if (n < 0) s.slice(1) else s
+  let end = d.length
+  while (end > 1 && d[end - 1] == '0') end -= 1
+  return __expForm(sign, d.slice(0, end), d.length - 1)
+}
+
+/// `n` with `precision` significant digits (JavaScript's `toPrecision`).
+///
+/// @example
+/// ```ts
+/// println((12345).toPrecision(2))   // 1.2e+4
+/// println((42).toPrecision(4))      // 42.00
+/// ```
+function __Int_toPrecision(n: i64, precision: int): string {
+  __numberDigits(precision, 1, "toPrecision")
+  const s = `${n}`
+  const sign = if (n < 0) "-" else ""
+  const d = if (n < 0) s.slice(1) else s
+  if (n == 0) {
+    return if (precision > 1) `0.${"0".repeat(precision - 1)}` else "0"
+  }
+  const [m, e] = __roundSig(d, d.length - 1, precision)
+  if (e >= precision) return __expForm(sign, m, e)
+  if (e == precision - 1) return sign + m
+  return `${sign}${m.slice(0, e + 1)}.${m.slice(e + 1)}`
+}

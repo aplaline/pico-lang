@@ -1,0 +1,27 @@
+// JavaScript's number API (#374–#376): parseInt with a radix, Number/String/Boolean as
+// functions, the Number statics, isNaN/isFinite, toString(radix), toFixed, toPrecision and
+// toExponential, rounding the exact value as JavaScript does (checked against Node).
+// expect: 26 255 5 -7 -9223372036854775808
+// expect: 42 31 0 NaN 1000 1 7
+// expect: true false 9007199254740991 2.220446049250313e-16 1.7976931348623157e+308 5e-324
+// expect: true false false false
+// expect: 42! true false true false false
+// expect: ff -101 ff.8 0.0001100110011001100110011001100110011001100110011001101
+// expect: 3.14 3 -0.00 1.00 5.00 1e+21
+// expect: 1.23e+5 1.5e-4 1.23456e+5 1.2e+4 1.2e+4
+// expect: 123.5 0.00012 1.2e+5 1.2e+4 42.00 0.00
+// expect: 3 2.5 -0.1 9.9 100
+// expect: 1.5 -1.5
+println(`${parseInt("0x1A")} ${parseInt("ff", 16)} ${parseInt("101", 2)} ${parseInt("  -7 apples")} ${parseInt("-9223372036854775808")}`)
+println(`${Number("  42 ")} ${Number("0x1f")} ${Number("")} ${Number("12px")} ${Number("1e3")} ${Number(true)} ${Number(7)}`)
+println(`${Number.isInteger(5.0)} ${Number.isInteger(5.5)} ${Number.MAX_SAFE_INTEGER} ${Number.EPSILON} ${Number.MAX_VALUE} ${Number.MIN_VALUE}`)
+println(`${isNaN("abc")} ${isNaN(1.5)} ${isFinite(1.0 / 0.0)} ${Number.isSafeInteger(2.0 ** 53.0)}`)
+println(`${String(42)}! ${String(true)} ${Boolean("")} ${Boolean("a")} ${Boolean(0)} ${Boolean(0.0 / 0.0)}`)
+println(`${(255).toString(16)} ${(-5).toString(2)} ${(255.5).toString(16)} ${(0.1).toString(2)}`)
+println(`${(3.14159).toFixed(2)} ${(2.5).toFixed(0)} ${(-0.001).toFixed(2)} ${(1.005).toFixed(2)} ${(5).toFixed(2)} ${(1e21).toFixed(2)}`)
+println(`${(123456.0).toExponential(2)} ${(0.00015).toExponential(1)} ${(123456.0).toExponential()} ${(12345).toExponential(1)} ${(12000).toExponential()}`)
+println(`${(123.456).toPrecision(4)} ${(0.000123).toPrecision(2)} ${(123456.0).toPrecision(2)} ${(12345).toPrecision(2)} ${(42).toPrecision(4)} ${(0.0).toPrecision(3)}`)
+println(`${(3).toString()} ${(2.5).toString()} ${(-1.0 / 3.0).toString(3)} ${(9.95).toFixed(1)} ${(99.99).toPrecision(3)}`)
+const a: f32 = 7.5
+const b: f32 = 2.0
+println(`${a % b} ${-7.5 % 2.0}`)
