@@ -117,20 +117,28 @@ class URLSearchParams implements Iterable<[string, string]> {
   /// The URL whose query this is (kept in step).
   public __owner: URL? = null
 
-  /// From a query string (a leading `?` is skipped) or name/value pairs.
+  /// From a query string (a leading `?` is skipped), name/value pairs or a record.
   ///
   /// @example
   /// ```ts
+  /// const fromRecord = new URLSearchParams({ q: "pico lang", page: "2" })
+  /// println(fromRecord.toString())  // q=pico+lang&page=2
   /// const fromQuery = new URLSearchParams("?a=1&b=two%20words")
   /// println(fromQuery.get("b"))     // two words
   /// const fromPairs = new URLSearchParams([["x", "1"], ["y", "2"]])
   /// println(fromPairs.toString())   // x=1&y=2
   /// ```
-  constructor(init: string | [string, string][] = "") {
+  constructor(init: string | [string, string][] | Map<string, string> = "") {
     match (init) {
       q: string => this.__parse(q),
       pairs: [string, string][] => {
         for (const [k, v] of pairs) {
+          this.list.push([k, v])
+        }
+      },
+      // A record, `new URLSearchParams({ a: "1" })` (#384).
+      record: Map<string, string> => {
+        for (const [k, v] of record) {
           this.list.push([k, v])
         }
       },
