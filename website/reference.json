@@ -5062,7 +5062,7 @@
                   "code": "println(JSON.stringify([1], \"--\"))\n// [\n// --1\n// ]"
                 }
               ],
-              "source": "core/json.pi:110",
+              "source": "core/json.pi:118",
               "members": []
             },
             {
@@ -5076,7 +5076,7 @@
                   "code": "struct Login { user: string; password: string }\nconst text = JSON.stringify(Login { user: \"ada\", password: \"x\" },\n  (key: string, value: unknown): unknown => if (key == \"password\") null else value)\nprintln(text)   // {\"user\":\"ada\"}"
                 }
               ],
-              "source": "core/json.pi:130",
+              "source": "core/json.pi:138",
               "members": []
             },
             {
@@ -5090,7 +5090,7 @@
                   "code": "struct P { x: int; y: int; z: int }\nprintln(JSON.stringify(P { x: 1, y: 2, z: 3 }, [\"z\", \"x\"]))   // {\"z\":3,\"x\":1}"
                 }
               ],
-              "source": "core/json.pi:150",
+              "source": "core/json.pi:158",
               "members": []
             },
             {
@@ -5104,7 +5104,7 @@
                   "code": "struct Item { name: string; price: int }\nconst it = JSON.parse<Item>(`{\"name\": \"pen\", \"price\": \"12\"}`,\n  (key: string, value: unknown): unknown => if (key == \"price\" && value is string) parseInt(value as string) else value)\nprintln(it.price + 1)   // 13"
                 }
               ],
-              "source": "core/json.pi:168",
+              "source": "core/json.pi:176",
               "members": []
             }
           ]
