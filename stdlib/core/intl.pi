@@ -83,6 +83,8 @@ class __DateTimeFormat {
   public data: string[]
   public dataLocale: string
   public pattern: string = ""
+  /// The parts of the last `render` (for `formatToParts`, #385).
+  public lastParts: DateTimeFormatPart[] = []
   public timeZone: string? = null
   public timeZoneName: string = ""
   public hourCycle: string = ""
@@ -321,24 +323,34 @@ class __DateTimeFormat {
   ): string {
     const p = this.pattern
     const a = this.data
-    let out = ""
+    const parts: DateTimeFormatPart[] = []
+    // (Adjacent literal text is one part, as JavaScript gives it.)
+    const lit = (text: string) => {
+      if (text.length == 0) return
+      if (parts.length > 0 && parts[parts.length - 1].type == "literal") {
+        const last = parts.pop()!
+        parts.push(DateTimeFormatPart { type: "literal", value: last.value + text })
+      } else {
+        parts.push(DateTimeFormatPart { type: "literal", value: text })
+      }
+    }
     let i = 0
     while (i < p.length) {
       const c = p[i]
       if (c == '\'') {
         if (i + 1 < p.length && p[i + 1] == '\'') {
-          out = out + "'"
+          lit("'")
           i += 2
           continue
         }
         let j = i + 1
         while (j < p.length && p[j] != '\'') j += 1
-        out = out + p.slice(i + 1, j)
+        lit(p.slice(i + 1, j))
         i = j + 1
         continue
       }
       if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
-        out = out + `${c}`
+        lit(`${c}`)
         i += 1
         continue
       }
@@ -346,7 +358,7 @@ class __DateTimeFormat {
       while (i + k < p.length && p[i + k] == c) k += 1
       i += k
       const twelve = if (h % 12 == 0) 12 else h % 12
-      out = out + match (c) {
+      const value = match (c) {
         'G' => a[(if (k == 4) 154 else if (k == 5) 156 else 150) + (if (y <= 0) 0 else 1)],
         'y' => if (k == 2) __pad(__floorMod(y, 100), 2) else __pad(y, k),
         'M' => __intlMonth(a, mo, k, 0),
@@ -368,9 +380,47 @@ class __DateTimeFormat {
         'O' => __intlGmt(this.dataLocale, offset, k >= 4),
         _ => "",
       }
+      const type = match (c) {
+        'G' => "era",
+        'y' => "year",
+        'M' | 'L' => "month",
+        'E' | 'c' => "weekday",
+        'd' => "day",
+        'h' | 'K' | 'H' | 'k' => "hour",
+        'm' => "minute",
+        's' => "second",
+        'S' => "fractionalSecond",
+        'a' | 'b' | 'B' => "dayPeriod",
+        'z' | 'O' => "timeZoneName",
+        _ => "literal",
+      }
+      if (type == "literal") {
+        lit(value)
+      } else if (value.length > 0) {
+        parts.push(DateTimeFormatPart { type, value })
+      }
     }
-    return out
+    this.lastParts = parts
+    const out: string[] = []
+    for (const x of parts) out.push(x.value)
+    return out.join("")
   }
+}
+
+/// A piece of a formatted date, as `formatToParts` gives it (#385; JavaScript's types: `"year"`,
+/// `"month"`, `"day"`, `"weekday"`, `"hour"`, `"minute"`, `"second"`, `"fractionalSecond"`,
+/// `"dayPeriod"`, `"era"`, `"timeZoneName"`, `"literal"`).
+///
+/// @example
+/// ```ts
+/// const p = DateTimeFormatPart { type: "year", value: "2024" }
+/// println(p.value)   // 2024
+/// ```
+struct DateTimeFormatPart {
+  /// What the piece is.
+  type: string
+  /// Its text.
+  value: string
 }
 
 /// How many of `letters` `pattern` has.

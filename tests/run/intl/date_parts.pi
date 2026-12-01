@@ -1,0 +1,23 @@
+// Intl.DateTimeFormat.formatToParts (#385): typed pieces, adjacent literals merged (as Node,
+// with no-break spaces as plain spaces as pico's date data writes them).
+// expect: month:Mar|literal: |day:10|literal:, |year:2024|literal:, |hour:1|literal::|minute:05|literal: |dayPeriod:PM
+// expect: weekday:Sonntag|literal:, |hour:13|literal::|minute:05
+// expect: year:2024|literal:年|month:3|literal:月|day:10|literal:日|weekday:日曜日
+// expect: hour:14|literal::|minute:05|literal: |timeZoneName:UTC+1
+import * as Intl from "std/intl"
+const d = new Date(Date.UTC(2024, 2, 10, 13, 5, 9))
+const fs = [
+  new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }),
+  new Intl.DateTimeFormat(
+    "de-DE",
+    { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "UTC" }
+  ),
+  new Intl.DateTimeFormat("ja-JP", { dateStyle: "full", timeZone: "Asia/Tokyo" }),
+  new Intl.DateTimeFormat(
+    "fr-FR",
+    { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "Europe/Paris" }
+  ),
+]
+for (const f of fs) {
+  println(f.formatToParts(d).map((p) => `${p.type}:${p.value}`).join("|"))
+}
