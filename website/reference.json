@@ -6804,6 +6804,20 @@
             {
               "name": "keys",
               "kind": "method",
+              "signature": "public static keys<T>(xs: T[]): string[]",
+              "doc": "<p>An array's indices, as strings (<code>\"0\"</code>, <code>\"1\"</code>, …), as JavaScript gives them.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Object.keys([\"a\", \"b\"]).join(\",\"))   // 0,1"
+                }
+              ],
+              "source": "core/object.pi:25",
+              "members": []
+            },
+            {
+              "name": "keys",
+              "kind": "method",
               "signature": "public static keys<T>(o: T): string[]",
               "doc": "<p>The names of <code>o</code>'s public fields, in declaration order.</p>\n",
               "examples": [
@@ -6812,7 +6826,7 @@
                   "code": "println(Object.keys({ name: \"Ada\", age: 36 }).join(\",\"))   // age,name"
                 }
               ],
-              "source": "core/object.pi:25",
+              "source": "core/object.pi:37",
               "members": []
             },
             {
@@ -6826,7 +6840,7 @@
                   "code": "const m = new Map([[\"x\", 1]])\nprintln(Object.keys(m).join(\",\"))   // x"
                 }
               ],
-              "source": "core/object.pi:36",
+              "source": "core/object.pi:48",
               "members": []
             },
             {
@@ -6840,7 +6854,7 @@
                   "code": "const vs = Object.values({ a: 1, b: \"two\" })\nprintln(vs.length)   // 2"
                 }
               ],
-              "source": "core/object.pi:48",
+              "source": "core/object.pi:60",
               "members": []
             },
             {
@@ -6854,7 +6868,7 @@
                   "code": "const m = new Map([[\"x\", 1], [\"y\", 2]])\nprintln(Object.values(m).join(\",\"))   // 1,2"
                 }
               ],
-              "source": "core/object.pi:59",
+              "source": "core/object.pi:71",
               "members": []
             },
             {
@@ -6868,7 +6882,7 @@
                   "code": "for (const [k, v] of Object.entries({ a: 1 })) println(`${k} ${v is int}`)   // a true"
                 }
               ],
-              "source": "core/object.pi:69",
+              "source": "core/object.pi:81",
               "members": []
             },
             {
@@ -6882,7 +6896,7 @@
                   "code": "const m = new Map([[\"x\", 1]])\nprintln(Object.entries(m)[0][1])   // 1"
                 }
               ],
-              "source": "core/object.pi:80",
+              "source": "core/object.pi:92",
               "members": []
             },
             {
@@ -6896,7 +6910,7 @@
                   "code": "const m = Object.fromEntries([[\"a\", 1], [\"b\", 2]])\nprintln(m.get(\"a\"))   // 1"
                 }
               ],
-              "source": "core/object.pi:92",
+              "source": "core/object.pi:104",
               "members": []
             },
             {
@@ -6910,7 +6924,7 @@
                   "code": "class Options { constructor(public host: string, public port: int) {} }\nconst o = Object.assign(new Options(\"localhost\", 80), { port: 8080 })\nprintln(`${o.host}:${o.port}`)   // localhost:8080"
                 }
               ],
-              "source": "core/object.pi:109",
+              "source": "core/object.pi:121",
               "members": []
             },
             {
@@ -6924,7 +6938,7 @@
                   "code": "class Size { constructor(public w: int, public h: int) {} }\nconst s = Object.assign(new Size(1, 1), { w: 2 }, { h: 3 })\nprintln(`${s.w}x${s.h}`)   // 2x3"
                 }
               ],
-              "source": "core/object.pi:121",
+              "source": "core/object.pi:133",
               "members": []
             },
             {
@@ -6938,7 +6952,7 @@
                   "code": "const m = Object.assign(new Map([[\"a\", 1]]), new Map([[\"b\", 2]]))\nprintln(m.size)   // 2"
                 }
               ],
-              "source": "core/object.pi:133",
+              "source": "core/object.pi:145",
               "members": []
             }
           ]

@@ -16,6 +16,18 @@
 /// println(m.get("b"))                 // 2
 /// ```
 class Object {
+  /// An array's indices, as strings (`"0"`, `"1"`, …), as JavaScript gives them.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Object.keys(["a", "b"]).join(","))   // 0,1
+  /// ```
+  public static keys<T>(xs: T[]): string[] {
+    const out: string[] = []
+    for (let i = 0; i < xs.length; i++) out.push(`${i}`)
+    return out
+  }
+
   /// The names of `o`'s public fields, in declaration order.
   ///
   /// @example

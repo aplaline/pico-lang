@@ -1,0 +1,8 @@
+// error: E0107
+// at: 6:11
+// error: E0107
+// at: 7:11
+// `-2 ** 2` needs parentheses, as in JavaScript (#392); so does any unary operator on the base.
+const x = -2 ** 2
+const y = ~2 ** 2
+const ok = (-2) ** 2 + -(2 ** 2) + 2 ** 2
