@@ -8754,7 +8754,7 @@
               "code": "const b = new StringBuilder()\nfor (let i = 1; i <= 3; i++) b.append(i).append(\",\")\nprintln(b.toString())   // 1,2,3,\nprintln(b.length)       // 6"
             }
           ],
-          "source": "core/string.pi:757",
+          "source": "core/string.pi:871",
           "members": [
             {
               "name": "constructor",
@@ -8767,7 +8767,7 @@
                   "code": "println(new StringBuilder().length)   // 0"
                 }
               ],
-              "source": "core/string.pi:767",
+              "source": "core/string.pi:881",
               "members": []
             },
             {
@@ -8781,7 +8781,7 @@
                   "code": "const b = new StringBuilder()\nb.append(\"x = \").append(4.5).append(true)\nprintln(b.toString())   // x = 4.5true"
                 }
               ],
-              "source": "core/string.pi:777",
+              "source": "core/string.pi:891",
               "members": []
             },
             {
@@ -8795,7 +8795,7 @@
                   "code": "println(new StringBuilder().append(\"héllo\").length)   // 5"
                 }
               ],
-              "source": "core/string.pi:792",
+              "source": "core/string.pi:906",
               "members": []
             },
             {
@@ -8809,7 +8809,7 @@
                   "code": "const b = new StringBuilder().append(\"a\")\nb.clear()\nprintln(b.append(\"b\").toString())   // b"
                 }
               ],
-              "source": "core/string.pi:804",
+              "source": "core/string.pi:918",
               "members": []
             },
             {
@@ -8823,7 +8823,7 @@
                   "code": "println(new StringBuilder().append(\"a\").append(\"b\").toString())   // ab"
                 }
               ],
-              "source": "core/string.pi:815",
+              "source": "core/string.pi:929",
               "members": []
             }
           ]
@@ -11945,7 +11945,7 @@
               "code": "eprint(\"warning: \")\neprintln(\"disk almost full\")   // stderr: warning: disk almost full"
             }
           ],
-          "source": "core/string.pi:668",
+          "source": "core/string.pi:782",
           "members": []
         },
         {
@@ -11959,7 +11959,7 @@
               "code": "eprintln(\"something went wrong\")   // written to stderr"
             }
           ],
-          "source": "core/string.pi:678",
+          "source": "core/string.pi:792",
           "members": []
         },
         {
@@ -12030,7 +12030,7 @@
               "code": "println(parseFloat(\"3.14 m\"))   // 3.14\nprintln(parseFloat(\"abc\"))      // NaN"
             }
           ],
-          "source": "core/string.pi:607",
+          "source": "core/string.pi:721",
           "members": []
         },
         {
@@ -12044,7 +12044,7 @@
               "code": "println(parseInt(\"42\"))         // 42\nprintln(parseInt(\"  -7 apples\"))   // -7"
             }
           ],
-          "source": "core/string.pi:416",
+          "source": "core/string.pi:530",
           "members": []
         },
         {
@@ -12149,7 +12149,7 @@
               "code": "println(\"A€\".codePointAt(1))   // 8364\nprintln(\"A€\".codePointAt(5))   // null"
             }
           ],
-          "source": "core/string.pi:637",
+          "source": "core/string.pi:751",
           "members": []
         },
         {
@@ -12219,7 +12219,7 @@
               "code": "println(\"a/b/c\".lastIndexOf(\"/\"))   // 3\nprintln(\"a/b/c\".lastIndexOf(\"x\"))   // -1"
             }
           ],
-          "source": "core/string.pi:709",
+          "source": "core/string.pi:823",
           "members": []
         },
         {
@@ -12247,7 +12247,7 @@
               "code": "const names = [\"bob\", \"Alice\", \"carol\"]\nnames.sort((a, b) => a.localeCompare(b))\nprintln(names.join(\", \"))   // Alice, bob, carol"
             }
           ],
-          "source": "core/string.pi:652",
+          "source": "core/string.pi:766",
           "members": []
         },
         {
@@ -12261,7 +12261,7 @@
               "code": "const m = \"v1.20\".match(/(\\d+)\\.(\\d+)/)\nif (m != null) {\n  println(`${m[1]} ${m[2]}`)   // 1 20\n}\nconst all = \"a1b22c333\".match(/\\d+/g)\nif (all != null) {\n  println(all.length)   // 3\n  println(all[2])       // 333\n}"
             }
           ],
-          "source": "core/string.pi:272",
+          "source": "core/string.pi:386",
           "members": []
         },
         {
@@ -12275,7 +12275,7 @@
               "code": "for (const m of \"x=1, y=2\".matchAll(/(\\w)=(\\d)/g)) {\n  println(`${m[1]} is ${m[2]} at ${m.index}`)\n}\n// x is 1 at 0\n// y is 2 at 5"
             }
           ],
-          "source": "core/string.pi:298",
+          "source": "core/string.pi:412",
           "members": []
         },
         {
@@ -12289,7 +12289,7 @@
               "code": "println(`[${\"ab\".padEnd(5)}]`)   // [ab   ]"
             }
           ],
-          "source": "core/string.pi:392",
+          "source": "core/string.pi:506",
           "members": []
         },
         {
@@ -12303,7 +12303,7 @@
               "code": "println(\"ab\".padEnd(6, \"-=\"))   // ab-=-="
             }
           ],
-          "source": "core/string.pi:403",
+          "source": "core/string.pi:517",
           "members": []
         },
         {
@@ -12317,7 +12317,7 @@
               "code": "println(`[${\"7\".padStart(3)}]`)   // [  7]"
             }
           ],
-          "source": "core/string.pi:370",
+          "source": "core/string.pi:484",
           "members": []
         },
         {
@@ -12331,7 +12331,7 @@
               "code": "println(\"7\".padStart(3, \"0\"))   // 007"
             }
           ],
-          "source": "core/string.pi:381",
+          "source": "core/string.pi:495",
           "members": []
         },
         {
@@ -12345,7 +12345,7 @@
               "code": "println(\"ab\".repeat(3))   // ababab"
             }
           ],
-          "source": "core/string.pi:338",
+          "source": "core/string.pi:452",
           "members": []
         },
         {
@@ -12359,7 +12359,7 @@
               "code": "println(\"one two two\".replace(\"two\", \"2\"))         // one 2 two\nprintln(\"a1b22\".replace(/\\d+/g, \"#\"))              // a#b#\nprintln(\"john smith\".replace(/(\\w+) (\\w+)/, \"$2, $1\"))   // smith, john"
             }
           ],
-          "source": "core/string.pi:195",
+          "source": "core/string.pi:309",
           "members": []
         },
         {
@@ -12373,7 +12373,7 @@
               "code": "println(\"one two two\".replaceAll(\"two\", \"2\"))   // one 2 2"
             }
           ],
-          "source": "core/string.pi:219",
+          "source": "core/string.pi:333",
           "members": []
         },
         {
@@ -12387,7 +12387,7 @@
               "code": "println(\"a-b_c\".replaceAll(/[-_]/g, (m) => \".\"))   // a.b.c\ntry {\n  println(\"a-b\".replaceAll(/-/, \"+\"))\n} catch (e: TypeError) {\n  println(e.message)   // replaceAll must be called with a global RegExp\n}"
             }
           ],
-          "source": "core/string.pi:247",
+          "source": "core/string.pi:361",
           "members": []
         },
         {
@@ -12401,7 +12401,7 @@
               "code": "println(\"abc123\".search(/\\d/))   // 3"
             }
           ],
-          "source": "core/string.pi:308",
+          "source": "core/string.pi:422",
           "members": []
         },
         {
@@ -12429,7 +12429,7 @@
               "code": "println(\"a,b,c\".split(\",\").join(\" | \"))      // a | b | c\nprintln(\"a,b,c\".split(\",\", 2).join(\" | \"))   // a | b\nprintln(\"1 + 2\".split(/\\s*\\+\\s*/).join(\" | \"))   // 1 | 2"
             }
           ],
-          "source": "core/string.pi:152",
+          "source": "core/string.pi:266",
           "members": []
         },
         {
@@ -12457,77 +12457,105 @@
               "code": "println(\"Hello, world\".substring(7))      // world\nprintln(\"Hello, world\".substring(5, 0))   // Hello"
             }
           ],
-          "source": "core/string.pi:622",
+          "source": "core/string.pi:736",
+          "members": []
+        },
+        {
+          "name": "toLocaleLowerCase",
+          "kind": "method",
+          "signature": "toLocaleLowerCase(locale: string = \"\"): string",
+          "doc": "<p><code>toLowerCase</code> with a locale's own rules: Turkish and Azerbaijani (<code>tr</code>, <code>az</code>) map <code>I</code> to <code>ı</code>\nand <code>İ</code> to <code>i</code>; other locales map as <code>toLowerCase</code> does (#380).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(\"ISPARTA\".toLocaleLowerCase(\"tr\"))   // ısparta"
+            }
+          ],
+          "source": "core/string.pi:181",
+          "members": []
+        },
+        {
+          "name": "toLocaleUpperCase",
+          "kind": "method",
+          "signature": "toLocaleUpperCase(locale: string = \"\"): string",
+          "doc": "<p><code>toUpperCase</code> with a locale's own rules: Turkish and Azerbaijani (<code>tr</code>, <code>az</code>) map <code>i</code> to <code>İ</code>;\nother locales map as <code>toUpperCase</code> does (#380).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(\"istanbul\".toLocaleUpperCase(\"tr\"))   // İSTANBUL"
+            }
+          ],
+          "source": "core/string.pi:169",
           "members": []
         },
         {
           "name": "toLowerCase",
           "kind": "method",
           "signature": "toLowerCase(): string",
-          "doc": "<p>ASCII letters only.</p>\n",
+          "doc": "<p>The string in lower case, by Unicode's default case mapping as JavaScript's <code>toLowerCase</code>\n(#380), with a final capital sigma becoming <code>ς</code>.</p>\n",
           "examples": [
             {
               "caption": "",
-              "code": "println(\"Hello, World\".toLowerCase())   // hello, world"
+              "code": "println(\"Hello, World\".toLowerCase())   // hello, world\nprintln(\"ΟΔΟΣ\".toLowerCase())           // οδος"
             }
           ],
-          "source": "core/string.pi:133",
+          "source": "core/string.pi:145",
           "members": []
         },
         {
           "name": "toUpperCase",
           "kind": "method",
           "signature": "toUpperCase(): string",
-          "doc": "<p>ASCII letters only.</p>\n",
+          "doc": "<p>The string in upper case, by Unicode's default case mapping as JavaScript's <code>toUpperCase</code>\n(#380): <code>\"ß\"</code> becomes <code>\"SS\"</code>, <code>\"ﬁ\"</code> <code>\"FI\"</code>, accented letters keep their accents.</p>\n",
           "examples": [
             {
               "caption": "",
-              "code": "println(\"Hello, world\".toUpperCase())   // HELLO, WORLD"
+              "code": "println(\"Hello, world\".toUpperCase())   // HELLO, WORLD\nprintln(\"straße\".toUpperCase())         // STRASSE"
             }
           ],
-          "source": "core/string.pi:117",
+          "source": "core/string.pi:123",
           "members": []
         },
         {
           "name": "trim",
           "kind": "method",
           "signature": "trim(): string",
-          "doc": "<p>The string without leading and trailing whitespace (spaces, tabs, line breaks, vertical tabs and\nform feeds).</p>\n",
+          "doc": "<p>The string without leading and trailing white space, as JavaScript's <code>trim</code> (Unicode spaces\nsuch as the no-break space and line separators too; #380).</p>\n",
           "examples": [
             {
               "caption": "",
               "code": "println(`[${\"\\t hi \\n\".trim()}]`)   // [hi]"
             }
           ],
-          "source": "core/string.pi:107",
+          "source": "core/string.pi:111",
           "members": []
         },
         {
           "name": "trimEnd",
           "kind": "method",
           "signature": "trimEnd(): string",
-          "doc": "<p>The string without trailing whitespace (spaces, tabs, line breaks, vertical tabs and form\nfeeds).</p>\n",
+          "doc": "<p>The string without trailing white space (JavaScript's: Unicode spaces and line breaks too).</p>\n",
           "examples": [
             {
               "caption": "",
               "code": "println(`[${\"  hi  \".trimEnd()}]`)   // [  hi]"
             }
           ],
-          "source": "core/string.pi:92",
+          "source": "core/string.pi:96",
           "members": []
         },
         {
           "name": "trimStart",
           "kind": "method",
           "signature": "trimStart(): string",
-          "doc": "<p>The string without leading whitespace (spaces, tabs, line breaks, vertical tabs and form feeds).</p>\n",
+          "doc": "<p>The string without leading white space (JavaScript's: Unicode spaces and line breaks too).</p>\n",
           "examples": [
             {
               "caption": "",
               "code": "println(`[${\"  hi  \".trimStart()}]`)   // [hi  ]"
             }
           ],
-          "source": "core/string.pi:77",
+          "source": "core/string.pi:82",
           "members": []
         }
       ]
