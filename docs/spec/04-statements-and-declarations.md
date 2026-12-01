@@ -12,7 +12,7 @@ const { port = 8080, host = "localhost" } = opts     // defaults apply when the 
 of a class instance) as a new anonymous object (§2), a shallow copy as in JavaScript: `rest` above
 is a `{ z: f64 }` when `point` is a `{ x, y, z }` (#53).
 
-There's no `var` and no hoisting, and every binding is block-scoped. Using a binding before its
+`var` is accepted as `let` (#390), without JavaScript's function scoping or hoisting: every binding is block-scoped. Using a binding before its
 declaration is a compile error. Top-level function and type declarations are an exception: they
 can be referenced from anywhere in the module.
 
@@ -46,7 +46,7 @@ const found = loop {                       // infinite loop; `break value` yield
 ```
 - `break` and `continue` apply to the innermost loop. **No labels.**
 - Only `loop` can produce a value with `break value`. `for`, `while` and `do-while` have type `void`.
-- `for-in` doesn't exist. Use `for (const k of obj.keys())`.
+- `for (const k in o)` is `for (const k of Object.keys(o))` (#390): an object's public field names, a record's keys, an array's indices as strings.
 
 ## 4.4 Type declarations
 ```ts
