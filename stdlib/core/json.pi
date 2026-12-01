@@ -30,6 +30,14 @@ class JsonError extends Error {
   /// println(e.message)   // expected a number
   /// ```
   constructor(message: string) { super(message) }
+  /// One with `message` and JavaScript's options (`{ cause }`, #381).
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new Error("outer", { cause: new Error("inner") })
+  /// println(e.cause!.message)   // inner
+  /// ```
+  constructor(message: string, options: ErrorOptions) { super(message, options) }
 }
 
 /// `JSON.parse<T>(text)` and `JSON.stringify(value)`.

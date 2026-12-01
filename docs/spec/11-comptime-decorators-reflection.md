@@ -230,4 +230,6 @@ Field renaming and other options are set with decorators (`@json.name("user_id")
 `await using` (as in TS 5.2) awaits `disposeAsync()` at scope exit, on every way out, after the
 function's result is computed (an async function's promise settles once disposal is done).
 It's allowed in async functions and at the entry's top level. Because all I/O is async, files and
-sockets are `AsyncDisposable`.
+sockets are `AsyncDisposable`. When disposing fails while an error is already on its way out,
+the two become a `SuppressedError` (`error`: the disposal's, `suppressed`: the earlier one), as in
+JavaScript (#381); a failure on a normal exit is thrown as it is.

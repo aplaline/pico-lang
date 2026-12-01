@@ -1,0 +1,2 @@
+export default function greet(n: string): string { `hi ${n}` }
+export const other = 1

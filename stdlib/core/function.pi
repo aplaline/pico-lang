@@ -1,0 +1,346 @@
+// JavaScript's `Function.prototype.call`, `apply` and `bind` (#388) on function values, for up
+// to 4 parameters. pico's function values have no `this` of their own (a method used as a value
+// is already bound), so `thisArg` is accepted and ignored.
+
+/// Calls the function with no arguments; `thisArg` is ignored (JavaScript's `call`).
+///
+/// @example
+/// ```ts
+/// const f = (): int => 7
+/// println(f.call(null))   // 7
+/// ```
+function __Function_call<R>(f: () => R, _thisArg: unknown): R {
+  return f()
+}
+
+/// The function with the same parameters; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (): int => 7
+/// const g = f.bind(null)
+/// println(g())
+/// ```
+function __Function_bind<R>(f: () => R, _thisArg: unknown): () => R {
+  return f
+}
+
+/// Calls the function with the arguments; `thisArg` is ignored (JavaScript's `call`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int): int => a * 10
+/// println(f.call(null, 2))   // 20
+/// ```
+function __Function_call<A, R>(f: (a: A) => R, _thisArg: unknown, a: A): R {
+  return f(a)
+}
+
+/// Calls the function with its arguments as an array; `thisArg` is ignored (JavaScript's `apply`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int): int => a * 10
+/// println(f.apply(null, [2]))   // 20
+/// ```
+function __Function_apply<A, R>(f: (a: A) => R, _thisArg: unknown, args: A[]): R {
+  return f(args[0])
+}
+
+/// The function with the same parameters; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int): int => a * 10
+/// const g = f.bind(null)
+/// println(g(1))
+/// ```
+function __Function_bind<A, R>(f: (a: A) => R, _thisArg: unknown): (a: A) => R {
+  return f
+}
+
+/// The function with its first 1 argument fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int): int => a * 10
+/// const g = f.bind(null, 1)
+/// println(g())
+/// ```
+function __Function_bind<A, R>(f: (a: A) => R, _thisArg: unknown, a: A): () => R {
+  return (): R => f(a)
+}
+
+/// Calls the function with the arguments; `thisArg` is ignored (JavaScript's `call`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int): int => a + b
+/// println(f.call(null, 2, 3))   // 5
+/// ```
+function __Function_call<A, B, R>(f: (a: A, b: B) => R, _thisArg: unknown, a: A, b: B): R {
+  return f(a, b)
+}
+
+/// Calls the function with its arguments as a tuple (an array literal of them); `thisArg` is ignored (JavaScript's `apply`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int): int => a + b
+/// println(f.apply(null, [2, 3]))   // 5
+/// ```
+function __Function_apply<A, B, R>(f: (a: A, b: B) => R, _thisArg: unknown, args: [A, B]): R {
+  return f(args[0], args[1])
+}
+
+/// The function with the same parameters; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int): int => a + b
+/// const g = f.bind(null)
+/// println(g(1, 2))
+/// ```
+function __Function_bind<A, B, R>(f: (a: A, b: B) => R, _thisArg: unknown): (a: A, b: B) => R {
+  return f
+}
+
+/// The function with its first 1 argument fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int): int => a + b
+/// const g = f.bind(null, 1)
+/// println(g(2))
+/// ```
+function __Function_bind<A, B, R>(f: (a: A, b: B) => R, _thisArg: unknown, a: A): (b: B) => R {
+  return (b: B): R => f(a, b)
+}
+
+/// The function with its first 2 arguments fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int): int => a + b
+/// const g = f.bind(null, 1, 2)
+/// println(g())
+/// ```
+function __Function_bind<A, B, R>(f: (a: A, b: B) => R, _thisArg: unknown, a: A, b: B): () => R {
+  return (): R => f(a, b)
+}
+
+/// Calls the function with the arguments; `thisArg` is ignored (JavaScript's `call`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int): int => a + b + c
+/// println(f.call(null, 1, 2, 3))   // 6
+/// ```
+function __Function_call<A, B, C, R>(
+  f: (a: A, b: B, c: C) => R,
+  _thisArg: unknown,
+  a: A,
+  b: B,
+  c: C
+): R {
+  return f(a, b, c)
+}
+
+/// Calls the function with its arguments as a tuple (an array literal of them); `thisArg` is ignored (JavaScript's `apply`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int): int => a + b + c
+/// println(f.apply(null, [1, 2, 3]))   // 6
+/// ```
+function __Function_apply<A, B, C, R>(
+  f: (a: A, b: B, c: C) => R,
+  _thisArg: unknown,
+  args: [A, B, C]
+): R {
+  return f(args[0], args[1], args[2])
+}
+
+/// The function with the same parameters; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int): int => a + b + c
+/// const g = f.bind(null)
+/// println(g(1, 2, 3))
+/// ```
+function __Function_bind<A, B, C, R>(
+  f: (a: A, b: B, c: C) => R,
+  _thisArg: unknown
+): (a: A, b: B, c: C) => R {
+  return f
+}
+
+/// The function with its first 1 argument fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int): int => a + b + c
+/// const g = f.bind(null, 1)
+/// println(g(2, 3))
+/// ```
+function __Function_bind<A, B, C, R>(
+  f: (a: A, b: B, c: C) => R,
+  _thisArg: unknown,
+  a: A
+): (b: B, c: C) => R {
+  return (b: B, c: C): R => f(a, b, c)
+}
+
+/// The function with its first 2 arguments fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int): int => a + b + c
+/// const g = f.bind(null, 1, 2)
+/// println(g(3))
+/// ```
+function __Function_bind<A, B, C, R>(
+  f: (a: A, b: B, c: C) => R,
+  _thisArg: unknown,
+  a: A,
+  b: B
+): (c: C) => R {
+  return (c: C): R => f(a, b, c)
+}
+
+/// The function with its first 3 arguments fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int): int => a + b + c
+/// const g = f.bind(null, 1, 2, 3)
+/// println(g())
+/// ```
+function __Function_bind<A, B, C, R>(
+  f: (a: A, b: B, c: C) => R,
+  _thisArg: unknown,
+  a: A,
+  b: B,
+  c: C
+): () => R {
+  return (): R => f(a, b, c)
+}
+
+/// Calls the function with the arguments; `thisArg` is ignored (JavaScript's `call`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int, d: int): int => a + b + c + d
+/// println(f.call(null, 1, 2, 3, 4))   // 10
+/// ```
+function __Function_call<A, B, C, D, R>(
+  f: (a: A, b: B, c: C, d: D) => R,
+  _thisArg: unknown,
+  a: A,
+  b: B,
+  c: C,
+  d: D
+): R {
+  return f(a, b, c, d)
+}
+
+/// Calls the function with its arguments as a tuple (an array literal of them); `thisArg` is ignored (JavaScript's `apply`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int, d: int): int => a + b + c + d
+/// println(f.apply(null, [1, 2, 3, 4]))   // 10
+/// ```
+function __Function_apply<A, B, C, D, R>(
+  f: (a: A, b: B, c: C, d: D) => R,
+  _thisArg: unknown,
+  args: [A, B, C, D]
+): R {
+  return f(args[0], args[1], args[2], args[3])
+}
+
+/// The function with the same parameters; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int, d: int): int => a + b + c + d
+/// const g = f.bind(null)
+/// println(g(1, 2, 3, 4))
+/// ```
+function __Function_bind<A, B, C, D, R>(
+  f: (a: A, b: B, c: C, d: D) => R,
+  _thisArg: unknown
+): (a: A, b: B, c: C, d: D) => R {
+  return f
+}
+
+/// The function with its first 1 argument fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int, d: int): int => a + b + c + d
+/// const g = f.bind(null, 1)
+/// println(g(2, 3, 4))
+/// ```
+function __Function_bind<A, B, C, D, R>(
+  f: (a: A, b: B, c: C, d: D) => R,
+  _thisArg: unknown,
+  a: A
+): (b: B, c: C, d: D) => R {
+  return (b: B, c: C, d: D): R => f(a, b, c, d)
+}
+
+/// The function with its first 2 arguments fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int, d: int): int => a + b + c + d
+/// const g = f.bind(null, 1, 2)
+/// println(g(3, 4))
+/// ```
+function __Function_bind<A, B, C, D, R>(
+  f: (a: A, b: B, c: C, d: D) => R,
+  _thisArg: unknown,
+  a: A,
+  b: B
+): (c: C, d: D) => R {
+  return (c: C, d: D): R => f(a, b, c, d)
+}
+
+/// The function with its first 3 arguments fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int, d: int): int => a + b + c + d
+/// const g = f.bind(null, 1, 2, 3)
+/// println(g(4))
+/// ```
+function __Function_bind<A, B, C, D, R>(
+  f: (a: A, b: B, c: C, d: D) => R,
+  _thisArg: unknown,
+  a: A,
+  b: B,
+  c: C
+): (d: D) => R {
+  return (d: D): R => f(a, b, c, d)
+}
+
+/// The function with its first 4 arguments fixed; `thisArg` is ignored (JavaScript's `bind`).
+///
+/// @example
+/// ```ts
+/// const f = (a: int, b: int, c: int, d: int): int => a + b + c + d
+/// const g = f.bind(null, 1, 2, 3, 4)
+/// println(g())
+/// ```
+function __Function_bind<A, B, C, D, R>(
+  f: (a: A, b: B, c: C, d: D) => R,
+  _thisArg: unknown,
+  a: A,
+  b: B,
+  c: C,
+  d: D
+): () => R {
+  return (): R => f(a, b, c, d)
+}
