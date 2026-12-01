@@ -816,6 +816,9 @@ fn is_printable(t: &Ty) -> bool {
         | Ty::Distinct(_, _, inner)
         | Ty::Immutable(inner) => is_printable(inner),
         Ty::Union(_, ms) => ms.iter().all(is_printable),
+        // `xs.join(",")`, as JavaScript's `String(xs)` (#379); a tuple is one too.
+        Ty::Array(e) => is_printable(e),
+        Ty::Tuple(ts) => ts.iter().all(is_printable),
         _ => matches!(
             t,
             Ty::Int(_)
@@ -2384,6 +2387,7 @@ impl<'p> Checker<'p> {
                 body,
                 catches,
                 finally,
+                ..
             } => {
                 let statement = want.is_some_and(|w| w.ty == Ty::Void);
                 let want = want.filter(|w| w.ty != Ty::Void);
@@ -7766,12 +7770,43 @@ impl<'p> Checker<'p> {
             Ty::Array(_) => "Array",
             Ty::Str => "String",
             Ty::Char => "Char",
+            // `f.call(thisArg, …)`, `apply`, `bind` (#388).
+            Ty::Fn(..) => "Function",
+            // `n.toString(16)`, `x.toFixed(2)` (#376): `__Int_…` take an `i64`, `__Float_…` an
+            // `f64`.
+            Ty::Int(_) => "Int",
+            Ty::Float(_) => "Float",
             _ => return None,
         };
         let ids = self
             .program
             .extensions
             .get(&(kind.to_string(), name.to_string()))?;
+        // A function's methods (#388): the overloads for its parameter count.
+        let by_arity: Vec<FnId>;
+        let ids = if let Ty::Fn(ps, ..) = t {
+            by_arity = ids
+                .iter()
+                .copied()
+                .filter(|f| {
+                    matches!(self.types.sigs[f.0 as usize].params.first(),
+                        Some(Ty::Fn(fs, ..)) if fs.len() == ps.len())
+                })
+                .collect();
+            &by_arity
+        } else {
+            ids
+        };
+        // (A number's own `toString()` stays the built-in one: only the overloads taking these
+        // arguments apply, #376.)
+        if ids.is_empty()
+            || (matches!(kind, "Int" | "Float")
+                && !ids
+                    .iter()
+                    .any(|f| self.program.func(*f).params.len() == args.len() + 1))
+        {
+            return None;
+        }
         // Several of this arity (`replaceAll(string, …)` and `replaceAll(RegExp, …)`, #363):
         // the first whose parameters the arguments' types fit. (Arguments that only their
         // parameter can type, such as untyped closures, fit any.)

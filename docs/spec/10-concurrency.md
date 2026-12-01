@@ -28,7 +28,8 @@ the host's loop (browser) or WASI poll.
   error (E0336); `await` outside an async function or the entry's top level is E0345.
 - Promises: `new Promise<T>((resolve, reject) => …)`, `then(f)`, `catch(f)` (a `Promise<T>` of
   the value or of `f(error)`), `finally(f)` (settles like the promise, after `f` ran), `settled`,
-  `Promise.resolve(v)`, `Promise.reject<T>(e)` (a `Promise<T, Error>`), `Promise.all`, `race`
+  `Promise.resolve(v)`, `Promise.reject<T>(e)` (a `Promise<T, Error>`), `Promise.all`, `race`,
+  `any` (the first to fulfil; an `AggregateError` of all the errors when none does, #381)
   and `allSettled` (`Settled<T> { status, value, reason }`). A rejected promise that nothing
   awaits or reacts to by the time the microtasks are done ends the program like an uncaught
   exception (exit code 1).

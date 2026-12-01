@@ -143,6 +143,7 @@ codes! {
     MISSING_SEPARATOR = 104: "expected a newline or `;` between statements",
     INVALID_MODIFIER = 105: "modifier not allowed here",
     MIXED_NULLISH = 106: "`??` mixed with `&&` or `||` without parentheses",
+    UNARY_POW = 107: "unary operator right before `**` without parentheses",
     // Names
     UNKNOWN_NAME = 201: "cannot find a name in this scope",
     USE_BEFORE_DECL = 202: "name used before its declaration",
