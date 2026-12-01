@@ -29,6 +29,8 @@ class Promise<T, E extends Throwable = never> {
   state: int = 0
   /// The value once fulfilled (one element).
   values: T[] = []
+  /// The promise an async function returned (`return p`), whose outcome becomes this one's.
+  adopted: Promise<T, E>? = null
   error: Error? = null
   /// 0, or the exception tag of the throwable struct or enum that rejected it (#52): `thrown`
   /// holds the value itself (to throw again when awaited) and `error` an `Error` with its
@@ -145,6 +147,16 @@ class Promise<T, E extends Throwable = never> {
   public __hold(v: T): void {
     if (this.state == 0) {
       this.values = [v]
+      this.adopted = null
+    }
+  }
+
+  /// An async function's `return p` of a promise: it settles as `p` does, as JavaScript's
+  /// promises flatten (#386), once the body has finished.
+  public __hold(p: Promise<T, E>): void {
+    if (this.state == 0) {
+      this.values = []
+      this.adopted = p
     }
   }
 
@@ -199,6 +211,18 @@ class Promise<T, E extends Throwable = never> {
     }
     if (s != null) {
       s(() => this.__run(step))
+    } else if (this.state == 0 && this.adopted != null) {
+      // `return p` (#386): settle as `p` does.
+      const a = this.adopted!
+      a.__onSettle(() => {
+        if (a.state == 2) {
+          this.__rejectAs(a)
+        } else if (this.state == 0) {
+          this.values = [a.values[0]]
+          this.state = 1
+          this.wake()
+        }
+      })
     } else if (this.state == 0 && this.values.length > 0) {
       this.state = 1
       this.wake()
@@ -231,6 +255,32 @@ class Promise<T, E extends Throwable = never> {
         p.__rejectAs(this)
       } else {
         p.__resolve(f(this.values[0]))
+      }
+    })
+    return p
+  }
+
+  /// A promise of the promise `f(value)` returns, flattened, as JavaScript's `then` (#386).
+  ///
+  /// @example
+  /// ```ts
+  /// const twice = (n: int): Promise<int> => Promise.resolve(n * 2)
+  /// println(await Promise.resolve(21).then(twice))   // 42
+  /// ```
+  public then<U>(f: (value: T) => Promise<U, E>): Promise<U, E> {
+    const p = new Promise<U, E>()
+    this.__onSettle(() => {
+      if (this.state == 2 && this.error != null) {
+        p.__rejectAs(this)
+      } else {
+        const q = f(this.values[0])
+        q.__onSettle(() => {
+          if (q.state == 2) {
+            p.__rejectAs(q)
+          } else {
+            p.__resolve(q.values[0])
+          }
+        })
       }
     })
     return p
@@ -308,6 +358,27 @@ class Promise<T, E extends Throwable = never> {
   public static reject<U>(error: Error): Promise<U, Error> {
     const p = new Promise<U, Error>()
     p.__reject(error)
+    return p
+  }
+
+  /// A promise rejected with any throwable, not only an `Error` (#386: JavaScript rejects with
+  /// any value).
+  ///
+  /// @example
+  /// ```ts
+  /// struct Busy implements Throwable {
+  ///   message(): string { "busy" }
+  /// }
+  /// const p = Promise.reject<int, Busy>(Busy {})
+  /// try {
+  ///   await p
+  /// } catch (e: Busy) {
+  ///   println(e.message())   // busy
+  /// }
+  /// ```
+  public static reject<U, F extends Throwable>(error: F): Promise<U, F> {
+    const p = new Promise<U, F>()
+    p.__rejectWith(error)
     return p
   }
 

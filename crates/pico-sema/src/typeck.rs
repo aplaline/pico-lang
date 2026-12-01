@@ -6897,6 +6897,14 @@ impl<'p> Checker<'p> {
             .collect();
         let more_specific = |a: &[Ty], b: &[Ty]| {
             a.iter().zip(b).enumerate().all(|(i, (x, y))| {
+                // (An argument of a type parameter's type, or `never`: a class parameter isn't
+                // more specific than a type parameter for it, #386.)
+                if matches!(tys.get(i), Some(Some(Ty::Param(..) | Ty::Never)))
+                    && matches!(x, Ty::Class(..))
+                    && matches!(y, Ty::Param(..))
+                {
+                    return false;
+                }
                 at_least_as_specific(x, y)
                     // (Neutral only between function types returning the same: what's left to
                     // rank is their parameters, which only the closure's checking decides.)
@@ -6914,6 +6922,20 @@ impl<'p> Checker<'p> {
                     || (matches!(tys.get(i), Some(Some(t)) if is_integer(t))
                         && is_integer(x)
                         && matches!(y, Ty::Float(_)))
+                    // An argument of a type parameter's type (or `never`) prefers a parameter that
+                    // is one (`__hold(v: T)`, not `__hold(p: Promise<T, E>)`, #386).
+                    || (matches!(tys.get(i), Some(Some(Ty::Param(..) | Ty::Never)))
+                        && matches!(x, Ty::Param(..))
+                        && matches!(y, Ty::Class(..)))
+                    // A function returning a promise prefers a parameter whose function returns
+                    // one (`then(f)`'s flattening overload, #386).
+                    || (matches!(tys.get(i), Some(Some(Ty::Fn(_, ra, _))) if self.is_promise(ra))
+                        && matches!((x, y), (Ty::Fn(px, rx, _), Ty::Fn(py, ry, _))
+                            if px == py && self.is_promise(rx) && !self.is_promise(ry)))
+                    // ... and one known not to, the plain overload.
+                    || (matches!(tys.get(i), Some(Some(Ty::Fn(_, ra, _))) if !self.is_promise(ra))
+                        && matches!((x, y), (Ty::Fn(px, rx, _), Ty::Fn(py, ry, _))
+                            if px == py && !self.is_promise(rx) && self.is_promise(ry)))
                     // A function returning something prefers a parameter that keeps its result
                     // to one that drops it (`test(name, async () => …)` takes the overload for
                     // `() => Promise<void>`, not `() => void`, #70).
