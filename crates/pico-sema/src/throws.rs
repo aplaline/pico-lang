@@ -214,6 +214,7 @@ impl<'a, 'm> Walk<'a, 'm> {
                 body,
                 catches: cs,
                 finally,
+                ..
             } => {
                 let set = cs.iter().map(|c| catches(self.p, &c.pat)).collect();
                 self.handlers.push(set);
