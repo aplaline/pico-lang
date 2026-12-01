@@ -71,6 +71,10 @@ same type and sets its entries in its order; a later key replaces an earlier val
 place, as `set` does. Keys and values are evaluated left to right. Without an expected map type,
 string keys, computed keys and spreads are errors (E0313).
 
+A `Map<string, V>` is also a **record** (#383): `rec.name` that isn't one of `Map`'s public members
+reads the entry for `"name"` (`V?`: `null` when it's missing, as JavaScript's `undefined`), and
+`rec.name = v` (or `+=` …) sets it, so `m.groups?.year` and `config.port` read as in JavaScript.
+
 ## 2.4 Nullability
 `T | null` is the only optional type, and `T?` is shorthand for it (`string?`). Narrowing works with `!= null`,
 `?.`, `??`, and `!` (a non-null assertion that panics when the value is null).

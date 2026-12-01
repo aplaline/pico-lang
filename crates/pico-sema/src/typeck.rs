@@ -68,6 +68,9 @@ pub struct Types {
     pub getters: HashMap<ExprId, FnId>,
     /// Assignment targets (by target id) that call a setter.
     pub setters: HashMap<ExprId, FnId>,
+    /// `rec.name` reads and assignment targets on a record (`Map<string, V>`): its entry for
+    /// `"name"` (`get`/`set`), as JavaScript reads an object's property (#383).
+    pub records: std::collections::HashSet<ExprId>,
     /// The constructor each `new` / `super(…)` / `this(…)` calls.
     pub ctor_calls: HashMap<ExprId, FnId>,
     /// Method calls that dispatch through the vtable, with their slot.
@@ -222,6 +225,7 @@ pub fn check(program: &Program) -> (Types, Vec<Diagnostic>) {
             pat_fields: HashMap::new(),
             variant_args: HashMap::new(),
             getters: HashMap::new(),
+            records: Default::default(),
             setters: HashMap::new(),
             ctor_calls: HashMap::new(),
             virtual_calls: HashMap::new(),
@@ -4822,6 +4826,17 @@ impl<'p> Checker<'p> {
                             .map(|(_, f)| f.span);
                         (t, span)
                     }
+                    Ty::Class(sid, _, ref args)
+                        if self.is_core_map(&sid)
+                            && args.first() == Some(&Ty::Str)
+                            && (self.program.struct_def(sid).field(name).is_none()
+                                || !self.program.struct_def(sid).is_public(name))
+                            && self.program.struct_def(sid).methods_named(name).is_empty() =>
+                    {
+                        // `rec.name = v`: its entry (#383).
+                        self.types.records.insert(*id);
+                        (args.get(1).cloned().unwrap_or(Ty::Error), None)
+                    }
                     Ty::Class(sid, _, _) => {
                         let def = self.program.struct_def(sid);
                         if def.field(name).is_none()
@@ -4914,6 +4929,18 @@ impl<'p> Checker<'p> {
         want: Option<&Expect>,
     ) -> Ty {
         let def = self.program.struct_def(sid);
+        // A record's property: its entry, or `null` (#383).
+        // (A private member, outside the class, is no member: `rec.count`.)
+        if self.is_core_map(&sid)
+            && (def.field(name).is_none() || !def.is_public(name))
+            && def.getter(name).is_none()
+            && def.methods_named(name).is_empty()
+            && self.recv_args.first() == Some(&Ty::Str)
+        {
+            let args = std::mem::take(&mut self.recv_args);
+            self.types.records.insert(id);
+            return args.get(1).cloned().unwrap_or(Ty::Error).nullable();
+        }
         if def.field(name).is_none()
             && let Some(g) = def.getter(name)
         {
