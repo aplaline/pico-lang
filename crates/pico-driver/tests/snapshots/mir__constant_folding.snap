@@ -55,6 +55,8 @@ global @g49: __TypeInfo<Error>? // __typeInfo8
 global @g50: __TypeInfo<Error>? // __typeInfo9
 global @g51: __TypeInfo<Error>? // __typeInfo10
 global @g52: __TypeInfo<Error>? // __typeInfo11
+global @g53: __TypeInfo<Error>? // __typeInfo12
+global @g54: __TypeInfo<Error>? // __typeInfo13
 
 fn scaled(_0: i64) -> i64 {
     let _1: i64
@@ -156,7 +158,7 @@ fn <main>() -> void {
     @g19 = const null<__UniData?>
     @g20 = const null<__IdnaData?>
     @g21 = const null<Map<string, __Zone>?>
-    _0 = struct#162{}
+    _0 = struct#170{}
     @g22 = _0
     @g23 = const null<__IntlData?>
     @g24 = const null<__Xoshiro128?>
@@ -166,8 +168,8 @@ fn <main>() -> void {
     @g28 = const "302e020100300506032b656e04220420"
     @g29 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
     @g30 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _1 = struct#177{}
-    _2 = struct#178{_1}
+    _1 = struct#185{}
+    _2 = struct#186{_1}
     @g31 = _2
     @g32 = const 1024_i64
     @g33 = const 1048576_i64

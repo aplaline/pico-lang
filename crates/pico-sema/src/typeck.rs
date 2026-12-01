@@ -540,8 +540,51 @@ pub const SPREAD_SLOT: u32 = u32::MAX - 1;
 
 /// Expressions whose type comes from what's expected (literals, `[]`, `null`, `{ … }`):
 /// generic inference looks at the other arguments first.
+/// A literal's kind (string, number, bool), for telling tuples and anonymous objects from
+/// arrays and maps.
+fn literal_kind(x: &Expr) -> Option<u8> {
+    match &x.kind {
+        ExprKind::Str(_) => Some(0),
+        ExprKind::Int(..) | ExprKind::Float(..) => Some(1),
+        ExprKind::Unary(UnOp::Neg, inner) => literal_kind(inner),
+        ExprKind::Bool(_) => Some(2),
+        _ => None,
+    }
+}
+
+/// Whether `xs` has literals of two kinds.
+fn mixes_literal_kinds<'a>(xs: impl Iterator<Item = &'a Expr>) -> bool {
+    let ks: Vec<u8> = xs.filter_map(literal_kind).collect();
+    ks.windows(2).any(|w| w[0] != w[1])
+}
+
+/// Whether `e` is an array literal of equal-length array literals at least one of which mixes
+/// literal kinds (`[["a", 1], ["b", 2]]`): rows that can only be tuples, typed by what's
+/// expected (#377).
+fn tuple_rows(e: &Expr) -> Option<usize> {
+    let ExprKind::Array(rows) = &e.kind else {
+        return None;
+    };
+    let n = match &rows.first()?.kind {
+        ExprKind::Array(xs) if xs.len() >= 2 => xs.len(),
+        _ => return None,
+    };
+    let mut mixed = false;
+    for r in rows {
+        let ExprKind::Array(xs) = &r.kind else {
+            return None;
+        };
+        if xs.len() != n {
+            return None;
+        }
+        mixed |= mixes_literal_kinds(xs.iter());
+    }
+    mixed.then_some(n)
+}
+
 fn needs_context(e: &Expr) -> bool {
-    untyped_lit(e)
+    tuple_rows(e).is_some()
+        || untyped_lit(e)
         || matches!(&e.kind, ExprKind::Null | ExprKind::Object { ty: None, .. })
         || matches!(&e.kind, ExprKind::Array(xs) if xs.is_empty())
 }
@@ -769,6 +812,9 @@ fn is_printable(t: &Ty) -> bool {
         | Ty::Distinct(_, _, inner)
         | Ty::Immutable(inner) => is_printable(inner),
         Ty::Union(_, ms) => ms.iter().all(is_printable),
+        // `xs.join(",")`, as JavaScript's `String(xs)` (#379); a tuple is one too.
+        Ty::Array(e) => is_printable(e),
+        Ty::Tuple(ts) => ts.iter().all(is_printable),
         _ => matches!(
             t,
             Ty::Int(_)
@@ -2337,6 +2383,7 @@ impl<'p> Checker<'p> {
                 body,
                 catches,
                 finally,
+                ..
             } => {
                 let statement = want.is_some_and(|w| w.ty == Ty::Void);
                 let want = want.filter(|w| w.ty != Ty::Void);
@@ -4477,6 +4524,51 @@ impl<'p> Checker<'p> {
 
     /// `[a, b, c]`: a tuple, fixed array or growable array as the expected type says;
     /// without one, a growable array whose element type comes from the elements.
+    /// For an array literal of equal-length array literals `a` where parameter `p` takes tuples
+    /// of that length (`[K, V][]`, `Iterable<[K, V]>`): the array of tuples whose element types
+    /// are the columns' (each the first typed element's, as `[1, x]` takes `x`'s; #377).
+    fn rows_as_tuples(&mut self, a: &Expr, p: &Ty) -> Option<Ty> {
+        let ExprKind::Array(rows) = &a.kind else {
+            return None;
+        };
+        let elem = match p {
+            Ty::Array(t) => (**t).clone(),
+            Ty::Iface(i, _, args) if Some(*i) == self.program.iterable_iface && args.len() == 1 => {
+                args[0].clone()
+            }
+            _ => return None,
+        };
+        let Ty::Tuple(ts) = elem else {
+            return None;
+        };
+        let n = ts.len();
+        let cells: Vec<&[Expr]> = rows
+            .iter()
+            .map(|r| match &r.kind {
+                ExprKind::Array(xs) if xs.len() == n => Some(xs.as_slice()),
+                _ => None,
+            })
+            .collect::<Option<_>>()?;
+        if cells.is_empty() {
+            return None;
+        }
+        let mut cols = Vec::with_capacity(n);
+        for j in 0..n {
+            let col: Vec<&Expr> = cells.iter().map(|r| &r[j]).collect();
+            let t = match col.iter().find(|x| !untyped_lit(x)) {
+                Some(x) => self.infer(x),
+                None if col.iter().any(|x| is_float_lit(x)) => Ty::NUMBER,
+                None if col.iter().all(|x| matches!(x.kind, ExprKind::Null)) => return None,
+                None => Ty::INT,
+            };
+            if t.is_error() {
+                return None;
+            }
+            cols.push(t);
+        }
+        Some(Ty::Array(Box::new(Ty::Tuple(cols))))
+    }
+
     fn array_lit(&mut self, e: &Expr, elems: &[Expr], want: Option<&Expect>) -> Ty {
         let want = want.map(|w| match &w.ty {
             Ty::Nullable(inner) => Expect::from((**inner).clone(), w.origin),
@@ -4494,6 +4586,13 @@ impl<'p> Checker<'p> {
                     [one] => Expect::from((*one).clone(), w.origin),
                     _ => w,
                 }
+            }
+            _ => w,
+        });
+        // An `Iterable<T>` (`new Set([1, 2])`, `new Map([["a", 1]])`: #377): an array of `T`.
+        let want = want.map(|w| match &w.ty {
+            Ty::Iface(i, _, args) if Some(*i) == self.program.iterable_iface && args.len() == 1 => {
+                Expect::from(Ty::Array(Box::new(args[0].clone())), w.origin)
             }
             _ => w,
         });
@@ -6899,6 +6998,15 @@ impl<'p> Checker<'p> {
             (ExprKind::Unary(UnOp::Neg, inner), _) => self.literal_fits(inner, t),
             (ExprKind::Null, Ty::Nullable(_)) => true,
             (ExprKind::Array(xs), Ty::Array(_)) if xs.is_empty() => true,
+            // Rows that can only be tuples: an array or `Iterable` of tuples that long (#377).
+            (ExprKind::Array(_), Ty::Array(el)) if tuple_rows(e).is_some() => {
+                matches!(&*el, Ty::Tuple(ts) if Some(ts.len()) == tuple_rows(e))
+            }
+            (ExprKind::Array(_), Ty::Iface(i, _, args))
+                if tuple_rows(e).is_some() && Some(i) == self.program.iterable_iface =>
+            {
+                matches!(args.first(), Some(Ty::Tuple(ts)) if Some(ts.len()) == tuple_rows(e))
+            }
             // An object literal fits a struct whose fields it names, giving each required one,
             // with a literal-typed field's value among its literals (`type: "bytes"`): that
             // picks between overloads taking different structs (#63).
@@ -6909,7 +7017,14 @@ impl<'p> Checker<'p> {
                 Ty::Struct(sid, _, _),
             ) => self.object_fits_struct(fields, sid),
             (ExprKind::Object { .. }, Ty::Struct(..) | Ty::Enum(..)) => true,
-            (ExprKind::Object { ty: None, .. }, Ty::Class(sid, _, _)) => self.is_core_map(&sid),
+            // (Not one mixing literal kinds, `{ name: "Ada", age: 36 }`: no map holds that; it's
+            // an anonymous object, #378.)
+            (
+                ExprKind::Object {
+                    ty: None, fields, ..
+                },
+                Ty::Class(sid, _, _),
+            ) => self.is_core_map(&sid) && !mixes_literal_kinds(fields.iter().map(|f| &f.value)),
             (_, Ty::Param(..)) => true,
             // `(a, b) => …` fits a function type taking as many parameters or more, as in
             // TypeScript (#361); an async one only a function type returning a promise (#52).
@@ -7630,6 +7745,10 @@ impl<'p> Checker<'p> {
             Ty::Char => "Char",
             // `f.call(thisArg, …)`, `apply`, `bind` (#388).
             Ty::Fn(..) => "Function",
+            // `n.toString(16)`, `x.toFixed(2)` (#376): `__Int_…` take an `i64`, `__Float_…` an
+            // `f64`.
+            Ty::Int(_) => "Int",
+            Ty::Float(_) => "Float",
             _ => return None,
         };
         let ids = self
@@ -7651,7 +7770,14 @@ impl<'p> Checker<'p> {
         } else {
             ids
         };
-        if ids.is_empty() {
+        // (A number's own `toString()` stays the built-in one: only the overloads taking these
+        // arguments apply, #376.)
+        if ids.is_empty()
+            || (matches!(kind, "Int" | "Float")
+                && !ids
+                    .iter()
+                    .any(|f| self.program.func(*f).params.len() == args.len() + 1))
+        {
             return None;
         }
         // Several of this arity (`replaceAll(string, …)` and `replaceAll(RegExp, …)`, #363):
@@ -8530,6 +8656,9 @@ impl<'p> Checker<'p> {
                         // entries.
                         let t = self.infer_map_literal(a, fields, owner, p, &mut subst);
                         self.set(a, t)
+                    } else if let Some(t) = self.rows_as_tuples(a, p) {
+                        // `new Map([["a", 1]])`: each column's type (#377).
+                        self.check(a, &Expect::new(t))
                     } else {
                         self.infer(a)
                     };

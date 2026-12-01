@@ -1,0 +1,19 @@
+// `export default` (a function, a class, an expression, a name, an anonymous function) and
+// `import x from` / `import x, { y } from` (#390).
+// expect: hi ada
+// expect: 1
+// expect: 3
+// expect: 42
+// expect: 7
+// expect: 8
+import greet, { other } from "./a"
+import Box from "./b"
+import answer from "./c"
+import f from "./d"
+import dbl from "./e"
+println(greet("ada"))
+println(other)
+println(new Box(3).v)
+println(answer)
+println(f())
+println(dbl(4))

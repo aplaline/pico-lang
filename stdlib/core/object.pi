@@ -1,0 +1,159 @@
+// JavaScript's `Object` statics (#377, #378): `keys`, `values`, `entries`, `assign` and
+// `fromEntries`, through reflection. An object's properties are its public fields, in
+// declaration order (an anonymous object's in name order); a `Map<string, V>` is JavaScript's
+// record object here, so it has overloads of its own.
+
+/// JavaScript's `Object` functions: an object's properties are its public fields, in
+/// declaration order; `Map<string, V>` (what an object literal with computed keys is) has its
+/// own overloads, as a record object.
+///
+/// @example
+/// ```ts
+/// class Point { constructor(public x: int, public y: int) {} }
+/// const p = new Point(1, 2)
+/// println(Object.keys(p).join(","))   // x,y
+/// const m = Object.fromEntries([["a", 1], ["b", 2]])
+/// println(m.get("b"))                 // 2
+/// ```
+class Object {
+  /// An array's indices, as strings (`"0"`, `"1"`, …), as JavaScript gives them.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Object.keys(["a", "b"]).join(","))   // 0,1
+  /// ```
+  public static keys<T>(xs: T[]): string[] {
+    const out: string[] = []
+    for (let i = 0; i < xs.length; i++) out.push(`${i}`)
+    return out
+  }
+
+  /// The names of `o`'s public fields, in declaration order.
+  ///
+  /// @example
+  /// ```ts
+  /// println(Object.keys({ name: "Ada", age: 36 }).join(","))   // age,name
+  /// ```
+  public static keys<T>(o: T): string[] {
+    return __reflectTypeOf(o).fields.map((f) => f.name)
+  }
+
+  /// The map's keys, in insertion order.
+  ///
+  /// @example
+  /// ```ts
+  /// const m = new Map([["x", 1]])
+  /// println(Object.keys(m).join(","))   // x
+  /// ```
+  public static keys<V>(o: Map<string, V>): string[] {
+    return Array.from(o.keys())
+  }
+
+  /// The values of `o`'s public fields, in declaration order (as `unknown`s: they have
+  /// different types).
+  ///
+  /// @example
+  /// ```ts
+  /// const vs = Object.values({ a: 1, b: "two" })
+  /// println(vs.length)   // 2
+  /// ```
+  public static values<T>(o: T): unknown[] {
+    return __reflectTypeOf(o).fields.map((f) => f.get(o))
+  }
+
+  /// The map's values, in insertion order.
+  ///
+  /// @example
+  /// ```ts
+  /// const m = new Map([["x", 1], ["y", 2]])
+  /// println(Object.values(m).join(","))   // 1,2
+  /// ```
+  public static values<V>(o: Map<string, V>): V[] {
+    return Array.from(o.values())
+  }
+
+  /// `[name, value]` for each of `o`'s public fields, in declaration order.
+  ///
+  /// @example
+  /// ```ts
+  /// for (const [k, v] of Object.entries({ a: 1 })) println(`${k} ${v is int}`)   // a true
+  /// ```
+  public static entries<T>(o: T): [string, unknown][] {
+    return __reflectTypeOf(o).fields.map((f): [string, unknown] => [f.name, f.get(o)])
+  }
+
+  /// The map's `[key, value]` pairs, in insertion order.
+  ///
+  /// @example
+  /// ```ts
+  /// const m = new Map([["x", 1]])
+  /// println(Object.entries(m)[0][1])   // 1
+  /// ```
+  public static entries<V>(o: Map<string, V>): [string, V][] {
+    return Array.from(o.entries())
+  }
+
+  /// A record (`Map<string, V>`) of `entries`' pairs, in order: JavaScript's
+  /// `Object.fromEntries`.
+  ///
+  /// @example
+  /// ```ts
+  /// const m = Object.fromEntries([["a", 1], ["b", 2]])
+  /// println(m.get("a"))   // 1
+  /// ```
+  public static fromEntries<V>(entries: Iterable<[string, V]>): Map<string, V> {
+    return new Map(entries)
+  }
+
+  /// Copies the public fields of `source` onto the fields of `target` with the same names, and
+  /// returns `target`, as JavaScript's `Object.assign`. Fields of `target` that `source`
+  /// doesn't have keep their values; ones `source` has but `target` doesn't are skipped (an
+  /// object can't gain fields), and so are `target`'s `readonly` ones. A value of another type
+  /// than the field's panics. `target` must be a class instance (a struct is copied when
+  /// passed).
+  ///
+  /// @example
+  /// ```ts
+  /// class Options { constructor(public host: string, public port: int) {} }
+  /// const o = Object.assign(new Options("localhost", 80), { port: 8080 })
+  /// println(`${o.host}:${o.port}`)   // localhost:8080
+  /// ```
+  public static assign<T, S>(target: T, source: S): T {
+    return __assignFields(target, source)
+  }
+
+  /// `Object.assign(target, a)` then `Object.assign(target, b)`.
+  ///
+  /// @example
+  /// ```ts
+  /// class Size { constructor(public w: int, public h: int) {} }
+  /// const s = Object.assign(new Size(1, 1), { w: 2 }, { h: 3 })
+  /// println(`${s.w}x${s.h}`)   // 2x3
+  /// ```
+  public static assign<T, A, B>(target: T, a: A, b: B): T {
+    __assignFields(target, a)
+    return __assignFields(target, b)
+  }
+
+  /// Sets each of `source`'s entries in `target` and returns `target` (records).
+  ///
+  /// @example
+  /// ```ts
+  /// const m = Object.assign(new Map([["a", 1]]), new Map([["b", 2]]))
+  /// println(m.size)   // 2
+  /// ```
+  public static assign<V>(target: Map<string, V>, source: Map<string, V>): Map<string, V> {
+    for (const [k, v] of source) target.set(k, v)
+    return target
+  }
+}
+
+/// `Object.assign` for objects: `source`'s public fields onto `target`'s of the same names.
+function __assignFields<T, S>(target: T, source: S): T {
+  const into = __reflectTypeOf(target)
+  for (const f of __reflectTypeOf(source).fields) {
+    const to = into.field(f.name)
+    if (to != null && !to.isReadonly) to.set(target, f.get(source))
+  }
+  return target
+}

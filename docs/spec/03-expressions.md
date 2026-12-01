@@ -50,21 +50,24 @@ In order of precedence, highest first:
 | `<<` `>>` `>>>` | |
 | `..` | exclusive range |
 | `<` `<=` `>` `>=` `instanceof` `is` | |
-| `==` `!=` | strict only (no `===`) |
+| `==` `!=` (`===` `!==` are the same) | strict: never converts between types |
 | `&` `^` `\|` | |
 | `&&` `\|\|` `??` | `??` can't be mixed with `&&`/`\|\|` without parens |
 | `?:` | ternary |
 | `=` `+=` `-=` `*=` `/=` `%=` `**=` `<<=` `>>=` `&=` `\|=` `^=` `&&=` `\|\|=` `??=` | assignment |
 
 Rows that list several operators keep JavaScript's order inside the row: `||` and `??` bind
-loosest, then `&&`; among the bitwise operators `|` is loosest, then `^`, then `&`. Unary
-operators bind tighter than `**`, so `-2 ** 2` is `(-2) ** 2`, and `as` sits between them
-(`x as i32 + 1` is `(x as i32) + 1`).
+loosest, then `&&`; among the bitwise operators `|` is loosest, then `^`, then `&`. A unary
+operator right before `**` is an error, as in JavaScript (E0107, #392): `-2 ** 2` must be written
+`(-2) ** 2` or `-(2 ** 2)`; one on the exponent is fine (`2 ** -1.0`). `as` binds tighter than
+binary operators (`x as i32 + 1` is `(x as i32) + 1`).
 
 `+` with a string on either side concatenates the other side's string form (any value that can
-go in a template: numbers, `bool`, `char`, nullables, unions of those, class instances (§6.1)),
-so `"n = " + 1` is `"n = 1"` and `1 + 2 + "x"` is `"3x"`. `s += v` does the same. Arrays, structs
-and other compound values need an explicit form (`${v:?}`).
+go in a template: numbers, `bool`, `char`, nullables, unions of those, class instances (§6.1),
+arrays and tuples), so `"n = " + 1` is `"n = 1"` and `1 + 2 + "x"` is `"3x"`. `s += v` does the
+same. An array's (or tuple's) string form is JavaScript's, its elements' joined with commas (a
+null one as nothing): `"" + [1, 2]` is `"1,2"` (#379). Structs and other compound values need an
+explicit form (`${v:?}`).
 
 `++`/`--` and compound assignment work as in TS. Overflow from `++` panics like any other
 integer overflow.
