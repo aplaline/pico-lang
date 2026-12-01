@@ -90,6 +90,7 @@ function __stringIterable<C>(s: string): Iterable<char> {
 class Iterator<T> implements Iterable<T> {
   step: () => T?
   done: bool = false
+  started: bool = false
 
   /// An iterator whose values come from calling `step` until it returns `null`.
   ///
@@ -121,6 +122,7 @@ class Iterator<T> implements Iterable<T> {
   /// println(it.next())   // null
   /// ```
   public next(): T? {
+    this.started = true
     if (this.done) {
       return null
     }
@@ -130,6 +132,71 @@ class Iterator<T> implements Iterable<T> {
       this.done = true
     }
     return v
+  }
+
+  /// The next value, handing `value` to the generator: its paused `yield` evaluates to it (an
+  /// `unknown`; narrow it), as JavaScript's `next(value)` (#387). The first call's value is
+  /// dropped, as in JavaScript.
+  ///
+  /// @example
+  /// ```ts
+  /// function* totals(): Iterator<int> {
+  ///   let sum = 0
+  ///   while (true) {
+  ///     const x = yield sum
+  ///     if (x is int) sum += x as int
+  ///   }
+  /// }
+  /// const t = totals()
+  /// t.next()
+  /// println(t.next(5))    // 5
+  /// println(t.next(10))   // 15
+  /// ```
+  public next(value: unknown): T? {
+    __genSent = value
+    return this.next()
+  }
+
+  /// Finishes the iterator (a generator doesn't resume) and gives `value` back, as JavaScript's
+  /// `return(value)` (#387).
+  ///
+  /// @example
+  /// ```ts
+  /// const it = [1, 2, 3].iterator()
+  /// it.next()
+  /// it.return()
+  /// println(it.next())   // null
+  /// ```
+  public return(value: T? = null): T? {
+    this.done = true
+    this.started = true
+    return value
+  }
+
+  /// Raises `error` in the generator where it's paused (its `try`/`catch` there sees it) and
+  /// gives what it yields next, as JavaScript's `throw(error)` (#387); an iterator that hasn't
+  /// started, or has finished, throws it here (unchecked, as a generator may throw anything).
+  ///
+  /// @example
+  /// ```ts
+  /// function* g(): Iterator<string> {
+  ///   try {
+  ///     yield "a"
+  ///   } catch (e) {
+  ///     yield `caught ${e.message}`
+  ///   }
+  /// }
+  /// const it = g()
+  /// it.next()
+  /// println(it.throw(new Error("x")))   // caught x
+  /// ```
+  public throw(error: Error): T? {
+    if (!this.started || this.done) {
+      this.done = true
+      __throw_unchecked(error)
+    }
+    __genThrow = error
+    return this.next()
   }
 
   /// Itself (so an iterator works in `for-of`).
@@ -349,4 +416,22 @@ function __String_iterator(s: string): Iterator<char> {
     i += 1
     return s[i - 1]
   })
+}
+
+/// What `next(value)` sent to a generator, for its paused `yield` (#387).
+let __genSent: unknown = null
+/// What `throw(error)` raises at a generator's paused `yield` (#387).
+let __genThrow: Error? = null
+
+/// A generator's `yield` resuming: the error `throw(e)` raises, or the value `next(v)` sent
+/// (`null` for `next()`).
+function __genResume(): unknown {
+  const t = __genThrow
+  if (t != null) {
+    __genThrow = null
+    __throw_unchecked(t)
+  }
+  const v = __genSent
+  __genSent = null
+  return v
 }

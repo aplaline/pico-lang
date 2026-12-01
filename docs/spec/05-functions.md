@@ -153,6 +153,14 @@ for (const n of fib().take(10)) println(n)
 ```
 Generators compile to stackless state machines, the same machinery as `async`.
 
+JavaScript's generator protocol (#387): `yield* it` yields each value of an iterable; `yield v` is
+an expression whose value is what `next(x)` sent (an `unknown`: narrow it; `null` for `next()`),
+`it.throw(e)` raises `e` at the paused `yield` (the generator's `try`/`catch` there sees it; an
+iterator that hasn't started or has finished throws it to the caller, unchecked), and
+`it.return(v)` finishes it and gives `v` back. A bare `yield` yields `null`, which ends a
+generator's iteration (`next()` returning `null` means done). Async generators have `yield v`
+only.
+
 A type is iterable with `for-of` when it implements `Iterable<T>`, whose single method is
 `iterator(): Iterator<T>`. A generator method is the usual way to write it:
 ```ts
