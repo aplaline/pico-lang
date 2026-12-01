@@ -104,6 +104,99 @@ class Error {
     this(message)
     this.cause = cause
   }
+  /// An error with `message` and JavaScript's options object: `new Error(msg, { cause })` (#381).
+  ///
+  /// @example
+  /// ```ts
+  /// const low = new Error("timeout")
+  /// const e = new Error("request failed", { cause: low })
+  /// println(e.cause!.message)   // timeout
+  /// ```
+  constructor(message: string, options: ErrorOptions) {
+    this(message)
+    this.cause = options.cause
+  }
+}
+
+/// The options of an error's constructor, as JavaScript's (`{ cause }`).
+///
+/// @example
+/// ```ts
+/// const e = new TypeError("bad input", { cause: new Error("NaN") })
+/// println(e.cause!.message)   // NaN
+/// ```
+struct ErrorOptions {
+  /// The error that caused this one.
+  cause?: Error
+}
+
+/// Two errors at once, as JavaScript's: `error` happened while `suppressed` was on its way out.
+/// `using` throws one when a `dispose()` fails during an exception (#381).
+///
+/// @example
+/// ```ts
+/// class Res implements Disposable {
+///   public dispose(): void throws Error { throw new Error("close failed") }
+/// }
+/// try {
+///   using r = new Res()
+///   throw new Error("work failed")
+/// } catch (e: SuppressedError) {
+///   println(`${e.error!.message} / ${e.suppressed!.message}`)   // close failed / work failed
+/// }
+/// ```
+class SuppressedError extends Error {
+  /// The later error (from `dispose()`).
+  public error: Error?
+  /// The error it happened during.
+  public suppressed: Error?
+
+  /// `error` happened while `suppressed` was on its way out.
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new SuppressedError(new Error("b"), new Error("a"), "both")
+  /// println(e.message)   // both
+  /// ```
+  constructor(
+    error: Error?,
+    suppressed: Error?,
+    message: string = "An error was suppressed during disposal."
+  ) {
+    super(message)
+    this.error = error
+    this.suppressed = suppressed
+  }
+}
+
+/// `using`'s: `error` from `dispose()` during `suppressed` (#381).
+function __suppressed(error: Error, suppressed: Error): Error {
+  return new SuppressedError(error, suppressed)
+}
+
+/// Several errors at once, as JavaScript's: `Promise.any` rejects with one when every promise
+/// was rejected (#381).
+///
+/// @example
+/// ```ts
+/// const e = new AggregateError([new Error("a"), new Error("b")], "all failed")
+/// println(`${e.message}: ${e.errors.length}`)   // all failed: 2
+/// ```
+class AggregateError extends Error {
+  /// The errors, in order.
+  public errors: Error[]
+
+  /// `errors` together, with `message`.
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new AggregateError([new Error("x")])
+  /// println(e.errors[0].message)   // x
+  /// ```
+  constructor(errors: Error[], message: string = "") {
+    super(message)
+    this.errors = errors
+  }
 }
 
 /// A value of the wrong type or shape, as JavaScript's (`TextDecoder` with `fatal` throws it
@@ -130,6 +223,14 @@ class TypeError extends Error {
   /// println(e.message)   // not a number
   /// ```
   constructor(message: string) { super(message) }
+  /// One with `message` and JavaScript's options (`{ cause }`, #381).
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new Error("outer", { cause: new Error("inner") })
+  /// println(e.cause!.message)   // inner
+  /// ```
+  constructor(message: string, options: ErrorOptions) { super(message, options) }
 }
 
 /// A value outside the allowed range, as JavaScript's.
@@ -156,6 +257,14 @@ class RangeError extends Error {
   /// println(e.message)   // index 7 out of range
   /// ```
   constructor(message: string) { super(message) }
+  /// One with `message` and JavaScript's options (`{ cause }`, #381).
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new Error("outer", { cause: new Error("inner") })
+  /// println(e.cause!.message)   // inner
+  /// ```
+  constructor(message: string, options: ErrorOptions) { super(message, options) }
 }
 
 /// An operation the object's current state doesn't allow, as the Web's `InvalidStateError`
@@ -177,6 +286,14 @@ class InvalidStateError extends Error {
   /// println(new InvalidStateError("closed").message)   // closed
   /// ```
   constructor(message: string) { super(message) }
+  /// One with `message` and JavaScript's options (`{ cause }`, #381).
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new Error("outer", { cause: new Error("inner") })
+  /// println(e.cause!.message)   // inner
+  /// ```
+  constructor(message: string, options: ErrorOptions) { super(message, options) }
 }
 
 /// An argument the operation doesn't accept, as the Web's `InvalidAccessError` `DOMException`:
@@ -198,6 +315,14 @@ class InvalidAccessError extends Error {
   /// println(new InvalidAccessError("no").message)   // no
   /// ```
   constructor(message: string) { super(message) }
+  /// One with `message` and JavaScript's options (`{ cause }`, #381).
+  ///
+  /// @example
+  /// ```ts
+  /// const e = new Error("outer", { cause: new Error("inner") })
+  /// println(e.cause!.message)   // inner
+  /// ```
+  constructor(message: string, options: ErrorOptions) { super(message, options) }
 }
 
 /// A failed file-system operation (`std/fs`): the path and what went wrong. `kind` is

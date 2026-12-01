@@ -1,0 +1,29 @@
+// Arrays and tuples have JavaScript's string form, `xs.join(",")` (#379), in templates, `+` and
+// println; `console` writes strings as they are and other values in their debug form.
+// expect: 1,2,3
+// expect: 1,2,3
+// expect: [1,2,3]
+// expect: a,,c
+// expect: a,1
+// expect: x1.5,2
+// expect: total: 42
+// expect: [1, 2] { a: 1 } P { x: 1, name: "q" }
+// expect:
+// expect: ["a", "b"]
+class P { constructor(public x: int, public name: string) {} }
+const xs = [1, 2, 3]
+println(`${xs}`)
+println(xs)
+const nested = [[1, 2], [3]]
+println(`[${nested}]`)
+const ss: (string | null)[] = ["a", null, "c"]
+println(`${ss}`)
+const t: [string, int] = ["a", 1]
+println(`${t}`)
+println("x" + `${[1.5, 2.0]}`)
+console.log("total:", 42)
+console.log([1, 2], { a: 1 }, new P(1, "q"))
+console.log()
+console.error("oops", "x")
+console.assert(1 + 1 == 3, "math")
+console.info(["a", "b"])

@@ -1,0 +1,462 @@
+// JavaScript's `console` (#379): `log`, `info`, `debug` write to stdout, `error` and `warn` to
+// stderr, their arguments separated by spaces as Node.js does: strings as they are, other values
+// in their debug form (`${x:?}`), as Node.js's `util.inspect` shows them.
+
+/// JavaScript's `console`: `console.log(...)`, `info` and `debug` write a line to stdout, `error`
+/// and `warn` to stderr. Arguments are separated by spaces; strings are written as they are and
+/// other values in their debug form (`${x:?}`: arrays as `[1, 2]`, objects with their fields),
+/// as Node.js shows them. Up to 6 arguments.
+///
+/// @example
+/// ```ts
+/// console.log("total:", 42)        // total: 42
+/// console.log([1, 2], { a: 1 })    // [1, 2] { a: 1 }
+/// ```
+class console { // pico-lint-disable-line W0001
+  /// Writes an empty line to stdout.
+  ///
+  /// @example
+  /// ```ts
+  /// console.log()
+  /// ```
+  public static log(): void {
+    println("")
+  }
+
+  /// Writes its argument to stdout.
+  ///
+  /// @example
+  /// ```ts
+  /// console.log("a")
+  /// ```
+  public static log<A>(a: A): void {
+    println(__consoleText(a))
+  }
+
+  /// Writes its 2 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.log("a", 1)
+  /// ```
+  public static log<A, B>(a: A, b: B): void {
+    println(__consoleText(a) + " " + __consoleText(b))
+  }
+
+  /// Writes its 3 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.log("a", 1, true)
+  /// ```
+  public static log<A, B, C>(a: A, b: B, c: C): void {
+    println(__consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c))
+  }
+
+  /// Writes its 4 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.log("a", 1, true, 2.5)
+  /// ```
+  public static log<A, B, C, D>(a: A, b: B, c: C, d: D): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d)
+    )
+  }
+
+  /// Writes its 5 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.log("a", 1, true, 2.5, "b")
+  /// ```
+  public static log<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      )
+    )
+  }
+
+  /// Writes its 6 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.log("a", 1, true, 2.5, "b", [1])
+  /// ```
+  public static log<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      ) + " " + __consoleText(
+        f
+      )
+    )
+  }
+
+  /// Writes an empty line to stdout.
+  ///
+  /// @example
+  /// ```ts
+  /// console.info()
+  /// ```
+  public static info(): void {
+    println("")
+  }
+
+  /// Writes its argument to stdout.
+  ///
+  /// @example
+  /// ```ts
+  /// console.info("a")
+  /// ```
+  public static info<A>(a: A): void {
+    println(__consoleText(a))
+  }
+
+  /// Writes its 2 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.info("a", 1)
+  /// ```
+  public static info<A, B>(a: A, b: B): void {
+    println(__consoleText(a) + " " + __consoleText(b))
+  }
+
+  /// Writes its 3 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.info("a", 1, true)
+  /// ```
+  public static info<A, B, C>(a: A, b: B, c: C): void {
+    println(__consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c))
+  }
+
+  /// Writes its 4 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.info("a", 1, true, 2.5)
+  /// ```
+  public static info<A, B, C, D>(a: A, b: B, c: C, d: D): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d)
+    )
+  }
+
+  /// Writes its 5 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.info("a", 1, true, 2.5, "b")
+  /// ```
+  public static info<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      )
+    )
+  }
+
+  /// Writes its 6 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.info("a", 1, true, 2.5, "b", [1])
+  /// ```
+  public static info<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      ) + " " + __consoleText(
+        f
+      )
+    )
+  }
+
+  /// Writes an empty line to stdout.
+  ///
+  /// @example
+  /// ```ts
+  /// console.debug()
+  /// ```
+  public static debug(): void {
+    println("")
+  }
+
+  /// Writes its argument to stdout.
+  ///
+  /// @example
+  /// ```ts
+  /// console.debug("a")
+  /// ```
+  public static debug<A>(a: A): void {
+    println(__consoleText(a))
+  }
+
+  /// Writes its 2 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.debug("a", 1)
+  /// ```
+  public static debug<A, B>(a: A, b: B): void {
+    println(__consoleText(a) + " " + __consoleText(b))
+  }
+
+  /// Writes its 3 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.debug("a", 1, true)
+  /// ```
+  public static debug<A, B, C>(a: A, b: B, c: C): void {
+    println(__consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c))
+  }
+
+  /// Writes its 4 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.debug("a", 1, true, 2.5)
+  /// ```
+  public static debug<A, B, C, D>(a: A, b: B, c: C, d: D): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d)
+    )
+  }
+
+  /// Writes its 5 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.debug("a", 1, true, 2.5, "b")
+  /// ```
+  public static debug<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      )
+    )
+  }
+
+  /// Writes its 6 arguments to stdout (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.debug("a", 1, true, 2.5, "b", [1])
+  /// ```
+  public static debug<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
+    println(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      ) + " " + __consoleText(
+        f
+      )
+    )
+  }
+
+  /// Writes an empty line to stderr.
+  ///
+  /// @example
+  /// ```ts
+  /// console.error()
+  /// ```
+  public static error(): void {
+    eprintln("")
+  }
+
+  /// Writes its argument to stderr.
+  ///
+  /// @example
+  /// ```ts
+  /// console.error("a")
+  /// ```
+  public static error<A>(a: A): void {
+    eprintln(__consoleText(a))
+  }
+
+  /// Writes its 2 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.error("a", 1)
+  /// ```
+  public static error<A, B>(a: A, b: B): void {
+    eprintln(__consoleText(a) + " " + __consoleText(b))
+  }
+
+  /// Writes its 3 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.error("a", 1, true)
+  /// ```
+  public static error<A, B, C>(a: A, b: B, c: C): void {
+    eprintln(__consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c))
+  }
+
+  /// Writes its 4 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.error("a", 1, true, 2.5)
+  /// ```
+  public static error<A, B, C, D>(a: A, b: B, c: C, d: D): void {
+    eprintln(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d)
+    )
+  }
+
+  /// Writes its 5 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.error("a", 1, true, 2.5, "b")
+  /// ```
+  public static error<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
+    eprintln(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      )
+    )
+  }
+
+  /// Writes its 6 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.error("a", 1, true, 2.5, "b", [1])
+  /// ```
+  public static error<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
+    eprintln(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      ) + " " + __consoleText(
+        f
+      )
+    )
+  }
+
+  /// Writes an empty line to stderr.
+  ///
+  /// @example
+  /// ```ts
+  /// console.warn()
+  /// ```
+  public static warn(): void {
+    eprintln("")
+  }
+
+  /// Writes its argument to stderr.
+  ///
+  /// @example
+  /// ```ts
+  /// console.warn("a")
+  /// ```
+  public static warn<A>(a: A): void {
+    eprintln(__consoleText(a))
+  }
+
+  /// Writes its 2 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.warn("a", 1)
+  /// ```
+  public static warn<A, B>(a: A, b: B): void {
+    eprintln(__consoleText(a) + " " + __consoleText(b))
+  }
+
+  /// Writes its 3 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.warn("a", 1, true)
+  /// ```
+  public static warn<A, B, C>(a: A, b: B, c: C): void {
+    eprintln(__consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c))
+  }
+
+  /// Writes its 4 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.warn("a", 1, true, 2.5)
+  /// ```
+  public static warn<A, B, C, D>(a: A, b: B, c: C, d: D): void {
+    eprintln(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d)
+    )
+  }
+
+  /// Writes its 5 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.warn("a", 1, true, 2.5, "b")
+  /// ```
+  public static warn<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
+    eprintln(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      )
+    )
+  }
+
+  /// Writes its 6 arguments to stderr (separated by spaces).
+  ///
+  /// @example
+  /// ```ts
+  /// console.warn("a", 1, true, 2.5, "b", [1])
+  /// ```
+  public static warn<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
+    eprintln(
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
+        d
+      ) + " " + __consoleText(
+        e
+      ) + " " + __consoleText(
+        f
+      )
+    )
+  }
+
+  /// Writes `Assertion failed` (and the message) to stderr when `condition` is false; the
+  /// program carries on, as in JavaScript.
+  ///
+  /// @example
+  /// ```ts
+  /// console.assert(1 + 1 == 2, "math")   // (nothing)
+  /// ```
+  public static assert(condition: bool, message: string = ""): void {
+    if (!condition) eprintln(if (message.length > 0) `Assertion failed: ${message}` else "Assertion failed")
+  }
+}
+
+/// One `console` argument: a string as it is, anything else in its debug form.
+function __consoleText<T>(x: T): string {
+  if (typeof x == "string") return `${x}`
+  return `${x:?}`
+}

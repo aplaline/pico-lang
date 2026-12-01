@@ -35,7 +35,7 @@ fn precedence_and_associativity() {
 (1 + 2) * 3
 a - b - c
 a ** b ** c
--2 ** 2
+(-2) ** 2
 a = b = c
 x += y *= 2
 a ? b : c ? d : e
