@@ -7371,7 +7371,10 @@ impl FnBuilder<'_, '_> {
                     let u = self.box_unknown(x, &fty, span);
                     self.terminate(Terminator::Return(Some(u)));
                 }
-                Access::Get(v) | Access::Set(v) if fty.erase() != v.erase() => {
+                Access::Get(v) | Access::Set(v)
+                    if fty.erase() != v.erase()
+                        && !(matches!(access, Access::Set(_)) && *v == Ty::Unknown) =>
+                {
                     self.panic_with(
                         format!("reflection: field `{fname}` is `{fty}`, not `{v}`"),
                         span,
@@ -7391,6 +7394,26 @@ impl FnBuilder<'_, '_> {
                 Access::Set(_) if kd.fields[i].readonly => {
                     self.panic_with(format!("reflection: field `{fname}` is readonly"), span);
                     self.terminate(Terminator::Unreachable);
+                }
+                // Untyped (`Object.assign`, #378): what the `unknown` holds, if it's a `fty`.
+                Access::Set(v) if *v == Ty::Unknown && fty.erase() != Ty::Unknown => {
+                    let u = Operand::Copy(Place::local(value.expect("a value")));
+                    let (ok, held) = self.unknown_narrow(u, &fty, span);
+                    let (fine, bad) = (self.new_block(), self.new_block());
+                    self.terminate(Terminator::Branch {
+                        cond: ok,
+                        then: fine,
+                        else_: bad,
+                    });
+                    self.switch_to(bad);
+                    self.panic_with(
+                        format!("reflection: field `{fname}` is `{fty}`; the value isn't one"),
+                        span,
+                    );
+                    self.terminate(Terminator::Unreachable);
+                    self.switch_to(fine);
+                    self.assign(fplace, Rvalue::Use(Operand::Copy(held)), span);
+                    self.terminate(Terminator::Return(None));
                 }
                 Access::Set(_) => {
                     let v = Operand::Copy(Place::local(value.expect("a value")));

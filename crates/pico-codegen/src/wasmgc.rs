@@ -88,6 +88,7 @@ const IMPORTS: &[(&str, &[ValT], &[ValT])] = &[
     ("show_enter", &[ValT::Any], &[ValT::I32]),
     ("show_leave", &[ValT::Any], &[]),
     ("pow_f64", &[ValT::F64, ValT::F64], &[ValT::F64]),
+    ("rem_f64", &[ValT::F64, ValT::F64], &[ValT::F64]),
     ("clock_ms", &[], &[ValT::I64]),
     ("clock_ns", &[ValT::I32], &[ValT::I64]),
     (
@@ -4021,6 +4022,17 @@ impl<'p> Gen<'p> {
                     (Gt, true) => s.f32_gt(),
                     (Ge, true) => s.f32_ge(),
                     (Pow, false) => s.call(import_index("pow_f64")),
+                    // `%` on floats: C's `fmod`, which JavaScript's `%` is.
+                    (Rem, false) => s.call(import_index("rem_f64")),
+                    (Rem, true) => {
+                        let b = fx.scratch(ValType::F32);
+                        s.local_set(b)
+                            .f64_promote_f32()
+                            .local_get(b)
+                            .f64_promote_f32()
+                            .call(import_index("rem_f64"))
+                            .f32_demote_f64()
+                    }
                     _ => return unsupported(format!("`{op:?}` on `{t}`")),
                 };
                 Ok(())

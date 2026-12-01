@@ -12,15 +12,23 @@ the built-in error classes, `fetch`, `Request`, `Response`, `Headers`, `URL`, `U
 `TextEncoder`, `TextDecoder`, `setTimeout`, `setInterval`, `clearTimeout`, `queueMicrotask`,
 `structuredClone`, `crypto` (`getRandomValues`, `randomUUID`, `subtle`), `performance.now()`,
 `AbortController`, `AbortSignal`, `Worker`, `WeakRef`, `WeakMap`, `WeakSet`,
-`FinalizationRegistry`, `Arena` (§9.4), `parseInt(s): int` (base 10, JavaScript's parsing; a
-string without leading digits panics, since `int` has no `NaN`) and `parseFloat(s): number`
-(JavaScript's: the number at the start, `NaN` without one), and `eprint(text)` and
+`FinalizationRegistry`, `Arena` (§9.4), `parseInt(s, radix?): int` (JavaScript's parsing: the
+radix, or 16 after a `0x` prefix without one; a string without leading digits panics, since
+`int` has no `NaN`: #374) and `parseFloat(s): number` (JavaScript's: the number at the start,
+`NaN` without one), `isNaN`/`isFinite` (a string is converted first), `Number`, `String` and
+`Boolean` (#375: called as functions they convert, as JavaScript's do, `Boolean` by
+JavaScript's truthiness; `Number`'s statics are `MAX_SAFE_INTEGER`, `MIN_SAFE_INTEGER` (as
+`int`s), `EPSILON`, `MAX_VALUE`, `MIN_VALUE`, `NaN`, `POSITIVE_INFINITY`, `NEGATIVE_INFINITY`,
+`isNaN`, `isFinite`, `isInteger`, `isSafeInteger`, `parseFloat`, `parseInt`), and `eprint(text)` and
 `eprintln(text = "")`, which write to stderr at once, after what `print` wrote. Integer arrays
 have `sum()`; arrays have `shift()` and `unshift(...items)`, and strings `substring(start, end?)`
 (JavaScript's clamping and swapping), `codePointAt(i)` (`null` outside; positions count code
 points) and `localeCompare(other)` (case-insensitive first, then lower case first, as ICU orders
 ASCII). Characters have `isDigit()`, `isAlpha()`, `isAlphanumeric()` and `isWhitespace()` (ASCII
-only), and `new Map(other)` copies a map: the same entries in the same order (decision 344).
+only), and `new Map(other)` copies a map: the same entries in the same order (decision 344); more generally `new Map(iterable)` takes `[key, value]` pairs and `new Set(iterable)` values (#377: an array literal of mixed pairs, `[["a", 1]]`, is typed as tuples there). `Object` (#378) has JavaScript's `keys`, `values`, `entries` (an object's public fields in declaration order, values as `unknown`; a `Map<string, V>` record's entries with their type), `fromEntries` (a `Map<string, V>`) and `assign` (fields of the same names, through reflection; an object can't gain fields). Numbers have JavaScript's `toString(radix)`, `toFixed(digits)`, `toPrecision(p)` and
+`toExponential(digits?)` (#376), rounding the exact binary value as JavaScript does (the larger
+on a tie: `(2.5).toFixed(0)` is `3`, `(1.005).toFixed(2)` is `1.00`); a fractional
+`toString(radix)` is V8's digits; arguments out of range throw `RangeError` (unchecked).
 
 Arrays have JavaScript's methods (decision 394, #361, #365). Callbacks get the element, its index
 and the array, `f(x, i, xs)` (`reduce`/`reduceRight`: `f(acc, x, i, xs)`), and may declare fewer
