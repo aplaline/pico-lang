@@ -2,7 +2,8 @@
 
 One example (or a few) for every language feature, in the order of the spec chapters. It's meant
 to be read top to bottom, to show how the language looks and feels. The rules themselves live in
-[`docs/spec/`](spec/00-overview.md). Each section links to its chapter.
+[`docs/spec/`](spec/00-overview.md). Each section links to its chapter. Coming from TypeScript?
+[What's different](FROM_TYPESCRIPT.md) lists what deliberately isn't JavaScript.
 
 Contents:
 [Hello](#1-hello) · [Lexical](#2-lexical-structure) · [Types](#3-types) ·
