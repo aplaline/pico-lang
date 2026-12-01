@@ -7416,6 +7416,11 @@ impl FnBuilder<'_, '_> {
         let tn = s(t.to_string());
         const R: &str = "__JsonReader";
         match t {
+            // Any JSON value as a tree of `unknown`s (#382).
+            Ty::Unknown => {
+                let f = self.cx.core_fn("__jsonReadAny");
+                self.call_fn_value(f, vec![rd()], Ty::Unknown, span)
+            }
             Ty::Int(it @ (IntTy::U64 | IntTy::Usize)) => {
                 let v = self.core_call(R, "readU64", vec![rd(), tn], Ty::Int(IntTy::U64), span);
                 if *it == IntTy::U64 {
@@ -7859,6 +7864,11 @@ impl FnBuilder<'_, '_> {
         };
         let lit = |text: &str| Operand::Const(Const::Str(text.to_string()));
         match t {
+            // A tree of `unknown`s (#382).
+            Ty::Unknown => {
+                let f = self.cx.core_fn("__jsonWriteAny");
+                self.call_fn_value(f, vec![wr(), val()], Ty::Void, span);
+            }
             Ty::Int(_) | Ty::Bool => {
                 let text = self.rvalue_to_temp(Rvalue::ToStr(val()), Ty::Str, span);
                 raw(self, text);

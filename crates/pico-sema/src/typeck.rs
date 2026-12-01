@@ -622,6 +622,8 @@ fn suffix_ty(s: NumSuffix) -> Ty {
 pub fn json_ok(p: &Program, t: &Ty, seen: &mut Vec<Ty>) -> Result<(), Ty> {
     match t {
         Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Char | Ty::Str | Ty::Error => Ok(()),
+        // Any JSON, as a tree: objects `Map<string, unknown>`, arrays `unknown[]` (#382).
+        Ty::Unknown => Ok(()),
         Ty::Nullable(e) | Ty::Array(e) => json_ok(p, e, seen),
         // `Map<string, V>` is a JSON object.
         t if let Some((k, v)) = p.map_args(t) => {

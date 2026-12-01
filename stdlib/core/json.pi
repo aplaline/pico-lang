@@ -96,6 +96,203 @@ class JSON {
     __jsonWrite<T>(w, value)
     if (indent > 0) __jsonPretty(w.text(), indent) else w.text()
   }
+
+  /// `value` as JSON text indented with `indent` (up to 10 characters of it per level), as
+  /// `JSON.stringify(v, null, "\t")` (#382).
+  ///
+  /// @example
+  /// ```ts
+  /// println(JSON.stringify([1], "--"))
+  /// // [
+  /// // --1
+  /// // ]
+  /// ```
+  public static stringify<T>(value: T, indent: string): string {
+    const w = new __JsonWriter()
+    __jsonWrite<T>(w, value)
+    return __jsonPrettyWith(w.text(), indent.slice(0, 10))
+  }
+
+  /// `value` as JSON text after `replacer` has had a say on every value, as JavaScript's
+  /// `JSON.stringify(v, replacer, space)` (#382): it's called with the key (`""` for the
+  /// whole value, an index as a string inside arrays) and the value as JSON sees it (a tree of
+  /// `unknown`s: `Map<string, unknown>` objects, `unknown[]` arrays, numbers, strings, `bool`s,
+  /// `null`), and what it returns is written instead. Returning `null` (JavaScript's
+  /// `undefined`) leaves an object's member out, and writes `null` in an array.
+  ///
+  /// @example
+  /// ```ts
+  /// struct Login { user: string; password: string }
+  /// const text = JSON.stringify(Login { user: "ada", password: "x" },
+  ///   (key: string, value: unknown): unknown => if (key == "password") null else value)
+  /// println(text)   // {"user":"ada"}
+  /// ```
+  public static stringify<T>(
+    value: T,
+    replacer: (key: string, value: unknown) => unknown,
+    space: int = 0
+  ): string {
+    const tree = __jsonTree<T>(value)
+    const w = new __JsonWriter()
+    const top = replacer("", tree)
+    __jsonWriteReplaced(w, top, replacer, null)
+    if (space > 0) __jsonPretty(w.text(), space) else w.text()
+  }
+
+  /// `value` as JSON text with only the object members named in `keys` (at every level, in
+  /// that order), as `JSON.stringify(v, ["a", "b"], space)` (#382).
+  ///
+  /// @example
+  /// ```ts
+  /// struct P { x: int; y: int; z: int }
+  /// println(JSON.stringify(P { x: 1, y: 2, z: 3 }, ["z", "x"]))   // {"z":3,"x":1}
+  /// ```
+  public static stringify<T>(value: T, keys: string[], space: int = 0): string {
+    const w = new __JsonWriter()
+    __jsonWriteReplaced(w, __jsonTree<T>(value), null, keys)
+    if (space > 0) __jsonPretty(w.text(), space) else w.text()
+  }
+
+  /// The `T` that `text` holds, after `reviver` has transformed every value, innermost first,
+  /// as JavaScript's `JSON.parse(text, reviver)` (#382). It's called with the key (`""` for
+  /// the whole value) and the value as a tree of `unknown`s; returning `null` (JavaScript's
+  /// `undefined`) removes an object's member.
+  ///
+  /// @example
+  /// ```ts
+  /// struct Item { name: string; price: int }
+  /// const it = JSON.parse<Item>(`{"name": "pen", "price": "12"}`,
+  ///   (key: string, value: unknown): unknown => if (key == "price" && value is string) parseInt(value as string) else value)
+  /// println(it.price + 1)   // 13
+  /// ```
+  public static parse<T>(
+    text: string,
+    reviver: (key: string, value: unknown) => unknown
+  ): T throws JsonError {
+    const tree = JSON.parse<unknown>(text)
+    const revived = __jsonRevive(tree, "", reviver)
+    const w = new __JsonWriter()
+    __jsonWriteAny(w, revived)
+    return JSON.parse<T>(w.text())
+  }
+}
+
+/// Any JSON value, as a tree of `unknown`s: objects as `Map<string, unknown>` (members in
+/// order), arrays as `unknown[]`, numbers as `number`, strings, `bool`s and `null` (#382).
+function __jsonReadAny(r: __JsonReader): unknown {
+  const c = r.peekCode()
+  if (c < 0) return null
+  if (c == 123) {
+    r.beginObject("a value")
+    const m = new Map<string, unknown>()
+    let k = r.nextKey()
+    while (k != null) {
+      m.set(k, __jsonReadAny(r))
+      k = r.nextKey()
+    }
+    return m
+  }
+  if (c == 91) {
+    r.beginArray("a value")
+    const xs: unknown[] = []
+    while (r.more()) xs.push(__jsonReadAny(r))
+    return xs
+  }
+  if (c == 34) return r.readString("a value")
+  if (r.isNull()) return null
+  if (c == 116 || c == 102) return r.readBool("a value")
+  return r.readF64("a value")
+}
+
+/// Whether `v` holds `null`.
+function __jsonIsNull(v: unknown): bool {
+  match (v) {
+    null => true
+    _ => false
+  }
+}
+
+/// Writes a tree of `unknown`s (what `__jsonReadAny` makes; also integers, `char`s, typed
+/// arrays of those) as JSON; anything else is `null`.
+function __jsonWriteAny(w: __JsonWriter, v: unknown): void {
+  __jsonWriteReplaced(w, v, null, null)
+}
+
+/// `value` as JSON sees it: the tree `__jsonReadAny` reads back from its JSON text.
+function __jsonTree<T>(value: T): unknown {
+  const w = new __JsonWriter()
+  __jsonWrite<T>(w, value)
+  const r = new __JsonReader(w.text())
+  return __jsonReadAny(r)
+}
+
+/// Writes `v`, calling `replacer` on members and elements (when given) and keeping only the
+/// members named in `keys` (when given), as JavaScript's `SerializeJSONProperty`.
+function __jsonWriteReplaced(
+  w: __JsonWriter,
+  v: unknown,
+  replacer: ((key: string, value: unknown) => unknown)?,
+  keys: string[]?
+): void {
+  match (v) {
+    null => w.raw("null")
+    b: bool => w.raw(if (b) "true" else "false")
+    n: number => w.num(n)
+    i: int => w.raw(`${i}`)
+    s: string => w.str(s)
+    xs: unknown[] => {
+      w.raw("[")
+      for (let i = 0; i < xs.length; i++) {
+        if (i > 0) w.raw(",")
+        const x = if (replacer != null) replacer(`${i}`, xs[i]) else xs[i]
+        __jsonWriteReplaced(w, x, replacer, keys)
+      }
+      w.raw("]")
+    }
+    m: Map<string, unknown> => {
+      w.raw("{")
+      let first = true
+      const names = if (keys != null) keys.filter((k) => m.has(k)) else Array.from(m.keys())
+      for (const k of names) {
+        const x = if (replacer != null) replacer(k, m.get(k)) else m.get(k)
+        // (A replacer's `null` is JavaScript's `undefined`: the member is left out.)
+        if (replacer != null && __jsonIsNull(x)) continue
+        if (!first) w.raw(",")
+        first = false
+        w.str(k)
+        w.raw(":")
+        __jsonWriteReplaced(w, x, replacer, keys)
+      }
+      w.raw("}")
+    }
+    _ => w.raw("null")
+  }
+}
+
+/// JavaScript's `InternalizeJSONProperty`: `reviver` on `v`'s members or elements first, then on
+/// `v` itself (under `key`).
+function __jsonRevive(
+  v: unknown,
+  key: string,
+  reviver: (key: string, value: unknown) => unknown
+): unknown {
+  match (v) {
+    xs: unknown[] => {
+      for (let i = 0; i < xs.length; i++) xs[i] = __jsonRevive(xs[i], `${i}`, reviver)
+    }
+    m: Map<string, unknown> => {
+      for (const k of Array.from(m.keys())) {
+        const x = __jsonRevive(m.get(k), k, reviver)
+        if (__jsonIsNull(x)) {
+          m.delete(k);
+        } else {
+          m.set(k, x);
+        }
+      }
+    }
+    _ => {}
+  }
+  return reviver(key, v)
 }
 
 function __jsonRead<T>(_r: __JsonReader): T { panic("JSON reader wasn't generated") }
@@ -254,6 +451,12 @@ class __JsonReader {
 
   public missing(name: string) { fail(`missing field '${name}'`) }
   /// Whether a string comes next (an enum's unit variant, #58).
+  /// The next value's first character code (after white space), or -1 at the end (#382).
+  public peekCode(): int {
+    ws()
+    return if (failed) -1 else code(pos)
+  }
+
   public peekString(): bool {
     if (failed) return false
     ws()
@@ -698,8 +901,14 @@ function __jsonQuote(s: string): string {
 /// member or element on a line of its own, `": "` after keys, and `[]`/`{}` kept as they are.
 /// Runs of plain text (keys, strings, numbers) are copied whole (#133).
 function __jsonPretty(text: string, indent: int): string {
+  // (At most 10 spaces a level, as in JavaScript.)
+  return __jsonPrettyWith(text, " ".repeat(if (indent > 10) 10 else indent))
+}
+
+/// `text` (compact JSON) with one member or element per line, each level indented by `unit`.
+function __jsonPrettyWith(text: string, unit: string): string {
+  if (unit.length == 0) return text
   const out: string[] = []
-  const unit = " ".repeat(indent)
   const pads: string[] = [""]
   let depth = 0
   let run = 0

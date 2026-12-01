@@ -244,3 +244,18 @@ fn <main>() -> void {
   bb16:
     return
 }
+
+fn Iterator<string>.iterator(_0: Iterator<string>) -> Iterator<string> {
+  bb0:
+    return _0
+}
+
+fn Iterator.iterator<Iterable>(_0: Iterable<T>) -> Iterator<string> {
+    let _1: Iterator<string>
+    let _2: Iterator<string>
+  bb0:
+    _1 = IfaceData(_0)
+    _2 = call Iterator<string>.iterator(_1) -> bb1
+  bb1:
+    return _2
+}
