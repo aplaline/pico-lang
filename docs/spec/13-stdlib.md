@@ -13,7 +13,10 @@ the built-in error classes, `fetch`, `Request`, `Response`, `Headers`, `URL`, `U
 string without leading digits panics, since `int` has no `NaN`) and `parseFloat(s): number`
 (JavaScript's: the number at the start, `NaN` without one), and `eprint(text)` and
 `eprintln(text = "")`, which write to stderr at once, after what `print` wrote. Integer arrays
-have `sum()`; arrays have `shift()` and `unshift(...items)`, and strings `substring(start, end?)`
+have `sum()`; arrays have `shift()` and `unshift(...items)`, and strings `toUpperCase()`/`toLowerCase()`
+(Unicode's full default case mapping, final sigma included, as JavaScript's; `toLocaleUpperCase`/
+`toLocaleLowerCase(locale)` add Turkish and Azerbaijani i: #380), `trim`/`trimStart`/`trimEnd`
+(JavaScript's white space, Unicode spaces too), `substring(start, end?)`
 (JavaScript's clamping and swapping), `codePointAt(i)` (`null` outside; positions count code
 points) and `localeCompare(other)` (case-insensitive first, then lower case first, as ICU orders
 ASCII). Characters have `isDigit()`, `isAlpha()`, `isAlphanumeric()` and `isWhitespace()` (ASCII

@@ -63,12 +63,17 @@ function __String_endsWith(s: string, suffix: string): bool {
   return suffix.length <= s.length && __matchesAt(s, suffix, s.length - suffix.length)
 }
 
+/// JavaScript's white space and line terminators (what `trim` removes, #380): ASCII's, the
+/// no-break and other Unicode spaces (`Zs`), the line and paragraph separators, and the BOM.
 function __isSpace(c: char): bool {
   const n = c as u32
-  return n == 32 || (n >= 9 && n <= 13)
+  if (n == 32 || (n >= 9 && n <= 13)) return true
+  if (n < 128) return false
+  return n == 0xA0 || n == 0x1680 || (n >= 0x2000 && n <= 0x200A) || n == 0x2028 || n == 0x2029
+    || n == 0x202F || n == 0x205F || n == 0x3000 || n == 0xFEFF
 }
 
-/// The string without leading whitespace (spaces, tabs, line breaks, vertical tabs and form feeds).
+/// The string without leading white space (JavaScript's: Unicode spaces and line breaks too).
 ///
 /// @example
 /// ```ts
@@ -82,8 +87,7 @@ function __String_trimStart(s: string): string {
   s.slice(i)
 }
 
-/// The string without trailing whitespace (spaces, tabs, line breaks, vertical tabs and form
-/// feeds).
+/// The string without trailing white space (JavaScript's: Unicode spaces and line breaks too).
 ///
 /// @example
 /// ```ts
@@ -97,8 +101,8 @@ function __String_trimEnd(s: string): string {
   s.slice(0, j)
 }
 
-/// The string without leading and trailing whitespace (spaces, tabs, line breaks, vertical tabs and
-/// form feeds).
+/// The string without leading and trailing white space, as JavaScript's `trim` (Unicode spaces
+/// such as the no-break space and line separators too; #380).
 ///
 /// @example
 /// ```ts
@@ -108,35 +112,145 @@ function __String_trim(s: string): string {
   __String_trimEnd(__String_trimStart(s))
 }
 
-/// ASCII letters only.
+/// The string in upper case, by Unicode's default case mapping as JavaScript's `toUpperCase`
+/// (#380): `"ß"` becomes `"SS"`, `"ﬁ"` `"FI"`, accented letters keep their accents.
 ///
 /// @example
 /// ```ts
 /// println("Hello, world".toUpperCase())   // HELLO, WORLD
+/// println("straße".toUpperCase())         // STRASSE
 /// ```
 function __String_toUpperCase(s: string): string {
   // (Pieces joined once: appending is O(n²), #73.)
   const out: string[] = []
   for (const c of s) {
-    const n = c as u32
-    out.push(if (n >= 97 && n <= 122) `${(n - 32) as char}` else `${c}`)
+    const n = (c as u32) as int
+    if (n < 128) {
+      out.push(if (n >= 97 && n <= 122) `${((n - 32) as u32) as char}` else `${c}`)
+    } else {
+      out.push(__case().upper.get(n) ?? `${c}`)
+    }
   }
   return out.join("")
 }
 
-/// ASCII letters only.
+/// The string in lower case, by Unicode's default case mapping as JavaScript's `toLowerCase`
+/// (#380), with a final capital sigma becoming `ς`.
 ///
 /// @example
 /// ```ts
 /// println("Hello, World".toLowerCase())   // hello, world
+/// println("ΟΔΟΣ".toLowerCase())           // οδος
 /// ```
 function __String_toLowerCase(s: string): string {
+  const cs: char[] = []
+  for (const c of s) cs.push(c)
   const out: string[] = []
-  for (const c of s) {
-    const n = c as u32
-    out.push(if (n >= 65 && n <= 90) `${(n + 32) as char}` else `${c}`)
+  for (let i = 0; i < cs.length; i++) {
+    const n = (cs[i] as u32) as int
+    if (n < 128) {
+      out.push(if (n >= 65 && n <= 90) `${((n + 32) as u32) as char}` else `${cs[i]}`)
+    } else if (n == 0x3A3 && __finalSigma(cs, i)) {
+      out.push("ς")
+    } else {
+      out.push(__case().lower.get(n) ?? `${cs[i]}`)
+    }
   }
   return out.join("")
+}
+
+/// `toUpperCase` with a locale's own rules: Turkish and Azerbaijani (`tr`, `az`) map `i` to `İ`;
+/// other locales map as `toUpperCase` does (#380).
+///
+/// @example
+/// ```ts
+/// println("istanbul".toLocaleUpperCase("tr"))   // İSTANBUL
+/// ```
+function __String_toLocaleUpperCase(s: string, locale: string = ""): string {
+  if (!__turkic(locale)) return __String_toUpperCase(s)
+  return __String_toUpperCase(s.replaceAll("i", "İ"))
+}
+
+/// `toLowerCase` with a locale's own rules: Turkish and Azerbaijani (`tr`, `az`) map `I` to `ı`
+/// and `İ` to `i`; other locales map as `toLowerCase` does (#380).
+///
+/// @example
+/// ```ts
+/// println("ISPARTA".toLocaleLowerCase("tr"))   // ısparta
+/// ```
+function __String_toLocaleLowerCase(s: string, locale: string = ""): string {
+  if (!__turkic(locale)) return __String_toLowerCase(s)
+  return __String_toLowerCase(s.replaceAll("İ", "i").replaceAll("I", "ı"))
+}
+
+/// Whether `locale` is Turkish or Azerbaijani (their dotted and dotless i).
+function __turkic(locale: string): bool {
+  const l = __String_toLowerCase(locale)
+  return l == "tr" || l == "az" || l.startsWith("tr-") || l.startsWith("az-")
+}
+
+/// Unicode's Final_Sigma: the capital sigma at `i` follows a cased letter and isn't followed by
+/// one (case-ignorable characters such as apostrophes and combining marks are skipped).
+function __finalSigma(cs: char[], i: int): bool {
+  let j = i - 1
+  while (j >= 0 && __caseIgnorable(cs[j])) j -= 1
+  if (j < 0 || !__cased(cs[j])) return false
+  let k = i + 1
+  while (k < cs.length && __caseIgnorable(cs[k])) k += 1
+  return k >= cs.length || !__cased(cs[k])
+}
+
+/// Whether `c` has a case (it maps to another in upper or lower case, or is mapped to).
+function __cased(c: char): bool {
+  const n = (c as u32) as int
+  if (n < 128) return (n >= 65 && n <= 90) || (n >= 97 && n <= 122)
+  const d = __case()
+  return d.upper.has(n) || d.lower.has(n) || d.mappedTo.has(n)
+}
+
+/// Whether `c` is case-ignorable for Final_Sigma (apostrophes, periods' kin and combining marks;
+/// an approximation of Unicode's property).
+function __caseIgnorable(c: char): bool {
+  const n = (c as u32) as int
+  return n == 0x27 || n == 0x2E || n == 0x3A || n == 0xAD || n == 0x2019 || (
+    n >= 0x300 && n <= 0x36F
+  )
+}
+
+/// The case mapping data (`<core>/data/case.txt`, generated by scripts/gen-case.py), read on
+/// first use.
+class __CaseData {
+  public upper: Map<int, string> = new Map<int, string>()
+  public lower: Map<int, string> = new Map<int, string>()
+  /// Code points some mapping gives (cased ones too).
+  public mappedTo: Set<int> = new Set<int>()
+  constructor() {}
+}
+
+let __caseData: __CaseData? = null
+
+function __case(): __CaseData {
+  const known = __caseData
+  if (known != null) return known
+  const d = new __CaseData()
+  const text = comptime comptime.readFile("<core>/data/case.txt")
+  for (const line of text.split("\n")) {
+    const f = line.split("\t")
+    if (f.length != 2) continue
+    const into = if (f[0] == "U") d.upper else d.lower
+    for (const e of f[1].split(",")) {
+      const kv = e.split(":")
+      const out: string[] = []
+      for (const x of kv[1].split(".")) {
+        const m = int.parse(x, 36) ?? 0
+        d.mappedTo.add(m)
+        out.push(`${(m as u32) as char}`)
+      }
+      into.set(int.parse(kv[0], 36) ?? 0, out.join(""))
+    }
+  }
+  __caseData = d
+  return d
 }
 
 /// The pieces of the string between occurrences of `separator` (a string or a `RegExp`, whose
