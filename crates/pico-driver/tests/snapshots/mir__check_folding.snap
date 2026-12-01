@@ -191,7 +191,7 @@ fn <main>() -> void {
     @g19 = const null<__UniData?>
     @g20 = const null<__IdnaData?>
     @g21 = const null<Map<string, __Zone>?>
-    _0 = struct#162{}
+    _0 = struct#163{}
     @g22 = _0
     @g23 = const null<__IntlData?>
     @g24 = const null<__Xoshiro128?>
@@ -201,8 +201,8 @@ fn <main>() -> void {
     @g28 = const "302e020100300506032b656e04220420"
     @g29 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
     @g30 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _1 = struct#177{}
-    _2 = struct#178{_1}
+    _1 = struct#178{}
+    _2 = struct#179{_1}
     @g31 = _2
     @g32 = const 100_i8
     _3 = call third() -> bb6

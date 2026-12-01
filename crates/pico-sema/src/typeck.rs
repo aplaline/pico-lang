@@ -769,6 +769,9 @@ fn is_printable(t: &Ty) -> bool {
         | Ty::Distinct(_, _, inner)
         | Ty::Immutable(inner) => is_printable(inner),
         Ty::Union(_, ms) => ms.iter().all(is_printable),
+        // `xs.join(",")`, as JavaScript's `String(xs)` (#379); a tuple is one too.
+        Ty::Array(e) => is_printable(e),
+        Ty::Tuple(ts) => ts.iter().all(is_printable),
         _ => matches!(
             t,
             Ty::Int(_)
