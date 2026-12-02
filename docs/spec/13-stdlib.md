@@ -21,7 +21,10 @@ JavaScript's truthiness; `Number`'s statics are `MAX_SAFE_INTEGER`, `MIN_SAFE_IN
 `int`s), `EPSILON`, `MAX_VALUE`, `MIN_VALUE`, `NaN`, `POSITIVE_INFINITY`, `NEGATIVE_INFINITY`,
 `isNaN`, `isFinite`, `isInteger`, `isSafeInteger`, `parseFloat`, `parseInt`), and `eprint(text)` and
 `eprintln(text = "")`, which write to stderr at once, after what `print` wrote. Integer arrays
-have `sum()`; arrays have `shift()` and `unshift(...items)`, and strings `substring(start, end?)`
+have `sum()`; arrays have `shift()` and `unshift(...items)`, and strings `toUpperCase()`/`toLowerCase()`
+(Unicode's full default case mapping, final sigma included, as JavaScript's; `toLocaleUpperCase`/
+`toLocaleLowerCase(locale)` add Turkish and Azerbaijani i: #380), `trim`/`trimStart`/`trimEnd`
+(JavaScript's white space, Unicode spaces too), `substring(start, end?)`
 (JavaScript's clamping and swapping), `codePointAt(i)` (`null` outside; positions count code
 points) and `localeCompare(other)` (case-insensitive first, then lower case first, as ICU orders
 ASCII). Characters have `isDigit()`, `isAlpha()`, `isAlphanumeric()` and `isWhitespace()` (ASCII
