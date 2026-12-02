@@ -4,6 +4,7 @@
     "AbortController": "core#AbortController",
     "AbortError": "core#AbortError",
     "AbortSignal": "core#AbortSignal",
+    "AddEventListenerOptions": "core#AddEventListenerOptions",
     "Addr": "core#Addr",
     "AggregateError": "core#AggregateError",
     "Algorithm": "core#Algorithm",
@@ -448,6 +449,57 @@
                 }
               ],
               "source": "core/abort.pi:142",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "AddEventListenerOptions",
+          "kind": "struct",
+          "signature": "struct AddEventListenerOptions",
+          "doc": "<p>The options of <code>addEventListener</code>, as JavaScript's (#384).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const o: AddEventListenerOptions = { once: true }\nprintln(o.once)   // true"
+            }
+          ],
+          "source": "core/websocket.pi:218",
+          "members": [
+            {
+              "name": "once",
+              "kind": "field",
+              "signature": "once?: bool",
+              "doc": "<p>Only the next event.</p>\n",
+              "examples": [],
+              "source": "core/websocket.pi:220",
+              "members": []
+            },
+            {
+              "name": "signal",
+              "kind": "field",
+              "signature": "signal?: AbortSignal",
+              "doc": "<p>Removes the listener when it aborts.</p>\n",
+              "examples": [],
+              "source": "core/websocket.pi:222",
+              "members": []
+            },
+            {
+              "name": "capture",
+              "kind": "field",
+              "signature": "capture?: bool",
+              "doc": "<p>Accepted (there's no event tree to capture in).</p>\n",
+              "examples": [],
+              "source": "core/websocket.pi:224",
+              "members": []
+            },
+            {
+              "name": "passive",
+              "kind": "field",
+              "signature": "passive?: bool",
+              "doc": "<p>Accepted (listeners can't cancel anything here).</p>\n",
+              "examples": [],
+              "source": "core/websocket.pi:226",
               "members": []
             }
           ]
@@ -915,7 +967,7 @@
               "code": "class Session implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"session closed\")\n  }\n}\n\nasync function run(): Promise<void> {\n  await using s = new Session()\n  println(\"working\")   // working\n}                      // session closed\n\nawait run()"
             }
           ],
-          "source": "core/promise.pi:862",
+          "source": "core/promise.pi:840",
           "members": [
             {
               "name": "disposeAsync",
@@ -928,7 +980,7 @@
                   "code": "class Upload implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"upload finished\")\n  }\n}\n\nconst u = new Upload()\nawait u.disposeAsync()   // upload finished"
                 }
               ],
-              "source": "core/promise.pi:876",
+              "source": "core/promise.pi:854",
               "members": []
             }
           ]
@@ -944,7 +996,7 @@
               "code": "async function* count(n: int): AsyncIterator<int> {\n  for (let i = 1; i <= n; i++) yield i\n}\n\nasync function sum(xs: AsyncIterable<int>): Promise<int> {\n  let n = 0\n  for await (const x of xs) n += x\n  n\n}\nprintln(await sum(count(3)))   // 6"
             }
           ],
-          "source": "core/promise.pi:609",
+          "source": "core/promise.pi:587",
           "members": [
             {
               "name": "asyncIterator",
@@ -957,7 +1009,7 @@
                   "code": "async function* two(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst xs: AsyncIterable<string> = two()\nprintln(await xs.asyncIterator().next())   // a"
                 }
               ],
-              "source": "core/promise.pi:622",
+              "source": "core/promise.pi:600",
               "members": []
             }
           ]
@@ -973,7 +1025,7 @@
               "code": "async function* countdown(n: int): AsyncIterator<int> {\n  for (let i = n; i > 0; i--) {\n    yield i\n  }\n}\n\nfor await (const i of countdown(3)) {\n  println(i)   // 3, 2, 1\n}"
             }
           ],
-          "source": "core/promise.pi:642",
+          "source": "core/promise.pi:620",
           "members": [
             {
               "name": "constructor",
@@ -986,7 +1038,7 @@
                   "code": "// `async function*` makes the iterators that produce values; this one is empty.\nconst it = new AsyncIterator<int>()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:662",
+              "source": "core/promise.pi:640",
               "members": []
             },
             {
@@ -1000,7 +1052,7 @@
                   "code": "async function* letters(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst it = letters()\nprintln(await it.next())   // a\nprintln(await it.next())   // b\nprintln(await it.next())   // null"
                 }
               ],
-              "source": "core/promise.pi:694",
+              "source": "core/promise.pi:672",
               "members": []
             },
             {
@@ -1014,7 +1066,7 @@
                   "code": "async function* one(): AsyncIterator<int> {\n  yield 1\n}\n\nconst it = one()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:718",
+              "source": "core/promise.pi:696",
               "members": []
             }
           ]
@@ -1368,7 +1420,7 @@
               "code": "const e = new CloseEvent(1000, \"done\", true)\nprintln(`${e.type} ${e.code} ${e.reason} ${e.wasClean}`)   // close 1000 done true"
             }
           ],
-          "source": "core/websocket.pi:526",
+          "source": "core/websocket.pi:656",
           "members": [
             {
               "name": "code",
@@ -1376,7 +1428,7 @@
               "signature": "public readonly code: int",
               "doc": "<p>The close code: the peer's, 1005 when its close frame had none, 1006 when the connection was\nlost or failed.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:529",
+              "source": "core/websocket.pi:659",
               "members": []
             },
             {
@@ -1385,7 +1437,7 @@
               "signature": "public readonly reason: string",
               "doc": "<p>The peer's close reason (\"\" for none).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:531",
+              "source": "core/websocket.pi:661",
               "members": []
             },
             {
@@ -1394,7 +1446,7 @@
               "signature": "public readonly wasClean: bool",
               "doc": "<p>Whether the closing handshake completed.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:533",
+              "source": "core/websocket.pi:663",
               "members": []
             },
             {
@@ -1408,7 +1460,7 @@
                   "code": "const lost = new CloseEvent(1006, \"\", false)\nprintln(lost.code)       // 1006\nprintln(lost.wasClean)   // false"
                 }
               ],
-              "source": "core/websocket.pi:542",
+              "source": "core/websocket.pi:672",
               "members": []
             }
           ]
@@ -3429,7 +3481,7 @@
               "code": "const t = new EventTarget()\nconst hello = (e: Event) => println(`got ${e.type}`)\nt.addEventListener(\"ping\", hello)\nt.addEventListener(\"ping\", () => println(\"once\"), once: true)\nt.dispatchEvent(new Event(\"ping\"))   // got ping, then: once\nt.removeEventListener(\"ping\", hello)\nt.dispatchEvent(new Event(\"ping\"))   // (nothing)"
             }
           ],
-          "source": "core/websocket.pi:278",
+          "source": "core/websocket.pi:296",
           "members": [
             {
               "name": "constructor",
@@ -3442,7 +3494,7 @@
                   "code": "const t = new EventTarget()\nprintln(t.dispatchEvent(new Event(\"x\")))   // true"
                 }
               ],
-              "source": "core/websocket.pi:288",
+              "source": "core/websocket.pi:306",
               "members": []
             },
             {
@@ -3456,7 +3508,7 @@
                   "code": "const t = new EventTarget()\nt.addEventListener(\"tick\", (e) => println(e.type))\nt.dispatchEvent(new Event(\"tick\"))   // tick"
                 }
               ],
-              "source": "core/websocket.pi:309",
+              "source": "core/websocket.pi:327",
               "members": []
             },
             {
@@ -3470,7 +3522,7 @@
                   "code": "const c = new AbortController()\nc.signal.addEventListener(\"abort\", () => println(\"aborted\"))\nc.abort()   // aborted"
                 }
               ],
-              "source": "core/websocket.pi:325",
+              "source": "core/websocket.pi:343",
               "members": []
             },
             {
@@ -3484,7 +3536,7 @@
                   "code": "const t = new EventTarget()\nt.addEventListener(\"message\", (e) => {\n  match (e.data) {\n    s: string => println(s),   // hi\n    _ => {},\n  }\n})\nt.dispatchEvent(new MessageEvent(\"hi\"))"
                 }
               ],
-              "source": "core/websocket.pi:347",
+              "source": "core/websocket.pi:365",
               "members": []
             },
             {
@@ -3498,7 +3550,63 @@
                   "code": "const t = new EventTarget()\nt.addEventListener(\"close\", (e) => println(e.code))\nt.dispatchEvent(new CloseEvent(1000, \"\", true))   // 1000"
                 }
               ],
-              "source": "core/websocket.pi:369",
+              "source": "core/websocket.pi:387",
+              "members": []
+            },
+            {
+              "name": "addEventListener",
+              "kind": "method",
+              "signature": "public addEventListener( type: string, listener: (e: Event) => void throws Error, options: AddEventListenerOptions ): void",
+              "doc": "<p><code>addEventListener</code> with JavaScript's options object (#384): <code>once</code>, and <code>signal</code>, an\n<code>AbortSignal</code> whose abort removes the listener (not added at all if it's aborted already).\n<code>capture</code> and <code>passive</code> are accepted (there's no event tree to capture in).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const t = new EventTarget()\nconst c = new AbortController()\nt.addEventListener(\"tick\", (e) => println(e.type), { signal: c.signal })\nt.dispatchEvent(new Event(\"tick\"))   // tick\nc.abort()\nt.dispatchEvent(new Event(\"tick\"))   // (nothing)"
+                }
+              ],
+              "source": "core/websocket.pi:414",
+              "members": []
+            },
+            {
+              "name": "addEventListener",
+              "kind": "method",
+              "signature": "public addEventListener( type: string, listener: () => void throws Error, options: AddEventListenerOptions ): void",
+              "doc": "<p><code>addEventListener</code> for a listener taking no event, with an options object.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const t = new EventTarget()\nt.addEventListener(\"tick\", () => println(\"once\"), { once: true })\nt.dispatchEvent(new Event(\"tick\"))   // once\nt.dispatchEvent(new Event(\"tick\"))   // (nothing)"
+                }
+              ],
+              "source": "core/websocket.pi:442",
+              "members": []
+            },
+            {
+              "name": "addEventListener",
+              "kind": "method",
+              "signature": "public addEventListener( type: \"message\", listener: (e: MessageEvent) => void throws Error, options: AddEventListenerOptions ): void",
+              "doc": "<p><code>addEventListener</code> for messages, with an options object.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const t = new EventTarget()\nt.addEventListener(\"message\", (e: MessageEvent) => println(\"got\"), { once: true })\nt.dispatchEvent(new MessageEvent(\"hi\"))   // got"
+                }
+              ],
+              "source": "core/websocket.pi:462",
+              "members": []
+            },
+            {
+              "name": "addEventListener",
+              "kind": "method",
+              "signature": "public addEventListener( type: \"close\", listener: (e: CloseEvent) => void throws Error, options: AddEventListenerOptions ): void",
+              "doc": "<p><code>addEventListener</code> for closes, with an options object.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const t = new EventTarget()\nt.addEventListener(\"close\", (e: CloseEvent) => println(e.code), { once: true })\nt.dispatchEvent(new CloseEvent(1000, \"\", true))   // 1000"
+                }
+              ],
+              "source": "core/websocket.pi:487",
               "members": []
             },
             {
@@ -3512,7 +3620,7 @@
                   "code": "const t = new EventTarget()\nconst f = (e: Event) => println(\"called\")\nt.addEventListener(\"tick\", f)\nt.removeEventListener(\"tick\", f)\nt.dispatchEvent(new Event(\"tick\"))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:393",
+              "source": "core/websocket.pi:523",
               "members": []
             },
             {
@@ -3526,7 +3634,7 @@
                   "code": "const t = new EventTarget()\nconst f = () => println(\"called\")\nt.addEventListener(\"tick\", f)\nt.removeEventListener(\"tick\", f)\nt.dispatchEvent(new Event(\"tick\"))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:409",
+              "source": "core/websocket.pi:539",
               "members": []
             },
             {
@@ -3540,7 +3648,7 @@
                   "code": "const t = new EventTarget()\nconst f = (e: MessageEvent) => println(\"message\")\nt.addEventListener(\"message\", f)\nt.removeEventListener(\"message\", f)\nt.dispatchEvent(new MessageEvent(\"x\"))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:424",
+              "source": "core/websocket.pi:554",
               "members": []
             },
             {
@@ -3554,7 +3662,7 @@
                   "code": "const t = new EventTarget()\nconst f = (e: CloseEvent) => println(e.code)\nt.addEventListener(\"close\", f)\nt.removeEventListener(\"close\", f)\nt.dispatchEvent(new CloseEvent(1000, \"\", true))   // (nothing)"
                 }
               ],
-              "source": "core/websocket.pi:442",
+              "source": "core/websocket.pi:572",
               "members": []
             },
             {
@@ -3568,7 +3676,7 @@
                   "code": "const t = new EventTarget()\nt.addEventListener(\"tick\", (e) => println(e.target != null))\nt.dispatchEvent(new Event(\"tick\"))   // true"
                 }
               ],
-              "source": "core/websocket.pi:466",
+              "source": "core/websocket.pi:596",
               "members": []
             }
           ]
@@ -5050,6 +5158,62 @@
               ],
               "source": "core/json.pi:102",
               "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public static stringify<T>(value: T, indent: string): string",
+              "doc": "<p><code>value</code> as JSON text indented with <code>indent</code> (up to 10 characters of it per level), as\n<code>JSON.stringify(v, null, \"\\t\")</code> (#382).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(JSON.stringify([1], \"--\"))\n// [\n// --1\n// ]"
+                }
+              ],
+              "source": "core/json.pi:118",
+              "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public static stringify<T>( value: T, replacer: (key: string, value: unknown) => unknown, space: int = 0 ): string",
+              "doc": "<p><code>value</code> as JSON text after <code>replacer</code> has had a say on every value, as JavaScript's\n<code>JSON.stringify(v, replacer, space)</code> (#382): it's called with the key (<code>\"\"</code> for the\nwhole value, an index as a string inside arrays) and the value as JSON sees it (a tree of\n<code>unknown</code>s: <code>Map&lt;string, unknown&gt;</code> objects, <code>unknown[]</code> arrays, numbers, strings, <code>bool</code>s,\n<code>null</code>), and what it returns is written instead. Returning <code>null</code> (JavaScript's\n<code>undefined</code>) leaves an object's member out, and writes <code>null</code> in an array.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "struct Login { user: string; password: string }\nconst text = JSON.stringify(Login { user: \"ada\", password: \"x\" },\n  (key: string, value: unknown): unknown => if (key == \"password\") null else value)\nprintln(text)   // {\"user\":\"ada\"}"
+                }
+              ],
+              "source": "core/json.pi:138",
+              "members": []
+            },
+            {
+              "name": "stringify",
+              "kind": "method",
+              "signature": "public static stringify<T>(value: T, keys: string[], space: int = 0): string",
+              "doc": "<p><code>value</code> as JSON text with only the object members named in <code>keys</code> (at every level, in\nthat order), as <code>JSON.stringify(v, [\"a\", \"b\"], space)</code> (#382).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "struct P { x: int; y: int; z: int }\nprintln(JSON.stringify(P { x: 1, y: 2, z: 3 }, [\"z\", \"x\"]))   // {\"z\":3,\"x\":1}"
+                }
+              ],
+              "source": "core/json.pi:158",
+              "members": []
+            },
+            {
+              "name": "parse",
+              "kind": "method",
+              "signature": "public static parse<T>( text: string, reviver: (key: string, value: unknown) => unknown ): T throws JsonError",
+              "doc": "<p>The <code>T</code> that <code>text</code> holds, after <code>reviver</code> has transformed every value, innermost first,\nas JavaScript's <code>JSON.parse(text, reviver)</code> (#382). It's called with the key (<code>\"\"</code> for\nthe whole value) and the value as a tree of <code>unknown</code>s; returning <code>null</code> (JavaScript's\n<code>undefined</code>) removes an object's member.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "struct Item { name: string; price: int }\nconst it = JSON.parse<Item>(`{\"name\": \"pen\", \"price\": \"12\"}`,\n  (key: string, value: unknown): unknown => if (key == \"price\" && value is string) parseInt(value as string) else value)\nprintln(it.price + 1)   // 13"
+                }
+              ],
+              "source": "core/json.pi:176",
+              "members": []
             }
           ]
         },
@@ -6327,7 +6491,7 @@
               "code": "const text = new MessageEvent(\"hi\")\nmatch (text.data) {\n  s: string => println(`text: ${s}`),              // text: hi\n  a: ArrayBuffer => println(`${a.byteLength} bytes`),\n  blob: Blob => println(`${blob.size} bytes`),\n}\nprintln(text.type)   // message"
             }
           ],
-          "source": "core/websocket.pi:497",
+          "source": "core/websocket.pi:627",
           "members": [
             {
               "name": "data",
@@ -6335,7 +6499,7 @@
               "signature": "public readonly data: string | ArrayBuffer | Blob",
               "doc": "<p>The message, as in browsers: a <code>string</code> for a text message; a binary one as a <code>Blob</code>, or\nan <code>ArrayBuffer</code> when the socket's <code>binaryType</code> is <code>\"arraybuffer\"</code> (#67).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:500",
+              "source": "core/websocket.pi:630",
               "members": []
             },
             {
@@ -6349,7 +6513,7 @@
                   "code": "const e = new MessageEvent(Uint8Array.from([1, 2, 3]).buffer)\nmatch (e.data) {\n  s: string => println(s),\n  a: ArrayBuffer => println(`${a.byteLength} bytes`),   // 3 bytes\n  blob: Blob => {},\n}"
                 }
               ],
-              "source": "core/websocket.pi:512",
+              "source": "core/websocket.pi:642",
               "members": []
             }
           ]
@@ -7220,6 +7384,24 @@
               "members": []
             },
             {
+              "name": "resolve",
+              "kind": "field",
+              "signature": "public readonly resolve: (value: T) => void",
+              "doc": "<p>Fulfills the promise with a value (the first call wins). A function, so it can be\ndestructured: <code>const { promise, resolve } = Promise.withResolvers&lt;int, Error&gt;()</code> (#384).</p>\n",
+              "examples": [],
+              "source": "core/promise.pi:502",
+              "members": []
+            },
+            {
+              "name": "reject",
+              "kind": "field",
+              "signature": "public readonly reject: (error: Error) => void",
+              "doc": "<p>Rejects the promise with an error (the first call wins).</p>\n",
+              "examples": [],
+              "source": "core/promise.pi:504",
+              "members": []
+            },
+            {
               "name": "constructor",
               "kind": "constructor",
               "signature": "constructor(promise: Promise<T, E>)",
@@ -7230,35 +7412,7 @@
                   "code": "const r = new PromiseWithResolvers<int, Error>(new Promise<int, Error>())\nr.resolve(5)\nprintln(await r.promise)   // 5"
                 }
               ],
-              "source": "core/promise.pi:507",
-              "members": []
-            },
-            {
-              "name": "resolve",
-              "kind": "method",
-              "signature": "public resolve(value: T): void",
-              "doc": "<p>Fulfills the promise with <code>value</code>.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "const r = Promise.withResolvers<int, Error>()\nr.resolve(1)\nr.resolve(2)               // ignored: the first call wins\nprintln(await r.promise)   // 1"
-                }
-              ],
-              "source": "core/promise.pi:520",
-              "members": []
-            },
-            {
-              "name": "reject",
-              "kind": "method",
-              "signature": "public reject(error: Error): void",
-              "doc": "<p>Rejects the promise with <code>error</code>.</p>\n",
-              "examples": [
-                {
-                  "caption": "",
-                  "code": "const r = Promise.withResolvers<int, Error>()\nr.reject(new Error(\"cancelled\"))\ntry {\n  println(await r.promise)\n} catch (e: Error) {\n  println(e.message)   // cancelled\n}"
-                }
-              ],
-              "source": "core/promise.pi:536",
+              "source": "core/promise.pi:512",
               "members": []
             }
           ]
@@ -9084,7 +9238,7 @@
               "code": "const [a, b] = await Promise.allSettled([Promise.resolve(10), Promise.reject<int>(new Error(\"bad\"))])\nprintln(`${a.status} ${a.value}`)            // fulfilled 10\nprintln(`${b.status} ${b.reason!.message}`)  // rejected bad"
             }
           ],
-          "source": "core/promise.pi:550",
+          "source": "core/promise.pi:528",
           "members": [
             {
               "name": "status",
@@ -9092,7 +9246,7 @@
               "signature": "status: string",
               "doc": "<p><code>\"fulfilled\"</code> or <code>\"rejected\"</code>.</p>\n",
               "examples": [],
-              "source": "core/promise.pi:552",
+              "source": "core/promise.pi:530",
               "members": []
             },
             {
@@ -9101,7 +9255,7 @@
               "signature": "value: T?",
               "doc": "<p>The value, if it was fulfilled (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:554",
+              "source": "core/promise.pi:532",
               "members": []
             },
             {
@@ -9110,7 +9264,7 @@
               "signature": "reason: Error?",
               "doc": "<p>The error, if it was rejected (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:556",
+              "source": "core/promise.pi:534",
               "members": []
             }
           ]
@@ -10143,7 +10297,7 @@
               "code": "const url = new URL(\"https://example.com:8080/docs/index.html?v=2#intro\")\nprintln(url.hostname)   // example.com\nprintln(url.port)       // 8080\nprintln(url.pathname)   // /docs/index.html\nprintln(url.hash)       // #intro"
             }
           ],
-          "source": "core/url.pi:409",
+          "source": "core/url.pi:417",
           "members": [
             {
               "name": "username",
@@ -10151,7 +10305,7 @@
               "signature": "public username: string = \"\"",
               "doc": "<p>The user name (percent-encoded), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:412",
+              "source": "core/url.pi:420",
               "members": []
             },
             {
@@ -10160,7 +10314,7 @@
               "signature": "public password: string = \"\"",
               "doc": "<p>The password (percent-encoded), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:414",
+              "source": "core/url.pi:422",
               "members": []
             },
             {
@@ -10169,7 +10323,7 @@
               "signature": "public hostname: string = \"\"",
               "doc": "<p>The host, lowercased (an IPv6 address in brackets, <code>[::1]</code>), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:416",
+              "source": "core/url.pi:424",
               "members": []
             },
             {
@@ -10178,7 +10332,7 @@
               "signature": "public port: string = \"\"",
               "doc": "<p>The port as text, or \"\" when there's none or it's the scheme's default (<code>80</code> for <code>http:</code>).</p>\n",
               "examples": [],
-              "source": "core/url.pi:418",
+              "source": "core/url.pi:426",
               "members": []
             },
             {
@@ -10192,7 +10346,7 @@
                   "code": "const abs = new URL(\"https://example.com/a/b\")\nprintln(abs.href)   // https://example.com/a/b\nconst rel = new URL(\"../c?x=1\", \"https://example.com/a/b/\")\nprintln(rel.href)   // https://example.com/a/c?x=1\ntry {\n  const bad = new URL(\"not a url\")\n  println(bad.href)\n} catch (e: TypeError) {\n  println(e.message)   // Invalid URL: not a url\n}"
                 }
               ],
-              "source": "core/url.pi:443",
+              "source": "core/url.pi:451",
               "members": []
             },
             {
@@ -10206,7 +10360,7 @@
                   "code": "const good = URL.parse(\"http://localhost:3000/api\")\nprintln(good?.port)                  // 3000\nprintln(URL.parse(\"::nonsense::\"))   // null"
                 }
               ],
-              "source": "core/url.pi:461",
+              "source": "core/url.pi:469",
               "members": []
             },
             {
@@ -10220,7 +10374,7 @@
                   "code": "println(URL.canParse(\"https://example.com\"))      // true\nprintln(URL.canParse(\"/relative/path\"))           // false\nprintln(URL.canParse(\"/relative/path\", \"https://example.com\"))   // true"
                 }
               ],
-              "source": "core/url.pi:476",
+              "source": "core/url.pi:484",
               "members": []
             },
             {
@@ -10234,7 +10388,7 @@
                   "code": "const url = new URL(\"HTTPS://example.com\")\nprintln(url.protocol)   // https:"
                 }
               ],
-              "source": "core/url.pi:748",
+              "source": "core/url.pi:756",
               "members": []
             },
             {
@@ -10248,7 +10402,7 @@
                   "code": "println(new URL(\"http://example.com:8080/\").host)   // example.com:8080\nprintln(new URL(\"http://example.com:80/\").host)     // example.com"
                 }
               ],
-              "source": "core/url.pi:759",
+              "source": "core/url.pi:767",
               "members": []
             },
             {
@@ -10262,7 +10416,7 @@
                   "code": "const url = new URL(\"https://example.com/a/./b/../c\")\nprintln(url.pathname)   // /a/c"
                 }
               ],
-              "source": "core/url.pi:771",
+              "source": "core/url.pi:779",
               "members": []
             },
             {
@@ -10276,7 +10430,7 @@
                   "code": "println(new URL(\"https://example.com/find?q=pico\").search)   // ?q=pico\nprintln(new URL(\"https://example.com/find\").search.length)   // 0"
                 }
               ],
-              "source": "core/url.pi:782",
+              "source": "core/url.pi:790",
               "members": []
             },
             {
@@ -10290,7 +10444,7 @@
                   "code": "const url = new URL(\"https://example.com/guide#install\")\nprintln(url.hash)   // #install"
                 }
               ],
-              "source": "core/url.pi:794",
+              "source": "core/url.pi:802",
               "members": []
             },
             {
@@ -10304,7 +10458,7 @@
                   "code": "println(new URL(\"https://example.com:8443/x?y\").origin)   // https://example.com:8443\nprintln(new URL(\"mailto:ada@example.com\").origin)         // null"
                 }
               ],
-              "source": "core/url.pi:806",
+              "source": "core/url.pi:814",
               "members": []
             },
             {
@@ -10318,7 +10472,7 @@
                   "code": "const url = new URL(\"https://example.com/search?q=pico\")\nprintln(url.searchParams.get(\"q\"))   // pico\nurl.searchParams.append(\"page\", \"2\")\nprintln(url.href)   // https://example.com/search?q=pico&page=2"
                 }
               ],
-              "source": "core/url.pi:819",
+              "source": "core/url.pi:827",
               "members": []
             },
             {
@@ -10332,7 +10486,7 @@
                   "code": "const url = new URL(\"HTTP://User@Example.COM:80/a/../b?x#y\")\nprintln(url.href)   // http://User@example.com/b?x#y"
                 }
               ],
-              "source": "core/url.pi:838",
+              "source": "core/url.pi:846",
               "members": []
             },
             {
@@ -10346,7 +10500,7 @@
                   "code": "const url = new URL(\"https://example.com/a?x=1\")\nurl.pathname = \"/docs/read me\"\nprintln(url.href)   // https://example.com/docs/read%20me?x=1"
                 }
               ],
-              "source": "core/url.pi:872",
+              "source": "core/url.pi:880",
               "members": []
             },
             {
@@ -10360,7 +10514,7 @@
                   "code": "const url = new URL(\"https://example.com/find?q=old#top\")\nurl.search = \"q=new&page=2\"\nprintln(url.href)                    // https://example.com/find?q=new&page=2#top\nprintln(url.searchParams.get(\"page\"))   // 2"
                 }
               ],
-              "source": "core/url.pi:889",
+              "source": "core/url.pi:897",
               "members": []
             },
             {
@@ -10374,7 +10528,7 @@
                   "code": "const url = new URL(\"https://example.com/guide\")\nurl.hash = \"install\"\nprintln(url.href)   // https://example.com/guide#install"
                 }
               ],
-              "source": "core/url.pi:902",
+              "source": "core/url.pi:910",
               "members": []
             },
             {
@@ -10388,7 +10542,7 @@
                   "code": "const url = new URL(\"https://example.com/a\")\nurl.host = \"pico.dev:8443\"\nprintln(url.href)   // https://pico.dev:8443/a"
                 }
               ],
-              "source": "core/url.pi:916",
+              "source": "core/url.pi:924",
               "members": []
             },
             {
@@ -10402,7 +10556,7 @@
                   "code": "const url = new URL(\"http://example.com:443/\")\nurl.protocol = \"https\"\nprintln(url.href)   // https://example.com/"
                 }
               ],
-              "source": "core/url.pi:937",
+              "source": "core/url.pi:945",
               "members": []
             },
             {
@@ -10416,7 +10570,7 @@
                   "code": "const url = new URL(\"https://example.com/path\")\nprintln(url.toString())   // https://example.com/path\nprintln(`link: ${url}`)   // link: https://example.com/path"
                 }
               ],
-              "source": "core/url.pi:984",
+              "source": "core/url.pi:992",
               "members": []
             },
             {
@@ -10430,7 +10584,7 @@
                   "code": "const url = new URL(\"https://example.com/a\")\nprintln(url.toJSON())   // https://example.com/a"
                 }
               ],
-              "source": "core/url.pi:995",
+              "source": "core/url.pi:1003",
               "members": []
             }
           ]
@@ -10451,15 +10605,15 @@
             {
               "name": "constructor",
               "kind": "constructor",
-              "signature": "constructor(init: string | [string, string][] = \"\")",
-              "doc": "<p>From a query string (a leading <code>?</code> is skipped) or name/value pairs.</p>\n",
+              "signature": "constructor(init: string | [string, string][] | Map<string, string> = \"\")",
+              "doc": "<p>From a query string (a leading <code>?</code> is skipped), name/value pairs or a record.</p>\n",
               "examples": [
                 {
                   "caption": "",
-                  "code": "const fromQuery = new URLSearchParams(\"?a=1&b=two%20words\")\nprintln(fromQuery.get(\"b\"))     // two words\nconst fromPairs = new URLSearchParams([[\"x\", \"1\"], [\"y\", \"2\"]])\nprintln(fromPairs.toString())   // x=1&y=2"
+                  "code": "const fromRecord = new URLSearchParams({ q: \"pico lang\", page: \"2\" })\nprintln(fromRecord.toString())  // q=pico+lang&page=2\nconst fromQuery = new URLSearchParams(\"?a=1&b=two%20words\")\nprintln(fromQuery.get(\"b\"))     // two words\nconst fromPairs = new URLSearchParams([[\"x\", \"1\"], [\"y\", \"2\"]])\nprintln(fromPairs.toString())   // x=1&y=2"
                 }
               ],
-              "source": "core/url.pi:129",
+              "source": "core/url.pi:131",
               "members": []
             },
             {
@@ -10473,7 +10627,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&a=2&b=3\")\nprintln(params.size)   // 3"
                 }
               ],
-              "source": "core/url.pi:173",
+              "source": "core/url.pi:181",
               "members": []
             },
             {
@@ -10487,7 +10641,7 @@
                   "code": "const params = new URLSearchParams(\"tag=a\")\nparams.append(\"tag\", \"b\")\nprintln(params.toString())   // tag=a&tag=b"
                 }
               ],
-              "source": "core/url.pi:185",
+              "source": "core/url.pi:193",
               "members": []
             },
             {
@@ -10501,7 +10655,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nparams.delete(\"a\")\nprintln(params.toString())   // b=2"
                 }
               ],
-              "source": "core/url.pi:198",
+              "source": "core/url.pi:206",
               "members": []
             },
             {
@@ -10515,7 +10669,7 @@
                   "code": "const params = new URLSearchParams(\"name=Ada&lang=pico\")\nprintln(params.get(\"name\"))      // Ada\nprintln(params.get(\"missing\"))   // null"
                 }
               ],
-              "source": "core/url.pi:217",
+              "source": "core/url.pi:225",
               "members": []
             },
             {
@@ -10529,7 +10683,7 @@
                   "code": "const params = new URLSearchParams(\"tag=a&x=1&tag=b\")\nprintln(params.getAll(\"tag\").join(\", \"))   // a, b"
                 }
               ],
-              "source": "core/url.pi:233",
+              "source": "core/url.pi:241",
               "members": []
             },
             {
@@ -10543,7 +10697,7 @@
                   "code": "const params = new URLSearchParams(\"debug=&level=3\")\nprintln(params.has(\"debug\"))   // true\nprintln(params.has(\"trace\"))   // false"
                 }
               ],
-              "source": "core/url.pi:251",
+              "source": "core/url.pi:259",
               "members": []
             },
             {
@@ -10557,7 +10711,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nparams.set(\"a\", \"9\")\nprintln(params.toString())   // a=9&b=2"
                 }
               ],
-              "source": "core/url.pi:263",
+              "source": "core/url.pi:271",
               "members": []
             },
             {
@@ -10571,7 +10725,7 @@
                   "code": "const params = new URLSearchParams(\"c=3&a=1&b=2\")\nparams.sort()\nprintln(params.toString())   // a=1&b=2&c=3"
                 }
               ],
-              "source": "core/url.pi:291",
+              "source": "core/url.pi:299",
               "members": []
             },
             {
@@ -10585,7 +10739,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nprintln(params.keys().toArray().join(\" \"))   // a b a"
                 }
               ],
-              "source": "core/url.pi:312",
+              "source": "core/url.pi:320",
               "members": []
             },
             {
@@ -10599,7 +10753,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nprintln(params.values().toArray().join(\" \"))   // 1 2 3"
                 }
               ],
-              "source": "core/url.pi:323",
+              "source": "core/url.pi:331",
               "members": []
             },
             {
@@ -10613,7 +10767,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2\")\nfor (const [name, value] of params.entries()) {\n  println(`${name} -> ${value}`)\n}\n// a -> 1\n// b -> 2"
                 }
               ],
-              "source": "core/url.pi:350",
+              "source": "core/url.pi:358",
               "members": []
             },
             {
@@ -10627,7 +10781,7 @@
                   "code": "const params = new URLSearchParams(\"x=10&y=20\")\nfor (const [name, value] of params) {\n  println(`${name}=${value}`)\n}\n// x=10\n// y=20"
                 }
               ],
-              "source": "core/url.pi:373",
+              "source": "core/url.pi:381",
               "members": []
             },
             {
@@ -10641,7 +10795,7 @@
                   "code": "const params = new URLSearchParams()\nparams.append(\"q\", \"hello world\")\nparams.append(\"lang\", \"en&de\")\nprintln(params.toString())   // q=hello+world&lang=en%26de"
                 }
               ],
-              "source": "core/url.pi:386",
+              "source": "core/url.pi:394",
               "members": []
             }
           ]
@@ -11700,7 +11854,7 @@
               "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nprintln(ws.readyState == WebSocket.CONNECTING)   // true\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => ws.send(\"hello\")\n  ws.onmessage = (e) => {\n    println(e.data)   // hello\n    ws.close()\n  }\n  ws.onclose = (e) => {\n    println(e.code)   // 1000\n    resolve()\n  }\n})\nawait server.shutdown()"
             }
           ],
-          "source": "core/websocket.pi:589",
+          "source": "core/websocket.pi:719",
           "members": [
             {
               "name": "CONNECTING",
@@ -11713,7 +11867,7 @@
                   "code": "const ws = new WebSocket(\"ws://127.0.0.1:9/\")\nprintln(ws.readyState == WebSocket.CONNECTING)   // true (just created)\nprintln(WebSocket.CONNECTING)                    // 0\nws.close()"
                 }
               ],
-              "source": "core/websocket.pi:600",
+              "source": "core/websocket.pi:730",
               "members": []
             },
             {
@@ -11727,7 +11881,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    println(ws.readyState == WebSocket.OPEN)   // true\n    ws.close()\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:625",
+              "source": "core/websocket.pi:755",
               "members": []
             },
             {
@@ -11741,7 +11895,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    ws.close()\n    println(ws.readyState == WebSocket.CLOSING)   // true\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:650",
+              "source": "core/websocket.pi:780",
               "members": []
             },
             {
@@ -11755,7 +11909,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => ws.close()\n  ws.onclose = (e) => resolve()\n})\nprintln(ws.readyState == WebSocket.CLOSED)   // true\nprintln(WebSocket.CLOSED)                    // 3\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:674",
+              "source": "core/websocket.pi:804",
               "members": []
             },
             {
@@ -11764,7 +11918,7 @@
               "signature": "public readonly url: string",
               "doc": "<p>The URL connected to, normalized (as <code>URL.href</code>); \"\" for a server-side socket.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:677",
+              "source": "core/websocket.pi:807",
               "members": []
             },
             {
@@ -11773,7 +11927,7 @@
               "signature": "public readyState: int = 0",
               "doc": "<p>The connection's state: <code>CONNECTING</code>, <code>OPEN</code>, <code>CLOSING</code> or <code>CLOSED</code> (0–3).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:679",
+              "source": "core/websocket.pi:809",
               "members": []
             },
             {
@@ -11782,7 +11936,7 @@
               "signature": "public protocol: string = \"\"",
               "doc": "<p>The subprotocol the server chose (\"\" for none).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:683",
+              "source": "core/websocket.pi:813",
               "members": []
             },
             {
@@ -11791,7 +11945,7 @@
               "signature": "public extensions: string = \"\"",
               "doc": "<p>The extensions in use, as the handshake agreed them (#67): <code>\"permessage-deflate\"</code> and\nits parameters when messages are compressed, else \"\".</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:686",
+              "source": "core/websocket.pi:816",
               "members": []
             },
             {
@@ -11800,7 +11954,7 @@
               "signature": "public onopen: ((e: Event) => void throws Error)? = null",
               "doc": "<p>Called once the connection is open (an <code>\"open\"</code> event).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:688",
+              "source": "core/websocket.pi:818",
               "members": []
             },
             {
@@ -11809,7 +11963,7 @@
               "signature": "public onmessage: ((e: MessageEvent) => void throws Error)? = null",
               "doc": "<p>Called for each message received while the socket is open (fragmented ones arrive whole).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:690",
+              "source": "core/websocket.pi:820",
               "members": []
             },
             {
@@ -11818,7 +11972,7 @@
               "signature": "public onclose: ((e: CloseEvent) => void throws Error)? = null",
               "doc": "<p>Called once when the connection ends, cleanly or not.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:692",
+              "source": "core/websocket.pi:822",
               "members": []
             },
             {
@@ -11827,7 +11981,7 @@
               "signature": "public onerror: ((e: Event) => void throws Error)? = null",
               "doc": "<p>Called when connecting fails (an <code>\"error\"</code> event), just before <code>onclose</code> with code 1006.</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:694",
+              "source": "core/websocket.pi:824",
               "members": []
             },
             {
@@ -11836,7 +11990,7 @@
               "signature": "public binaryType: \"blob\" | \"arraybuffer\" = \"blob\"",
               "doc": "<p>How binary messages arrive in <code>data</code> (#67), as in browsers: <code>\"blob\"</code> (the default) as a\n<code>Blob</code>, <code>\"arraybuffer\"</code> as an <code>ArrayBuffer</code> (<code>new Uint8Array(buf, 0)</code> reads it).</p>\n",
               "examples": [],
-              "source": "core/websocket.pi:697",
+              "source": "core/websocket.pi:827",
               "members": []
             },
             {
@@ -11850,7 +12004,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/chat`)\nprintln(ws.url)   // e.g. ws://127.0.0.1:41234/chat\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    println(e.type)   // open\n    ws.close()\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()\ntry {\n  const bad = new WebSocket(\"ftp://example.com/\")\n  bad.close()\n} catch (e: TypeError) {\n  println(\"not a ws: URL\")   // not a ws: URL\n}"
                 }
               ],
-              "source": "core/websocket.pi:781",
+              "source": "core/websocket.pi:911",
               "members": []
             },
             {
@@ -11864,7 +12018,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    ws.send(\"hello\")\n    println(ws.bufferedAmount)   // 5 (until it's written)\n    ws.close()\n  }\n  ws.onclose = (e) => resolve(__void())\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:1108",
+              "source": "core/websocket.pi:1238",
               "members": []
             },
             {
@@ -11878,7 +12032,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => {\n    ws.send(\"text\")\n    ws.send(Uint8Array.from([1, 2, 3]))\n  }\n  let got = 0\n  ws.onmessage = (e) => {\n    match (e.data) {\n      s: string => println(`text: ${s}`),             // text: text\n      blob: Blob => println(`${blob.size} bytes`),    // 3 bytes\n      a: ArrayBuffer => {},\n    }\n    got += 1\n    if (got == 2) ws.close()\n  }\n  ws.onclose = (e) => resolve()\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:1167",
+              "source": "core/websocket.pi:1297",
               "members": []
             },
             {
@@ -11892,7 +12046,7 @@
                   "code": "import { serve, upgradeWebSocket } from \"std/http\"\n\n// An echo server on 127.0.0.1.\nasync function handle(req: Request): Promise<Response> throws Error {\n  const up = upgradeWebSocket(req)\n  up.socket.onmessage = (e) => up.socket.send(e.data)\n  up.response\n}\nconst server = await serve({ port: 0 }, handle)\n\nconst ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)\nawait new Promise<void>((resolve, reject) => {\n  ws.onopen = (e) => ws.close(4000, \"bye\")\n  ws.onclose = (e) => {\n    println(`${e.code} ${e.reason} ${e.wasClean}`)   // 4000 bye true\n    resolve()\n  }\n})\nawait server.shutdown()"
                 }
               ],
-              "source": "core/websocket.pi:1205",
+              "source": "core/websocket.pi:1335",
               "members": []
             }
           ]

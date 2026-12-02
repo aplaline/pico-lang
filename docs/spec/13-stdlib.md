@@ -56,7 +56,7 @@ iterator protocol's `null` for "done" (§5.7) stops `values()` at a `null` value
 value type: use `entries()` or `forEach` then. `Headers`, `URLSearchParams` and `FormData` return
 iterators from `keys()`, `values()` and `entries()` too (snapshots, taken when called).
 `DataView` (§13.5) and `Promise.withResolvers<T, E>()` (ES2024: a pending `promise` with `resolve(value)`
-and `reject(error)` methods) are globals too, and `string.fromUtf8(bytes)` and `string.fromCBytes(bytes)`
+and `reject(error)` functions, so `const { promise, resolve } = Promise.withResolvers<…>()` works; #384) are globals too, and `string.fromUtf8(bytes)` and `string.fromCBytes(bytes)`
 make text of bytes without throwing (decision 345).
 
 Text that may not be a number is parsed with the number types' `parse` (decision 340), which give
@@ -510,7 +510,7 @@ own URL parser is laxer on some: `xn--a.com`, bidi rules for leading hyphens). I
 bidi classes and joining types) are only in programs that parse a non-ASCII host or an
 `xn--` label (Unicode License v3, in the notices file). Other schemes' hosts stay opaque,
 percent-encoded. Not covered yet: IPv4 number forms.
-`URLSearchParams(init: string | [string, string][])` has `append`, `delete`, `get`,
+`URLSearchParams(init: string | [string, string][] | Map<string, string>)` (a record, `{ a: "1" }`, too: #384) has `append`, `delete`, `get`,
 `getAll`, `has`, `set`, `sort`, `size`, `keys`, `entries`, `for…of` and `toString()`
 (`application/x-www-form-urlencoded`).
 
@@ -594,7 +594,7 @@ finished it within `handshakeTimeout` (milliseconds, 10 000 by default; #68). Wi
 
 ### `Event`, `EventTarget`, `Blob`
 Core globals, as on the Web (#67). An `Event` has a `type` and, once dispatched, a `target`.
-An `EventTarget` keeps listeners per type: `addEventListener(type, listener, once = false)`
+An `EventTarget` keeps listeners per type: `addEventListener(type, listener, once = false)` or with JavaScript's options object `{ once, signal, capture, passive }` (#384: an abort of `signal` removes the listener, an already aborted one adds nothing; `capture` and `passive` are accepted)
 (the same function added twice runs once), `removeEventListener(type, listener)` (the same
 function), `dispatchEvent(e)` (in the order added). `WebSocket` and `AbortSignal` are
 `EventTarget`s; as in browsers, an `"abort"` listener added after the signal aborted never runs
