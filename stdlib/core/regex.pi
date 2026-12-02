@@ -1976,12 +1976,32 @@ function __rExpand(replacement: string, m: RegExpMatch, s: string): string {
 type __ReplaceFn = (m: RegExpMatch) => string
 
 /// What replaces a match: a pattern string (`$1`, …) or a function of the match.
-type __Replacement = string | __ReplaceFn
+/// JavaScript's replacement function: the match, then its groups (`""` for one that didn't take
+/// part), as `(match, p1, p2) => …` (#383; up to 8 groups; fewer parameters are fine).
+type __ReplaceFnJs = (
+  whole: string,
+  p1: string,
+  p2: string,
+  p3: string,
+  p4: string,
+  p5: string,
+  p6: string,
+  p7: string,
+  p8: string
+) => string
+type __Replacement = string | __ReplaceFn | __ReplaceFnJs
 
 function __rReplaceWith(rep: __Replacement, m: RegExpMatch, s: string): string {
   match (rep) {
     t: string => __rExpand(t, m, s),
     f: __ReplaceFn => f(m),
+    g: __ReplaceFnJs => g(
+      m[0] ?? "", m[1] ?? "", m[2] ?? "", m[3] ?? "", m[4] ?? "", m[5] ?? "", m[6] ?? "", m[
+        7
+      ] ?? "", m[
+        8
+      ] ?? ""
+    ),
   }
 }
 

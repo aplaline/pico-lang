@@ -684,8 +684,11 @@ String methods take a `string` or a `RegExp`: `replace(search, replacement)` (th
 occurrence; every match with `g`), `replaceAll(search, replacement)` (a `RegExp` must have `g`,
 or it throws a `TypeError`, which the `RegExp` overload declares), `split(separator, limit = -1)` (a regex's groups are spliced in), and only a
 `RegExp`: `match(re)` (`exec`'s match without `g`; with `g`, every match's text as the elements
-and `index` -1), `matchAll(re): RegExpMatch[]`, `search(re): int`. A replacement is a string with
-`$&`, `$1`…`$99`, `$<name>`, `` $` ``, `$'` and `$$`, or a function `(m: RegExpMatch) => string`.
+and `index` -1), `matchAll(re): Iterator<RegExpMatch>` (#383: `re` must have `g`, or it throws a
+`TypeError`, as in JavaScript), `search(re): int`. A replacement is a string with
+`$&`, `$1`…`$99`, `$<name>`, `` $` ``, `$'` and `$$`, a function `(m: RegExpMatch) => string`, or
+JavaScript's `(match: string, p1: string, …) => string` (up to 8 groups, `""` for one that didn't
+take part; #383). `groups` is a record, so `m.groups?.year` reads a named group (§2.3).
 
 ## 13.8 Time
 `std/time` follows Temporal. Instants are whole seconds and nanoseconds, so they span Temporal's
