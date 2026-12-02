@@ -1,0 +1,34 @@
+// Web API option objects (#384): addEventListener's { once, signal }, a destructurable
+// Promise.withResolvers(), URLSearchParams from a record.
+// expect: 3
+// expect: ready
+// expect: tick tick
+// expect: once
+// expect: msg
+// expect: q=pico+lang&page=2
+// expect: x=1
+// expect: end
+const { promise, resolve, reject } = Promise.withResolvers<int, Error>()
+resolve(3)
+println(await promise)
+const r = Promise.withResolvers<string, Error>()
+r.resolve("ready")
+println(await r.promise)
+const t = new EventTarget()
+const c = new AbortController()
+t.addEventListener("tick", (e) => println(`tick ${e.type}`), { signal: c.signal })
+t.addEventListener("tick", () => println("once"), { once: true })
+t.dispatchEvent(new Event("tick"))
+c.abort()
+t.dispatchEvent(new Event("tick"))
+const late = new AbortController()
+late.abort()
+t.addEventListener("tick", () => println("never"), { signal: late.signal })
+t.dispatchEvent(new Event("tick"))
+t.addEventListener("message", (e: MessageEvent) => println("msg"), { once: true })
+t.dispatchEvent(new MessageEvent("hi"))
+t.dispatchEvent(new MessageEvent("hi"))
+const p = new URLSearchParams({ q: "pico lang", page: "2" })
+println(p.toString())
+println(new URLSearchParams([["x", "1"]]).toString())
+println("end")
