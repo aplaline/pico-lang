@@ -4666,6 +4666,21 @@ impl FnBuilder<'_, '_> {
                         _ => false,
                     })
                 })
+                // A function taking fewer parameters (#361): the member whose leading
+                // parameters and result are its own (#383).
+                .or_else(|| {
+                    ms.iter().position(|m| match (from.erase(), m.erase()) {
+                        (Ty::Fn(ps, r, _), Ty::Fn(mps, mr, _)) => {
+                            ps.len() <= mps.len()
+                                && ps
+                                    .iter()
+                                    .zip(mps.iter())
+                                    .all(|(a, b)| a.erase() == b.erase())
+                                && r.erase() == mr.erase()
+                        }
+                        _ => false,
+                    })
+                })
                 .unwrap_or(0);
             let member = ms[i].clone();
             let inner = self.convert(v, from, &member, span);
@@ -5001,6 +5016,43 @@ impl FnBuilder<'_, '_> {
                 self.assign(place, Rvalue::Use(v), e.span);
                 Operand::Const(Const::Void)
             }
+            // `rec.name = v` / `rec.name += v`: `rec.set("name", …)` (#383).
+            ExprKind::Assign {
+                op,
+                target:
+                    hir::Target::Field {
+                        id, object, name, ..
+                    },
+                value,
+            } if self.cx.types.records.contains(id) => {
+                let rt = self.ty_of(object);
+                let sid = self.cx.core_struct("Map");
+                let def = self.cx.program.struct_def(sid);
+                let (get, set) = (
+                    def.method("get").expect("Map.get"),
+                    def.method("set").expect("Map.set"),
+                );
+                let (get, set) = (self.method_of(get, &rt), self.method_of(set, &rt));
+                let recv = self.expr(object);
+                let key = Operand::Const(Const::Str(name.clone()));
+                let vt = self.ty(value);
+                let v = match op {
+                    None => self.expr(value),
+                    Some(op) => {
+                        let cur = self.call_fn_value(
+                            get,
+                            vec![recv.clone(), key.clone()],
+                            vt.clone().nullable(),
+                            e.span,
+                        );
+                        let cur = self.rvalue_to_temp(Rvalue::Unwrap(cur), vt.clone(), e.span);
+                        let rhs = self.expr(value);
+                        self.rvalue_to_temp(Rvalue::Binary(bin_op(*op), cur, rhs), vt, e.span)
+                    }
+                };
+                self.call_fn_value(set, vec![recv, key, v], rt, e.span);
+                Operand::Const(Const::Void)
+            }
             ExprKind::Assign {
                 op,
                 target: target @ hir::Target::Field { id, object, .. },
@@ -5183,6 +5235,21 @@ impl FnBuilder<'_, '_> {
                 let recv = self.expr(object);
                 let a = self.cx.bound_value(m, slot, rt);
                 self.rvalue_to_temp(Rvalue::Closure(a, vec![recv]), ty, e.span)
+            }
+            // `rec.name`: `rec.get("name")` (#383).
+            ExprKind::Member { object, name, .. } if self.cx.types.records.contains(&e.id) => {
+                let rt = self.ty_of(object);
+                let sid = self.cx.core_struct("Map");
+                let get = self
+                    .cx
+                    .program
+                    .struct_def(sid)
+                    .method("get")
+                    .expect("Map.get");
+                let get = self.method_of(get, &rt);
+                let recv = self.expr(object);
+                let key = Operand::Const(Const::Str(name.clone()));
+                self.call_fn_value(get, vec![recv, key], ty, e.span)
             }
             ExprKind::Member { object, .. } if self.cx.types.getters.contains_key(&e.id) => {
                 let g = self.cx.types.getters[&e.id];
@@ -7522,6 +7589,11 @@ impl FnBuilder<'_, '_> {
         let tn = s(t.to_string());
         const R: &str = "__JsonReader";
         match t {
+            // Any JSON value as a tree of `unknown`s (#382).
+            Ty::Unknown => {
+                let f = self.cx.core_fn("__jsonReadAny");
+                self.call_fn_value(f, vec![rd()], Ty::Unknown, span)
+            }
             Ty::Int(it @ (IntTy::U64 | IntTy::Usize)) => {
                 let v = self.core_call(R, "readU64", vec![rd(), tn], Ty::Int(IntTy::U64), span);
                 if *it == IntTy::U64 {
@@ -7965,6 +8037,11 @@ impl FnBuilder<'_, '_> {
         };
         let lit = |text: &str| Operand::Const(Const::Str(text.to_string()));
         match t {
+            // A tree of `unknown`s (#382).
+            Ty::Unknown => {
+                let f = self.cx.core_fn("__jsonWriteAny");
+                self.call_fn_value(f, vec![wr(), val()], Ty::Void, span);
+            }
             Ty::Int(_) | Ty::Bool => {
                 let text = self.rvalue_to_temp(Rvalue::ToStr(val()), Ty::Str, span);
                 raw(self, text);
