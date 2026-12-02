@@ -184,18 +184,20 @@ function __splitStr(s: string, separator: string): string[] {
 
 /// Replaces the first occurrence of `search` (every match for a `RegExp` with the `g` flag).
 /// `replacement` may use `$&`, `$1`, `$<name>`, `` $` ``, `$'` and `$$`, or be a function of the
-/// match.
+/// match (a `RegExpMatch`), or JavaScript's `(match, p1, p2, …) => …` with the groups as strings
+/// (#383).
 ///
 /// @example
 /// ```ts
 /// println("one two two".replace("two", "2"))         // one 2 two
 /// println("a1b22".replace(/\d+/g, "#"))              // a#b#
 /// println("john smith".replace(/(\w+) (\w+)/, "$2, $1"))   // smith, john
+/// println("x-y".replace(/(\w)-(\w)/, (m: string, a: string, b: string) => `${b}-${a}`))   // y-x
 /// ```
 function __String_replace(
   s: string,
   search: string | RegExp,
-  replacement: string | ((m: RegExpMatch) => string)
+  replacement: __Replacement
 ): string {
   match (search) {
     t: string => {
@@ -219,7 +221,7 @@ function __String_replace(
 function __String_replaceAll(
   s: string,
   search: string,
-  replacement: string | ((m: RegExpMatch) => string),
+  replacement: __Replacement,
 ): string {
   match (replacement) {
     r: string => if (r.includes("$")) __rReplace(
@@ -229,6 +231,7 @@ function __String_replaceAll(
       true
     ) else __replaceAllStr(s, search, r),
     f: __ReplaceFn => __rReplace(s, RegExp.__literal(__rQuote(search), "g"), f, true),
+    g: __ReplaceFnJs => __rReplace(s, RegExp.__literal(__rQuote(search), "g"), g, true),
   }
 }
 
@@ -247,7 +250,7 @@ function __String_replaceAll(
 function __String_replaceAll(
   s: string,
   re: RegExp,
-  replacement: string | ((m: RegExpMatch) => string),
+  replacement: __Replacement,
 ): string throws TypeError {
   if (!re.global) {
     throw new TypeError("replaceAll must be called with a global RegExp")
@@ -285,7 +288,8 @@ function __String_match(s: string, re: RegExp): RegExpMatch? {
   new RegExpMatch(items, -1, s, null)
 }
 
-/// Every match of `re`, with its groups and index.
+/// The matches of `re` (which must have the `g` flag: else a `TypeError`, as in JavaScript), with
+/// their groups and indices, as an iterator (#383).
 ///
 /// @example
 /// ```ts
@@ -295,8 +299,11 @@ function __String_match(s: string, re: RegExp): RegExpMatch? {
 /// // x is 1 at 0
 /// // y is 2 at 5
 /// ```
-function __String_matchAll(s: string, re: RegExp): RegExpMatch[] {
-  __rMatchAll(s, re)
+function __String_matchAll(s: string, re: RegExp): Iterator<RegExpMatch> throws TypeError {
+  if (!re.global) {
+    throw new TypeError("matchAll must be called with a global RegExp")
+  }
+  return __rMatchAll(s, re).values()
 }
 
 /// Where the first match of `re` starts, or -1.

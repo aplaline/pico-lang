@@ -568,6 +568,11 @@ class Promise<T, E extends Throwable = never> {
 class PromiseWithResolvers<T, E extends Throwable> {
   /// The pending promise.
   public readonly promise: Promise<T, E>
+  /// Fulfills the promise with a value (the first call wins). A function, so it can be
+  /// destructured: `const { promise, resolve } = Promise.withResolvers<int, Error>()` (#384).
+  public readonly resolve: (value: T) => void
+  /// Rejects the promise with an error (the first call wins).
+  public readonly reject: (error: Error) => void
 
   /// @example
   /// ```ts
@@ -577,35 +582,8 @@ class PromiseWithResolvers<T, E extends Throwable> {
   /// ```
   constructor(promise: Promise<T, E>) {
     this.promise = promise
-  }
-
-  /// Fulfills the promise with `value`.
-  ///
-  /// @example
-  /// ```ts
-  /// const r = Promise.withResolvers<int, Error>()
-  /// r.resolve(1)
-  /// r.resolve(2)               // ignored: the first call wins
-  /// println(await r.promise)   // 1
-  /// ```
-  public resolve(value: T): void {
-    this.promise.__resolve(value)
-  }
-
-  /// Rejects the promise with `error`.
-  ///
-  /// @example
-  /// ```ts
-  /// const r = Promise.withResolvers<int, Error>()
-  /// r.reject(new Error("cancelled"))
-  /// try {
-  ///   println(await r.promise)
-  /// } catch (e: Error) {
-  ///   println(e.message)   // cancelled
-  /// }
-  /// ```
-  public reject(error: Error): void {
-    this.promise.__reject(error)
+    this.resolve = (value: T) => promise.__resolve(value)
+    this.reject = (error: Error) => promise.__reject(error)
   }
 }
 

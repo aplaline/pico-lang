@@ -205,6 +205,17 @@ Field renaming and other options are set with decorators (`@json.name("user_id")
   JavaScript's `JSON.stringify(v, null, indent)`): keys in field order, `null` for null values (and for
   `NaN`/infinities), numbers as `println` shows them. An object graph with a cycle throws a
   `TypeError` (unchecked; objects of classes nested over 1024 deep, #58), as JavaScript does.
+  The indent may also be a string (`"\t"`), and at most 10 characters or spaces a level count.
+- **Untyped JSON, replacers and revivers** (#382): `unknown` has a JSON form, a tree of
+  `unknown`s (objects `Map<string, unknown>` with their members in order, arrays `unknown[]`,
+  numbers `number`, strings, `bool`s, `null`), so `JSON.parse<unknown>(text)` is JavaScript's
+  untyped `JSON.parse`. `stringify(value, replacer, space?)` calls `replacer(key, value)` on the
+  whole value (key `""`) and on every member and element of its tree, innermost last, and
+  `stringify(value, keys, space?)` keeps only the members named in `keys`;
+  `parse<T>(text, reviver)` calls `reviver(key, value)` innermost first and converts the result
+  to `T`. As `undefined` is `null` (#390), a replacer or reviver returning `null` leaves the
+  member out (an element becomes `null`). Typed values go through their JSON text, so the tree
+  holds what JSON holds (numbers as `number`).
 
 ## 11.5 Deterministic cleanup: `using`
 ```ts
