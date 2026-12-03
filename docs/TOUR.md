@@ -172,7 +172,7 @@ const h: char = '🙂'
 const s: string = "zażółć gęślą jaźń"
 
 println(s.length)                 // 17: code points, not bytes
-println(s.bytes().length)         // 26: UTF-8 bytes
+println(new TextEncoder().encode(s).length) // 26: UTF-8 bytes
 println(s[2])                     // ż
 
 const u: unknown = 42             // top type: must be narrowed before use

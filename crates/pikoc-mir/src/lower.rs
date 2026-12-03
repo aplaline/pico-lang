@@ -8812,6 +8812,19 @@ impl FnBuilder<'_, '_> {
     fn narrowed_place(&mut self, v: Var, narrowed: &Ty, span: Span) -> Place {
         let mut p = self.place(v);
         let mut declared = self.var_ty(v);
+        // An `unknown` narrowed by `is` holds a value of the type: unboxed (#53's `match` way).
+        if declared == Ty::Unknown && *narrowed != Ty::Unknown {
+            let u = Operand::Copy(p);
+            if matches!(narrowed.erase(), Ty::Class(..) | Ty::Iface(..)) {
+                let r = self.unknown_test(u, narrowed, span);
+                let o = self.rvalue_to_temp(Rvalue::Unwrap(r), narrowed.clone(), span);
+                let Operand::Copy(place) = o else {
+                    unreachable!("rvalue_to_temp gives a place")
+                };
+                return place;
+            }
+            return self.unknown_value(u, narrowed, span);
+        }
         if let Ty::Nullable(inner) = declared {
             p = p.payload();
             declared = *inner;
