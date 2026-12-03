@@ -33,7 +33,7 @@ export struct ResolvedDateTimeFormatOptions {
   numberingSystem: string
   /// The zone instants are shown in (the local zone's id unless one was given).
   timeZone: string
-  /// The CLDR pattern the options picked (`"MMM d, y"`), a pico extension.
+  /// The CLDR pattern the options picked (`"MMM d, y"`), a pikoc extension.
   pattern: string
 }
 

@@ -294,7 +294,7 @@ class __Body {
         },
         f: FormData => {
           // `multipart/form-data` with a boundary of its own (#66).
-          const boundary = `----picoFormBoundary${new Hex().encode(crypto.getRandomValues(new Uint8Array(12)))}`
+          const boundary = `----pikocFormBoundary${new Hex().encode(crypto.getRandomValues(new Uint8Array(12)))}`
           this.__bytes = __multipart(f, boundary)
           if (!headers.has("content-type")) {
             headers.set("content-type", `multipart/form-data; boundary=${boundary}`)
@@ -444,23 +444,23 @@ struct RequestInit {
   body?: BodyInit
   /// `"follow"` (the default: up to 20 redirects), `"manual"` (the 3xx response) or `"error"`.
   redirect?: string
-  /// (pico) Extra certificates (PEM) to trust for https:, besides the system's roots.
+  /// (pikoc) Extra certificates (PEM) to trust for https:, besides the system's roots.
   caCerts?: string[]
-  /// (pico) A client certificate chain (PEM) for servers that ask for one (#68: mutual TLS);
+  /// (pikoc) A client certificate chain (PEM) for servers that ask for one (#68: mutual TLS);
   /// needs `clientKey`.
   clientCert?: string
-  /// (pico) The private key (PEM) of `clientCert`.
+  /// (pikoc) The private key (PEM) of `clientCert`.
   clientKey?: string
   /// Cancels the request: once it's aborted, `fetch` rejects with the signal's `AbortError`
   /// and closes the connection (`AbortSignal.timeout(ms)` gives a deadline).
   signal?: AbortSignal
-  /// (pico) Milliseconds for the whole fetch, redirects and body included; past it, `fetch`
+  /// (pikoc) Milliseconds for the whole fetch, redirects and body included; past it, `fetch`
   /// rejects with an `AbortError` whose `cause` says it timed out (#136).
   timeout?: int
-  /// (pico) Milliseconds for each connection to be made, TLS handshake included; past it,
+  /// (pikoc) Milliseconds for each connection to be made, TLS handshake included; past it,
   /// `fetch` rejects with an `AbortError` (#136).
   connectTimeout?: int
-  /// (pico) The most bytes a response body may have: `fetch` rejects with a `TypeError` as
+  /// (pikoc) The most bytes a response body may have: `fetch` rejects with a `TypeError` as
   /// soon as the body passes it, or before reading it when its `content-length` does (#136).
   maxBodyBytes?: int
 }
@@ -1261,7 +1261,7 @@ async function __exchange(
   try {
     const extra: [string, string][] = [["host", u.host]]
     if (!req.headers.has("user-agent")) {
-      extra.push(["user-agent", "pico"])
+      extra.push(["user-agent", "pikoc"])
     }
     if (!req.headers.has("accept")) {
       extra.push(["accept", "*/*"])
@@ -1875,9 +1875,9 @@ class FormData implements Iterable<[string, FormDataEntryValue]> {
   /// @example
   /// ```ts
   /// const form = new FormData()
-  /// form.append("q", "pico")
+  /// form.append("q", "pikoc")
   /// match (form.get("q")) {
-  ///   s: string => println(s)   // pico
+  ///   s: string => println(s)   // pikoc
   ///   _ => println("no q")
   /// }
   /// ```

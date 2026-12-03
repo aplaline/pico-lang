@@ -39,7 +39,7 @@ fi
 "$mm" create --yes --quiet --prefix "$prefix" --file "$conda/llvm-osx-64.lock"
 
 # What the build takes from it: llvm-config, LLVM's, clang's and lld's static libraries, zstd's, and
-# clang's resource headers (embedded in pico).
+# clang's resource headers (embedded in pikoc).
 v=$("$prefix/bin/llvm-config" --version)
 for f in lib/libLLVMCore.a lib/libclangDriver.a lib/liblldELF.a include/lld/Common/Driver.h lib/libzstd.a "lib/clang/${v%%.*}/include/stddef.h"; do
   [ -e "$prefix/$f" ] || { echo "$prefix/$f is missing" >&2; exit 1; }

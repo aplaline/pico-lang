@@ -15,7 +15,7 @@
 // expect: 0506 07 true
 // expect: 7
 // expect: timed out after 5 ms 5
-// Helpers pico-desktop, pico-mavlink and pico-serialport had of their own (#181, decision 345):
+// Helpers pikoc-desktop, pikoc-mavlink and pikoc-serialport had of their own (#181, decision 345):
 // std/checksum (catalogue check values), std/bytes' ByteBuffer, std/streams' framing, Channel and
 // bytePipe, std/timers' withTimeout.
 import { ByteBuffer } from "std/bytes"

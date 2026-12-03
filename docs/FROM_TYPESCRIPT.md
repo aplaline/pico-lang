@@ -1,8 +1,8 @@
 # Coming from TypeScript
 
-pico reads like TypeScript and runs JavaScript's library: arrays, `Map`/`Set`, strings, `JSON`,
+pikoc reads like TypeScript and runs JavaScript's library: arrays, `Map`/`Set`, strings, `JSON`,
 `RegExp`, promises, `fetch`, streams, `console`. Most TypeScript code ports by adding types where
-pico can't infer them. This page lists what's **deliberately different**, and the pico way to
+pikoc can't infer them. This page lists what's **deliberately different**, and the pikoc way to
 write each thing. The [tour](TOUR.md) covers the language, and the [spec](spec/) has the details.
 
 ## What works as in TypeScript
@@ -31,7 +31,7 @@ These have JavaScript's semantics, so ported code keeps its meaning:
 
 ## Numbers
 
-| TypeScript | pico | Why |
+| TypeScript | pikoc | Why |
 |---|---|---|
 | every number is a double | `int` (64-bit integer) and `number` (`f64`) are separate; an integer literal is an `int` | exact integers past 2^53, fast integer code |
 | `7 / 2` is `3.5` | `7 / 2` is `3`; write `7.0 / 2.0` or `7 / 2.0` | integer division for integers |
@@ -40,7 +40,7 @@ These have JavaScript's semantics, so ported code keeps its meaning:
 | `x << 40` wraps at 32 bits | shifts work on 64 bits | `int` is 64-bit |
 | `-2 ** 2` is a syntax error | the same (E0107) | |
 | `parseInt("x")` is `NaN` | `parseInt` returns `int` and panics without digits | an `int` has no `NaN`; use `parseFloat` for `NaN`, or `int.parse(s)` for `int?` |
-| `typeof 1` is `"number"` | `typeof 1` is `"i64"`; `typeof x == "number"` doesn't match an `int` | pico's types are more precise; narrow with `is int` or `is number` |
+| `typeof 1` is `"number"` | `typeof 1` is `"i64"`; `typeof x == "number"` doesn't match an `int` | pikoc's types are more precise; narrow with `is int` or `is number` |
 
 Mixing `int` and `number` needs an explicit `as`: `n as number`, or `x as int`, which truncates.
 
@@ -114,5 +114,5 @@ member, as one returning `undefined` does in JavaScript.
 ## The JavaScript boundary (browser builds)
 
 64-bit integers cross as JavaScript numbers. Structs and enums cross as copies, while classes
-cross as handles that keep their object alive until `free()`. A pico array reaches JavaScript as a
+cross as handles that keep their object alive until `free()`. A pikoc array reaches JavaScript as a
 live `Proxy`, and a JavaScript array passed in is copied, then written back when the call returns.

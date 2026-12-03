@@ -1,11 +1,11 @@
-# Golden fixtures (name prefixes) the WasmGC backend (`PICO_BACKEND=wasmgc`, P8.7) can't run, with
-# why: by design (#78), they need linear memory or observe the pico collector. Read on top of
+# Golden fixtures (name prefixes) the WasmGC backend (`PIKOC_BACKEND=wasmgc`, P8.7) can't run, with
+# why: by design (#78), they need linear memory or observe the pikoc collector. Read on top of
 # browser-skip.txt.
 run/arena/raw        raw arena allocation hands out pointers into linear memory
 run/arena/escape_    arenas are plain allocation here (no arena memory, so no escape check)
 run/unsafe/          raw pointers into linear memory
 run/ffi/             extern "C" needs linear memory and a C library
-run/gc/roots         dumps the pico collector's roots (the host collects WasmGC objects)
+run/gc/roots         dumps the pikoc collector's roots (the host collects WasmGC objects)
 run/gc/weak          JavaScript's weak references clear only after the job that made them (tests/browser/weak.pi covers it)
 run/gc/ephemerons    as run/gc/weak: WeakMap entries go between jobs (tests/browser/weak.pi)
 run/gc/finalization  as run/gc/weak: callbacks run after a later job's collection (tests/browser/weak.pi)

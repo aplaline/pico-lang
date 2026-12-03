@@ -24,11 +24,11 @@
   (innermost first) its named locals, then the globals. `GcStats` has `heapSize`, `usedBytes`,
   `allocatedBytes`, `collections`, `youngCollections`, and `lastPause`/`maxPause`/`totalPause` in
   nanoseconds. The interpreter has no collector: its statistics are zero.
-- **Web**: `wasm32-browser` uses **WasmGC**, so the browser's collector manages pico objects and they
-  can be handed to JS without copying. WASI and native targets use the pico collector.
-  *Interim:* LLVM can't emit WasmGC, so until pico's own WasmGC backend exists, `wasm32-browser`
-  builds use linear memory with the pico collector (as on WASI). Values then cross to JS as copies
-  or handles instead of shared GC objects. On the WasmGC backend (`PICO_BACKEND=wasmgc`, #78)
+- **Web**: `wasm32-browser` uses **WasmGC**, so the browser's collector manages pikoc objects and they
+  can be handed to JS without copying. WASI and native targets use the pikoc collector.
+  *Interim:* LLVM can't emit WasmGC, so until pikoc's own WasmGC backend exists, `wasm32-browser`
+  builds use linear memory with the pikoc collector (as on WASI). Values then cross to JS as copies
+  or handles instead of shared GC objects. On the WasmGC backend (`PIKOC_BACKEND=wasmgc`, #78)
   `arena { }` is plain allocation (the host collects it; no escape check), `gc.collect()` calls
   the host's collector where it offers one (Node.js with `--expose-gc`), `gc.stats()` is zero,
   `gc.dumpRoots()` prints nothing, and raw pointers and `extern "C"` are compile errors (they need

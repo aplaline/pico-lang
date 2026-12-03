@@ -10,11 +10,11 @@
 // expect:       expected the mock to have been called with 2, but its calls were [1]
 // expect:   ✗ never called
 // expect:       expected the mock to have been called 1 time, but its calls were []
-// expect: pico-test: 5 passed, 2 failed, 0 skipped
+// expect: pikoc-test: 5 passed, 2 failed, 0 skipped
 import { env } from "std/process"
 import { test, expect, mock } from "std/test"
 
-env.set("PICO_TEST_TIMES", "0")
+env.set("PIKOC_TEST_TIMES", "0")
 
 class Service {
   public onValue: (v: int) => void = (v: int) => {}

@@ -103,7 +103,7 @@ class Number {
   /// ```ts
   /// println(Number.isNaN(Number.NaN))   // true
   /// ```
-  public static get NaN(): number { return __parse_f64("NaN") } // pico-lint-disable-line W0001
+  public static get NaN(): number { return __parse_f64("NaN") } // pikoc-lint-disable-line W0001
 
   /// Positive infinity.
   ///
@@ -244,7 +244,7 @@ class String {
 }
 
 /// JavaScript's `Boolean`: called as a function, whether a value is truthy in JavaScript's
-/// sense: false for `false`, 0, `NaN`, `""` and `null`, true otherwise. (pico's conditions
+/// sense: false for `false`, 0, `NaN`, `""` and `null`, true otherwise. (pikoc's conditions
 /// themselves take only `bool`s.)
 ///
 /// @example

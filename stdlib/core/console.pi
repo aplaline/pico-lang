@@ -12,7 +12,7 @@
 /// console.log("total:", 42)        // total: 42
 /// console.log([1, 2], { a: 1 })    // [1, 2] { a: 1 }
 /// ```
-class console { // pico-lint-disable-line W0001
+class console { // pikoc-lint-disable-line W0001
   /// Writes an empty line to stdout.
   ///
   /// @example

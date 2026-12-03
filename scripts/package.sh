@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds a release archive for this host (P10.10, decisions 296-297):
-#   dist/pico-<version>-<host>.tar.gz  containing
-#   pico-<version>-<host>/bin/pico     (with the runtime, vendored C sources and stdlib inside)
-#   pico-<version>-<host>/LICENSE, README.md, licenses/ (the vendored sources' licenses)
-# The compiler unpacks its resources into $TMPDIR/pico-cache/home on first use, and compiles C
+#   dist/pikoc-<version>-<host>.tar.gz  containing
+#   pikoc-<version>-<host>/bin/pikoc     (with the runtime, vendored C sources and stdlib inside)
+#   pikoc-<version>-<host>/LICENSE, README.md, licenses/ (the vendored sources' licenses)
+# The compiler unpacks its resources into $TMPDIR/pikoc-cache/home on first use, and compiles C
 # with the clang linked into it (decision 298): it needs no LLVM installation, only the system
 # libraries (and, for host builds on macOS, the Xcode command line tools' `cc`).
 #
@@ -39,9 +39,9 @@ case "$machine" in
   x86_64|amd64) arch=x64 ;;
   *) echo "unsupported architecture: $machine" >&2; exit 1 ;;
 esac
-name="pico-$version-$os-$arch"
-exe=pico
-[ "$os" = windows ] && exe=pico.exe
+name="pikoc-$version-$os-$arch"
+exe=pikoc
+[ "$os" = windows ] && exe=pikoc.exe
 
 # Only system libraries at run time: LLVM's other dependencies linked statically (a search
 # directory holding only their static libraries, ahead of the others), and the libraries nothing
@@ -94,18 +94,18 @@ if [ "$os" = windows ]; then
     comm -12 <(echo "$imports") <(echo "$defined") | while read -r sym; do
       echo "extern char $sym; void *__imp_$sym = &$sym;"
     done
-  } > "$static/pico_imports.c"
-  echo "import pointers: $(grep -c '__imp_' "$static/pico_imports.c")"
-  clang -c -O2 "$static/pico_imports.c" -o "$static/pico_imports.o"
-  llvm-ar rcs "$static/libpico_imports.a" "$static/pico_imports.o"
-  extra+=(-C link-arg=-lpico_imports)
+  } > "$static/pikoc_imports.c"
+  echo "import pointers: $(grep -c '__imp_' "$static/pikoc_imports.c")"
+  clang -c -O2 "$static/pikoc_imports.c" -o "$static/pikoc_imports.o"
+  llvm-ar rcs "$static/libpikoc_imports.a" "$static/pikoc_imports.o"
+  extra+=(-C link-arg=-lpikoc_imports)
 fi
 # (A target directory of its own: other RUSTFLAGS than development builds. On Windows, rustc
 # takes Windows paths, not MSYS2's.)
 static_flag=$static
 [ "$os" = windows ] && static_flag=$(cygpath -m "$static")
 RUSTFLAGS="-L native=$static_flag ${extra[*]}" \
-  cargo build --release -p pico-cli --features embed --target-dir target/package
+  cargo build --release -p pikoc-cli --features embed --target-dir target/package
 bin=target/package/release/$exe
 
 # The libraries it loads must all be the system's.
@@ -119,7 +119,7 @@ else
   libs=$(readelf -d "$bin" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')
   bad=$(echo "$libs" | grep -v -E '^(libc|libm|libdl|librt|libpthread|libgcc_s|libstdc\+\+|libz|ld-linux.*)\.so' || true)
 fi
-[ -z "$bad" ] || { echo "pico needs non-system libraries:" >&2; echo "$bad" >&2; exit 1; }
+[ -z "$bad" ] || { echo "pikoc needs non-system libraries:" >&2; echo "$bad" >&2; exit 1; }
 
 out="dist/$name"
 rm -rf "$out" "dist/$name.tar.gz" "dist/$name.zip"
@@ -132,25 +132,25 @@ cp LICENSE "$out/"
   mkdir -p "$out/licenses/$(dirname "$f")"
   cp "third_party/$f" "$out/licenses/$f"
 done
-# LLVM, lld and clang are linked into pico.
+# LLVM, lld and clang are linked into pikoc.
 mkdir -p "$out/licenses/llvm"
-cp crates/pico-clang/vendor/LICENSE.TXT "$out/licenses/llvm/LICENSE.TXT"
+cp crates/pikoc-clang/vendor/LICENSE.TXT "$out/licenses/llvm/LICENSE.TXT"
 cat > "$out/README.md" <<EOF
-# pico $version ($os-$arch)
+# pikoc $version ($os-$arch)
 
-The Pico Programming Language compiler. Put \`bin/pico\` on your PATH. On first use it unpacks
+The Pikoc Programming Language compiler. Put \`bin/pikoc\` on your PATH. On first use it unpacks
 its runtime, C library sources, clang's headers and the standard library into
-\`\$TMPDIR/pico-cache/home\`. It compiles C (the runtime, C libraries, \`c:\` imports) with the
+\`\$TMPDIR/pikoc-cache/home\`. It compiles C (the runtime, C libraries, \`c:\` imports) with the
 clang inside it: no LLVM installation is needed.
 
-pico is MIT-licensed (\`LICENSE\`). The vendored sources inside it keep their own licenses,
+pikoc is MIT-licensed (\`LICENSE\`). The vendored sources inside it keep their own licenses,
 in \`licenses/\`.
 
 EOF
 if [ "$os" = macos ]; then
   echo 'Programs for macOS itself need the Xcode command line tools (`xcode-select --install`).' >> "$out/README.md"
 elif [ "$os" = windows ]; then
-  echo 'Windows 10 or later. The cache is in `%TEMP%\pico-cache`.' >> "$out/README.md"
+  echo 'Windows 10 or later. The cache is in `%TEMP%\pikoc-cache`.' >> "$out/README.md"
 else
   echo 'Linux: glibc 2.39 or later.' >> "$out/README.md"
 fi
@@ -180,19 +180,19 @@ if [ "$check" = 1 ]; then
     TMP=$(cygpath -w "$TMPDIR")
     export TMP TEMP="$TMP"
   fi
-  printf 'println("hello from pico")\n' > "$tmp/hello.pi"
-  # (No installed clang: the one inside pico.)
-  unset PICO_CLANG
-  pico="$tmp/$name/bin/$exe"
-  got=$(cd "$tmp" && "$pico" run hello.pi)
-  [ "$got" = "hello from pico" ] || { echo "check failed: got '$got'" >&2; exit 1; }
-  # (lld is optional when building on macOS: without it, pico can't link other targets.)
-  if [ "$os" != macos ] || [ -n "${PICO_LLD_PREFIX:-}" ]; then
-    (cd "$tmp" && "$pico" build --target wasm32-wasi hello.pi -o hello.wasm)
+  printf 'println("hello from pikoc")\n' > "$tmp/hello.pi"
+  # (No installed clang: the one inside pikoc.)
+  unset PIKOC_CLANG
+  pikoc="$tmp/$name/bin/$exe"
+  got=$(cd "$tmp" && "$pikoc" run hello.pi)
+  [ "$got" = "hello from pikoc" ] || { echo "check failed: got '$got'" >&2; exit 1; }
+  # (lld is optional when building on macOS: without it, pikoc can't link other targets.)
+  if [ "$os" != macos ] || [ -n "${PIKOC_LLD_PREFIX:-}" ]; then
+    (cd "$tmp" && "$pikoc" build --target wasm32-wasi hello.pi -o hello.wasm)
     [ -s "$tmp/hello.wasm" ] || { echo "check failed: no hello.wasm" >&2; exit 1; }
   else
-    echo "check: skipped wasm32-wasi (built without lld; set PICO_LLD_PREFIX)"
+    echo "check: skipped wasm32-wasi (built without lld; set PIKOC_LLD_PREFIX)"
   fi
-  ls -d "$TMPDIR"/pico-cache/home/*/stdlib >/dev/null || { echo "check failed: not unpacked" >&2; exit 1; }
+  ls -d "$TMPDIR"/pikoc-cache/home/*/stdlib >/dev/null || { echo "check failed: not unpacked" >&2; exit 1; }
   echo "check: ok"
 fi

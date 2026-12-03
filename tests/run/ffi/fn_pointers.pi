@@ -4,7 +4,7 @@
 // expect: still null true
 // Spec §12.1: a C function pointer (`extern "C" (…) => R`, a `ptr<(…) => R>` inside) is called
 // like a function inside `unsafe`, with the C ABI. `signal` hands back the previous handler,
-// which here is a pico callback.
+// which here is a pikoc callback.
 type Handler = extern "C" (sig: c_int) => void
 
 extern "C" {

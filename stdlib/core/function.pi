@@ -1,5 +1,5 @@
 // JavaScript's `Function.prototype.call`, `apply` and `bind` (#388) on function values, for up
-// to 4 parameters. pico's function values have no `this` of their own (a method used as a value
+// to 4 parameters. pikoc's function values have no `this` of their own (a method used as a value
 // is already bound), so `thisArg` is accepted and ignored.
 
 /// Calls the function with no arguments; `thisArg` is ignored (JavaScript's `call`).

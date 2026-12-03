@@ -108,9 +108,9 @@ function __formEncode(s: string): string {
 ///
 /// @example
 /// ```ts
-/// const params = new URLSearchParams("q=pico&page=2")
-/// println(params.get("q"))       // pico
-/// println(params.toString())     // q=pico&page=2
+/// const params = new URLSearchParams("q=pikoc&page=2")
+/// println(params.get("q"))       // pikoc
+/// println(params.toString())     // q=pikoc&page=2
 /// ```
 class URLSearchParams implements Iterable<[string, string]> {
   list: [string, string][] = []
@@ -121,8 +121,8 @@ class URLSearchParams implements Iterable<[string, string]> {
   ///
   /// @example
   /// ```ts
-  /// const fromRecord = new URLSearchParams({ q: "pico lang", page: "2" })
-  /// println(fromRecord.toString())  // q=pico+lang&page=2
+  /// const fromRecord = new URLSearchParams({ q: "pikoc lang", page: "2" })
+  /// println(fromRecord.toString())  // q=pikoc+lang&page=2
   /// const fromQuery = new URLSearchParams("?a=1&b=two%20words")
   /// println(fromQuery.get("b"))     // two words
   /// const fromPairs = new URLSearchParams([["x", "1"], ["y", "2"]])
@@ -218,7 +218,7 @@ class URLSearchParams implements Iterable<[string, string]> {
   ///
   /// @example
   /// ```ts
-  /// const params = new URLSearchParams("name=Ada&lang=pico")
+  /// const params = new URLSearchParams("name=Ada&lang=pikoc")
   /// println(params.get("name"))      // Ada
   /// println(params.get("missing"))   // null
   /// ```
@@ -784,7 +784,7 @@ class URL {
   ///
   /// @example
   /// ```ts
-  /// println(new URL("https://example.com/find?q=pico").search)   // ?q=pico
+  /// println(new URL("https://example.com/find?q=pikoc").search)   // ?q=pikoc
   /// println(new URL("https://example.com/find").search.length)   // 0
   /// ```
   public get search(): string {
@@ -819,10 +819,10 @@ class URL {
   ///
   /// @example
   /// ```ts
-  /// const url = new URL("https://example.com/search?q=pico")
-  /// println(url.searchParams.get("q"))   // pico
+  /// const url = new URL("https://example.com/search?q=pikoc")
+  /// println(url.searchParams.get("q"))   // pikoc
   /// url.searchParams.append("page", "2")
-  /// println(url.href)   // https://example.com/search?q=pico&page=2
+  /// println(url.href)   // https://example.com/search?q=pikoc&page=2
   /// ```
   public get searchParams(): URLSearchParams {
     const p = this.params
@@ -918,8 +918,8 @@ class URL {
   /// @example
   /// ```ts
   /// const url = new URL("https://example.com/a")
-  /// url.host = "pico.dev:8443"
-  /// println(url.href)   // https://pico.dev:8443/a
+  /// url.host = "pikoc.dev:8443"
+  /// println(url.href)   // https://pikoc.dev:8443/a
   /// ```
   public set host(value: string) {
     if (!this.hasHost) return

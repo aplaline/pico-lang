@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates stdlib/core/data/unicode.txt (#62) from the Unicode Character Database, and the
 property names the compile-time regex check accepts:
-`gen-unicode.py <ucd dir> stdlib/core/data/unicode.txt crates/pico-sema/src/unicode_names.rs`. The UCD files: extracted/DerivedGeneralCategory.txt,
+`gen-unicode.py <ucd dir> stdlib/core/data/unicode.txt crates/pikoc-sema/src/unicode_names.rs`. The UCD files: extracted/DerivedGeneralCategory.txt,
 Scripts.txt, ScriptExtensions.txt, PropList.txt, DerivedCoreProperties.txt,
 extracted/DerivedBinaryProperties.txt, DerivedNormalizationProps.txt, emoji/emoji-data.txt,
 CaseFolding.txt, PropertyValueAliases.txt, PropertyAliases.txt (all flat in <ucd dir>)."""

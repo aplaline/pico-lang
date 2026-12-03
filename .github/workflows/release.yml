@@ -49,16 +49,16 @@ jobs:
           if [ "$RUNNER_ARCH" = X64 ]; then
             scripts/ci-llvm-conda.sh "$RUNNER_TEMP/llvm"
             echo "LLVM_SYS_231_PREFIX=$RUNNER_TEMP/llvm" >> "$GITHUB_ENV"
-            echo "PICO_LLD_PREFIX=$RUNNER_TEMP/llvm" >> "$GITHUB_ENV"
+            echo "PIKOC_LLD_PREFIX=$RUNNER_TEMP/llvm" >> "$GITHUB_ENV"
           else
             # (An image's Homebrew index can predate llvm@23, as the Intel one's did.)
             brew install llvm@23 || { brew update && brew install llvm@23; }
             source scripts/env.sh
             echo "LLVM_VERSION=$(llvm-config --version)" >> "$GITHUB_ENV"
-            echo "PICO_LLD_PREFIX=$RUNNER_TEMP/lld" >> "$GITHUB_ENV"
+            echo "PIKOC_LLD_PREFIX=$RUNNER_TEMP/lld" >> "$GITHUB_ENV"
           fi
 
-      # lld's static libraries let the macOS pico link the other targets. Homebrew's `lld` has
+      # lld's static libraries let the macOS pikoc link the other targets. Homebrew's `lld` has
       # only shared ones (built against its newest `llvm`), so they're built for llvm@23 once
       # per LLVM version and cached. (conda-forge's lld has them.)
       - uses: actions/cache@v4
@@ -72,7 +72,7 @@ jobs:
         if: runner.os == 'macOS' && runner.arch != 'X64' && steps.lld.outputs.cache-hit != 'true'
         run: |
           source scripts/env.sh
-          scripts/build-lld.sh "$PICO_LLD_PREFIX"
+          scripts/build-lld.sh "$PIKOC_LLD_PREFIX"
 
       - name: Install LLVM 23 (Linux)
         if: runner.os == 'Linux'
@@ -113,7 +113,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pico-${{ matrix.host }}
+          name: pikoc-${{ matrix.host }}
           path: |
             dist/*.tar.gz
             dist/*.zip
@@ -139,7 +139,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # (Windows runners come with an LLVM in `C:\Program Files\LLVM`; pico uses its own.)
+      # (Windows runners come with an LLVM in `C:\Program Files\LLVM`; pikoc uses its own.)
       - name: No LLVM
         if: runner.os != 'Windows'
         run: |
@@ -148,39 +148,39 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: pico-${{ matrix.host }}
+          name: pikoc-${{ matrix.host }}
 
       - name: Unpack (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Expand-Archive -Path (Get-Item pico-*.zip).FullName -DestinationPath try
+        run: Expand-Archive -Path (Get-Item pikoc-*.zip).FullName -DestinationPath try
 
       - name: Build and run a program
         run: |
-          [ "$RUNNER_OS" = Windows ] || { mkdir try && tar -C try -xzf pico-*.tar.gz; }
-          export PATH="$(echo "$PWD"/try/pico-*/bin):$PATH"
+          [ "$RUNNER_OS" = Windows ] || { mkdir try && tar -C try -xzf pikoc-*.tar.gz; }
+          export PATH="$(echo "$PWD"/try/pikoc-*/bin):$PATH"
           cd try
-          pico --version
-          pico clang --version
+          pikoc --version
+          pikoc clang --version
           printf '#include <stdint.h>\nuint64_t twice(uint64_t x) { return 2 * x; }\n' > f.c
-          # (For the host: another target's C headers come with pico's own builds, not here;
+          # (For the host: another target's C headers come with pikoc's own builds, not here;
           # on Windows there are none, so freestanding.)
           if [ "$RUNNER_OS" = Windows ]; then
-            pico clang -ffreestanding -c f.c -o f.o
+            pikoc clang -ffreestanding -c f.c -o f.o
           else
-            pico clang -c f.c -o f.o
+            pikoc clang -c f.c -o f.o
           fi
           printf 'import { join } from "std/path"\nconst xs = [1, 2, 3]\nprintln(`${join("a", "b")} ${xs[0] + xs[1] + xs[2]}`)\n' > hello.pi
           want="a/b 6"
           [ "$RUNNER_OS" = Windows ] && want='a\b 6'
-          [ "$(pico run hello.pi | tr -d '\r')" = "$want" ]
-          [ "$(pico run --interp hello.pi | tr -d '\r')" = "$want" ]
+          [ "$(pikoc run hello.pi | tr -d '\r')" = "$want" ]
+          [ "$(pikoc run --interp hello.pi | tr -d '\r')" = "$want" ]
           printf 'reactive n = 1\nconst d = computed(() => n * 2)\nwatchEffect(() => println(`d ${d}`))\nn = 5\n' > r.pi
-          [ "$(pico run r.pi | tr -d '\r' | tr '\n' ' ')" = "d 2 d 10 " ]
-          pico build --target wasm32-wasi hello.pi -o hello.wasm
+          [ "$(pikoc run r.pi | tr -d '\r' | tr '\n' ' ')" = "d 2 d 10 " ]
+          pikoc build --target wasm32-wasi hello.pi -o hello.wasm
           test -s hello.wasm
           if [ "$RUNNER_OS" = Linux ]; then
-            pico build --target linux-x64-musl hello.pi -o hello-musl
+            pikoc build --target linux-x64-musl hello.pi -o hello-musl
             file hello-musl | grep -q 'statically linked'
           fi
 
@@ -198,11 +198,11 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # The VS Code extension (padcom.pico-lang, also on the Marketplace).
+      # The VS Code extension (padcom.pikoc, also on the Marketplace).
       - name: Package the VS Code extension
         run: |
           vsix=$(scripts/vscode-package.sh | tail -1)
-          test "$(basename "$vsix")" = "pico-lang-${GITHUB_REF_NAME#v}.vsix" || {
+          test "$(basename "$vsix")" = "pikoc-${GITHUB_REF_NAME#v}.vsix" || {
             echo "editors/vscode/package.json's version doesn't match $GITHUB_REF_NAME" >&2; exit 1; }
           cp "$vsix" dist/
 
@@ -213,9 +213,9 @@ jobs:
           flags=()
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/*.vsix --repo "$GITHUB_REPOSITORY" \
-            --title "pico ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag "${flags[@]}"
+            --title "pikoc ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag "${flags[@]}"
 
-      # The extension on the VS Code Marketplace (padcom.pico-lang): needs the VSCE_PAT secret (an
+      # The extension on the VS Code Marketplace (padcom.pikoc): needs the VSCE_PAT secret (an
       # Azure DevOps token with Marketplace → Manage for all organizations); skipped without it
       # and for prereleases.
       - name: Publish the VS Code extension
@@ -225,4 +225,4 @@ jobs:
           case "$GITHUB_REF_NAME" in *-*) echo "prerelease: not published"; exit 0 ;; esac
           if [ -z "$VSCE_PAT" ]; then echo "no VSCE_PAT secret: not published"; exit 0; fi
           cd editors/vscode
-          npx --yes @vscode/vsce@3.9.2 publish --packagePath ../../dist/pico-lang-${GITHUB_REF_NAME#v}.vsix
+          npx --yes @vscode/vsce@3.9.2 publish --packagePath ../../dist/pikoc-${GITHUB_REF_NAME#v}.vsix

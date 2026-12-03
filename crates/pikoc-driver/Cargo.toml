@@ -1,0 +1,32 @@
+[package]
+name = "pikoc-driver"
+description = "Compilation pipeline, caching, targets and linking for pikoc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pikoc-codegen.workspace = true
+pikoc-diag.workspace = true
+pikoc-interp.workspace = true
+pikoc-lld.workspace = true
+pikoc-mir.workspace = true
+pikoc-runtime.workspace = true
+pikoc-sema.workspace = true
+pikoc-syntax.workspace = true
+# Making WASI programs preview 2 components (decision 257).
+wit-component = "0.263"
+wit-parser = "0.263"
+# Reading clang's JSON AST of C headers (`c:` imports, decision 262).
+# (`preserve_order`: `pikoc add`/`remove` keep a manifest's key order.)
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+
+[dev-dependencies]
+pikoc-lld.workspace = true
+insta.workspace = true
+
+[lints]
+workspace = true

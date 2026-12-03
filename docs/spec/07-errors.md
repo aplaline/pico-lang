@@ -1,6 +1,6 @@
 # 7. Errors
 
-pico has two failure mechanisms:
+pikoc has two failure mechanisms:
 
 | | Exceptions | Panics |
 |---|---|---|
@@ -25,8 +25,8 @@ class ParseError extends Error { constructor(public line: i32) { super(`parse er
 `throw` takes an `Error` subclass or a `Throwable`. An `Error` records where it was **made**, as
 in JavaScript (decision 396, #364): its constructor keeps the return addresses, which are named
 only when `stack` is read. `stack` is JavaScript's text, `name: message` and then a line
-`    at f` per pico function, innermost first (`Class.method`, `<main>` for the top level; the
-error's own constructors left out). Release builds give `app+0x…` offsets for `pico symbolize`
+`    at f` per pikoc function, innermost first (`Class.method`, `<main>` for the top level; the
+error's own constructors left out). Release builds give `app+0x…` offsets for `pikoc symbolize`
 (below). Targets that can't walk their stack (musl, Windows, the browser, WasmGC) give only the
 first line.
 
@@ -52,11 +52,11 @@ allocation and no stack capture, which suits hot parsing loops and `--no-gc` cod
 
 ### Symbolization
 Debug builds symbolize traces in-process. Release binaries print offsets into the executable
-plus a build ID, and `pico symbolize trace.txt` resolves them from the separate debug file that
+plus a build ID, and `pikoc symbolize trace.txt` resolves them from the separate debug file that
 the release build produced next to the binary (`app.dbg` on Linux, `app.dSYM` on macOS; `.pdb`
 on Windows is planned), checking the build ID:
 ```
-stack trace (build 4c162639863f34213e87e7c053cfcff6; `pico symbolize` resolves it):
+stack trace (build 4c162639863f34213e87e7c053cfcff6; `pikoc symbolize` resolves it):
   0: app+0x1a560
   1: app+0x1ce18
 ```

@@ -4,19 +4,19 @@
 # Values that are already set in the environment are kept.
 
 if command -v brew >/dev/null 2>&1; then
-  _pico_brew="$(brew --prefix)"
-  : "${PICO_RUSTUP_BIN:=$_pico_brew/opt/rustup/bin}"
-  : "${LLVM_SYS_231_PREFIX:=$_pico_brew/opt/llvm@23}"
-  unset _pico_brew
+  _pikoc_brew="$(brew --prefix)"
+  : "${PIKOC_RUSTUP_BIN:=$_pikoc_brew/opt/rustup/bin}"
+  : "${LLVM_SYS_231_PREFIX:=$_pikoc_brew/opt/llvm@23}"
+  unset _pikoc_brew
 elif [ -d /usr/lib/llvm-23 ]; then
   : "${LLVM_SYS_231_PREFIX:=/usr/lib/llvm-23}"
 fi
-if [ -z "${PICO_RUSTUP_BIN:-}" ] && [ -d "$HOME/.cargo/bin" ]; then
-  PICO_RUSTUP_BIN="$HOME/.cargo/bin"
+if [ -z "${PIKOC_RUSTUP_BIN:-}" ] && [ -d "$HOME/.cargo/bin" ]; then
+  PIKOC_RUSTUP_BIN="$HOME/.cargo/bin"
 fi
 
-if [ -n "${PICO_RUSTUP_BIN:-}" ] && [ -d "$PICO_RUSTUP_BIN" ]; then
-  case ":$PATH:" in *":$PICO_RUSTUP_BIN:"*) ;; *) PATH="$PICO_RUSTUP_BIN:$PATH" ;; esac
+if [ -n "${PIKOC_RUSTUP_BIN:-}" ] && [ -d "$PIKOC_RUSTUP_BIN" ]; then
+  case ":$PATH:" in *":$PIKOC_RUSTUP_BIN:"*) ;; *) PATH="$PIKOC_RUSTUP_BIN:$PATH" ;; esac
 fi
 if [ -n "${LLVM_SYS_231_PREFIX:-}" ] && [ -d "$LLVM_SYS_231_PREFIX/bin" ]; then
   case ":$PATH:" in *":$LLVM_SYS_231_PREFIX/bin:"*) ;; *) PATH="$LLVM_SYS_231_PREFIX/bin:$PATH" ;; esac

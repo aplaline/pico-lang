@@ -4,7 +4,7 @@
 // expect: plain
 // expect: 4 <ff> 27
 // expect: from stdio.h 7
-// expect: pico again
+// expect: pikoc again
 // Spec §12.1: C variadic functions end with `...`. The extra arguments get C's default
 // promotions (`bool` and narrow integers to `int`, `f32` to `double`), an integer literal is a
 // `c_int` when it fits (a `long` otherwise), and strings are passed as C strings. Header
@@ -26,6 +26,6 @@ unsafe {
   printf("%d %s %d\n", k, string.fromC(ptr.of(buf[0])), n)
 }
 io.printf("%s %d\n", "from stdio.h", 7)
-// C's stdio buffers its own output: flush it before pico prints.
+// C's stdio buffers its own output: flush it before pikoc prints.
 unsafe { fflush(null) }
-println("pico again")
+println("pikoc again")

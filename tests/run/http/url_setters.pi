@@ -3,8 +3,8 @@
 // expect: params follow: new 2
 // expect: https://example.com/docs/read%20me%3Fnot-a-query?q=new&page=2#install
 // expect: https://example.com/docs/read%20me%3Fnot-a-query#install
-// expect: https://pico.dev:8443/docs/read%20me%3Fnot-a-query#install
-// expect: https://pico.dev:8443/docs/read%20me%3Fnot-a-query
+// expect: https://pikoc.dev:8443/docs/read%20me%3Fnot-a-query#install
+// expect: https://pikoc.dev:8443/docs/read%20me%3Fnot-a-query
 // expect: http://example.com:8080/ https://example.com/
 // expect: ignored: https://example.com/ mailto:ada@example.com
 // expect: kept encoded: https://example.com/a%20b
@@ -21,7 +21,7 @@ url.hash = "#install"
 println(url.href)
 url.search = ""
 println(url.href)
-url.host = "pico.dev:8443/ignored"
+url.host = "pikoc.dev:8443/ignored"
 println(url.href)
 url.hash = ""
 println(url.href)

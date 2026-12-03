@@ -1,4 +1,4 @@
-// `@derive(Eq, Hash, Ord)` (spec §2.8): a decorator written in pico (decision 225).
+// `@derive(Eq, Hash, Ord)` (spec §2.8): a decorator written in pikoc (decision 225).
 
 /// `equals`, `hashCode` and `compareTo` for a class, field by field in declaration order
 /// (only the class's own fields). Structs, enums and tuples have them already.

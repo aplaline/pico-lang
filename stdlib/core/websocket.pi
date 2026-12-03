@@ -15,7 +15,7 @@ function __rotl32(x: int, n: int): int {
   return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
 }
 
-/// `new WebSocket(url, protocols, options)` (a pico extension): extra trusted certificates
+/// `new WebSocket(url, protocols, options)` (a pikoc extension): extra trusted certificates
 /// (PEM) for `wss:`.
 ///
 /// @example
@@ -876,7 +876,7 @@ class WebSocket extends EventTarget {
   }
 
   /// Connects to `url` (`ws:`/`wss:`, or `http:`/`https:` as the same). An invalid URL or
-  /// another scheme throws a `TypeError`. (pico) `options.caCerts` adds trusted certificates
+  /// another scheme throws a `TypeError`. (pikoc) `options.caCerts` adds trusted certificates
   /// (PEM) for `wss:`.
   ///
   /// @example

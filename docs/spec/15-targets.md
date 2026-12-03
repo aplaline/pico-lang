@@ -14,20 +14,20 @@ Targets are named by **LLVM triples**, with short aliases for convenience:
 | `x86_64-w64-windows-gnu` | `windows-x64` | MinGW ABI |
 | `aarch64-w64-windows-gnu` | `windows-arm64` | MinGW ABI |
 | `wasm32-unknown-unknown` | `wasm32-browser` | WasmGC + JS glue + `.d.ts` |
-| `wasm32-wasip2` | `wasm32-wasi` | WASI preview 2, pico GC |
+| `wasm32-wasip2` | `wasm32-wasi` | WASI preview 2, pikoc GC |
 | `aarch64-linux-android` | `android-arm64` | after v1 |
 | `aarch64-apple-ios` | `ios-arm64` | after v1 |
 | `riscv64…` / bare metal | later | `--no-gc` subset |
 
 ```
-pico build --target x86_64-w64-windows-gnu
-pico build --target windows-x64          # same thing
+pikoc build --target x86_64-w64-windows-gnu
+pikoc build --target windows-x64          # same thing
 ```
 
 ## 15.2 Linking
 - **Dynamic system libc** on every platform: glibc on Linux, libSystem on macOS, msvcrt/UCRT
   through MinGW on Windows.
-- **Cross-compiling from any host** with no SDK installed: `pico` bundles lld plus the linking
+- **Cross-compiling from any host** with no SDK installed: `pikoc` bundles lld plus the linking
   stubs it needs (glibc version stubs, macOS `.tbd` files, MinGW import libraries), the same way
   Zig does.
 - Windows uses the **MinGW (GNU) ABI**. C libraries built for MSVC may not link and need MinGW

@@ -1,5 +1,5 @@
 // Workers (spec §10.2–10.3): threads with their own heap and module instances that share
-// nothing; messages are deep-copied. The runtime side is `runtime/src/pico_worker.c`.
+// nothing; messages are deep-copied. The runtime side is `runtime/src/pikoc_worker.c`.
 
 /// A worker ended by a panic or an uncaught error (`Worker.onerror`).
 ///

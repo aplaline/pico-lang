@@ -18,7 +18,7 @@
 // expect:   ✗ more messages
 // expect:       expected [1, 2] to have length 3 (it's 2)
 // expect:   - write this (skipped)
-// expect: pico-test: 5 passed, 4 failed, 2 skipped
+// expect: pikoc-test: 5 passed, 4 failed, 2 skipped
 import { env } from "std/process"
 import { describe, test, expect, beforeEach, afterAll, skip, only, todo } from "std/test"
 
@@ -66,7 +66,7 @@ test("panics fail the test", () => {
   println(`${xs[3]}`)
 })
 skip("later", () => {})
-env.set("PICO_TEST_TIMES", "0")
+env.set("PIKOC_TEST_TIMES", "0")
 struct P { x: int; y: int }
 class Box {
   public v: int

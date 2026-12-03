@@ -33,7 +33,7 @@ form.append("blob", new Blob(["raw"]))
 const req = new Request("http://example.com/", { method: "POST", body: form })
 println(
   (req.headers.get("content-type") ?? "").startsWith(
-    "multipart/form-data; boundary=----picoFormBoundary"
+    "multipart/form-data; boundary=----pikocFormBoundary"
   )
 )
 const got = await req.formData()

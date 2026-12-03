@@ -32,7 +32,7 @@ function addCycle(name: string): WeakRef<Key> {
   return new WeakRef<Key>(k)
 }
 
-// (Paused, so the collector doesn't run on its own between the steps: under PICO_GC_STRESS
+// (Paused, so the collector doesn't run on its own between the steps: under PIKOC_GC_STRESS
 // it would promote the entry while `addCycle` still holds it, and a marking already under way
 // keeps what it reaches until its next cycle.)
 gc.pause()

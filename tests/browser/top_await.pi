@@ -11,7 +11,7 @@ let settle: (() => void)? = null
 const fromJs = new Promise<void>((resolve, reject) => {
   settle = () => resolve()
 })
-js.global.set("picoSettle", JsValue.fn((args: JsValue) => {
+js.global.set("pikocSettle", JsValue.fn((args: JsValue) => {
   const f = settle
   if (f != null) f()
 }))

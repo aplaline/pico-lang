@@ -51,13 +51,13 @@ A package is a directory containing a `project.json`:
   "entry": "src/main.pi",
   "dependencies": {
     "padcom/json-schema": "^1.2.0",
-    "sdl": { "git": "https://github.com/someone/pico-sdl", "tag": "v2.0.0" }
+    "sdl": { "git": "https://github.com/someone/pikoc-sdl", "tag": "v2.0.0" }
   },
   "devDependencies": {},
   "targets": ["native", "wasm32-browser", "wasm32-wasi"]
 }
 ```
-- **Sources**: a central pico registry (`pico add http-router`) and git URLs (tag, branch or
+- **Sources**: a central pikoc registry (`pikoc add http-router`) and git URLs (tag, branch or
   commit).
 - **Versioning**: semver ranges, resolved into a lockfile (`project.lock`) that pins exact versions
   and content hashes.
@@ -75,9 +75,9 @@ A package is a directory containing a `project.json`:
 |-------|---|
 | `name` | `scope/name`; required for libraries and workspace members |
 | `version` | semver (`1.2.3`); what other packages' ranges match |
-| `entry` | an application's main file (`pico init` writes `"src/main.pi"`): what `pico build` and `pico run` without a file, and VS Code's debugger, build |
+| `entry` | an application's main file (`pikoc init` writes `"src/main.pi"`): what `pikoc build` and `pikoc run` without a file, and VS Code's debugger, build |
 | `dependencies` | name → a semver range (the registry, §8.4, or a workspace member) or `{ "git": url, "tag" \| "branch" \| "rev": … }` |
-| `devDependencies` | the same, visible only to `*.test.pi` files (`pico test`, `pico bench`) |
+| `devDependencies` | the same, visible only to `*.test.pi` files (`pikoc test`, `pikoc bench`) |
 | `workspace` | in a root manifest: globs of member directories (`["packages/*"]`) |
 
 A package's API is its root `index.pi`: `import { Router } from "padcom/http-router"` loads
@@ -91,19 +91,19 @@ package's root, not its other files.
 - `project.lock` (JSON, at the package's or the workspace's root) pins every package: its
   name, version, source (a git URL and commit, or a workspace path) and content hash
   (`sha256:` over its files, sorted by path), and what each dependency resolved to.
-- A git dependency is cloned by commit into the cache (`~/.cache/pico/git`, `PICO_CACHE_DIR`);
+- A git dependency is cloned by commit into the cache (`~/.cache/pikoc/git`, `PIKOC_CACHE_DIR`);
   a tag or branch is resolved to a commit once, when the lockfile records it.
 - Builds work offline: they read the lockfile and the cache, and fail if a cached package's
   content doesn't match its hash. A missing package is fetched (that needs the network);
-  `pico fetch` gets them all ahead of time. A changed manifest updates the lockfile.
+  `pikoc fetch` gets them all ahead of time. A changed manifest updates the lockfile.
 
 ### Commands
 | Command | |
 |---------|---|
-| `pico init [name] [--lib]` | a `project.json` and `src/main.pi` (an application with `"entry": "src/main.pi"`), or `index.pi` with `--lib` |
-| `pico add <git-url> [--tag t \| --branch b \| --rev c] [--dev]` | adds a git dependency (its name comes from its `project.json`); a registry name (`pico add scope/name`) comes with §8.4 |
-| `pico remove <name>` | removes a dependency |
-| `pico fetch` | downloads every locked package into the cache |
+| `pikoc init [name] [--lib]` | a `project.json` and `src/main.pi` (an application with `"entry": "src/main.pi"`), or `index.pi` with `--lib` |
+| `pikoc add <git-url> [--tag t \| --branch b \| --rev c] [--dev]` | adds a git dependency (its name comes from its `project.json`); a registry name (`pikoc add scope/name`) comes with §8.4 |
+| `pikoc remove <name>` | removes a dependency |
+| `pikoc fetch` | downloads every locked package into the cache |
 
 Decisions 284–286.
 
@@ -111,8 +111,8 @@ Decisions 284–286.
 The registry is a **git-backed index hosted on GitHub**, similar to the crates.io index:
 - Each package has one index file, `<scope>/<name>.json`, listing its versions. Every version records
   a git URL, a tag, a commit SHA, a content hash and its dependencies.
-- `pico publish` checks the package, tags the release and opens a pull request against the index
+- `pikoc publish` checks the package, tags the release and opens a pull request against the index
   (automated checks merge it).
-- `pico add` fetches the index (sparse, over HTTPS), resolves versions and downloads sources from git.
+- `pikoc add` fetches the index (sparse, over HTTPS), resolves versions and downloads sources from git.
 - The index URL can be overridden in `project.json` (`"registry": "…"`) for mirrors and private
   registries.

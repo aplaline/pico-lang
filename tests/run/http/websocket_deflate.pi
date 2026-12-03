@@ -1,6 +1,6 @@
 // permessage-deflate (RFC 7692, #67): a client offers it and takes a server's answer; frames
 // with RSV1 are decompressed (RFC 7692 §7.2.3's own examples, whole and fragmented); what
-// the client sends is compressed; a corrupt message fails with 1007; a pico server and client agree on it, and a message
+// the client sends is compressed; a corrupt message fails with 1007; a pikoc server and client agree on it, and a message
 // decompressing past `maxMessageBytes` fails with 1009.
 // expect: offered true
 // expect: raw extensions: permessage-deflate
@@ -74,7 +74,7 @@ await delay(400)
 println(`client frame compressed: ${clientFrame.length > 2 && (clientFrame[0] & 0x40) != 0 && (clientFrame[1] & 127) < 63}`)
 raw.close()
 
-// A pico server and client.
+// A pikoc server and client.
 const serverExtensions: string[] = []
 async function handle(req: Request): Promise<Response> throws Error {
   const up = upgradeWebSocket(req, "", { maxMessageBytes: 200000 })
@@ -90,7 +90,7 @@ async function handle(req: Request): Promise<Response> throws Error {
   up.response
 }
 const server = await serve({ port: 0 }, handle)
-const big = "pico ".repeat(20000)
+const big = "pikoc ".repeat(20000)
 const bytes = new Uint8Array(5000)
 for (let i = 0; i < bytes.length; i++) bytes[i] = i % 7
 const ws = new WebSocket(`ws://127.0.0.1:${server.addr.port}/`)

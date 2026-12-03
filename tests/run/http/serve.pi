@@ -1,6 +1,6 @@
 // expect: listening: true
 // expect: 200 OK true text/plain;charset=UTF-8
-// expect: hello from GET /greet?name=pico (name pico)
+// expect: hello from GET /greet?name=pikoc (name pikoc)
 // expect: 201 application/json
 // expect: echo: 3 items, total 6
 // expect: 404 Not Found: no route for /nope
@@ -62,7 +62,7 @@ const server = await serve({ port: 0 }, handle)
 println(`listening: ${server.addr.port > 0}`)
 const base = `http://127.0.0.1:${server.addr.port}`
 
-const r1 = await fetch(`${base}/greet?name=pico`)
+const r1 = await fetch(`${base}/greet?name=pikoc`)
 println(`${r1.status} ${r1.statusText} ${r1.ok} ${r1.headers.get("content-type")}`)
 println(await r1.text())
 

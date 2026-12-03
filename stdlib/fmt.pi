@@ -310,7 +310,7 @@ export function formatNumber(x: number, spec: string = ""): string {
 /// ```ts
 /// import { formatString } from "std/fmt"
 ///
-/// println(`[${formatString("pico", "^8")}]`)    // [  pico  ]
+/// println(`[${formatString("pikoc", "^9")}]`)    // [  pikoc  ]
 /// println(formatString("hello world", ".5"))    // hello
 /// println(formatString("hi", "?"))              // "hi"
 /// ```

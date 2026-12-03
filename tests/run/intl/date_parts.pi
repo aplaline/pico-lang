@@ -1,5 +1,5 @@
 // Intl.DateTimeFormat.formatToParts (#385): typed pieces, adjacent literals merged (as Node,
-// with no-break spaces as plain spaces as pico's date data writes them).
+// with no-break spaces as plain spaces as pikoc's date data writes them).
 // expect: month:Mar|literal: |day:10|literal:, |year:2024|literal:, |hour:1|literal::|minute:05|literal: |dayPeriod:PM
 // expect: weekday:Sonntag|literal:, |hour:13|literal::|minute:05
 // expect: year:2024|literal:年|month:3|literal:月|day:10|literal:日|weekday:日曜日

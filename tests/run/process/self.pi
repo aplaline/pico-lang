@@ -1,7 +1,7 @@
 // expect: args: 0
 // expect: pid ok: true
 // expect: PATH set: true
-// expect: PICO_TEST_X: null
+// expect: PIKOC_TEST_X: null
 // expect: set: 42
 // expect: child sees 42
 // expect: child sees C
@@ -25,13 +25,13 @@ const windows = comptime (target.os == "windows")
 println(`args: ${args.length}`)
 println(`pid ok: ${pid > 0}`)
 println(`PATH set: ${env.has("PATH")}`)
-println(`PICO_TEST_X: ${env.get("PICO_TEST_X")}`)
-env.set("PICO_TEST_X", "42")
-println(`set: ${env.get("PICO_TEST_X")}`)
+println(`PIKOC_TEST_X: ${env.get("PIKOC_TEST_X")}`)
+env.set("PIKOC_TEST_X", "42")
+println(`set: ${env.get("PIKOC_TEST_X")}`)
 println(
   (
     await Command.shell(
-      if (windows) "echo child sees %PICO_TEST_X%" else "echo child sees $PICO_TEST_X"
+      if (windows) "echo child sees %PIKOC_TEST_X%" else "echo child sees $PIKOC_TEST_X"
     ).output()
   ).stdout.trim()
 )
@@ -58,8 +58,8 @@ println(`in sub: ${sub.stdout.trim().endsWith(`${sep}sub`)}`)
 println(`cwd absolute: ${isAbsolute(cwd())}`)
 const n = await stdout.writeText("written to stdout\n")
 println(`${n} bytes`)
-env.delete("PICO_TEST_X")
-println(`deleted: ${env.has("PICO_TEST_X")}`)
+env.delete("PIKOC_TEST_X")
+println(`deleted: ${env.has("PIKOC_TEST_X")}`)
 stdout.writeText("in ")
 print("order\n")
 try {

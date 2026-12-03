@@ -9,19 +9,19 @@ rust-version = "1.99"
 license = "MIT"
 
 [workspace.dependencies]
-pico-diag = { path = "crates/pico-diag" }
-pico-syntax = { path = "crates/pico-syntax" }
-pico-sema = { path = "crates/pico-sema" }
-pico-mir = { path = "crates/pico-mir" }
-pico-interp = { path = "crates/pico-interp" }
-pico-codegen = { path = "crates/pico-codegen" }
-pico-runtime = { path = "crates/pico-runtime" }
-pico-driver = { path = "crates/pico-driver" }
-pico-lsp = { path = "crates/pico-lsp" }
-pico-lint = { path = "crates/pico-lint" }
-pico-lld = { path = "crates/pico-lld" }
-pico-clang = { path = "crates/pico-clang" }
-pico-tests = { path = "crates/pico-tests" }
+pikoc-diag = { path = "crates/pikoc-diag" }
+pikoc-syntax = { path = "crates/pikoc-syntax" }
+pikoc-sema = { path = "crates/pikoc-sema" }
+pikoc-mir = { path = "crates/pikoc-mir" }
+pikoc-interp = { path = "crates/pikoc-interp" }
+pikoc-codegen = { path = "crates/pikoc-codegen" }
+pikoc-runtime = { path = "crates/pikoc-runtime" }
+pikoc-driver = { path = "crates/pikoc-driver" }
+pikoc-lsp = { path = "crates/pikoc-lsp" }
+pikoc-lint = { path = "crates/pikoc-lint" }
+pikoc-lld = { path = "crates/pikoc-lld" }
+pikoc-clang = { path = "crates/pikoc-clang" }
+pikoc-tests = { path = "crates/pikoc-tests" }
 clap = { version = "4.6", features = ["derive"] }
 cc = "1.2"
 inkwell = { version = "0.11", features = ["llvm23-1"] }

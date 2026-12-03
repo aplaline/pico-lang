@@ -1,5 +1,5 @@
-// Pico website: the standard library reference. reference.json is `pico doc --std --json`
-// (checked against the stdlib by crates/pico-cli/tests/doc_examples.rs); this renders it: the
+// Pikoc website: the standard library reference. reference.json is `pikoc doc --std --json`
+// (checked against the stdlib by crates/pikoc-cli/tests/doc_examples.rs); this renders it: the
 // module tree, a module's page with its items, their members and examples, and search.
 "use strict";
 
@@ -96,7 +96,7 @@ function markTree(hash) {
 function sourceLink(item) {
   if (!item.source) return "";
   const [file, line] = item.source.split(":");
-  return `<a class="ref-src" href="https://github.com/aplaline/pico-lang/blob/main/stdlib/${file}#L${line}" title="${esc(item.source)}">source</a>`;
+  return `<a class="ref-src" href="https://github.com/aplaline/pikoc/blob/main/stdlib/${file}#L${line}" title="${esc(item.source)}">source</a>`;
 }
 
 function itemHtml(module, item, path, level) {
@@ -147,7 +147,7 @@ function homeHtml() {
   const card = (m) => `<a href="#${m.id}">${badge("module")}<span class="name">${esc(m.name)}</span></a>`;
   return `
     <h1 class="ref-title">Standard library</h1>
-    <div class="ref-about"><p>Every module, type and function of the Pico ${esc(ref.version)} standard library, with usage examples.
+    <div class="ref-about"><p>Every module, type and function of the Pikoc ${esc(ref.version)} standard library, with usage examples.
       The core library and the built-in types are there without an import; <code>std/…</code> modules are imported by name.
       Search with <kbd>/</kbd>.</p></div>
     <nav class="ref-toc" aria-label="Built in">${builtin.map(card).join("")}</nav>
@@ -165,7 +165,7 @@ function route() {
   if (!module) {
     shownModule = null;
     content.innerHTML = homeHtml();
-    document.title = "Pico Standard Library";
+    document.title = "Pikoc Standard Library";
     markTree("#");
     scrollTo({ top: 0, behavior: "instant" });
     return;
@@ -173,7 +173,7 @@ function route() {
   if (shownModule !== module) {
     content.innerHTML = moduleHtml(module);
     shownModule = module;
-    document.title = `${module.name} · Pico Standard Library`;
+    document.title = `${module.name} · Pikoc Standard Library`;
   }
   markTree(location.hash);
   if (rest) {
@@ -328,7 +328,7 @@ fetch("reference.json")
   .then((r) => r.json())
   .then((data) => {
     ref = data;
-    document.getElementById("ref-version").textContent = `Pico ${ref.version}`;
+    document.getElementById("ref-version").textContent = `Pikoc ${ref.version}`;
     buildTree();
     indexEntries();
     route();

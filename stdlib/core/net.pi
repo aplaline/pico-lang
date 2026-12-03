@@ -3,7 +3,7 @@
 // exports them under their own names.
 // Accepting, connecting, reading, writing, sending, receiving and resolving are jobs on
 // runtime threads that settle on the event loop (ops 30–35 and the pipe jobs 20–22 in
-// `pico_io.c`). A socket's descriptor is closed only once no job uses it any more: `close()`
+// `pikoc_io.c`). A socket's descriptor is closed only once no job uses it any more: `close()`
 // shuts it down (or wakes a waiting accept or receive with a connection or a datagram to
 // itself) and the last job to finish closes it.
 
@@ -562,7 +562,7 @@ class Conn implements AsyncIterable<Uint8Array, NetError> {
     this.option(7, n, "keep-alive")
   }
 
-  /// Sets socket option `which` (`pico_io` op 170); throws what the system says.
+  /// Sets socket option `which` (`pikoc_io` op 170); throws what the system says.
   option(which: int, value: int, about: string): void throws NetError {
     if (this.shut) {
       panic(`the connection to ${this.name} is closed`)
@@ -923,7 +923,7 @@ function __netConnect(port: int, hostname: string = "127.0.0.1"): Promise<Conn, 
 /// import { tmpDir } from "std/os"
 /// import { join } from "std/path"
 ///
-/// const path = join(tmpDir(), `pico-doc-${crypto.randomUUID()}.sock`)
+/// const path = join(tmpDir(), `pikoc-doc-${crypto.randomUUID()}.sock`)
 /// const listener = await listenUnix(path)
 /// println(listener.addr.port)   // -1
 /// const accepting = listener.accept()
@@ -951,7 +951,7 @@ function __netListenUnix(path: string): Promise<Listener, NetError> {
 /// import { tmpDir } from "std/os"
 /// import { join } from "std/path"
 ///
-/// const path = join(tmpDir(), `pico-doc-${crypto.randomUUID()}.sock`)
+/// const path = join(tmpDir(), `pikoc-doc-${crypto.randomUUID()}.sock`)
 /// const listener = await listenUnix(path)
 /// const accepting = listener.accept()
 /// const conn = await connectUnix(path)
@@ -1037,7 +1037,7 @@ class UdpSocket {
     this.addr = addr
   }
 
-  /// Sets socket option `which` (`pico_io` op 170, #214); throws what the system says.
+  /// Sets socket option `which` (`pikoc_io` op 170, #214); throws what the system says.
   option(
     which: int,
     value: int,

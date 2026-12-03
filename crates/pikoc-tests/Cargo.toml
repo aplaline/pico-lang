@@ -1,0 +1,20 @@
+[package]
+name = "pikoc-tests"
+description = "Golden-test harness for pikoc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pikoc-diag.workspace = true
+pikoc-driver.workspace = true
+pikoc-syntax.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+pikoc-lint.workspace = true
+serde_json = "1"

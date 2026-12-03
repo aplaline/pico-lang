@@ -4,7 +4,7 @@ import init from "./top_await.js";
 
 let ticks = 0;
 const iv = setInterval(() => ticks++, 5);
-setTimeout(() => globalThis.picoSettle(), 100);
+setTimeout(() => globalThis.pikocSettle(), 100);
 const app = await init();
 clearInterval(iv);
 console.log("JavaScript ran meanwhile:", ticks >= 5);

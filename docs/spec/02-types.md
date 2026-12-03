@@ -17,7 +17,7 @@
 | `never` | bottom type |
 | `void` | the type of expressions with no useful value |
 
-There is no `any`. `undefined` is another spelling of `null`, as a value and as a type (#390): pico has one absent value.
+There is no `any`. `undefined` is another spelling of `null`, as a value and as a type (#390): pikoc has one absent value.
 
 ## 2.2 Numeric rules
 - **Implicit conversion only when it's lossless**: `i32 → i64`, `u8 → u16/i16/…`, `f32 → f64`,

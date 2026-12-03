@@ -1,4 +1,4 @@
-// TypeScript spellings pico accepts (#390): === and !== (pico's == is strict), var (as let),
+// TypeScript spellings pikoc accepts (#390): === and !== (pikoc's == is strict), var (as let),
 // undefined (null), for-in (Object.keys: fields, record keys, array indices).
 // expect: true
 // expect: true

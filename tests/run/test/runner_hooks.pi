@@ -9,11 +9,11 @@
 // expect:   ✗ no throw
 // expect:       expected no throw, but it panicked: kaboom
 // expect:   - async skipped (skipped)
-// expect: pico-test: 1 passed, 3 failed, 1 skipped
+// expect: pikoc-test: 1 passed, 3 failed, 1 skipped
 import { env } from "std/process"
 import { describe, test, expect, beforeAll, skip } from "std/test"
 
-env.set("PICO_TEST_TIMES", "0")
+env.set("PIKOC_TEST_TIMES", "0")
 
 describe("suite", () => {
   beforeAll(() => panic("setup failed"))
