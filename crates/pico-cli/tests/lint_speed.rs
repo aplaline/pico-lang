@@ -12,13 +12,34 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-/// The CPU time `pico lint stdlib` may use, user and system, all threads. With this test's
-/// debug build on linux-arm64 it used 14–18 s at first and 33 s by 2026-11-29 (67 files, each
-/// checked with the core library: about 0.35 s apiece, so it grows with the library), and
-/// used 86 s plus the same growth when lint lowered to MIR. The budget leaves room for a
-/// loaded machine and stays under what lowering would cost. macOS runners are about twice
-/// as slow, so their budget is twice as big.
-const BUDGET: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 120 } else { 60 });
+/// The CPU time `pico lint stdlib` may use per file, user and system, all threads. With this
+/// test's debug build on linux-arm64 it used 14–18 s at first and 33 s by 2026-11-29 (67 files,
+/// each checked with the core library: about 0.35 s apiece, so it grows with the library), and
+/// 86 s plus the same growth when lint lowered to MIR (about 1.3 s more per file). linux-x64 CI
+/// runners used about 0.8 s per file by 2026-12-03 (60 s for 76 files, past a fixed 60 s
+/// budget), so the budget is per file: room for a loaded machine, and under what lowering would
+/// cost. macOS runners are about twice as slow, so their budget is twice as big.
+const PER_FILE: Duration = Duration::from_millis(if cfg!(target_os = "macos") {
+    2400
+} else {
+    1200
+});
+
+/// The `.pi` files under `dir`, recursively.
+fn pi_files(dir: &Path) -> u32 {
+    std::fs::read_dir(dir)
+        .expect("read stdlib")
+        .flatten()
+        .map(|e| {
+            let p = e.path();
+            if p.is_dir() {
+                pi_files(&p)
+            } else {
+                u32::from(p.extension().is_some_and(|x| x == "pi"))
+            }
+        })
+        .sum()
+}
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -56,11 +77,13 @@ fn lint_stdlib() -> (String, Duration) {
 #[test]
 fn linting_the_stdlib_is_fast_and_deterministic() {
     let (first, cpu) = lint_stdlib();
-    eprintln!("pico lint stdlib: {cpu:?} of CPU time");
+    let files = pi_files(&repo().join("stdlib"));
+    let budget = PER_FILE * files;
+    eprintln!("pico lint stdlib: {cpu:?} of CPU time for {files} files");
     assert!(first.contains(" file(s)"), "no summary line:\n{first}");
     assert!(
-        cpu < BUDGET,
-        "`pico lint stdlib` used {cpu:?} of CPU time, over its budget of {BUDGET:?} (#143)"
+        cpu < budget,
+        "`pico lint stdlib` used {cpu:?} of CPU time, over its budget of {budget:?} for {files} files (#143)"
     );
     let (second, _) = lint_stdlib();
     assert_eq!(first, second, "two runs of `pico lint stdlib` differ");
