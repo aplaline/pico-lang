@@ -38,7 +38,7 @@ unsafe {
   qsort(ptr.of(xs[0]) as ptr<void>, xs.length as usize, 4 as usize, compareInts)
 }
 println(`sorted ${xs:?}`)
-const bytes: u8[] = [104, 105, 58, 112, 105, 99, 111, 0]
+const bytes: u8[] = [104, 105, 58, 112, 105, 107, 111, 99, 0]
 unsafe {
   const colon = strchr(ptr.of(bytes[0]), 58 as c_int)
   println(`from C: ${string.fromC(colon + 1)}`)
