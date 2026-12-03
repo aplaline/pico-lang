@@ -1,7 +1,5 @@
 /* Pikoc website: the standard library reference (reference.html), on top of style.css. */
 
-.ref .topnav a[aria-current="page"] { color: var(--accent); }
-
 .ref-layout {
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr);

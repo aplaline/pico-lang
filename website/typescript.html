@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pikoc for TypeScript Developers</title>
+  <meta name="description" content="Coming to Pikoc from TypeScript: what stays the same, what is deliberately different, and how to port your code.">
+  <link rel="icon" href="media/pikoc-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Pikoc home">
+      <img src="media/pikoc-icon.svg" alt="" class="brand-icon light-only" width="28" height="28">
+      <img src="media/pikoc-icon-white.svg" alt="" class="brand-icon dark-only" width="28" height="28">
+      <span>Pikoc</span>
+    </a>
+    <nav class="topnav">
+      <a href="index.html#start">Get started</a>
+      <a href="index.html#features">Features</a>
+      <a href="typescript.html" aria-current="page">From TypeScript</a>
+      <a href="reference.html">Library</a>
+      <a href="https://github.com/aplaline/pikoc/releases/latest">Download</a>
+      <a href="https://github.com/aplaline/pikoc">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top" class="guide">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Coming from TypeScript</p>
+        <h1>You already know<br><em>most of Pikoc.</em></h1>
+        <p class="lede">
+          Pikoc reads like TypeScript and ships JavaScript's library: arrays, <code>Map</code> and
+          <code>Set</code>, strings, <code>JSON</code>, <code>RegExp</code>, promises, <code>fetch</code>,
+          streams and <code>console</code>. Most code ports by adding types where Pikoc can't infer them.
+          This page is about the rest: what is <strong>deliberately different</strong>, and the Pikoc way to write it.
+        </p>
+        <div class="cta">
+          <a class="button primary" href="#same">What stays the same</a>
+          <a class="button" href="#start">Get started</a>
+        </div>
+      </div>
+      <div class="hero-code">
+        <div class="window">
+          <div class="window-bar"><span></span><span></span><span></span><b>shapes.pi</b></div>
+<pre class="code"><code>interface Shape { area(): number }
+
+class Circle implements Shape {
+  constructor(public r: number) {}
+  public area(): number { Math.PI * r * r }
+}
+class Rect implements Shape {
+  constructor(public w: number, public h: number) {}
+  public area(): number { w * h }
+}
+
+const shapes: Shape[] = [new Circle(1.0), new Rect(2.0, 3.0)]
+const total = shapes.map(s =&gt; s.area()).reduce((a, b) =&gt; a + b, 0.0)
+println(`total area: ${total.toFixed(2)}`)</code></pre>
+          <div class="window-term"><span class="prompt">$</span> pikoc run shapes.pi<br><span class="out">total area: 9.14</span></div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="toc" aria-label="On this page">
+      <a href="#same">The same</a>
+      <a href="#types">Types</a>
+      <a href="#numbers">Numbers</a>
+      <a href="#truthiness">Truthiness</a>
+      <a href="#strings">Strings</a>
+      <a href="#classes">Classes and values</a>
+      <a href="#errors">Errors</a>
+      <a href="#async">Async</a>
+      <a href="#syntax">Syntax</a>
+      <a href="#interop">Interop</a>
+      <a href="#start">Get started</a>
+    </nav>
+
+    <section id="same" class="guide-section">
+      <h2 class="section-title">What works as in TypeScript</h2>
+      <p class="section-lede">These keep JavaScript's semantics, so ported code keeps its meaning.</p>
+      <div class="guide-split">
+        <ul class="guide-list">
+          <li><code>Number(x)</code>, <code>String(x)</code>, <code>parseFloat</code>, <code>isNaN</code>, the <code>Number</code> statics, and <code>toFixed</code>, <code>toPrecision</code> and <code>toString(radix)</code>, rounded as JavaScript rounds them.</li>
+          <li>Array callbacks get <code>(x, i, xs)</code>, and all of <code>Array.prototype</code> is there, with <code>Array.from</code>, <code>Array.of</code> and <code>Array.isArray</code>.</li>
+          <li><code>Map</code> and <code>Set</code> with live iterators, <code>Object.keys/values/entries/fromEntries/assign</code>.</li>
+          <li><code>JSON.parse</code> with a reviver, <code>JSON.stringify</code> with a replacer and indent, and <code>JSON.parse&lt;T&gt;</code> for typed data.</li>
+          <li><code>Error.stack</code>, <code>new Error(msg, { cause })</code>, <code>AggregateError</code>, and <code>RangeError</code> or <code>TypeError</code> where JavaScript throws them.</li>
+          <li><code>console.log</code> and friends, <code>addEventListener(type, f, { once, signal })</code>, <code>Promise.withResolvers()</code>, <code>===</code>, <code>for (k in o)</code>, <code>export default</code>.</li>
+        </ul>
+<pre class="code"><code>const xs = [3, 1, 2]
+xs.sort((a, b) =&gt; a - b)
+println(xs.map((x, i) =&gt; x * i))               // callbacks get (x, i, xs)
+
+const counts = new Map&lt;string, int&gt;()
+for (const w of "a b a".split(" ")) counts.set(w, (counts.get(w) ?? 0) + 1)
+println(Object.fromEntries(counts))
+
+println(JSON.stringify({ name: "Ann", tags: ["x", "y"] }))
+println((0.1 + 0.2).toFixed(2))
+println(`${xs}`)                               // 1,2,3</code></pre>
+      </div>
+    </section>
+
+    <section id="types" class="guide-section">
+      <h2 class="section-title">Types are sound and nominal</h2>
+      <p class="section-lede">TypeScript compares types by shape and lets <code>any</code> switch the checker off. Pikoc compares them by name, has no <code>any</code>, and what type-checks holds at run time.</p>
+      <div class="compare">
+        <div class="pane"><span class="pane-label">TypeScript</span>
+<pre class="code"><code>interface Named { name(): string }
+
+class Robot {
+  name() { return "R2-D2" }
+}
+
+function hello(x: Named) {
+  console.log(`Hello, ${x.name()}`)
+}
+hello(new Robot())   // fine: the shape matches</code></pre>
+        </div>
+        <div class="pane"><span class="pane-label">Pikoc</span>
+<pre class="code"><code>interface Named { name(): string }
+
+class Dog implements Named {         // conforms only through `implements`
+  public name(): string { "Rex" }
+}
+class Robot {                        // the same shape, but not a Named
+  public name(): string { "R2-D2" }
+}
+
+function hello(x: Named) { println(`Hello, ${x.name()}`) }
+hello(new Dog())
+// hello(new Robot())                // error E0308: expected `Named`, found `Robot`</code></pre>
+        </div>
+      </div>
+      <ul class="guide-list">
+        <li>Classes and interfaces are <strong>nominal</strong>: a class conforms to an interface only through <code>implements</code>, and two classes with the same fields don't convert into each other.</li>
+        <li>There is no <code>any</code>. The top type is <code>unknown</code>, and a value of it has to be narrowed (with <code>match</code> or <code>as</code>) before you use it.</li>
+        <li>There is one absent value, <code>null</code>; <code>undefined</code> is another spelling of it. Nullable types are opt-in: <code>string?</code> means <code>string | null</code>.</li>
+        <li><code>x!</code> asserts that <code>x</code> isn't <code>null</code>, and unlike TypeScript it is checked: on <code>null</code> it panics.</li>
+      </ul>
+      <div class="compare">
+        <div class="pane"><span class="pane-label">Nullability</span>
+<pre class="code"><code>function greet(name: string?): string {
+  if (name == null) return "Hello, stranger"
+  `Hello, ${name.toUpperCase()}`     // narrowed to string
+}
+println(greet(null))
+println(greet("ann"))
+
+const port: int? = int.parse("8080")
+println(port! + 1)                   // `!` asserts non-null, panics on null
+const label: string? = null
+println(label?.length ?? 0)</code></pre>
+        </div>
+        <div class="pane"><span class="pane-label"><code>unknown</code> instead of <code>any</code></span>
+<pre class="code"><code>function describe(u: unknown): string {
+  match (u) {                        // unknown has to be narrowed before use
+    n: int =&gt; `an int: ${n + 1}`,
+    s: string =&gt; `a string of ${s.length}`,
+    _ =&gt; "something else",
+  }
+}
+println(describe(41))
+println(describe("hi"))</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="numbers" class="guide-section">
+      <h2 class="section-title">Integers and floats are different types</h2>
+      <p class="section-lede">An integer literal is an <code>int</code> (64-bit), and <code>number</code> is a 64-bit float. Sized types (<code>i8</code> to <code>u64</code>, <code>f32</code>) are there when you need them.</p>
+      <div class="table-wrap">
+        <table class="guide-table">
+          <thead><tr><th>TypeScript</th><th>Pikoc</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>every number is a double</td><td><code>int</code> and <code>number</code> are separate; an integer literal is an <code>int</code></td><td>exact integers past 2<sup>53</sup>, fast integer code</td></tr>
+            <tr><td><code>7 / 2</code> is <code>3.5</code></td><td><code>7 / 2</code> is <code>3</code>; write <code>7.0 / 2.0</code></td><td>integer division for integers</td></tr>
+            <tr><td>overflow loses precision</td><td>overflow panics</td><td>silent wraparound hides bugs</td></tr>
+            <tr><td><code>1 / 0</code> is <code>Infinity</code></td><td>integer <code>/ 0</code> panics; <code>1.0 / 0.0</code> is <code>Infinity</code></td><td>as above</td></tr>
+            <tr><td><code>parseInt("x")</code> is <code>NaN</code></td><td><code>parseInt</code> returns <code>int</code> and panics without digits</td><td>an <code>int</code> has no <code>NaN</code>; use <code>int.parse(s)</code> for <code>int?</code></td></tr>
+            <tr><td><code>typeof 1</code> is <code>"number"</code></td><td><code>typeof 1</code> is <code>"i64"</code></td><td>types are more precise; narrow with <code>is int</code> or <code>is number</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="guide-note">Mixing <code>int</code> and <code>number</code> needs an explicit <code>as</code>: <code>n as number</code>, or <code>x as int</code>, which truncates.</p>
+<pre class="code"><code>println(7 / 2)                  // 3: both sides are int
+println(7.0 / 2.0)              // 3.5
+const ratio: number = 7 / 2.0   // 3.5: the expected type makes 7 a number
+const n = 10
+println((n as number) / 4.0)    // 2.5: mixing int and number needs `as`
+println(3.9 as int)             // 3: truncates
+println(typeof 1)               // i64
+println(2 ** 62)                // 4611686018427387904, exact
+println(int.parse("x") ?? -1)   // -1: null instead of NaN</code></pre>
+    </section>
+
+    <section id="truthiness" class="guide-section">
+      <h2 class="section-title">Conditions take only booleans</h2>
+      <p class="section-lede"><code>if (str)</code>, <code>if (count)</code> and <code>x || "default"</code> on non-booleans don't compile. Write what you mean; <code>Boolean(x)</code> gives JavaScript's truthiness as a value when you need it.</p>
+      <div class="compare">
+        <div class="pane"><span class="pane-label">TypeScript</span>
+<pre class="code"><code>const name: string | undefined = undefined
+if (name) console.log(name)
+const label = name || "anonymous"
+console.log(label)
+const items: number[] = []
+if (items.length) console.log(items[0])</code></pre>
+        </div>
+        <div class="pane"><span class="pane-label">Pikoc</span>
+<pre class="code"><code>const name: string? = null
+if (name != null &amp;&amp; name.length &gt; 0) println(name)
+const label = name ?? "anonymous"      // instead of name || "anonymous"
+println(label)
+const items: int[] = []
+if (items.length &gt; 0) println(items[0])   // not `if (items.length)`
+println(Boolean(""))                      // JavaScript truthiness, as a value</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="strings" class="guide-section">
+      <h2 class="section-title">Strings count code points</h2>
+      <div class="guide-split">
+        <ul class="guide-list">
+          <li>Strings are UTF-8, and lengths and indices count <strong>code points</strong>: <code>"🙂".length</code> is 1, not 2.</li>
+          <li><code>s[i]</code> is a <code>char</code>, and an index past the end panics instead of giving <code>undefined</code>.</li>
+          <li><code>toUpperCase</code> and <code>toLowerCase</code> cover ASCII letters, and <code>trim</code> removes ASCII white space.</li>
+        </ul>
+<pre class="code"><code>const s = "zażółć 🙂"
+println(s.length)                            // 8: code points
+println(new TextEncoder().encode(s).length)  // 15: UTF-8 bytes
+println(s[7])                                // 🙂: a char</code></pre>
+      </div>
+    </section>
+
+    <section id="classes" class="guide-section">
+      <h2 class="section-title">Classes, structs and values</h2>
+      <p class="section-lede">Classes look the same, with a few rules TypeScript doesn't have, and <code>struct</code> adds value types.</p>
+      <ul class="guide-list">
+        <li>Class members are <strong>private by default</strong>: mark what you want to use outside the class <code>public</code> (or <code>protected</code>). Inside a class, members are in scope without <code>this.</code>.</li>
+        <li>Methods are final unless they're <code>virtual</code> or <code>override</code>, and there are no prototypes. An object can't gain properties: use a <code>Map&lt;string, V&gt;</code> for open-ended keys.</li>
+        <li>A method used as a value is bound: <code>const f = obj.m; f()</code> keeps <code>obj</code>.</li>
+        <li><code>struct</code>s, tuples and fixed arrays are <strong>values</strong>, copied on assignment and when passed. <code>==</code> compares structs field by field, and <code>Map</code> and <code>Set</code> treat equal structs as the same key.</li>
+      </ul>
+      <div class="compare">
+        <div class="pane"><span class="pane-label">Classes</span>
+<pre class="code"><code>class Account {
+  balance: int = 0                       // private: members are private by default
+  constructor(public owner: string) {}   // a public parameter property
+  public deposit(amount: int) { balance += amount }   // no `this.` needed
+  public get total(): int { balance }
+}
+
+const acc = new Account("Ann")
+acc.deposit(50)
+println(`${acc.owner}: ${acc.total}`)</code></pre>
+<pre class="code"><code>class Counter {
+  count: int = 0
+  public tick() { count++ }
+  public get value(): int { count }
+}
+const counter = new Counter()
+const tick = counter.tick      // a method used as a value stays bound
+tick()
+tick()
+println(counter.value)         // 2</code></pre>
+        </div>
+        <div class="pane"><span class="pane-label">Structs</span>
+<pre class="code"><code>struct Point { x: int; y: int }
+
+let a = Point { x: 1, y: 2 }
+let b = a                          // a copy, not a reference
+b.x = 10
+println(a.x)                       // 1
+println(a == Point { x: 1, y: 2 }) // true: compared field by field
+
+const seen = new Set&lt;Point&gt;()
+seen.add(Point { x: 1, y: 2 })
+println(seen.has(Point { x: 1, y: 2 }))   // true: equal structs are the same key</code></pre>
+<pre class="code"><code>class Box { constructor(public value: int) {} }
+
+const a = new Box(1)
+const b = new Box(1)
+println(a == b)          // false: classes compare by identity unless they define equals()
+const c = a
+c.value = 2
+println(a.value)         // 2: classes are shared references</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="errors" class="guide-section">
+      <h2 class="section-title">Exceptions are checked</h2>
+      <p class="section-lede">A function declares what it throws with <code>throws</code>, and callers either handle it or declare it in turn. The compiler reports an error that is neither as <a href="https://github.com/aplaline/pikoc/blob/main/docs/errors/E0336.md">E0336</a>.</p>
+      <div class="guide-split">
+        <ul class="guide-list">
+          <li>Top-level functions infer their <code>throws</code>; methods and exported functions declare it. Higher-order functions are polymorphic: <code>map</code> throws whatever its callback throws.</li>
+          <li><code>try</code> is an expression. <code>try?</code> turns an error into <code>null</code>, and <code>try!</code> turns it into a panic.</li>
+          <li>Errors JavaScript can throw almost anywhere stay unchecked, such as a <code>RangeError</code> from typed-array access.</li>
+          <li><strong>Panics</strong> (an index out of bounds, overflow, <code>x!</code> on <code>null</code>, a failed <code>as</code>, <code>assert</code>) aren't exceptions: <code>catch</code> doesn't see them. They run <code>finally</code> blocks and end the program, because they're bugs.</li>
+        </ul>
+<pre class="code"><code>class ParseError extends Error {}
+
+function parsePort(s: string): int throws ParseError {
+  const n = int.parse(s)
+  if (n == null) throw new ParseError(`not a port: ${s}`)
+  n
+}
+
+class Server {
+  public start(arg: string): void throws ParseError {   // drop `throws` here: E0336
+    println(`listening on ${parsePort(arg)}`)
+  }
+}
+
+try {
+  new Server().start("http")
+} catch (e: ParseError) {
+  println(e.message)
+}
+
+const port = try parsePort("x") catch (e: ParseError) 8080   // try is an expression
+const maybe = try? parsePort("x")                              // int?: null on error
+const sure = try! parsePort("443")                             // an error becomes a panic
+println(`${port} ${maybe ?? -1} ${sure}`)</code></pre>
+      </div>
+<pre class="code term"><code>pikoc explain E0336            # the long-form help for any error code</code></pre>
+    </section>
+
+    <section id="async" class="guide-section">
+      <h2 class="section-title">I/O is async only</h2>
+      <p class="section-lede">There's no <code>readFileSync</code>, and there won't be. Use <code>await</code>: top-level <code>await</code> works in the entry module, and promises are the JavaScript ones.</p>
+      <div class="compare">
+        <div class="pane"><span class="pane-label">TypeScript (Node)</span>
+<pre class="code"><code>import { readFileSync } from "node:fs"
+
+const text = readFileSync("notes.txt", "utf8")
+console.log(text.split("\n").length)</code></pre>
+        </div>
+        <div class="pane"><span class="pane-label">Pikoc</span>
+<pre class="code"><code>import { readText, writeText } from "std/fs"
+
+await writeText("notes.txt", "# one\ntext\n# two\n")   // top-level await
+const text = await readText("notes.txt")
+println(text.split("\n").filter(l =&gt; l.startsWith("#")).length)
+
+function delay(ms: int): Promise&lt;string&gt; {
+  new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(`waited ${ms} ms`), ms))
+}
+const [a, b] = await Promise.all([delay(10), delay(20)])
+println(`${a}, ${b}`)</code></pre>
+        </div>
+      </div>
+      <p class="guide-note">An iterator's <code>next()</code> returns <code>T?</code>, with <code>null</code> meaning done, rather than <code>{ value, done }</code>.</p>
+    </section>
+
+    <section id="syntax" class="guide-section">
+      <h2 class="section-title">Syntax differences</h2>
+      <div class="guide-split">
+        <ul class="guide-list">
+          <li>Semicolons are optional, but there's no JavaScript-style automatic semicolon insertion. A line starting with <code>(</code>, <code>[</code>, <code>-</code> or a template literal starts a new statement, so end the previous line with an operator to continue it. A leading <code>.</code>, <code>&amp;&amp;</code> or <code>??</code> continues it.</li>
+          <li>Everything is an expression: <code>if</code>, <code>match</code> and blocks produce values, and a block body returns its last expression. A trailing <code>;</code> makes it <code>void</code>.</li>
+          <li>Arrays have no holes, and they don't grow by assigning past the end: use <code>push</code>.</li>
+        </ul>
+<pre class="code"><code>const total = [1, 2, 3]
+  .map(x =&gt; x * 2)               // a leading `.` continues the expression
+  .reduce((a, b) =&gt; a + b, 0)
+
+const ok = total &gt; 10 &amp;&amp;
+  total &lt; 20                     // so does a trailing operator
+
+const sign = if (total &gt; 0) "positive" else "not positive"   // if is an expression
+const twice = (x: int) =&gt; { x * 2 }   // a block returns its last expression
+println(`${total} ${ok} ${sign} ${twice(21)}`)</code></pre>
+      </div>
+    </section>
+
+    <section id="interop" class="guide-section">
+      <h2 class="section-title">Native code and the browser</h2>
+      <p class="section-lede">Pikoc compiles to native executables, so it can call C directly. For the browser it compiles to WebAssembly and talks to JavaScript.</p>
+      <div class="guide-split">
+        <ul class="guide-list">
+          <li>Declare C functions in an <code>extern "C"</code> block (or import a header with <code>import * as m from "c:math.h"</code>). Calls that take and return only primitives are safe; anything returning a pointer needs <code>unsafe</code>.</li>
+          <li>In browser builds, 64-bit integers cross to JavaScript as numbers, structs and enums as copies, and classes as handles that keep their object alive until <code>free()</code>.</li>
+          <li>A Pikoc array reaches JavaScript as a live <code>Proxy</code>; a JavaScript array passed in is copied, then written back when the call returns.</li>
+        </ul>
+<pre class="code"><code>extern "C" {
+  function abs(x: c_int): c_int
+  function getpid(): c_int
+}
+
+println(abs(-42))                    // 42: plain C calls need no wrapper
+println(getpid() &gt; 0)</code></pre>
+      </div>
+    </section>
+
+    <section id="start" class="guide-section start">
+      <h2 class="section-title">Get started</h2>
+      <p class="section-lede">Download <code>pikoc</code> from the <a href="index.html#start">home page</a> (one archive: the compiler, clang, lld, the runtime and the standard library), then save any example above as a <code>.pi</code> file.</p>
+      <div class="tooling-grid">
+<pre class="code term"><code>pikoc run shapes.pi            # compile and run
+pikoc run --interp shapes.pi   # skip the native build
+pikoc init                     # a project: project.json and src/main.pi
+pikoc test                     # every *.test.pi
+pikoc explain E0308            # long-form error help</code></pre>
+        <ul class="tooling-list">
+          <li><strong>VS Code</strong>: install <a href="https://marketplace.visualstudio.com/items?itemName=padcom.pikoc">the Pikoc extension</a> (<code>code --install-extension padcom.pikoc</code>) for highlighting, diagnostics, completion and debugging.</li>
+          <li><strong>The full guide</strong>: <a href="https://github.com/aplaline/pikoc/blob/main/docs/FROM_TYPESCRIPT.md">coming from TypeScript</a> on GitHub, kept next to the compiler.</li>
+          <li><strong>The language</strong>: the <a href="https://github.com/aplaline/pikoc/blob/main/docs/TOUR.md">tour</a>, the <a href="https://github.com/aplaline/pikoc/tree/main/docs/spec">spec</a> and the <a href="https://github.com/aplaline/pikoc/blob/main/docs/DECISIONS.md">design decisions</a>.</li>
+          <li><strong>The library</strong>: every module, type and function in the <a href="reference.html">library reference</a>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Pikoc Programming Language · MIT licensed · <a href="https://github.com/aplaline/pikoc/releases/latest">Releases</a> · <a href="https://github.com/aplaline/pikoc">github.com/aplaline/pikoc</a></p>
+  </footer>
+
+  <script src="highlight.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
