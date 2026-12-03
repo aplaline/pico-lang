@@ -13,7 +13,7 @@ import {
   PlainYearMonth
 } from "std/time"
 
-export { DateTimeFormatOptions }
+export { DateTimeFormatOptions, DateTimeFormatPart, NumberFormatOptions, NumberFormatPart }
 
 /// What a format settled on (`resolvedOptions()`).
 ///
@@ -65,6 +65,24 @@ export class DateTimeFormat {
   /// ```
   constructor(locales: string | string[] | null = null, options: DateTimeFormatOptions? = null) {
     this.__f = new __DateTimeFormat(__intlPick(locales), options, "any", "date")
+  }
+
+  /// `d` formatted as typed pieces, as JavaScript's `formatToParts` (#385).
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// const f = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" })
+  /// const parts = f.formatToParts(new Date(Date.UTC(2024, 2, 10)))
+  /// println(parts.map((p) => p.type).join(","))   // month,literal,day,literal,year
+  /// ```
+  public formatToParts(
+    d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null
+  ): DateTimeFormatPart[] {
+    const text = this.format(d)
+    if (text == "Invalid Date") return [DateTimeFormatPart { type: "literal", value: text }]
+    return this.__f.lastParts
   }
 
   /// `d` (now by default) formatted: a `Date` or `Instant` in the format's zone (the local zone
@@ -164,5 +182,88 @@ export class DateTimeFormat {
       if (r[0] != "en-US" || l.toLowerCase().startsWith("en")) out.push(r[0])
     }
     return out
+  }
+}
+
+/// A reusable number format for a locale (JavaScript's `Intl.NumberFormat`, #385): decimal,
+/// percent and currency styles, fraction and integer digits, grouping, compact notation and
+/// sign display, from CLDR 48 data for the same locales as `DateTimeFormat`.
+///
+/// @example
+/// ```ts
+/// import * as Intl from "std/intl"
+///
+/// println(new Intl.NumberFormat("de-DE").format(1234567.891))   // 1.234.567,891
+/// println(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(42))   // $42.00
+/// println(new Intl.NumberFormat("en", { notation: "compact" }).format(1234567))   // 1.2M
+/// ```
+export class NumberFormat {
+  __f: __NumberFormat
+
+  /// A format for the first of `locales` with data (the environment's locale by default) with
+  /// `options`. Throws `RangeError` for an unknown style or digits out of range, and
+  /// `TypeError` for a currency style without a currency.
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// const pct = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 })
+  /// println(pct.format(0.256))   // 25,6 %
+  /// ```
+  constructor(
+    locales: string | string[] | null = null,
+    options: NumberFormatOptions? = null
+  ) throws RangeError | TypeError {
+    this.__f = new __NumberFormat(__intlPick(locales), options)
+  }
+
+  /// `x` formatted.
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// println(new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(1234.5))   // ￥1,235
+  /// ```
+  public format(x: number): string {
+    return this.__f.format(x)
+  }
+
+  /// `n` formatted.
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// println(new Intl.NumberFormat("pl-PL").format(12345))   // 12 345
+  /// ```
+  public format(n: int): string {
+    return this.__f.format(n as number)
+  }
+
+  /// `x` formatted as typed pieces, as JavaScript's `formatToParts`.
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// const parts = new Intl.NumberFormat("en-US").formatToParts(-1234.5)
+  /// println(parts.map((p) => p.type).join(","))   // minusSign,integer,group,integer,decimal,fraction
+  /// ```
+  public formatToParts(x: number): NumberFormatPart[] {
+    return this.__f.parts(x)
+  }
+
+  /// The locales of `locales` that have number data.
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  ///
+  /// println(Intl.NumberFormat.supportedLocalesOf(["de-AT", "xx"]).join(" "))   // de-AT
+  /// ```
+  public static supportedLocalesOf(locales: string | string[]): string[] {
+    return DateTimeFormat.supportedLocalesOf(locales)
   }
 }

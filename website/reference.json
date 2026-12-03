@@ -35,6 +35,7 @@
     "Datagram": "core#Datagram",
     "Date": "core#Date",
     "DateTimeFormatOptions": "core#DateTimeFormatOptions",
+    "DateTimeFormatPart": "core#DateTimeFormatPart",
     "Disposable": "core#Disposable",
     "EffectScope": "core#EffectScope",
     "Error": "core#Error",
@@ -73,6 +74,8 @@
     "NetError": "core#NetError",
     "NetworkInterface": "core#NetworkInterface",
     "Number": "core#Number",
+    "NumberFormatOptions": "core#NumberFormatOptions",
+    "NumberFormatPart": "core#NumberFormatPart",
     "Object": "core#Object",
     "Performance": "core#Performance",
     "Promise": "core#Promise",
@@ -172,6 +175,7 @@
     "WebSocketUpgrade": "std-http#WebSocketUpgrade",
     "ResolvedDateTimeFormatOptions": "std-intl#ResolvedDateTimeFormatOptions",
     "DateTimeFormat": "std-intl#DateTimeFormat",
+    "NumberFormat": "std-intl#NumberFormat",
     "JsError": "std-js#JsError",
     "JsArg": "std-js#JsArg",
     "JsValue": "std-js#JsValue",
@@ -3188,6 +3192,39 @@
               "doc": "<p><code>\"short\"</code> (<code>CET</code>, <code>GMT+1</code>), <code>\"long\"</code> (<code>Central European Standard Time</code>),\n<code>\"shortOffset\"</code> (<code>GMT+1</code>) or <code>\"longOffset\"</code> (<code>GMT+01:00</code>).</p>\n",
               "examples": [],
               "source": "core/intl.pi:47",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "DateTimeFormatPart",
+          "kind": "struct",
+          "signature": "struct DateTimeFormatPart",
+          "doc": "<p>A piece of a formatted date, as <code>formatToParts</code> gives it (#385; JavaScript's types: <code>\"year\"</code>,\n<code>\"month\"</code>, <code>\"day\"</code>, <code>\"weekday\"</code>, <code>\"hour\"</code>, <code>\"minute\"</code>, <code>\"second\"</code>, <code>\"fractionalSecond\"</code>,\n<code>\"dayPeriod\"</code>, <code>\"era\"</code>, <code>\"timeZoneName\"</code>, <code>\"literal\"</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const p = DateTimeFormatPart { type: \"year\", value: \"2024\" }\nprintln(p.value)   // 2024"
+            }
+          ],
+          "source": "core/intl.pi:419",
+          "members": [
+            {
+              "name": "type",
+              "kind": "field",
+              "signature": "type: string",
+              "doc": "<p>What the piece is.</p>\n",
+              "examples": [],
+              "source": "core/intl.pi:421",
+              "members": []
+            },
+            {
+              "name": "value",
+              "kind": "field",
+              "signature": "value: string",
+              "doc": "<p>Its text.</p>\n",
+              "examples": [],
+              "source": "core/intl.pi:423",
               "members": []
             }
           ]
@@ -6990,6 +7027,135 @@
                 }
               ],
               "source": "core/number.pi:221",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "NumberFormatOptions",
+          "kind": "struct",
+          "signature": "struct NumberFormatOptions",
+          "doc": "<p>The options of <code>Intl.NumberFormat</code> (and <code>toLocaleString</code> on numbers), as JavaScript's.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const o: NumberFormatOptions = { style: \"currency\", currency: \"EUR\" }\nprintln(o.style)   // currency"
+            }
+          ],
+          "source": "core/numfmt.pi:12",
+          "members": [
+            {
+              "name": "style",
+              "kind": "field",
+              "signature": "style?: string",
+              "doc": "<p><code>\"decimal\"</code> (the default), <code>\"percent\"</code> (× 100, with the percent sign) or <code>\"currency\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:14",
+              "members": []
+            },
+            {
+              "name": "currency",
+              "kind": "field",
+              "signature": "currency?: string",
+              "doc": "<p>An ISO 4217 code (<code>\"USD\"</code>), required with <code>style: \"currency\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:16",
+              "members": []
+            },
+            {
+              "name": "currencyDisplay",
+              "kind": "field",
+              "signature": "currencyDisplay?: string",
+              "doc": "<p><code>\"symbol\"</code> (the default: <code>$</code>), <code>\"narrowSymbol\"</code>, <code>\"code\"</code> (<code>USD</code>) or <code>\"name\"</code> (written as\nthe code here).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:19",
+              "members": []
+            },
+            {
+              "name": "minimumFractionDigits",
+              "kind": "field",
+              "signature": "minimumFractionDigits?: int",
+              "doc": "<p>Digits after the point, at least (default: 0, or the currency's).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:21",
+              "members": []
+            },
+            {
+              "name": "maximumFractionDigits",
+              "kind": "field",
+              "signature": "maximumFractionDigits?: int",
+              "doc": "<p>Digits after the point, at most (default: 3, 0 for percents, the currency's for money).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:23",
+              "members": []
+            },
+            {
+              "name": "minimumIntegerDigits",
+              "kind": "field",
+              "signature": "minimumIntegerDigits?: int",
+              "doc": "<p>Digits before the point, at least (zeros in front).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:25",
+              "members": []
+            },
+            {
+              "name": "useGrouping",
+              "kind": "field",
+              "signature": "useGrouping?: bool",
+              "doc": "<p>Group separators (<code>1,234</code>; on by default, from the locale's minimum grouping).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:27",
+              "members": []
+            },
+            {
+              "name": "notation",
+              "kind": "field",
+              "signature": "notation?: string",
+              "doc": "<p><code>\"standard\"</code> (the default) or <code>\"compact\"</code> (<code>1.2K</code>, <code>3.4M</code>, short forms).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:29",
+              "members": []
+            },
+            {
+              "name": "signDisplay",
+              "kind": "field",
+              "signature": "signDisplay?: string",
+              "doc": "<p><code>\"auto\"</code> (the default: minus only), <code>\"always\"</code>, <code>\"exceptZero\"</code>, <code>\"negative\"</code> or <code>\"never\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:31",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "NumberFormatPart",
+          "kind": "struct",
+          "signature": "struct NumberFormatPart",
+          "doc": "<p>A piece of a formatted number, as <code>formatToParts</code> gives it (JavaScript's types: <code>\"integer\"</code>,\n<code>\"group\"</code>, <code>\"decimal\"</code>, <code>\"fraction\"</code>, <code>\"minusSign\"</code>, <code>\"plusSign\"</code>, <code>\"percentSign\"</code>,\n<code>\"currency\"</code>, <code>\"compact\"</code>, <code>\"literal\"</code>, <code>\"nan\"</code>, <code>\"infinity\"</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const p = NumberFormatPart { type: \"integer\", value: \"12\" }\nprintln(p.value)   // 12"
+            }
+          ],
+          "source": "core/numfmt.pi:43",
+          "members": [
+            {
+              "name": "type",
+              "kind": "field",
+              "signature": "type: string",
+              "doc": "<p>What the piece is.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:45",
+              "members": []
+            },
+            {
+              "name": "value",
+              "kind": "field",
+              "signature": "value: string",
+              "doc": "<p>Its text.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:47",
               "members": []
             }
           ]
@@ -19651,6 +19817,20 @@
               "members": []
             },
             {
+              "name": "formatToParts",
+              "kind": "method",
+              "signature": "public formatToParts( d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null ): DateTimeFormatPart[]",
+              "doc": "<p><code>d</code> formatted as typed pieces, as JavaScript's <code>formatToParts</code> (#385).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import * as Intl from \"std/intl\"\n\nconst f = new Intl.DateTimeFormat(\"en-US\", { dateStyle: \"medium\", timeZone: \"UTC\" })\nconst parts = f.formatToParts(new Date(Date.UTC(2024, 2, 10)))\nprintln(parts.map((p) => p.type).join(\",\"))   // month,literal,day,literal,year"
+                }
+              ],
+              "source": "intl.pi:80",
+              "members": []
+            },
+            {
               "name": "format",
               "kind": "method",
               "signature": "public format( d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null ): string",
@@ -19661,7 +19841,7 @@
                   "code": "import * as Intl from \"std/intl\"\nimport { DateTime, PlainTime } from \"std/time\"\n\nconst f = new Intl.DateTimeFormat(\"en-GB\", { hour: \"numeric\", minute: \"2-digit\" })\nprintln(f.format(PlainTime.of(18, 30)))                                   // 18:30\nprintln(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, \"Asia/Tokyo\")))     // 09:15"
                 }
               ],
-              "source": "intl.pi:83",
+              "source": "intl.pi:101",
               "members": []
             },
             {
@@ -19675,7 +19855,7 @@
                   "code": "import * as Intl from \"std/intl\"\n\nconst r = new Intl.DateTimeFormat(\"en-US\", { dateStyle: \"medium\", timeZone: \"UTC\" }).resolvedOptions()\nprintln(`${r.locale} ${r.timeZone} ${r.pattern}`)   // en-US UTC MMM d, y"
                 }
               ],
-              "source": "intl.pi:137",
+              "source": "intl.pi:155",
               "members": []
             },
             {
@@ -19689,7 +19869,92 @@
                   "code": "import * as Intl from \"std/intl\"\n\nprintln(Intl.DateTimeFormat.supportedLocalesOf([\"pl_pl\", \"xx\", \"en-AU\"]).join(\" \"))   // pl-PL en-AU"
                 }
               ],
-              "source": "intl.pi:156",
+              "source": "intl.pi:174",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "NumberFormat",
+          "kind": "class",
+          "signature": "class NumberFormat",
+          "doc": "<p>A reusable number format for a locale (JavaScript's <code>Intl.NumberFormat</code>, #385): decimal,\npercent and currency styles, fraction and integer digits, grouping, compact notation and\nsign display, from CLDR 48 data for the same locales as <code>DateTimeFormat</code>.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "import * as Intl from \"std/intl\"\n\nprintln(new Intl.NumberFormat(\"de-DE\").format(1234567.891))   // 1.234.567,891\nprintln(new Intl.NumberFormat(\"en-US\", { style: \"currency\", currency: \"USD\" }).format(42))   // $42.00\nprintln(new Intl.NumberFormat(\"en\", { notation: \"compact\" }).format(1234567))   // 1.2M"
+            }
+          ],
+          "source": "intl.pi:200",
+          "members": [
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor( locales: string | string[] | null = null, options: NumberFormatOptions? = null ) throws RangeError | TypeError",
+              "doc": "<p>A format for the first of <code>locales</code> with data (the environment's locale by default) with\n<code>options</code>. Throws <code>RangeError</code> for an unknown style or digits out of range, and\n<code>TypeError</code> for a currency style without a currency.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import * as Intl from \"std/intl\"\n\nconst pct = new Intl.NumberFormat(\"fr-FR\", { style: \"percent\", maximumFractionDigits: 1 })\nprintln(pct.format(0.256))   // 25,6 %"
+                }
+              ],
+              "source": "intl.pi:214",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "public format(x: number): string",
+              "doc": "<p><code>x</code> formatted.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import * as Intl from \"std/intl\"\n\nprintln(new Intl.NumberFormat(\"ja-JP\", { style: \"currency\", currency: \"JPY\" }).format(1234.5))   // ￥1,235"
+                }
+              ],
+              "source": "intl.pi:229",
+              "members": []
+            },
+            {
+              "name": "format",
+              "kind": "method",
+              "signature": "public format(n: int): string",
+              "doc": "<p><code>n</code> formatted.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import * as Intl from \"std/intl\"\n\nprintln(new Intl.NumberFormat(\"pl-PL\").format(12345))   // 12 345"
+                }
+              ],
+              "source": "intl.pi:241",
+              "members": []
+            },
+            {
+              "name": "formatToParts",
+              "kind": "method",
+              "signature": "public formatToParts(x: number): NumberFormatPart[]",
+              "doc": "<p><code>x</code> formatted as typed pieces, as JavaScript's <code>formatToParts</code>.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import * as Intl from \"std/intl\"\n\nconst parts = new Intl.NumberFormat(\"en-US\").formatToParts(-1234.5)\nprintln(parts.map((p) => p.type).join(\",\"))   // minusSign,integer,group,integer,decimal,fraction"
+                }
+              ],
+              "source": "intl.pi:254",
+              "members": []
+            },
+            {
+              "name": "supportedLocalesOf",
+              "kind": "method",
+              "signature": "public static supportedLocalesOf(locales: string | string[]): string[]",
+              "doc": "<p>The locales of <code>locales</code> that have number data.</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import * as Intl from \"std/intl\"\n\nprintln(Intl.NumberFormat.supportedLocalesOf([\"de-AT\", \"xx\"]).join(\" \"))   // de-AT"
+                }
+              ],
+              "source": "intl.pi:266",
               "members": []
             }
           ]
@@ -19840,6 +20105,168 @@
               "doc": "<p><code>\"short\"</code> (<code>CET</code>, <code>GMT+1</code>), <code>\"long\"</code> (<code>Central European Standard Time</code>),\n<code>\"shortOffset\"</code> (<code>GMT+1</code>) or <code>\"longOffset\"</code> (<code>GMT+01:00</code>).</p>\n",
               "examples": [],
               "source": "core/intl.pi:47",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "DateTimeFormatPart",
+          "kind": "struct",
+          "signature": "struct DateTimeFormatPart",
+          "doc": "<p>A piece of a formatted date, as <code>formatToParts</code> gives it (#385; JavaScript's types: <code>\"year\"</code>,\n<code>\"month\"</code>, <code>\"day\"</code>, <code>\"weekday\"</code>, <code>\"hour\"</code>, <code>\"minute\"</code>, <code>\"second\"</code>, <code>\"fractionalSecond\"</code>,\n<code>\"dayPeriod\"</code>, <code>\"era\"</code>, <code>\"timeZoneName\"</code>, <code>\"literal\"</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const p = DateTimeFormatPart { type: \"year\", value: \"2024\" }\nprintln(p.value)   // 2024"
+            }
+          ],
+          "source": "core/intl.pi:419",
+          "members": [
+            {
+              "name": "type",
+              "kind": "field",
+              "signature": "type: string",
+              "doc": "<p>What the piece is.</p>\n",
+              "examples": [],
+              "source": "core/intl.pi:421",
+              "members": []
+            },
+            {
+              "name": "value",
+              "kind": "field",
+              "signature": "value: string",
+              "doc": "<p>Its text.</p>\n",
+              "examples": [],
+              "source": "core/intl.pi:423",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "NumberFormatOptions",
+          "kind": "struct",
+          "signature": "struct NumberFormatOptions",
+          "doc": "<p>The options of <code>Intl.NumberFormat</code> (and <code>toLocaleString</code> on numbers), as JavaScript's.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const o: NumberFormatOptions = { style: \"currency\", currency: \"EUR\" }\nprintln(o.style)   // currency"
+            }
+          ],
+          "source": "core/numfmt.pi:12",
+          "members": [
+            {
+              "name": "style",
+              "kind": "field",
+              "signature": "style?: string",
+              "doc": "<p><code>\"decimal\"</code> (the default), <code>\"percent\"</code> (× 100, with the percent sign) or <code>\"currency\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:14",
+              "members": []
+            },
+            {
+              "name": "currency",
+              "kind": "field",
+              "signature": "currency?: string",
+              "doc": "<p>An ISO 4217 code (<code>\"USD\"</code>), required with <code>style: \"currency\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:16",
+              "members": []
+            },
+            {
+              "name": "currencyDisplay",
+              "kind": "field",
+              "signature": "currencyDisplay?: string",
+              "doc": "<p><code>\"symbol\"</code> (the default: <code>$</code>), <code>\"narrowSymbol\"</code>, <code>\"code\"</code> (<code>USD</code>) or <code>\"name\"</code> (written as\nthe code here).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:19",
+              "members": []
+            },
+            {
+              "name": "minimumFractionDigits",
+              "kind": "field",
+              "signature": "minimumFractionDigits?: int",
+              "doc": "<p>Digits after the point, at least (default: 0, or the currency's).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:21",
+              "members": []
+            },
+            {
+              "name": "maximumFractionDigits",
+              "kind": "field",
+              "signature": "maximumFractionDigits?: int",
+              "doc": "<p>Digits after the point, at most (default: 3, 0 for percents, the currency's for money).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:23",
+              "members": []
+            },
+            {
+              "name": "minimumIntegerDigits",
+              "kind": "field",
+              "signature": "minimumIntegerDigits?: int",
+              "doc": "<p>Digits before the point, at least (zeros in front).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:25",
+              "members": []
+            },
+            {
+              "name": "useGrouping",
+              "kind": "field",
+              "signature": "useGrouping?: bool",
+              "doc": "<p>Group separators (<code>1,234</code>; on by default, from the locale's minimum grouping).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:27",
+              "members": []
+            },
+            {
+              "name": "notation",
+              "kind": "field",
+              "signature": "notation?: string",
+              "doc": "<p><code>\"standard\"</code> (the default) or <code>\"compact\"</code> (<code>1.2K</code>, <code>3.4M</code>, short forms).</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:29",
+              "members": []
+            },
+            {
+              "name": "signDisplay",
+              "kind": "field",
+              "signature": "signDisplay?: string",
+              "doc": "<p><code>\"auto\"</code> (the default: minus only), <code>\"always\"</code>, <code>\"exceptZero\"</code>, <code>\"negative\"</code> or <code>\"never\"</code>.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:31",
+              "members": []
+            }
+          ]
+        },
+        {
+          "name": "NumberFormatPart",
+          "kind": "struct",
+          "signature": "struct NumberFormatPart",
+          "doc": "<p>A piece of a formatted number, as <code>formatToParts</code> gives it (JavaScript's types: <code>\"integer\"</code>,\n<code>\"group\"</code>, <code>\"decimal\"</code>, <code>\"fraction\"</code>, <code>\"minusSign\"</code>, <code>\"plusSign\"</code>, <code>\"percentSign\"</code>,\n<code>\"currency\"</code>, <code>\"compact\"</code>, <code>\"literal\"</code>, <code>\"nan\"</code>, <code>\"infinity\"</code>).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const p = NumberFormatPart { type: \"integer\", value: \"12\" }\nprintln(p.value)   // 12"
+            }
+          ],
+          "source": "core/numfmt.pi:43",
+          "members": [
+            {
+              "name": "type",
+              "kind": "field",
+              "signature": "type: string",
+              "doc": "<p>What the piece is.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:45",
+              "members": []
+            },
+            {
+              "name": "value",
+              "kind": "field",
+              "signature": "value: string",
+              "doc": "<p>Its text.</p>\n",
+              "examples": [],
+              "source": "core/numfmt.pi:47",
               "members": []
             }
           ]

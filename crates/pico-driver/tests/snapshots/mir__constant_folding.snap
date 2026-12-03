@@ -29,37 +29,38 @@ global @g23: __IdnaData? // __idnaCache
 global @g24: Map<string, __Zone>? // __zoneCache
 global @g25: Performance // performance
 global @g26: __IntlData? // __intlCache
-global @g27: __Xoshiro128? // __mathRng
-global @g28: string // __ED25519_SPKI
-global @g29: string // __ED25519_PKCS8
-global @g30: string // __X25519_SPKI
-global @g31: string // __X25519_PKCS8
-global @g32: string // __P256_SPKI
-global @g33: string // __P384_SPKI
-global @g34: Crypto // crypto
-global @g35: i64 // KB
-global @g36: i64 // MB
-global @g37: f64 // ratio
-global @g38: bool // big
-global @g39: i64 // Uint8Array.BYTES_PER_ELEMENT
-global @g40: i64 // Int32Array.BYTES_PER_ELEMENT
-global @g41: i64 // Uint32Array.BYTES_PER_ELEMENT
-global @g42: i64 // Float32Array.BYTES_PER_ELEMENT
-global @g43: i64 // Float64Array.BYTES_PER_ELEMENT
-global @g44: __TypeInfo<Error>? // __typeInfo0
-global @g45: __TypeInfo<Error>? // __typeInfo1
-global @g46: __TypeInfo<Error>? // __typeInfo2
-global @g47: __TypeInfo<Error>? // __typeInfo3
-global @g48: __TypeInfo<Error>? // __typeInfo4
-global @g49: __TypeInfo<Error>? // __typeInfo5
-global @g50: __TypeInfo<Error>? // __typeInfo6
-global @g51: __TypeInfo<Error>? // __typeInfo7
-global @g52: __TypeInfo<Error>? // __typeInfo8
-global @g53: __TypeInfo<Error>? // __typeInfo9
-global @g54: __TypeInfo<Error>? // __typeInfo10
-global @g55: __TypeInfo<Error>? // __typeInfo11
-global @g56: __TypeInfo<Error>? // __typeInfo12
-global @g57: __TypeInfo<Error>? // __typeInfo13
+global @g27: __NumData? // __numData
+global @g28: __Xoshiro128? // __mathRng
+global @g29: string // __ED25519_SPKI
+global @g30: string // __ED25519_PKCS8
+global @g31: string // __X25519_SPKI
+global @g32: string // __X25519_PKCS8
+global @g33: string // __P256_SPKI
+global @g34: string // __P384_SPKI
+global @g35: Crypto // crypto
+global @g36: i64 // KB
+global @g37: i64 // MB
+global @g38: f64 // ratio
+global @g39: bool // big
+global @g40: i64 // Uint8Array.BYTES_PER_ELEMENT
+global @g41: i64 // Int32Array.BYTES_PER_ELEMENT
+global @g42: i64 // Uint32Array.BYTES_PER_ELEMENT
+global @g43: i64 // Float32Array.BYTES_PER_ELEMENT
+global @g44: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g45: __TypeInfo<Error>? // __typeInfo0
+global @g46: __TypeInfo<Error>? // __typeInfo1
+global @g47: __TypeInfo<Error>? // __typeInfo2
+global @g48: __TypeInfo<Error>? // __typeInfo3
+global @g49: __TypeInfo<Error>? // __typeInfo4
+global @g50: __TypeInfo<Error>? // __typeInfo5
+global @g51: __TypeInfo<Error>? // __typeInfo6
+global @g52: __TypeInfo<Error>? // __typeInfo7
+global @g53: __TypeInfo<Error>? // __typeInfo8
+global @g54: __TypeInfo<Error>? // __typeInfo9
+global @g55: __TypeInfo<Error>? // __typeInfo10
+global @g56: __TypeInfo<Error>? // __typeInfo11
+global @g57: __TypeInfo<Error>? // __typeInfo12
+global @g58: __TypeInfo<Error>? // __typeInfo13
 
 fn scaled(_0: i64) -> i64 {
     let _1: i64
@@ -81,31 +82,31 @@ fn narrow() -> u8 {
 
 fn Uint8Array.<static>() -> void {
   bb0:
-    @g39 = const 1_i64
+    @g40 = const 1_i64
     return
 }
 
 fn Int32Array.<static>() -> void {
   bb0:
-    @g40 = const 4_i64
+    @g41 = const 4_i64
     return
 }
 
 fn Uint32Array.<static>() -> void {
   bb0:
-    @g41 = const 4_i64
+    @g42 = const 4_i64
     return
 }
 
 fn Float32Array.<static>() -> void {
   bb0:
-    @g42 = const 4_i64
+    @g43 = const 4_i64
     return
 }
 
 fn Float64Array.<static>() -> void {
   bb0:
-    @g43 = const 8_i64
+    @g44 = const 8_i64
     return
 }
 
@@ -169,26 +170,27 @@ fn <main>() -> void {
     _1 = struct#172{}
     @g25 = _1
     @g26 = const null<__IntlData?>
-    @g27 = const null<__Xoshiro128?>
-    @g28 = const "302a300506032b6570032100"
-    @g29 = const "302e020100300506032b657004220420"
-    @g30 = const "302a300506032b656e032100"
-    @g31 = const "302e020100300506032b656e04220420"
-    @g32 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
-    @g33 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _2 = struct#187{}
-    _3 = struct#188{_2}
-    @g34 = _3
-    @g35 = const 1024_i64
-    @g36 = const 1048576_i64
-    @g37 = const 3.0_f64
+    @g27 = const null<__NumData?>
+    @g28 = const null<__Xoshiro128?>
+    @g29 = const "302a300506032b6570032100"
+    @g30 = const "302e020100300506032b657004220420"
+    @g31 = const "302a300506032b656e032100"
+    @g32 = const "302e020100300506032b656e04220420"
+    @g33 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
+    @g34 = const "3076301006072a8648ce3d020106052b81040022036200"
+    _2 = struct#193{}
+    _3 = struct#194{_2}
+    @g35 = _3
+    @g36 = const 1024_i64
+    @g37 = const 1048576_i64
+    @g38 = const 3.0_f64
     goto bb6
   bb6:
     goto bb8
   bb7:
     unreachable
   bb8:
-    @g38 = const true
+    @g39 = const true
     _10 = call scaled(const 1_i64) -> bb9
   bb9:
     _11 = Add(const 1048576_i64, _10)

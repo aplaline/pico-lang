@@ -98,7 +98,7 @@ const users = await res.json<User[]>()        // typed, generated like JSON.pars
 | `std/regex` | `RegExp` (also produced by regex literals) |
 | `std/crypto` | hashes, HMAC, AEAD, signatures (Web Crypto shape) |
 | `std/time` | `Instant`, `Duration`, `DateTime`, time zones, plain dates and times (Temporal) |
-| `std/intl` | `DateTimeFormat` (JavaScript's `Intl.DateTimeFormat`, #61) |
+| `std/intl` | `DateTimeFormat` and `NumberFormat` (JavaScript's `Intl`, #61, #385) |
 | `std/gc` | GC control (§9) |
 | `std/worker` | `self` inside workers (§10) |
 | `std/reflect` | runtime reflection (§11) |
@@ -758,8 +758,17 @@ locales: en (en-US), en-GB (also en-IE, -AU, -NZ, -IN, -ZA, -SG, -MT), de, fr, e
 (pt-BR), nl and ja. Another locale uses en-US; `pl_PL.UTF-8`-style tags are canonicalized; the
 default is the environment's (`LC_ALL`, `LC_TIME`, `LANG`), else en-US. `std/intl`'s
 `DateTimeFormat(locales, options)` has `format(d)` (a `Date`, `Instant`, `DateTime` in its own
-zone, or a plain value's fields), `resolvedOptions()` and `supportedLocalesOf`; `import * as Intl
-from "std/intl"` reads as JavaScript. `Date` has `toLocaleString`, `toLocaleDateString` and
+zone, or a plain value's fields), `formatToParts(d)` (typed pieces: `year`, `month`, `literal`,
+…; #385), `resolvedOptions()` and `supportedLocalesOf`; `import * as Intl
+from "std/intl"` reads as JavaScript. `NumberFormat(locales, options)` (#385) is JavaScript's
+`Intl.NumberFormat` for the same locales over CLDR 48 number data (`<core>/data/numfmt.txt`,
+`scripts/gen-numfmt.py`): `style` `decimal`/`percent`/`currency` (`currency`, `currencyDisplay`
+`symbol`/`narrowSymbol`/`code`), `minimum`/`maximumFractionDigits`, `minimumIntegerDigits`,
+`useGrouping`, `notation: "compact"` (short forms), `signDisplay`; `format(x)` and
+`formatToParts(x)`, rounding the shortest decimal digits half away from zero as ICU does (all of
+5 900 combinations of locale, options and value agree with Node 26). Numbers have
+`toLocaleString(locales?, options?)` over it. Not there: `unit` style, `currencyDisplay: "name"`
+(the code is shown), long compact forms and scientific notation. `Date` has `toLocaleString`, `toLocaleDateString` and
 `toLocaleTimeString`, and the `std/time` types have `toLocaleString`. The options are
 JavaScript's `DateTimeFormatOptions` (`dateStyle`/`timeStyle`, or `weekday`, `era`, `year`,
 `month`, `day`, `hour`, `minute`, `second`, `fractionalSecondDigits`, with `hour12`/`hourCycle`,
