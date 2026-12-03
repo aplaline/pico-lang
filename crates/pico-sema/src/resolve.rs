@@ -6308,6 +6308,69 @@ impl Resolver {
                     span,
                 })
             }
+            // `yield* it` in a generator: `for (const __y of it) yield __y` (#387).
+            A::Yield {
+                expr: Some(inner),
+                delegate: true,
+            } if self.f.generator && !self.f.async_step && !self.f.async_gen => {
+                let y = build::e(
+                    A::Yield {
+                        expr: Some(Box::new(build::ident("__y", span))),
+                        delegate: false,
+                    },
+                    span,
+                );
+                let each = ast::Stmt {
+                    kind: ast::StmtKind::ForOf {
+                        is_await: false,
+                        kind: ast::BindingKind::Const,
+                        pat: ast::Pattern {
+                            kind: ast::PatternKind::Ident(ast::Ident {
+                                name: "__y".into(),
+                                span,
+                            }),
+                            span,
+                        },
+                        iter: (**inner).clone(),
+                        body: Box::new(y),
+                    },
+                    span,
+                };
+                return self.lower_expr(&build::block(vec![each], span));
+            }
+            // `yield` alone: `yield null` (JavaScript yields `undefined`, #387).
+            A::Yield {
+                expr: None,
+                delegate: false,
+            } if self.f.generator && !self.f.async_step && !self.f.async_gen => {
+                let y = build::e(
+                    A::Yield {
+                        expr: Some(Box::new(build::e(ast::ExprKind::Lit(ast::Lit::Null), span))),
+                        delegate: false,
+                    },
+                    span,
+                );
+                return self.lower_expr(&y);
+            }
+            // A generator's `yield v` is an expression: what `next(x)` sent (or the error
+            // `throw(e)` raises there), `{ yield v; __genResume() }` (#387).
+            A::Yield {
+                expr: Some(inner),
+                delegate: false,
+            } if self.f.generator && !self.f.async_step => {
+                let v = self.lower_expr(inner);
+                let y = self.expr(ExprKind::Yield(Box::new(v)), span);
+                let resume = self.lower_expr(&build::call(
+                    build::ident("__genResume", span),
+                    Vec::new(),
+                    span,
+                ));
+                ExprKind::Block(Block {
+                    stmts: vec![Stmt::Expr(y)],
+                    tail: Some(Box::new(resume)),
+                    span,
+                })
+            }
             A::Yield {
                 expr: Some(inner),
                 delegate: false,

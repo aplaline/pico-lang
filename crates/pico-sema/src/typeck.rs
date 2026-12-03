@@ -7088,6 +7088,8 @@ impl<'p> Checker<'p> {
         }
         match (&e.kind, t.erase()) {
             (_, Ty::Error) => true,
+            // Anything goes into an `unknown` (`it.next(5)`, #387).
+            (_, Ty::Unknown) => true,
             (ExprKind::Int(v, _), Ty::Int(it)) => it.contains(*v as i128),
             (ExprKind::Int(..) | ExprKind::Float(..), Ty::Float(_)) => true,
             (ExprKind::Unary(UnOp::Neg, inner), _) => self.literal_fits(inner, t),

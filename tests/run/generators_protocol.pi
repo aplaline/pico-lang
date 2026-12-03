@@ -1,0 +1,60 @@
+// JavaScript's generator protocol (#387): yield* delegation, yield as an expression with next(v),
+// throw(e) raised at the paused yield (the generator's catch sees it), return(v).
+// expect: 0,1,2,3,4
+// expect: 5
+// expect: 15
+// expect: 15
+// expect: a
+// expect: caught x
+// expect: after
+// expect: null
+// expect: 9
+// expect: null
+// expect: unstarted
+function* inner(): Iterator<int> {
+  yield 1
+  yield 2
+}
+function* outer(): Iterator<int> {
+  yield 0
+  yield* inner()
+  yield* [3, 4]
+}
+println(Array.from(outer()).join(","))
+
+function* totals(): Iterator<int> {
+  let sum = 0
+  while (true) {
+    const x = yield sum
+    if (x is int) sum += x as int
+  }
+}
+const t = totals()
+t.next()
+println(t.next(5))
+println(t.next(10))
+println(t.next())
+
+function* g(): Iterator<string> {
+  try {
+    yield "a"
+    yield "b"
+  } catch (e) {
+    yield `caught ${e.message}`
+  }
+  yield "after"
+}
+const it = g()
+println(it.next())
+println(it.throw(new Error("x")))
+println(it.next())
+println(it.next())
+const r = [1, 2, 3].iterator()
+r.next()
+println(r.return(9))
+println(r.next())
+try {
+  g().throw(new Error("unstarted"))
+} catch (e) {
+  println(e.message)
+}
