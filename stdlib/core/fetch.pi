@@ -529,9 +529,8 @@ class Request extends __Body {
     this.__timeout = init.timeout
     this.__connectTimeout = init.connectTimeout
     this.__maxBodyBytes = init.maxBodyBytes
-    if ((this.method == "GET" || this.method == "HEAD") && (
-      this.__bytes != null || this.__stream != null
-    )) {
+    if ((this.method == "GET" || this.method == "HEAD") &&
+        (this.__bytes != null || this.__stream != null)) {
       throw new TypeError(`a ${this.method} request can't have a body`)
     }
   }
@@ -1266,9 +1265,8 @@ async function __exchange(
     if (!req.headers.has("accept")) {
       extra.push(["accept", "*/*"])
     }
-    const noLength = req.__bytes == null && req.__stream == null && (
-      req.method == "GET" || req.method == "HEAD"
-    )
+    const noLength = req.__bytes == null && req.__stream == null &&
+      (req.method == "GET" || req.method == "HEAD")
     const target = `${u.pathname}${u.search}`
     const r = new __HttpReader(c)
     try {
@@ -1375,15 +1373,15 @@ function __keepsAlive(req: Request, h: __HttpHead, empty: bool): bool {
     return true
   }
   const te = h.headers.get("transfer-encoding")
-  return (
-    te != null && te.toLowerCase().includes("chunked")
-  ) || h.headers.get("content-length") != null
+  return (te != null && te.toLowerCase().includes("chunked")) ||
+    h.headers.get("content-length") != null
 }
 
 /// `r` with `init`'s fields in place of its own, as `new Request(r, init)` on the Web (`r` itself
 /// when `init` is empty).
 function __withInit(r: Request, init: RequestInit): Request throws TypeError {
-  if (init.method == null && init.headers == null && init.body == null && init.redirect == null && init.caCerts == null && init.clientCert == null) {
+  if (init.method == null && init.headers == null && init.body == null && init.redirect == null &&
+      init.caCerts == null && init.clientCert == null) {
     return r
   }
   const method = init.method ?? r.method
@@ -1607,9 +1605,8 @@ async function __fetchFollowing(
     const res = await __fetchOnce(req, ctl)
     const loc = res.headers.get("location")
     const s = res.status
-    if (loc == null || !(
-      s == 301 || s == 302 || s == 303 || s == 307 || s == 308
-    ) || req.redirect == "manual") {
+    if (loc == null || !(s == 301 || s == 302 || s == 303 || s == 307 || s == 308) ||
+        req.redirect == "manual") {
       res.redirected = redirects > 0
       return res
     }
@@ -2102,10 +2099,7 @@ function __boundaryOf(ct: string): string throws TypeError {
     const p = param.trim()
     if (p.toLowerCase().startsWith("boundary=")) {
       const b = p.slice(9)
-      return if (b.length >= 2 && b.startsWith("\"") && b.endsWith("\"")) b.slice(
-        1,
-        b.length - 1
-      ) else b
+      return if (b.length >= 2 && b.startsWith("\"") && b.endsWith("\"")) b.slice(1, b.length - 1) else b
     }
   }
   throw new TypeError("a multipart/form-data body needs a boundary")

@@ -13,7 +13,7 @@
 /// ```
 function __Array_map<T, U, E extends Error>(
   xs: T[],
-  f: (x: T, i: int, xs: T[]) => U throws E,
+  f: (x: T, i: int, xs: T[]) => U throws E
 ): U[] throws E {
   const out: U[] = []
   const n = xs.length
@@ -819,7 +819,7 @@ function __Array_toSorted<T extends Comparable<T>>(xs: T[]): T[] {
 /// ```
 function __Array_toSorted<T, E extends Error>(
   xs: T[],
-  compare: (a: T, b: T) => int throws E,
+  compare: (a: T, b: T) => int throws E
 ): T[] throws E {
   __Array_sort(__Array_slice(xs, 0), compare)
 }

@@ -188,17 +188,15 @@ async function __serveConn(server: HttpServer, conn: Conn): Promise<void> {
         head = method == "HEAD"
         const version = h.third
         const connection = h.headers.get("connection")
-        keepAlive = version == "HTTP/1.1" && (
-          connection == null || connection.toLowerCase() != "close"
-        )
+        keepAlive = version == "HTTP/1.1" &&
+          (connection == null || connection.toLowerCase() != "close")
         const host = h.headers.get("host")
         const authority = if (host != null) host else `${server.addr.hostname}:${server.addr.port}`
         // The body streams to the handler as it arrives (#66).
         const te = h.headers.get("transfer-encoding")
         const cl = (h.headers.get("content-length") ?? "").trim()
-        const framed = (
-          te != null && te.toLowerCase().includes("chunked")
-        ) || (cl.length > 0 && cl != "0")
+        const framed = (te != null && te.toLowerCase().includes("chunked")) ||
+          (cl.length > 0 && cl != "0")
         let bodyDone = true
         let bodyClean = true
         let stream: ReadableStream<Uint8Array>? = null

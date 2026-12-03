@@ -83,11 +83,7 @@ class Derived extends Base {
   public go(s: string): string { return `go '${s}'` }
 }
 const c = new Cmd()
-c.option("-a").option("-b", "bee").option("-c", "", "x").option(
-  "-d",
-  "dee",
-  (v) => v.length
-).option("-e", "e", (v) => 1, 5)
+c.option("-a").option("-b", "bee").option("-c", "", "x").option("-d", "dee", (v) => v.length).option("-e", "e", (v) => 1, 5)
 c.option("-f", def: "named").option("-g", "g", parser: (v: string) => 2, def: 9)
 for (const l of c.log) println(l)
 const st = new Stack<int>()

@@ -73,11 +73,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static log<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
     println(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e)
     )
   }
 
@@ -89,13 +85,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static log<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
     println(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      ) + " " + __consoleText(
-        f
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e) + " " + __consoleText(f)
     )
   }
 
@@ -159,11 +149,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static info<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
     println(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e)
     )
   }
 
@@ -175,13 +161,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static info<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
     println(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      ) + " " + __consoleText(
-        f
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e) + " " + __consoleText(f)
     )
   }
 
@@ -245,11 +225,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static debug<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
     println(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e)
     )
   }
 
@@ -261,13 +237,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static debug<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
     println(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      ) + " " + __consoleText(
-        f
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e) + " " + __consoleText(f)
     )
   }
 
@@ -331,11 +301,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static error<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
     eprintln(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e)
     )
   }
 
@@ -347,13 +313,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static error<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
     eprintln(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      ) + " " + __consoleText(
-        f
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e) + " " + __consoleText(f)
     )
   }
 
@@ -417,11 +377,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static warn<A, B, C, D, E>(a: A, b: B, c: C, d: D, e: E): void {
     eprintln(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e)
     )
   }
 
@@ -433,13 +389,7 @@ class console { // pikoc-lint-disable-line W0001
   /// ```
   public static warn<A, B, C, D, E, F>(a: A, b: B, c: C, d: D, e: E, f: F): void {
     eprintln(
-      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(
-        d
-      ) + " " + __consoleText(
-        e
-      ) + " " + __consoleText(
-        f
-      )
+      __consoleText(a) + " " + __consoleText(b) + " " + __consoleText(c) + " " + __consoleText(d) + " " + __consoleText(e) + " " + __consoleText(f)
     )
   }
 

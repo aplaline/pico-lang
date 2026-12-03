@@ -36,9 +36,7 @@ async function rawServer(conn: Conn): Promise<void> throws Error {
   for (const line of head.split("\r\n")) {
     const l = line.toLowerCase()
     if (l.startsWith("sec-websocket-key:")) key = line.slice(18).trim()
-    if (l.startsWith(
-      "sec-websocket-extensions:"
-    ) && l.includes("permessage-deflate")) offered = true
+    if (l.startsWith("sec-websocket-extensions:") && l.includes("permessage-deflate")) offered = true
   }
   println(`offered ${offered}`)
   const accept = base64.encode(digest("SHA-1", key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))

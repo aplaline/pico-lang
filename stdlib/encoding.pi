@@ -166,11 +166,8 @@ export class Csv {
     for (const row of rows) {
       const fields: string[] = []
       for (const f of row) {
-        const quote = f.includes(sep) || f.includes("\"") || f.includes("\n") || f.includes(
-          "\r"
-        ) || (
-          f.length > 0 && (f.startsWith(" ") || f.endsWith(" "))
-        )
+        const quote = f.includes(sep) || f.includes("\"") || f.includes("\n") ||
+          f.includes("\r") || (f.length > 0 && (f.startsWith(" ") || f.endsWith(" ")))
         fields.push(if (quote) `"${f.replaceAll("\"", "\"\"")}"` else f)
       }
       out.push(fields.join(sep) + end)
@@ -388,9 +385,8 @@ class __TomlParser {
         this.ws()
         const path = this.key()
         this.ws()
-        if (this.bump() != "]" || (arr && this.bump() != "]")) throw this.fail(
-          "a table header isn't closed"
-        )
+        if (this.bump() != "]" || (arr &&
+            this.bump() != "]")) throw this.fail("a table header isn't closed")
         this.endOfLine()
         const name = path.join(".")
         if (arr) {
@@ -724,9 +720,8 @@ class __TomlParser {
 function __tomlBare(c: string): bool {
   if (c.length != 1) return false
   const ch = c[0]
-  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (
-    ch >= '0' && ch <= '9'
-  ) || ch == '_' || ch == '-'
+  return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+    ch == '_' || ch == '-'
 }
 
 function __tomlDigit(c: string): bool {
@@ -873,9 +868,8 @@ function __jsonValue(cs: string[], at: int[]): TomlValue? {
   if (t == "null") return null
   if (t == "true") return TomlValue.Bool(true)
   if (t == "false") return TomlValue.Bool(false)
-  if (t.includes(".") || t.includes("e") || t.includes("E")) return TomlValue.Float(
-    number.parse(t) ?? 0.0
-  )
+  if (t.includes(".") || t.includes("e") || t.includes("E")) return TomlValue.Float(number.parse(t) ??
+      0.0)
   return TomlValue.Int(int.parse(t) ?? 0)
 }
 
@@ -981,9 +975,7 @@ export class Utf16 {
       }
     }
     const out: string[] = []
-    const unit = (k: int): int => if (le) bytes.get(k) | (
-      bytes.get(k + 1) << 8
-    ) else (bytes.get(k) << 8) | bytes.get(k + 1)
+    const unit = (k: int): int => if (le) bytes.get(k) | (bytes.get(k + 1) << 8) else (bytes.get(k) << 8) | bytes.get(k + 1)
     while (i + 1 < bytes.length) {
       const u = unit(i)
       i += 2

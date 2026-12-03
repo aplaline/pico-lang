@@ -437,9 +437,8 @@ class ReadableByteStreamController {
       const p = this.pending[0]
       if (replaced) p.view.__copyIn(view.subarray(0, n), p.filled)
       p.filled += n
-      if (p.filled >= p.min || (n == 0 && this.__s.__state != 0)) this.finishFirst(
-        this.__s.__state != 0
-      )
+      if (p.filled >= p.min || (n == 0 &&
+          this.__s.__state != 0)) this.finishFirst(this.__s.__state != 0)
       this.__s.__pull()
     } else if (n > 0) {
       this.enqueue(view.subarray(0, n))
@@ -1258,9 +1257,7 @@ class ReadableStream<T> implements AsyncIterable<T, Error> {
     if (this.__locked) {
       // (Its first step rejects with a `TypeError`, which `for await` throws: the iterator's
       // errors are already `Error`s callers handle, #363.)
-      return __asyncOf(
-        () => Promise.reject<T?>(new TypeError("the stream is locked to a reader"))
-      )
+      return __asyncOf(() => Promise.reject<T?>(new TypeError("the stream is locked to a reader")))
     }
     this.__locked = true
     const it = __asyncOf(() => this.__read().then((v: T?): T? => {

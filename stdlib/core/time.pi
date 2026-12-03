@@ -461,9 +461,7 @@ class __TzifHead {
 
   /// The data block's size with `w`-byte times.
   public size(w: int): int {
-    return this.timecnt * w + this.timecnt + this.typecnt * 6 + this.charcnt + this.leapcnt * (
-      w + 4
-    ) + this.isstdcnt + this.isutcnt
+    return this.timecnt * w + this.timecnt + this.typecnt * 6 + this.charcnt + this.leapcnt * (w + 4) + this.isstdcnt + this.isutcnt
   }
 }
 
@@ -764,9 +762,7 @@ class Date {
     const iso = __parseIso(s.trim())
     if (iso != null) {
       const f = iso
-      const wall = (
-        __daysFromCivil(f.year, f.month, f.day) * 86400 + f.hour * 3600 + f.minute * 60 + f.second
-      ) * 1000 + f.nano / 1000000
+      const wall = (__daysFromCivil(f.year, f.month, f.day) * 86400 + f.hour * 3600 + f.minute * 60 + f.second) * 1000 + f.nano / 1000000
       if (f.hasOffset) return Date.__clip((wall - f.offset * 1000) as f64)
       if (!f.hasTime) return Date.__clip(wall as f64)
       return Date.__clip(Date.__localToUtc(wall as f64))
@@ -791,7 +787,8 @@ class Date {
     for (const v of [year, month, day, h, mi, s, ms]) {
       if (v != v || v == 1.0 / 0.0 || v == -1.0 / 0.0) return 0.0 / 0.0
     }
-    if (year > 400000.0 || year < -400000.0 || month > 1.0e7 || month < -1.0e7 || day > 1.0e9 || day < -1.0e9) {
+    if (year > 400000.0 || year < -400000.0 || month > 1.0e7 || month < -1.0e7 || day > 1.0e9 ||
+        day < -1.0e9) {
       return 0.0 / 0.0
     }
     const days = __daysFromCivil(
@@ -799,11 +796,7 @@ class Date {
       (month as int) + 1,
       1
     ) as f64 + ((day as int) - 1) as f64
-    return days * 86400000.0 + ((h as int) as f64) * 3600000.0 + (
-      (mi as int) as f64
-    ) * 60000.0 + ((s as int) as f64) * 1000.0 + (
-      (ms as int) as f64
-    )
+    return days * 86400000.0 + ((h as int) as f64) * 3600000.0 + ((mi as int) as f64) * 60000.0 + ((s as int) as f64) * 1000.0 + ((ms as int) as f64)
   }
 
   public static __clip(t: number): number {
@@ -1405,9 +1398,8 @@ function __parseIso(s: string): __IsoFields? {
         f.nano = n
       }
     }
-    if (h > 24 || mi > 59 || f.second > 59 || (
-      h == 24 && (mi != 0 || f.second != 0 || f.nano != 0)
-    )) {
+    if (h > 24 || mi > 59 || f.second > 59 ||
+        (h == 24 && (mi != 0 || f.second != 0 || f.nano != 0))) {
       return null
     }
     if (p.eat("Z") || p.eat("z")) {
@@ -1491,9 +1483,7 @@ function __parseLegacyDate(s: string): number {
       }
     }
   }
-  const wall = (
-    (__daysFromCivil(year, mon + 1, day) * 86400 + h * 3600 + mi * 60 + sec) * 1000
-  ) as f64
+  const wall = ((__daysFromCivil(year, mon + 1, day) * 86400 + h * 3600 + mi * 60 + sec) * 1000) as f64
   if (utc) wall - (off * 1000) as f64 else Date.__localToUtc(wall)
 }
 

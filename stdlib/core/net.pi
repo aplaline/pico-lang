@@ -771,10 +771,7 @@ class Listener implements AsyncIterable<Conn, NetError> {
       return after
     }
     accepting = true
-    const job = __netJob<Conn?>(31, fd, 0, 0, "", "", __netShow(
-      addr.hostname,
-      addr.port
-    ), (res: __NetResult) => {
+    const job = __netJob<Conn?>(31, fd, 0, 0, "", "", __netShow(addr.hostname, addr.port), (res: __NetResult) => {
       this.accepting = false
       if (this.closed) {
         // (The connection that woke it up.)
@@ -855,11 +852,7 @@ class Listener implements AsyncIterable<Conn, NetError> {
     if (accepting) {
       // Wakes the accept up with a connection of our own.
       const unix = addr.port < 0
-      __ioSubmit(32, addr.port, 0, if (unix) 1 else 0, if (unix) addr.hostname else __netReach(
-        addr
-      ), "", (
-        job: int
-      ) => {
+      __ioSubmit(32, addr.port, 0, if (unix) 1 else 0, if (unix) addr.hostname else __netReach(addr), "", (job: int) => {
         const r = __io(102, job, 0, 0, "", "")
         if (r >= 0) {
           __io(121, r, 0, 0, "", "");
@@ -883,9 +876,7 @@ class Listener implements AsyncIterable<Conn, NetError> {
 /// listener.close()
 /// ```
 function __netListen(port: int = 0, hostname: string = "127.0.0.1"): Promise<Listener, NetError> {
-  __netJob<Listener>(30, port, 0, 0, hostname, "", __netShow(hostname, port), (
-    res: __NetResult
-  ) => {
+  __netJob<Listener>(30, port, 0, 0, hostname, "", __netShow(hostname, port), (res: __NetResult) => {
     const f = __io_text(res.job).split(" ")
     new Listener(res.r, __netAddr(f, 0))
   })
@@ -1221,10 +1212,7 @@ class UdpSocket {
       panic(`the socket on ${__netShow(addr.hostname, addr.port)} is already receiving`)
     }
     receiving = true
-    __netJob<Datagram?>(33, fd, n, 0, "", "", __netShow(
-      addr.hostname,
-      addr.port
-    ), (res: __NetResult) => {
+    __netJob<Datagram?>(33, fd, n, 0, "", "", __netShow(addr.hostname, addr.port), (res: __NetResult) => {
       this.receiving = false
       if (this.closed) {
         __buf_op(2, res.r, 0, 0)
@@ -1355,9 +1343,7 @@ function __netBind(
   options: BindOptions? = null
 ): Promise<UdpSocket, NetError> {
   const reuse = options != null && options.reuseAddress == true
-  __netJob<UdpSocket>(30, port, if (reuse) 2 else 1, 0, hostname, "", __netShow(hostname, port), (
-    res: __NetResult
-  ) => {
+  __netJob<UdpSocket>(30, port, if (reuse) 2 else 1, 0, hostname, "", __netShow(hostname, port), (res: __NetResult) => {
     const f = __io_text(res.job).split(" ")
     new UdpSocket(res.r, __netAddr(f, 0))
   })

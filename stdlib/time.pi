@@ -316,7 +316,8 @@ export class Duration {
   /// println(Duration.of({ months: 1 }).plus(Duration.of({ years: 1, days: 2 })))   // P1Y1M2D
   /// ```
   public plus(d: Duration): Duration {
-    const cal = this.years != 0 || this.months != 0 || this.weeks != 0 || d.years != 0 || d.months != 0 || d.weeks != 0
+    const cal = this.years != 0 || this.months != 0 || this.weeks != 0 || d.years != 0 ||
+      d.months != 0 || d.weeks != 0
     if (!cal) return Duration.__balanced(
       this.__dayTime() + d.__dayTime(),
       this.days != 0 || d.days != 0
@@ -417,7 +418,8 @@ export class Duration {
   /// println(Duration.ofDays(1).equals(Duration.ofHours(24)))        // false
   /// ```
   public equals(d: Duration): bool {
-    return this.nanoseconds == d.nanoseconds && this.years == d.years && this.months == d.months && this.weeks == d.weeks && this.days == d.days
+    return this.nanoseconds == d.nanoseconds && this.years == d.years && this.months == d.months &&
+      this.weeks == d.weeks && this.days == d.days
   }
 
   /// The parts: the calendar fields, and the exact part as hours … nanoseconds.
@@ -1337,10 +1339,9 @@ export class DateTime implements Formattable {
     zone: TimeZone | string | null = null,
     disambiguation: Disambiguation = "compatible"
   ): DateTime {
-    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(
-      year,
-      month
-    ) || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 || nanosecond >= NS_PER_S) {
+    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(year, month) || hour < 0 ||
+        hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 ||
+        nanosecond >= NS_PER_S) {
       panic(`DateTime.of: ${year}-${month}-${day} ${hour}:${minute}:${second}.${nanosecond} is out of range`)
     }
     const z = if (zone == null) TimeZone.local() else __zoneArg(zone)
@@ -1419,11 +1420,7 @@ export class DateTime implements Formattable {
     const hour = if (f.hour == 24) 0 else f.hour
     const day = if (f.hour == 24) f.day + 1 else f.day
     if (f.hasOffset) {
-      const w = __daysFromCivil(
-        f.year,
-        f.month,
-        day
-      ) * 86400 + hour * 3600 + f.minute * 60 + f.second
+      const w = __daysFromCivil(f.year, f.month, day) * 86400 + hour * 3600 + f.minute * 60 + f.second
       const i = new Instant(f.nano, w - f.offset)
       if (z.offsetSecondsAt(i) != f.offset) {
         throw new RangeError(`offset ${__offsetText(f.offset)} doesn't match ${z.id} in ${s}`)
@@ -1592,9 +1589,7 @@ export class DateTime implements Formattable {
   }
 
   public __add(p: DurationParts, sign: int): DateTime {
-    const months = this.year * 12 + (this.month - 1) + sign * (
-      (p.years ?? 0) * 12 + (p.months ?? 0)
-    )
+    const months = this.year * 12 + (this.month - 1) + sign * ((p.years ?? 0) * 12 + (p.months ?? 0))
     const y = __floorDiv(months, 12)
     const m = __floorMod(months, 12) + 1
     const dd = if (this.day > __daysInMonth(y, m)) __daysInMonth(y, m) else this.day
@@ -2344,7 +2339,8 @@ export class PlainTime implements Formattable {
   /// println(new PlainTime(7, 5, 3))   // 07:05:03
   /// ```
   constructor(hour: int = 0, minute: int = 0, second: int = 0, nanosecond: int = 0) {
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 || nanosecond >= NS_PER_S) {
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 ||
+        nanosecond < 0 || nanosecond >= NS_PER_S) {
       panic(`PlainTime: ${hour}:${minute}:${second}.${nanosecond} is out of range`)
     }
     this.hour = hour
@@ -2394,9 +2390,8 @@ export class PlainTime implements Formattable {
   /// }
   /// ```
   public static parse(s: string): PlainTime throws RangeError {
-    const bare = s.length > 0 && s[0] != '+' && s[0] != '-' && s.indexOf("-") != 4 && !s.startsWith(
-      "1970-01-01T"
-    )
+    const bare = s.length > 0 && s[0] != '+' && s[0] != '-' && s.indexOf("-") != 4 &&
+      !s.startsWith("1970-01-01T")
     const rest = if (bare && (s.startsWith("T") || s.startsWith("t"))) s.slice(1) else s
     const f = __isoPlain(rest, if (bare) "1970-01-01T" else "", "time")
     if (!f.hasTime) throw new RangeError(`invalid time: ${s}`)
@@ -3084,10 +3079,9 @@ export class PlainDateTime implements Formattable {
     second: int = 0,
     nanosecond: int = 0
   ) {
-    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(
-      year,
-      month
-    ) || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 || nanosecond >= NS_PER_S) {
+    if (month < 1 || month > 12 || day < 1 || day > __daysInMonth(year, month) || hour < 0 ||
+        hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || nanosecond < 0 ||
+        nanosecond >= NS_PER_S) {
       panic(`PlainDateTime: ${year}-${month}-${day} ${hour}:${minute}:${second}.${nanosecond} is out of range`)
     }
     this.year = year
@@ -3353,9 +3347,7 @@ export class PlainDateTime implements Formattable {
     increment: int = 1
   ): PlainDateTime throws RangeError {
     if (increment < 1) throw new RangeError("the rounding increment must be at least 1")
-    const step = if (smallestUnit == "day" || smallestUnit == "days") NS_PER_DAY * increment else __unitNs(
-      smallestUnit
-    ) * increment
+    const step = if (smallestUnit == "day" || smallestUnit == "days") NS_PER_DAY * increment else __unitNs(smallestUnit) * increment
     PlainDateTime.__at(this.__epochDay, __roundNs(this.__time(), step, roundingMode))
   }
 

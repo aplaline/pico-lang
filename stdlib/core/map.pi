@@ -394,7 +394,7 @@ class Map<K extends Hashable<K>, V> implements Iterable<[K, V]> {
   /// // b -> 2
   /// ```
   public forEach<E extends Error>(
-    f: (value: V, key: K, map: Map<K, V>) => void throws E,
+    f: (value: V, key: K, map: Map<K, V>) => void throws E
   ): void throws E {
     // (Live, as in JavaScript: entries added meanwhile are visited, deleted ones skipped.)
     const step = this.__cursor()

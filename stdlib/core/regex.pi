@@ -894,9 +894,8 @@ class __RParser {
   classSetContents(): __RSet throws SyntaxError {
     if (this.eat(93)) return new __RSet()
     let acc = this.classSetOperand()
-    const isOp = (op: int): bool => this.peek() == op && this.i + 1 < this.p.length && this.p[
-      this.i + 1
-    ] == op
+    const isOp = (op: int): bool => this.peek() == op && this.i + 1 < this.p.length &&
+      this.p[this.i + 1] == op
     const op = if (isOp(38)) 38 else if (isOp(45)) 45 else 0
     if (op == 0) {
       while (!this.eat(93)) {
@@ -1260,9 +1259,8 @@ class __RMachine {
           this.caps[p.a[pc]] = sp
           pc += 1
         } else if (op == 6) {
-          if (sp == 0 || (
-            p.a[pc] == 1 && __rIsLineEnd(this.input[sp - 1])
-          )) pc += 1 else alive = false
+          if (sp == 0 || (p.a[pc] == 1 &&
+              __rIsLineEnd(this.input[sp - 1]))) pc += 1 else alive = false
         } else if (op == 7) {
           if (sp == n || (p.a[pc] == 1 && __rIsLineEnd(this.input[sp]))) pc += 1 else alive = false
         } else if (op == 8 || op == 9) {
@@ -1930,9 +1928,8 @@ function __rExpand(replacement: string, m: RegExpMatch, s: string): string {
     } else if (d >= 48 && d <= 57) {
       let n = d - 48
       let used = 2
-      if (i + 2 < r.length && r[i + 2] >= 48 && r[i + 2] <= 57 && n * 10 + (
-        r[i + 2] - 48
-      ) < m.length) {
+      if (i + 2 < r.length && r[i + 2] >= 48 && r[i + 2] <= 57 &&
+          n * 10 + (r[i + 2] - 48) < m.length) {
         n = n * 10 + (r[i + 2] - 48)
         used = 3
       }
@@ -1996,11 +1993,15 @@ function __rReplaceWith(rep: __Replacement, m: RegExpMatch, s: string): string {
     t: string => __rExpand(t, m, s),
     f: __ReplaceFn => f(m),
     g: __ReplaceFnJs => g(
-      m[0] ?? "", m[1] ?? "", m[2] ?? "", m[3] ?? "", m[4] ?? "", m[5] ?? "", m[6] ?? "", m[
-        7
-      ] ?? "", m[
-        8
-      ] ?? ""
+      m[0] ?? "",
+      m[1] ?? "",
+      m[2] ?? "",
+      m[3] ?? "",
+      m[4] ?? "",
+      m[5] ?? "",
+      m[6] ?? "",
+      m[7] ?? "",
+      m[8] ?? ""
     ),
   }
 }

@@ -150,9 +150,8 @@ class __NumberFormat {
     const negative = x < 0.0 || (x == 0.0 && 1.0 / x < 0.0)
     const isZero = x == 0.0
     // The sign.
-    const showMinus = negative && this.signDisplay != "never" && !(
-      this.signDisplay == "exceptZero" && isZero
-    )
+    const showMinus = negative && this.signDisplay != "never" &&
+      !(this.signDisplay == "exceptZero" && isZero)
     const showPlus = !negative && x == x
       && (this.signDisplay == "always" || (this.signDisplay == "exceptZero" && !isZero))
     // The pattern's text around the number.
@@ -303,9 +302,8 @@ class __NumberFormat {
         if (!prefix && i == 0 && cur.length > 0 && __numIsLetter(cur[0])) lit += "\u{A0}"
         flush()
         out.push(NumberFormatPart { type: "currency", value: cur })
-        if (prefix && i == text.length - 1 && cur.length > 0 && __numIsLetter(
-          cur[cur.length - 1]
-        )) {
+        if (prefix && i == text.length - 1 && cur.length > 0 &&
+            __numIsLetter(cur[cur.length - 1])) {
           out.push(NumberFormatPart { type: "literal", value: "\u{A0}" })
         }
       } else if (c == '%') {
@@ -411,9 +409,8 @@ function __numLeadingZeros(fp: string): int {
 /// Whether `c` is a letter (for currency spacing).
 function __numIsLetter(c: char): bool {
   const n = (c as u32) as int
-  return (n >= 65 && n <= 90) || (n >= 97 && n <= 122) || (n >= 0xC0 && n <= 0x24F) || (
-    n >= 0x370 && n <= 0x52F
-  )
+  return (n >= 65 && n <= 90) || (n >= 97 && n <= 122) || (n >= 0xC0 && n <= 0x24F) ||
+    (n >= 0x370 && n <= 0x52F)
 }
 
 /// A number format, raising its `RangeError`/`TypeError` unchecked (`toLocaleString`, as
