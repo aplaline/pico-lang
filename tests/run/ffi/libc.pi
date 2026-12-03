@@ -2,10 +2,10 @@
 // expect: strlen 6
 // expect: abs 42
 // expect: sorted [1, 3, 5, 7, 9]
-// expect: from C: pico
+// expect: from C: pikoc
 // expect: sqrt 4
 // Spec §12.1: `extern "C"` functions from libc, a `string` argument passed as a C string, a
-// pico function as a C callback (`qsort`), `string.fromC`, `@link`.
+// pikoc function as a C callback (`qsort`), `string.fromC`, `@link`.
 extern "C" {
   function strlen(s: string): usize
   function abs(x: c_int): c_int

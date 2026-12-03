@@ -476,7 +476,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
-name = "pico-clang"
+name = "pikoc-clang"
 version = "0.13.1"
 dependencies = [
  "cc",
@@ -484,58 +484,58 @@ dependencies = [
 ]
 
 [[package]]
-name = "pico-cli"
+name = "pikoc-cli"
 version = "0.13.1"
 dependencies = [
  "addr2line",
  "clap",
  "libc",
  "object",
- "pico-clang",
- "pico-codegen",
- "pico-diag",
- "pico-driver",
- "pico-interp",
- "pico-lint",
- "pico-lsp",
- "pico-mir",
- "pico-runtime",
- "pico-sema",
- "pico-syntax",
+ "pikoc-clang",
+ "pikoc-codegen",
+ "pikoc-diag",
+ "pikoc-driver",
+ "pikoc-interp",
+ "pikoc-lint",
+ "pikoc-lsp",
+ "pikoc-mir",
+ "pikoc-runtime",
+ "pikoc-sema",
+ "pikoc-syntax",
  "pulldown-cmark",
  "serde_json",
 ]
 
 [[package]]
-name = "pico-codegen"
+name = "pikoc-codegen"
 version = "0.13.1"
 dependencies = [
  "inkwell",
- "pico-mir",
- "pico-sema",
+ "pikoc-mir",
+ "pikoc-sema",
  "wasm-encoder 0.263.0",
 ]
 
 [[package]]
-name = "pico-diag"
+name = "pikoc-diag"
 version = "0.13.1"
 dependencies = [
  "insta",
 ]
 
 [[package]]
-name = "pico-driver"
+name = "pikoc-driver"
 version = "0.13.1"
 dependencies = [
  "insta",
- "pico-codegen",
- "pico-diag",
- "pico-interp",
- "pico-lld",
- "pico-mir",
- "pico-runtime",
- "pico-sema",
- "pico-syntax",
+ "pikoc-codegen",
+ "pikoc-diag",
+ "pikoc-interp",
+ "pikoc-lld",
+ "pikoc-mir",
+ "pikoc-runtime",
+ "pikoc-sema",
+ "pikoc-syntax",
  "serde_json",
  "sha2",
  "wit-component 0.263.0",
@@ -543,33 +543,33 @@ dependencies = [
 ]
 
 [[package]]
-name = "pico-golden-run"
+name = "pikoc-golden-run"
 version = "0.13.1"
 
 [[package]]
-name = "pico-interp"
+name = "pikoc-interp"
 version = "0.13.1"
 dependencies = [
- "pico-diag",
- "pico-mir",
- "pico-runtime",
- "pico-sema",
+ "pikoc-diag",
+ "pikoc-mir",
+ "pikoc-runtime",
+ "pikoc-sema",
 ]
 
 [[package]]
-name = "pico-lint"
+name = "pikoc-lint"
 version = "0.13.1"
 dependencies = [
  "insta",
- "pico-diag",
- "pico-driver",
- "pico-sema",
- "pico-syntax",
+ "pikoc-diag",
+ "pikoc-driver",
+ "pikoc-sema",
+ "pikoc-syntax",
  "serde_json",
 ]
 
 [[package]]
-name = "pico-lld"
+name = "pikoc-lld"
 version = "0.13.1"
 dependencies = [
  "cc",
@@ -577,67 +577,67 @@ dependencies = [
 ]
 
 [[package]]
-name = "pico-lsp"
+name = "pikoc-lsp"
 version = "0.13.1"
 dependencies = [
- "pico-diag",
- "pico-driver",
- "pico-lint",
- "pico-sema",
- "pico-syntax",
+ "pikoc-diag",
+ "pikoc-driver",
+ "pikoc-lint",
+ "pikoc-sema",
+ "pikoc-syntax",
  "serde_json",
 ]
 
 [[package]]
-name = "pico-mir"
+name = "pikoc-mir"
 version = "0.13.1"
 dependencies = [
  "insta",
- "pico-diag",
- "pico-sema",
- "pico-syntax",
+ "pikoc-diag",
+ "pikoc-sema",
+ "pikoc-syntax",
 ]
 
 [[package]]
-name = "pico-runtime"
+name = "pikoc-runtime"
 version = "0.13.1"
 dependencies = [
  "cc",
  "flate2",
- "pico-interp",
+ "pikoc-interp",
 ]
 
 [[package]]
-name = "pico-sema"
+name = "pikoc-sema"
 version = "0.13.1"
 dependencies = [
  "insta",
- "pico-diag",
- "pico-syntax",
+ "pikoc-diag",
+ "pikoc-syntax",
 ]
 
 [[package]]
-name = "pico-syntax"
+name = "pikoc-syntax"
 version = "0.13.1"
 dependencies = [
  "insta",
- "pico-diag",
+ "pikoc-diag",
  "unicode-ident",
 ]
 
 [[package]]
-name = "pico-tests"
+name = "pikoc-tests"
 version = "0.13.1"
 dependencies = [
- "pico-diag",
- "pico-driver",
- "pico-lint",
- "pico-syntax",
+ "pikoc-diag",
+ "pikoc-driver",
+ "pikoc-lint",
+ "pikoc-syntax",
  "serde_json",
 ]
 
 [[package]]
-name = "pico-wasi-bindgen"
+name = "pikoc-wasi-bindgen"
 version = "0.1.0"
 dependencies = [
  "anyhow",

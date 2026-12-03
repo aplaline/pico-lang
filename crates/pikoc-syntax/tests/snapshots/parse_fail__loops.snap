@@ -1,0 +1,23 @@
+---
+source: crates/pikoc-syntax/tests/parse_fail.rs
+expression: "render_all(&diags, &sm)"
+---
+error[E0100]: expected `;`, found identifier `i`
+  ┌─ parse/loops.pi:4:24
+  │
+4 │ for (let i = 0; i < 10 i++) {}
+  │                        ^ expected `;`
+
+error[E0100]: expected `(`, found identifier `x`
+  ┌─ parse/loops.pi:5:7
+  │
+5 │ while x > 0 { x-- }
+  │       ^ expected `(`
+  │
+  = help: conditions are written in parentheses: `while (x > 0) { … }`
+
+error[E0100]: expected `while`, found identifier `until`
+  ┌─ parse/loops.pi:6:12
+  │
+6 │ do { x++ } until (x > 3)
+  │            ^^^^^ expected `while`

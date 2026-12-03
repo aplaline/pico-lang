@@ -1,5 +1,5 @@
 // native-only: the trace is the native runtime's
-// env: PICO_WATCH_TRACE=1
+// env: PIKOC_WATCH_TRACE=1
 // expect: modify t/a/b/deep.txt
 // expect-windows: modify t\a\b\deep.txt
 // expect: create t/n.txt

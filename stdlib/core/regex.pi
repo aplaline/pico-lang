@@ -3,8 +3,8 @@
 // backtracking matcher with an explicit stack, so the semantics are JavaScript's: ordered
 // alternation, greedy and lazy quantifiers, captures reset at each repetition, backreferences,
 // lookahead and lookbehind. Strings are matched by code point (as if every pattern had the
-// `u` flag: `.` is a whole character), and indices count code points, as pico strings do.
-// Regex literals are checked by the compiler (`pico-sema/src/regex.rs`) with the same rules.
+// `u` flag: `.` is a whole character), and indices count code points, as pikoc strings do.
+// Regex literals are checked by the compiler (`pikoc-sema/src/regex.rs`) with the same rules.
 
 /// A pattern that isn't valid (`new RegExp("(")`): `Invalid regular expression: /(/: …`.
 ///

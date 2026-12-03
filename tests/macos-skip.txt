@@ -1,3 +1,3 @@
 # Golden fixtures (name prefixes, as in reports) that macOS can't run reliably yet, with the
-# issue. Host runs on macOS and PICO_TEST_TARGET=…-macos report them as pending; delete lines
+# issue. Host runs on macOS and PIKOC_TEST_TARGET=…-macos report them as pending; delete lines
 # as the issues are fixed.

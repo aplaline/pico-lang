@@ -1,4 +1,4 @@
-// Built for wasm32-browser and driven from JavaScript by exports.mjs (crates/pico-tests/tests/browser.rs).
+// Built for wasm32-browser and driven from JavaScript by exports.mjs (crates/pikoc-tests/tests/browser.rs).
 struct Point { x: f64; y: f64 }
 struct Labeled { label: string; at: Point; count: int; ok: bool }
 

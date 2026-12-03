@@ -1,5 +1,5 @@
 // Cryptography (spec §13.1 `crypto`, §13.2 `std/crypto`) over the runtime's Mbed TLS layer
-// (`runtime/src/pico_crypto.c`, `__io` 140): the `crypto` global (`getRandomValues`,
+// (`runtime/src/pikoc_crypto.c`, `__io` 140): the `crypto` global (`getRandomValues`,
 // `randomUUID`, Web Crypto's `subtle`) and the synchronous primitives `std/crypto` exports.
 
 /// A failed cryptographic operation: a bad key or argument, or data that doesn't

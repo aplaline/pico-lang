@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/media/pico-logo-dark.svg">
-    <img src="docs/media/pico-logo.svg" alt="Pico" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/pikoc-logo-dark.svg">
+    <img src="docs/media/pikoc-logo.svg" alt="Pikoc" width="360">
   </picture>
 </p>
 
-# Pico Programming Language (`.pi`)
+# Pikoc Programming Language (`.pi`)
 
 A statically typed, garbage-collected language with **TypeScript-based syntax** that compiles
 ahead-of-time to native code on **Linux, macOS and Windows** (x86_64 and arm64) and to
@@ -18,7 +18,7 @@ native performance is meant to feel at home for as many people as possible.
 
 - TS look and feel, with **nominal**, sound types (no `any`, no `undefined`, a single `null`)
 - Native speed: sized numeric types, `struct` value types, monomorphized generics, LLVM backend
-- One tool, `pico`: build, run, test, fmt, package manager, REPL, LSP
+- One tool, `pikoc`: build, run, test, fmt, package manager, REPL, LSP
 - Equally good for CLI tools, servers, games/graphics and the browser
 
 ## Status

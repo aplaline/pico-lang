@@ -1,0 +1,41 @@
+[package]
+name = "pikoc-cli"
+description = "The pikoc command-line tool"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "pikoc"
+path = "src/main.rs"
+
+[features]
+# A self-contained `pikoc`: the runtime, vendored C sources and stdlib inside (decision 297).
+embed = ["pikoc-runtime/embed"]
+
+[dependencies]
+clap.workspace = true
+pikoc-runtime.workspace = true
+pikoc-clang.workspace = true
+pikoc-diag.workspace = true
+pikoc-codegen.workspace = true
+pikoc-driver.workspace = true
+pikoc-lint.workspace = true
+pikoc-lsp.workspace = true
+pikoc-mir.workspace = true
+pikoc-interp.workspace = true
+pikoc-sema.workspace = true
+pikoc-syntax.workspace = true
+serde_json = "1"
+addr2line = { version = "0.27", features = ["loader"] }
+object = "0.40"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+
+[lints]
+workspace = true
+
+# `lint_speed` measures `pikoc lint`'s CPU time (getrusage).
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"

@@ -1,6 +1,6 @@
 // Header fields as a map (P7.11): `headers: { … }` in `fetch`, `Request`, `Response` and
 // `new Headers(…)`, beside pairs and `Headers`.
-// expect: got: application/json Bearer t0k3n pico
+// expect: got: application/json Bearer t0k3n pikoc
 // expect: 201 text/plain;charset=UTF-8 yes
 // expect: req: post put
 // expect: copy: 1 2 3
@@ -22,7 +22,7 @@ const base = `http://127.0.0.1:${server.addr.port}`
 const token = "t0k3n"
 const res = await fetch(`${base}/`, {
   method: "POST",
-  headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ["X-" + "Client"]: "pico" },
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ["X-" + "Client"]: "pikoc" },
   body: "{}",
 })
 println(await res.text())

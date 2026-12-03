@@ -1,5 +1,5 @@
 // A C library through its header (spec §12.2): zlib, linked by project.json. Run by
-// crates/pico-tests/tests/c_headers.rs where zlib's header and library are installed.
+// crates/pikoc-tests/tests/c_headers.rs where zlib's header and library are installed.
 import { zlibVersion, compress, uncompress, compressBound, Z_OK } from "c:zlib.h"
 
 const text = "hello hello hello hello hello hello hello hello, zlib!"

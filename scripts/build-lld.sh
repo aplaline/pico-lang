@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds lld's static libraries for the LLVM on PATH (`llvm-config`), into <prefix>, so pico
-# can link them (`PICO_LLD_PREFIX=<prefix>`). For macOS, where Homebrew's `lld` formula has
+# Builds lld's static libraries for the LLVM on PATH (`llvm-config`), into <prefix>, so pikoc
+# can link them (`PIKOC_LLD_PREFIX=<prefix>`). For macOS, where Homebrew's `lld` formula has
 # only shared libraries, built against its newest `llvm` rather than `llvm@23`.
 # Needs cmake; downloads the llvm-project release matching `llvm-config --version`.
 #

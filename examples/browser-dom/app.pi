@@ -1,7 +1,7 @@
 // The DOM demo (spec §12.3): `js:dom` is typed from TypeScript's lib.dom.d.ts, so the DOM is
 // used through generated classes (`Document`, `HTMLElement`, …); callbacks are `JsValue.fn`.
 //
-//   pico build --target wasm32-browser examples/browser-dom/app.pi -o examples/browser-dom/app
+//   pikoc build --target wasm32-browser examples/browser-dom/app.pi -o examples/browser-dom/app
 //   python3 -m http.server -d examples/browser-dom    # then open http://localhost:8000
 
 import { document, console } from "js:dom"
@@ -10,7 +10,7 @@ import { JsValue } from "std/js"
 const app = document.getElementById("app")
 if (app != null) {
   const title = document.createElement("h1")
-  title.textContent = "pico + lib.dom.d.ts"
+  title.textContent = "pikoc + lib.dom.d.ts"
   app.appendChild(title)
 
   const list = document.createElement("ul")

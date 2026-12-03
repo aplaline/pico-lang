@@ -1,19 +1,19 @@
 {
-  "name": "pico-lang",
-  "displayName": "Pico",
-  "description": "The Pico Programming Language: highlighting, diagnostics, completion, hover, rename, formatting and debugging, through the pico language server.",
+  "name": "pikoc",
+  "displayName": "Pikoc",
+  "description": "The Pikoc Programming Language: highlighting, diagnostics, completion, hover, rename, formatting and debugging, through the pikoc language server.",
   "version": "0.13.1",
   "publisher": "padcom",
   "license": "MIT",
-  "icon": "images/pico-icon.png",
-  "homepage": "https://aplaline.github.io/pico-lang/",
+  "icon": "images/pikoc-icon.png",
+  "homepage": "https://aplaline.github.io/pikoc/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aplaline/pico-lang.git",
+    "url": "https://github.com/aplaline/pikoc.git",
     "directory": "editors/vscode"
   },
   "bugs": {
-    "url": "https://github.com/aplaline/pico-lang/issues"
+    "url": "https://github.com/aplaline/pikoc/issues"
   },
   "galleryBanner": {
     "color": "#1e1e2e",
@@ -29,8 +29,8 @@
     "Linters"
   ],
   "keywords": [
-    "pico",
-    "pico-lang",
+    "pikoc",
+    "pikoc",
     "language server",
     "lsp",
     "typescript",
@@ -39,61 +39,61 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
-    "onLanguage:pico",
-    "onDebugResolve:pico",
-    "onDebugDynamicConfigurations:pico",
+    "onLanguage:pikoc",
+    "onDebugResolve:pikoc",
+    "onDebugDynamicConfigurations:pikoc",
     "onCommand:workbench.action.tasks.runTask"
   ],
   "contributes": {
     "languages": [
       {
-        "id": "pico",
+        "id": "pikoc",
         "aliases": [
-          "pico",
-          "Pico"
+          "pikoc",
+          "Pikoc"
         ],
         "extensions": [
           ".pi"
         ],
         "configuration": "./language-configuration.json",
         "icon": {
-          "light": "./images/pico-file.svg",
-          "dark": "./images/pico-file-dark.svg"
+          "light": "./images/pikoc-file.svg",
+          "dark": "./images/pikoc-file-dark.svg"
         }
       }
     ],
     "grammars": [
       {
-        "language": "pico",
-        "scopeName": "source.pico",
-        "path": "./syntaxes/pico.tmLanguage.json"
+        "language": "pikoc",
+        "scopeName": "source.pikoc",
+        "path": "./syntaxes/pikoc.tmLanguage.json"
       },
       {
-        "scopeName": "markdown.pico.codeblock",
-        "path": "./syntaxes/pico.markdown.tmLanguage.json",
+        "scopeName": "markdown.pikoc.codeblock",
+        "path": "./syntaxes/pikoc.markdown.tmLanguage.json",
         "injectTo": [
           "text.html.markdown"
         ],
         "embeddedLanguages": {
-          "meta.embedded.block.pico": "pico"
+          "meta.embedded.block.pikoc": "pikoc"
         }
       }
     ],
     "commands": [
       {
-        "command": "pico.restartServer",
-        "title": "pico: Restart Language Server"
+        "command": "pikoc.restartServer",
+        "title": "pikoc: Restart Language Server"
       }
     ],
     "configuration": {
-      "title": "pico",
+      "title": "pikoc",
       "properties": {
-        "pico.server.path": {
+        "pikoc.server.path": {
           "type": "string",
-          "default": "pico",
-          "description": "The pico binary that runs the language server (`pico lsp`); `pico` is looked up on PATH."
+          "default": "pikoc",
+          "description": "The pikoc binary that runs the language server (`pikoc lsp`); `pikoc` is looked up on PATH."
         },
-        "pico.server.args": {
+        "pikoc.server.args": {
           "type": "array",
           "items": {
             "type": "string"
@@ -101,7 +101,7 @@
           "default": [],
           "description": "Arguments before `lsp`."
         },
-        "pico.trace.server": {
+        "pikoc.trace.server": {
           "type": "string",
           "enum": [
             "off",
@@ -109,21 +109,21 @@
             "verbose"
           ],
           "default": "off",
-          "description": "Traces the communication with the language server (the \"pico language server\" output)."
+          "description": "Traces the communication with the language server (the \"pikoc language server\" output)."
         }
       }
     },
     "breakpoints": [
       {
-        "language": "pico"
+        "language": "pikoc"
       }
     ],
     "debuggers": [
       {
-        "type": "pico",
-        "label": "pico",
+        "type": "pikoc",
+        "label": "pikoc",
         "languages": [
-          "pico"
+          "pikoc"
         ],
         "configurationAttributes": {
           "launch": {
@@ -188,7 +188,7 @@
         },
         "initialConfigurations": [
           {
-            "type": "pico",
+            "type": "pikoc",
             "request": "launch",
             "name": "Debug the project",
             "program": "${workspaceFolder}"
@@ -196,20 +196,20 @@
         ],
         "configurationSnippets": [
           {
-            "label": "pico: Launch",
-            "description": "Build and debug a pico program.",
+            "label": "pikoc: Launch",
+            "description": "Build and debug a pikoc program.",
             "body": {
-              "type": "pico",
+              "type": "pikoc",
               "request": "launch",
               "name": "Debug ${1:main.pi}",
               "program": "^\"\\${workspaceFolder}/${1:main.pi}\""
             }
           },
           {
-            "label": "pico: Attach",
-            "description": "Attach to a pico program when it starts (one that another program launches).",
+            "label": "pikoc: Attach",
+            "description": "Attach to a pikoc program when it starts (one that another program launches).",
             "body": {
-              "type": "pico",
+              "type": "pikoc",
               "request": "attach",
               "name": "Attach to ${1:program}",
               "program": "^\"\\${workspaceFolder}/${1:program}\"",
@@ -221,7 +221,7 @@
     ],
     "taskDefinitions": [
       {
-        "type": "pico",
+        "type": "pikoc",
         "required": [
           "command"
         ],
@@ -231,7 +231,7 @@
             "enum": [
               "build"
             ],
-            "description": "The pico command (`build`: the project's `entry`)."
+            "description": "The pikoc command (`build`: the project's `entry`)."
           }
         }
       }

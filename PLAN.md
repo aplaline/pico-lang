@@ -1,6 +1,6 @@
 # Implementation plan
 
-This plan breaks the pico compiler into **small tasks**, each sized to fit in one working session.
+This plan breaks the pikoc compiler into **small tasks**, each sized to fit in one working session.
 Work through them in order. Live status is tracked in [PROGRESS.md](PROGRESS.md), the language
 definition is in [docs/spec/](docs/spec/), and the reasoning behind each design choice is in
 [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -26,38 +26,38 @@ Ground rules that apply to every task:
 ## Architecture (bootstrap compiler)
 
 ```
- .pi ──► pico-syntax ──► pico-sema ──────► pico-mir ─────► pico-codegen ──► .o ──► linker ──► exe/wasm
+ .pi ──► pikoc-syntax ──► pikoc-sema ──────► pikoc-mir ─────► pikoc-codegen ──► .o ──► linker ──► exe/wasm
           lexer          resolve names    monomorphize   LLVM (inkwell)          (cc now,
           parser → AST   type check       lower → CFG    debug info              bundled lld later)
-                         → typed HIR      pico-interp ◄── used for comptime and `--interp` tests
+                         → typed HIR      pikoc-interp ◄── used for comptime and `--interp` tests
 ```
 
 | Crate | Responsibility |
 |-------|----------------|
-| `pico-diag` | source map, spans, diagnostics rendering (Elm/Rust style), error codes |
-| `pico-syntax` | tokens, lexer, newline rule, AST, parser, AST pretty-printer |
-| `pico-sema` | name resolution, types, inference, narrowing, checked throws, typed HIR |
-| `pico-mir` | mid-level IR (CFG of basic blocks), lowering from HIR, monomorphization, MIR dump |
-| `pico-interp` | MIR interpreter: comptime, `pico run --interp`, and a second test oracle |
-| `pico-codegen` | MIR → LLVM IR via inkwell, object emission, target machine setup |
-| `pico-runtime` | runtime in **C** (strings, alloc/GC, panics, unwinding, event loop), compiled per target with clang |
-| `pico-driver` | the pipeline, caching, target selection, linking |
-| `pico-cli` | the `pico` binary (subcommands) |
-| `pico-tests` | golden-test harness |
+| `pikoc-diag` | source map, spans, diagnostics rendering (Elm/Rust style), error codes |
+| `pikoc-syntax` | tokens, lexer, newline rule, AST, parser, AST pretty-printer |
+| `pikoc-sema` | name resolution, types, inference, narrowing, checked throws, typed HIR |
+| `pikoc-mir` | mid-level IR (CFG of basic blocks), lowering from HIR, monomorphization, MIR dump |
+| `pikoc-interp` | MIR interpreter: comptime, `pikoc run --interp`, and a second test oracle |
+| `pikoc-codegen` | MIR → LLVM IR via inkwell, object emission, target machine setup |
+| `pikoc-runtime` | runtime in **C** (strings, alloc/GC, panics, unwinding, event loop), compiled per target with clang |
+| `pikoc-driver` | the pipeline, caching, target selection, linking |
+| `pikoc-cli` | the `pikoc` binary (subcommands) |
+| `pikoc-tests` | golden-test harness |
 
 **Why the runtime is in C:** it's compiled with clang for every target (we bundle the same LLVM),
-it's easy to link into native and wasm, and it's simple to swap pieces for pico code later.
+it's easy to link into native and wasm, and it's simple to swap pieces for pikoc code later.
 
 **Golden tests:**
 - `tests/run/**/*.pi` hold `// expect:` lines (stdout), plus optional `// exit: N` and `// panic: msg`.
-  Each test runs through the interpreter and as a native binary (also with `PICO_GC_STRESS=1`,
+  Each test runs through the interpreter and as a native binary (also with `PIKOC_GC_STRESS=1`,
   from P4.2). All outputs must match.
 - `tests/fail/**/*.pi` hold `// error: E0xxx` and `// at: line:col`. Compilation must fail with exactly
   those errors.
 - Diagnostics rendering is checked with `insta` snapshots.
 
 **Risks to keep in mind:**
-- **LLVM can't emit WasmGC.** `wasm32-browser` therefore starts on linear memory with the pico GC
+- **LLVM can't emit WasmGC.** `wasm32-browser` therefore starts on linear memory with the pikoc GC
   (the same as WASI). A WasmGC backend is a separate, later emitter (P8.7).
 - Unwinding: native targets use LLVM Itanium/SEH exception handling and wasm uses the wasm
   exception-handling proposal. If that blocks progress, fall back to explicit error-return lowering
@@ -78,9 +78,9 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
 
 ### P1.2 Workspace skeleton
 - **Goal**: an empty Cargo workspace with all the crates, plus the test script.
-- **Do**: create the crates from the table (empty libs), `pico-cli` with `pico --version`, and
+- **Do**: create the crates from the table (empty libs), `pikoc-cli` with `pikoc --version`, and
   `scripts/test.sh` (fmt check, clippy, `cargo test`). Add a `.gitignore` for `target/`.
-- **Done when**: `scripts/test.sh` passes and `cargo run -p pico-cli -- --version` prints the version.
+- **Done when**: `scripts/test.sh` passes and `cargo run -p pikoc-cli -- --version` prints the version.
 
 ### P1.3 Diagnostics
 - **Spec**: 14 §14.2
@@ -113,7 +113,7 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
 ### P1.7 AST and pretty-printer
 - **Spec**: skim 03, 04, 05
 - **Do**: AST node types for expressions, statements, declarations and types (cover the *whole*
-  language now, even though the parser fills it in gradually). Add a `pico parse --dump file.pi`
+  language now, even though the parser fills it in gradually). Add a `pikoc parse --dump file.pi`
   S-expression printer.
 - **Done when**: it compiles and the printer has unit tests on hand-built ASTs.
 
@@ -149,10 +149,10 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
 - **Done when**: `tests/fail/parse/*.pi` show sensible multi-error output (snapshots).
 
 ### P1.13 Golden-test harness
-- **Do**: the `pico-tests` crate that discovers `tests/run` and `tests/fail` and parses the `// expect:`,
+- **Do**: the `pikoc-tests` crate that discovers `tests/run` and `tests/fail` and parses the `// expect:`,
   `// error:`, `// exit:` and `// panic:` directives. For now it runs the stages that exist (parse only)
   and reports clear diffs.
-- **Done when**: `cargo test -p pico-tests` runs the fixtures. One deliberately broken fixture shows a
+- **Done when**: `cargo test -p pikoc-tests` runs the fixtures. One deliberately broken fixture shows a
   readable failure, and is then fixed.
 
 ---
@@ -175,18 +175,18 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
 
 ### P2.3 MIR design and lowering
 - **Do**: the MIR (functions → basic blocks → statements over typed locals; terminators: goto, branch,
-  return, call, panic), lowering of the P2.2 subset, and `pico build --emit mir`.
+  return, call, panic), lowering of the P2.2 subset, and `pikoc build --emit mir`.
 - **Done when**: MIR dump snapshots exist for loops, `if` expressions and `loop`/`break value`.
 
 ### P2.4 MIR interpreter
-- **Do**: `pico-interp` executes MIR. Integers trap on overflow, and `println` prints primitives and
-  string literals. Add `pico run --interp`.
+- **Do**: `pikoc-interp` executes MIR. Integers trap on overflow, and `println` prints primitives and
+  string literals. Add `pikoc run --interp`.
 - **Done when**: the harness runs `tests/run` in interpreter mode and hello world passes.
 
 ### P2.5 C runtime v0
 - **Spec**: 07 §7.5
-- **Do**: `runtime/` C sources: `pico_println_*`, `pico_panic(msg, file, line)` (prints and exits 101),
-  `main` calling `pico_entry`, overflow/bounds panic helpers, and a build via the `cc` crate for the host.
+- **Do**: `runtime/` C sources: `pikoc_println_*`, `pikoc_panic(msg, file, line)` (prints and exits 101),
+  `main` calling `pikoc_entry`, overflow/bounds panic helpers, and a build via the `cc` crate for the host.
 - **Done when**: a C unit test (or Rust test linking the runtime) shows the panic output format.
 
 ### P2.6 LLVM codegen v0
@@ -195,11 +195,11 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
   calls for printing. Emit `.o` for the host target.
 - **Done when**: `--emit llvm-ir` snapshots for simple functions match.
 
-### P2.7 `pico build` / `pico run` end to end
-- **Do**: the driver links object files with the system `cc` into an executable. `pico run` builds to
+### P2.7 `pikoc build` / `pikoc run` end to end
+- **Do**: the driver links object files with the system `cc` into an executable. `pikoc run` builds to
   a cache directory and executes the result. The harness runs every `tests/run` test natively too and
   compares outputs.
-- **Done when**: `pico run hello.pi` prints `Hello, world!`, and the interpreter and native outputs
+- **Done when**: `pikoc run hello.pi` prints `Hello, world!`, and the interpreter and native outputs
   agree on all tests (fib, loops, overflow panic). **Milestone M1.**
 
 ---
@@ -208,7 +208,7 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
 
 ### P3.1 Allocator v0 and string runtime
 - **Spec**: 02 §2.1 (string), 09 §9.1
-- **Do**: the `pico_alloc` API (malloc-backed, nothing freed yet, but behind the API the GC will use)
+- **Do**: the `pikoc_alloc` API (malloc-backed, nothing freed yet, but behind the API the GC will use)
   and a UTF-8 string object (length in code points cached, plus byte length). Concatenation, `==`,
   `.length`, and `s[i]` (O(n) with a cached index) returning `char`.
 - **Done when**: run tests cover string ops and multibyte text (emoji, Polish diacritics).
@@ -315,7 +315,7 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
 - **Spec**: 03 §3.3–3.4, 02 §2.7 (protocols)
 - **Do**: `operator` declarations (binary, unary, `[]`, `[]=`), derived compound assignment,
   `Equatable`/`Hashable`/`Comparable` with automatic derivation for structs, enums and tuples, and
-  a built-in `@derive(Eq, Hash, Ord)` for classes (reimplemented as a pico decorator in P6.6).
+  a built-in `@derive(Eq, Hash, Ord)` for classes (reimplemented as a pikoc decorator in P6.6).
 - **Done when**: `Vec2` arithmetic and sorting structs by `compareTo` work.
 
 ### P3.18 Distinct types, aliases, immutability
@@ -358,7 +358,7 @@ it's easy to link into native and wasm, and it's simple to swap pieces for pico 
 - **Spec**: 13 §13.1 (Map/Set/Array)
 - **Do**: `Map`/`Set` (hash tables built on `hashCode`/`equals`), Array methods (map, filter,
   reduce, find, some, every, sort, slice, join, includes, indexOf), and string methods (split, trim,
-  startsWith, includes, replace, toUpperCase, padStart, …), written in pico where possible
+  startsWith, includes, replace, toUpperCase, padStart, …), written in pikoc where possible
   (`stdlib/core/*.pi`).
 - **Done when**: run tests cover the common APIs and throws propagation through `map`.
 
@@ -502,7 +502,7 @@ including spreads, computed keys and JSON. Split into:
 
 ### P6.2a `comptime` evaluation
 - **Spec**: 11 §11.1
-- **Do**: `comptime const`, `comptime { }`, `comptime if` run via `pico-interp`;
+- **Do**: `comptime const`, `comptime { }`, `comptime if` run via `pikoc-interp`;
   `target`/`build` info, `comptime.readFile`, and the 10M step limit with `@comptimeLimit`.
 - **Done when**: the CRC table example works, and a fail test covers an infinite loop hitting the
   step limit.
@@ -529,7 +529,7 @@ including spreads, computed keys and JSON. Split into:
 - **Do**: backtick code templates parsed and type-checked during expansion, plus the `ast.*` builder.
 - **Done when**: a decorator that generates a `toString()` method passes.
 
-### P6.6 `@derive` in pico
+### P6.6 `@derive` in pikoc
 - **Do**: reimplement `@derive(Eq, Hash, Ord)` as a stdlib decorator and remove the built-in.
 - **Done when**: the P3.17 tests still pass.
 
@@ -634,10 +634,10 @@ Split into P7.9a (`Math` and `std/math`), P7.9b (`std/collections`) and P7.9c (`
   number formatting helpers.
 - **Done when**: run tests pass.
 
-### P7.10 std/test and `pico test`
+### P7.10 std/test and `pikoc test`
 - **Spec**: 14 §14.3
 - **Do**: `describe`/`test`/`expect` matchers (`toBe`, `toEqual`, `toThrow`, `toPanic`, `rejects`),
-  hooks, `*.test.pi` discovery, one worker per file, `--watch`, and `bench` with `pico bench`.
+  hooks, `*.test.pi` discovery, one worker per file, `--watch`, and `bench` with `pikoc bench`.
 - **Done when**: the stdlib's own tests are rewritten as `*.test.pi` and run in CI.
 
 ### P7.11 Headers from maps (for v0.4.0)
@@ -659,8 +659,8 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
 - **Spec**: 15 §15.3
 - **Do**: make `scripts/test.sh` green on Linux arm64 (`aarch64-unknown-linux-gnu`), the new
   development host. The Linux branches of the runtime were written but never compiled: epoll in
-  `pico_loop.c`, inotify in `pico_io.c`, the TLS CA bundle paths in `pico_tls.c`, and the `-lm` /
-  `-rdynamic` link flags in `pico-driver`. Enable `panic_trace.rs` on Linux (glibc `dladdr`/
+  `pikoc_loop.c`, inotify in `pikoc_io.c`, the TLS CA bundle paths in `pikoc_tls.c`, and the `-lm` /
+  `-rdynamic` link flags in `pikoc-driver`. Enable `panic_trace.rs` on Linux (glibc `dladdr`/
   backtrace symbolization). Drop `continue-on-error` from the Linux CI job.
 - **Done when**: `scripts/test.sh` passes on the Linux VM and both CI jobs (macOS, Linux) are green.
 
@@ -690,7 +690,7 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
 
 ### P8.3a Windows toolchain and runtime core
 - **Spec**: 15 §15.1, §15.2
-- **Do**: lld's COFF/MinGW driver in `pico-lld`; MinGW from Zig's mingw-w64 (CRT start code,
+- **Do**: lld's COFF/MinGW driver in `pikoc-lld`; MinGW from Zig's mingw-w64 (CRT start code,
   import libraries generated from `.def` files, winpthreads), with the Windows headers pruned to
   what the runtime and Mbed TLS include (a script regenerates the set); codegen for
   `x86_64`/`aarch64-w64-windows-gnu` with CodeView debug info; the runtime core on Windows (GC
@@ -714,7 +714,7 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
 
 ### P8.3c2 Windows sockets and TLS
 - **Do**: std/net on Winsock (blocking calls on the job threads, as on POSIX; the loop already
-  waits on a completion port), `pico_tls.c` on Winsock, and the Windows certificate store for
+  waits on a completion port), `pikoc_tls.c` on Winsock, and the Windows certificate store for
   `fetch`.
 - **Done when**: all golden tests pass for `windows-x64` and `windows-arm64` in CI, except
   those needing named time zones (no tz database on Windows yet).
@@ -737,7 +737,7 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
 ### P8.5a wasm32: core programs under wasmtime
 - **Spec**: 12 §12.5
 - **Do**: target-dependent layouts (4-byte pointers: `Program::size_align`, the GC's type
-  maps), wasi-libc from Zig compiled by pico (WASI preview 1 core modules for now), the runtime on
+  maps), wasi-libc from Zig compiled by pikoc (WASI preview 1 core modules for now), the runtime on
   wasm32 (no threads: `Worker` and `Command` are compile errors there; `try` and panics through
   Wasm exception handling), linking with lld's wasm driver.
 - **Done when**: the golden tests that need no I/O pass under wasmtime (installed user-local,
@@ -755,7 +755,7 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
 
 ### P8.6 wasm32-browser (linear memory)
 - **Spec**: 12 §12.3
-- **Do**: wasm32-unknown-unknown with the pico GC, ESM glue `app.js`, `@export("js")`, a generated
+- **Do**: wasm32-unknown-unknown with the pikoc GC, ESM glue `app.js`, `@export("js")`, a generated
   `.d.ts`, structs crossing as plain objects, classes as handles, and the event loop bridged to the
   browser.
 - **Done when**: golden tests run in node/deno through the glue, and a demo page works.
@@ -763,14 +763,14 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
   and class handles; arrays, enums and nullable types at the boundary are left for later.
 
 ### P8.7 WasmGC backend
-- **Do**: a separate wasm emitter from MIR that uses WasmGC types (LLVM can't do this), so pico
+- **Do**: a separate wasm emitter from MIR that uses WasmGC types (LLVM can't do this), so pikoc
   objects become browser-GC objects.
 - **Done when**: the golden tests pass on the WasmGC build, with a measured size/perf comparison.
-- Split into slices (`PICO_BACKEND=wasmgc` with `--target wasm32-browser`; what a slice can't
+- Split into slices (`PIKOC_BACKEND=wasmgc` with `--target wasm32-browser`; what a slice can't
   compile is pending in the golden suite):
 
 #### P8.7a Emitter skeleton
-- **Do**: `wasm-encoder` module from MIR: numbers with pico's checks, `bool`, `char`, strings
+- **Do**: `wasm-encoder` module from MIR: numbers with pikoc's checks, `bool`, `char`, strings
   (`(array i8)`), structs and classes as GC structs (no virtual calls), globals, calls, panics,
   printing and number formatting through the glue.
 - **Done when**: the fixtures that use only that pass, the rest is pending, none fails.
@@ -800,9 +800,9 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
 
 #### P8.7f JavaScript interop on WasmGC
 - **Do**: `@export("js")` (references passed to JavaScript as they are, numbers and strings
-  converted by the glue) and `std/js` (`JsValue` handles, `js:` imports, callbacks into pico)
+  converted by the glue) and `std/js` (`JsValue` handles, `js:` imports, callbacks into pikoc)
   on the WasmGC build.
-- **Done when**: `examples/browser` and `examples/browser-dom` work with `PICO_BACKEND=wasmgc`.
+- **Done when**: `examples/browser` and `examples/browser-dom` work with `PIKOC_BACKEND=wasmgc`.
 - **Done (decision 270)**: `tests/browser` runs on both backends; `JsValue` handles aren't
   released on WasmGC yet (no weak references there).
 
@@ -841,16 +841,16 @@ Added 2026-11-05 by the author: `fetch` used the way it's used in JS.
 - **Done when**: `import * as m from "c:math.h"` works, and an SDL2 or raylib demo opens a window
   (manual check).
 - **Done (decision 262)**: through clang's JSON AST rather than libclang; `c:math.h` and a local
-  header in the golden suite, zlib in `crates/pico-tests/tests/c_headers.rs`; the SDL2 demo
+  header in the golden suite, zlib in `crates/pikoc-tests/tests/c_headers.rs`; the SDL2 demo
   (`examples/sdl2`) checked by hand (window confirmed by the author, 2026-11-03).
 
 ### P9.3 Export to C
 - **Spec**: 12 §12.4
 - **Do**: `@export("c")`, `--lib shared|static`, `.h` generation, and lazy heap initialization for
   threads calling in from C.
-- **Done when**: a C program links against a pico static library and calls it.
+- **Done when**: a C program links against a pikoc static library and calls it.
 - **Done (decision 263)**: `tests/c/export` (static and shared, from two threads) in
-  `crates/pico-tests/tests/c_headers.rs`; `.dylib`/`.dll` are left for later.
+  `crates/pikoc-tests/tests/c_headers.rs`; `.dylib`/`.dll` are left for later.
 
 ---
 
@@ -863,7 +863,7 @@ P10.10. (Task ids stay as they were: decisions and the log refer to them.)
 
 ### P10.1 Formatter
 - **Spec**: 14 §14.4
-- **Do**: a lossless CST or trivia-preserving printer, the configured options, and `pico fmt --check`.
+- **Do**: a lossless CST or trivia-preserving printer, the configured options, and `pikoc fmt --check`.
 - **Done when**: formatting every fixture is idempotent and the fixtures are formatted in CI.
 - **Done (decision 265)**: token-based (lossless); breaking long lines (`lineWidth`) is left for
   later.
@@ -872,25 +872,25 @@ P10.10. (Task ids stay as they were: decisions and the log refer to them.)
 - **Spec**: 14 §14.7
 - Split into two slices:
 
-#### P10.2a `pico lint`: the command, configuration, naming and unused code
-- **Do**: `pico lint` over the project's modules (W0xxx warnings, exit status 1 when there are
+#### P10.2a `pikoc lint`: the command, configuration, naming and unused code
+- **Do**: `pikoc lint` over the project's modules (W0xxx warnings, exit status 1 when there are
   any), `project.json`'s `"lint"` (each rule `false`/`true`/options), the `naming` and `unused`
   rules, and the language server publishing lint warnings with the diagnostics.
 - **Done when**: snapshot tests of the rules and the configuration pass.
-- **Done (decision 278)**: `crates/pico-lint` (`config`, `walk`, `naming`, `unused`), `pico lint`,
-  warnings in `pico-lsp`'s diagnostics; snapshots in `crates/pico-lint/src/snapshots`.
+- **Done (decision 278)**: `crates/pikoc-lint` (`config`, `walk`, `naming`, `unused`), `pikoc lint`,
+  warnings in `pikoc-lsp`'s diagnostics; snapshots in `crates/pikoc-lint/src/snapshots`.
 
 #### P10.2b Optional rules: complexity, blank lines, docs
 - **Do**: the `complexity` (default 4), `blankLines` (`before` list) and `docs` (exported
   declarations and public members of exported types; inherited docs count) rules, off unless
   enabled.
 - **Done when**: snapshot tests of each rule, enabled, disabled and with options, pass.
-- **Done (decision 278)**: `complexity.rs`, `blank.rs`, `docs.rs` in `crates/pico-lint`.
+- **Done (decision 278)**: `complexity.rs`, `blank.rs`, `docs.rs` in `crates/pikoc-lint`.
 
 #### P10.2c-i Rules from the author's ESLint configuration
 The author's ESLint configuration ([padcom/eslint-config](https://github.com/padcom/eslint-config):
-`javascript`, `typescript`, `promises`, `jsdocs`, `tests`) compared with pico on 2026-11-14
-(decision 331). Already covered: by `pico lint` `complexity` (4), `naming` (`new-cap`), `unused`
+`javascript`, `typescript`, `promises`, `jsdocs`, `tests`) compared with pikoc on 2026-11-14
+(decision 331). Already covered: by `pikoc lint` `complexity` (4), `naming` (`new-cap`), `unused`
 (`no-unused-vars`, partly `no-unused-private-class-members`: private fields aren't checked),
 `docs` (`jsdoc/require-jsdoc`, `require-description`), `blankLines` (part of
 `padding-line-between-statements`); by the language (compile errors) `no-var`, `eqeqeq`,
@@ -898,7 +898,7 @@ The author's ESLint configuration ([padcom/eslint-config](https://github.com/pad
 and `no-extra-boolean-cast` (conditions must be `bool`, `!` takes only `bool`), `no-cond-assign`,
 `no-return-assign`, `no-sequences`, the label rules, `no-ex-assign`, `no-dupe-keys`,
 `no-invalid-this`, `prefer-rest-params`, `consistent-return`, `array-callback-return`,
-`no-promise-executor-return`, `promise/valid-params`; by `pico fmt` indentation, spacing, trailing
+`no-promise-executor-return`, `promise/valid-params`; by `pikoc fmt` indentation, spacing, trailing
 whitespace, `eol-last`, `no-multiple-empty-lines`, `padded-blocks`. Not applicable (no such
 feature): `no-eval`, `no-implied-eval`, `no-script-url`, `no-alert`, `no-caller`, `no-iterator`,
 `no-proto`, `no-extend-native`, `no-new-wrappers`, the `Array`/`Object` constructor rules,
@@ -927,7 +927,7 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
 
 ##### P10.2e Likely mistakes
 - `shadow` (`no-shadow`): a local that hides a parameter, an outer local or a module-level
-  binding (pico allows all three).
+  binding (pikoc allows all three).
 - `unusedExpressions` (`no-unused-expressions`, `no-new`): a statement without effect whose
   value is dropped (`a + b` or `new Foo()` that isn't the block's last expression).
 - `unreachable` (`no-unreachable`, recommended): statements after `return`, `throw`, `break`,
@@ -950,7 +950,7 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
   (`promise/prefer-await-to-then`,
   `prefer-await-to-callbacks`), `promiseReturnWrap` (`promise/no-return-wrap`),
   `promiseParamNames` (`promise/param-names`: `resolve`, `reject`).
-- Not taken over: `no-return-await` (pico doesn't flatten returned promises, decision 331).
+- Not taken over: `no-return-await` (pikoc doesn't flatten returned promises, decision 331).
 - Later: `promise/no-multiple-resolved`, `promise/no-callback-in-promise`,
   `require-atomic-updates` (need flow analysis).
 - **Done (decision 332)**: `asyncs.rs`, W0027–W0033 (W0030 unused).
@@ -966,12 +966,12 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
   (`5 == a`), `groupedAccessors` (getter right before its setter).
 - **Done (decision 332)**: `simplify.rs`, W0034–W0050.
 
-##### P10.2h Style that `pico fmt` doesn't do (lint rules, or `fmt` options: the author decides)
+##### P10.2h Style that `pikoc fmt` doesn't do (lint rules, or `fmt` options: the author decides)
 - `curly` (`multi-line`: a body on its own line needs braces), `extraParens`, `mixedOperators`
   (ESLint's default groups), `commaDangle` (`always-multiline`), `braceStyle` (`1tbs`, single
   line allowed), `operatorLinebreak` (`before`), `multilineTernary` (`always-multiline`),
   `spacedComment` (`// x`), `extraSemi` (only where `;` doesn't change a block's value),
-  `quotes` (single, `pico fmt` only knows double).
+  `quotes` (single, `pikoc fmt` only knows double).
 - `blankLines` gains the `padding-line-between-statements` and `lines-between-class-members`
   cases it lacks: after imports, before `export`, `return`, loops, blocks and classes, between
   fields (except single-line ones).
@@ -994,7 +994,7 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
 
 ### P10.3 Package manager
 - **Spec**: 08 §8.3–8.4
-- **Do**: the `project.json` schema, `pico init`/`add`/`remove`, git dependencies, semver resolution
+- **Do**: the `project.json` schema, `pikoc init`/`add`/`remove`, git dependencies, semver resolution
   (majors coexist), `project.lock` with hashes, and workspaces.
 - **Done when**: a two-package workspace with one git dependency builds offline from the lockfile.
 - Split into slices (decisions 284–286):
@@ -1002,34 +1002,34 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
 #### P10.3a Manifest, package imports, workspaces, `entry`
 - **Do**: the manifest (validated), `import … from "scope/name"` → the package's `index.pi`
   (sub-paths an error), workspace members as dependencies by name and semver range, semver
-  parsing and matching, `pico build`/`pico run` without a file building `entry`, and VS Code's
+  parsing and matching, `pikoc build`/`pikoc run` without a file building `entry`, and VS Code's
   debugger building the nearest project's `entry`.
 - **Done when**: a two-member workspace (an application using a library by name) builds and
   runs; tests for ranges, errors (no `index.pi`, a sub-path, an unsatisfied range).
-- **Done**: `crates/pico-driver/src/semver.rs`, `packages.rs` (manifest, `resolve`, `entry_of`),
-  the loader's package specifiers and `dev_root`; `pico build`/`pico run` without a file; the
-  extension's F5 and build task, `pico dap` with a directory; tests
-  `crates/pico-driver/tests/packages.rs`.
+- **Done**: `crates/pikoc-driver/src/semver.rs`, `packages.rs` (manifest, `resolve`, `entry_of`),
+  the loader's package specifiers and `dev_root`; `pikoc build`/`pikoc run` without a file; the
+  extension's F5 and build task, `pikoc dap` with a directory; tests
+  `crates/pikoc-driver/tests/packages.rs`.
 
 #### P10.3b Git dependencies, the lockfile, offline builds
 - **Do**: git sources (tag/branch/rev) cloned by commit into the cache, `project.lock` (sources,
   commits, `sha256:` hashes), unification by major (majors coexist), offline builds from the
-  lockfile and cache (hash checks), `pico fetch`, `devDependencies` for tests.
+  lockfile and cache (hash checks), `pikoc fetch`, `devDependencies` for tests.
 - **Done when**: a two-package workspace with one git dependency builds offline from the lockfile.
-- **Done**: `crates/pico-driver/src/git.rs` (mirror, `resolve`, `checkout`, `content_hash`),
+- **Done**: `crates/pikoc-driver/src/git.rs` (mirror, `resolve`, `checkout`, `content_hash`),
   `packages::{Lock, prepare, Prepared}`, the loader resolving git dependencies through it,
-  `pico fetch`; tests in `crates/pico-driver/tests/packages.rs` (offline build, tampering, an
+  `pikoc fetch`; tests in `crates/pikoc-driver/tests/packages.rs` (offline build, tampering, an
   out-of-date lockfile, majors unifying or coexisting).
 
 #### P10.3c Commands
-- **Do**: `pico init [name] [--lib]`, `pico add <git-url> [--tag/--branch/--rev] [--dev]`,
-  `pico remove <name>`.
+- **Do**: `pikoc init [name] [--lib]`, `pikoc add <git-url> [--tag/--branch/--rev] [--dev]`,
+  `pikoc remove <name>`.
 - **Done when**: tests drive the commands on a scratch project (manifest and lockfile after each).
-- **Done**: `packages::{init, add_git, remove}`, `git::tags`; `pico init/add/remove` in the CLI;
-  test `crates/pico-cli/tests/packages.rs`.
+- **Done**: `packages::{init, add_git, remove}`, `git::tags`; `pikoc init/add/remove` in the CLI;
+  test `crates/pikoc-cli/tests/packages.rs`.
 
 ### P10.4 Registry
-- **Do**: the index format (`scope/name.json`), sparse HTTPS fetching, `pico publish` (tag + PR via
+- **Do**: the index format (`scope/name.json`), sparse HTTPS fetching, `pikoc publish` (tag + PR via
   `gh`), and registry override.
 - **Done when**: publishing to a test index repo, then installing from it, works.
 - **Deferred** (the author, 2026-11-03): git dependencies (also over SSH, with the system git's
@@ -1041,13 +1041,13 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
   check, and the whole-program checker can't cache per module cheaply):
 
 #### P10.5a Build fingerprints
-- **Do**: `pico build` records each output's inputs (compiler, options, target, the content of
+- **Do**: `pikoc build` records each output's inputs (compiler, options, target, the content of
   the entry, imported and std modules, comptime-read files, `project.json`) and skips the build
   when nothing changed; `--force`; C/JS imports and browser builds always build.
 - **Done when**: a no-op rebuild of a 50-module project takes < 200 ms (measured), and tests show
   that changing a module, an option or the output rebuilds.
-- **Done**: `crates/pico-driver/src/fingerprint.rs`, `pico build --force`, `comptime::take_files_read`;
-  test `crates/pico-driver/tests/fingerprint.rs`. Measured on a generated 50-module project:
+- **Done**: `crates/pikoc-driver/src/fingerprint.rs`, `pikoc build --force`, `comptime::take_files_read`;
+  test `crates/pikoc-driver/tests/fingerprint.rs`. Measured on a generated 50-module project:
   no-op rebuild 2 ms (full build 190 ms, release 250 ms).
 
 #### P10.5b Cached code generation
@@ -1057,13 +1057,13 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
   than a full build.
 
 ### P10.6 LSP and VS Code extension
-- **Do**: `pico lsp` (diagnostics, hover, go-to-definition, completion, rename, format), plus a
+- **Do**: `pikoc lsp` (diagnostics, hover, go-to-definition, completion, rename, format), plus a
   minimal VS Code extension with a TextMate grammar.
 - **Done when**: a manual check in VS Code, plus LSP protocol tests.
 - Split into slices:
 
 #### P10.6a VS Code extension: syntax
-- **Do**: `editors/vscode`: a declarative extension (no code yet) with the `pico` language
+- **Do**: `editors/vscode`: a declarative extension (no code yet) with the `pikoc` language
   (`.pi`), a TextMate grammar (keywords, built-in types, literals, template strings with
   `${…}`, comments and doc comments, decorators, declarations) and the language configuration
   (comments, brackets, auto-closing, indentation).
@@ -1072,12 +1072,12 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
 - **Done**: the grammar is generated (`syntaxes/generate.py`); checked with `vscode-textmate`
   on sample files during development; the manual check in VS Code is the author's.
 
-#### P10.6b `pico lsp`: diagnostics and formatting
+#### P10.6b `pikoc lsp`: diagnostics and formatting
 - **Do**: a stdio JSON-RPC server (initialize, text sync of open documents, shutdown),
   diagnostics from `check_source` on open/change (debounced), `textDocument/formatting`
-  (P10.1), and the extension's language client starting `pico lsp`.
+  (P10.1), and the extension's language client starting `pikoc lsp`.
 - **Done when**: LSP protocol tests (a scripted session over stdio) pass.
-- **Done (decision 271)**: `crates/pico-lsp` (tests in `src/tests.rs`), the client in
+- **Done (decision 271)**: `crates/pikoc-lsp` (tests in `src/tests.rs`), the client in
   `editors/vscode/extension.js`; also checked against `vscode-jsonrpc` during development.
 
 #### P10.6c Hover and go-to-definition
@@ -1090,8 +1090,8 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
   index of a document while it has errors).
 - **Done when**: protocol tests on error-free fixtures (locals, parameters, functions, types,
   members, imported names, a prelude declaration).
-- **Done (decision 272)**: `crates/pico-lsp/src/index.rs`, `Program::name_refs` in the resolver;
-  protocol tests in `crates/pico-lsp/src/tests.rs`.
+- **Done (decision 272)**: `crates/pikoc-lsp/src/index.rs`, `Program::name_refs` in the resolver;
+  protocol tests in `crates/pikoc-lsp/src/tests.rs`.
 
 #### P10.6c2 Error recovery for the language server
 - **Do**: the driver keeps resolving and checking past errors (for the language server at
@@ -1099,7 +1099,7 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
   of follow-up errors, so hover and go-to-definition keep answering in half-typed code.
 - **Done when**: protocol tests on fixtures with syntax and type errors, and `tests/fail`
   still reports the same first errors.
-- **Done (decision 273)**: `pico_driver::check_source_recovering`, used by the server only when
+- **Done (decision 273)**: `pikoc_driver::check_source_recovering`, used by the server only when
   the normal check stops before types; the compiler's pipeline is unchanged.
 
 #### P10.6d Completion and rename
@@ -1113,75 +1113,75 @@ and gets a `W0xxx` code, a `docs/errors` page and snapshot tests (enabled, disab
   with its kind and signature. Completion runs the recovering front end on the text with a
   placeholder name at the cursor.
 - **Done when**: protocol tests, and a manual check in VS Code.
-- **Done (decision 274)**: `crates/pico-lsp/src/complete.rs`.
+- **Done (decision 274)**: `crates/pikoc-lsp/src/complete.rs`.
 
 #### P10.6d2 Rename and document symbols
 - **Do**: rename (all uses of a local, a member or a top-level declaration, across the
   project's modules, also those that import the renamed one; `prepareRename` refuses the core
   library and built-ins; the new name must be an identifier), document symbols (the outline).
 - **Done when**: protocol tests, and a manual check in VS Code.
-- **Done (decision 275)**: `crates/pico-lsp/src/rename.rs`, `symbols.rs`; links, shorthand
+- **Done (decision 275)**: `crates/pikoc-lsp/src/rename.rs`, `symbols.rs`; links, shorthand
   fields and method families in the index.
 
 ### P10.8 Debugging
 - **Spec**: 14 §14.5
-- **Do**: DWARF/CodeView emission, `pico dap` built on lldb-dap, pretty-printers for pico values,
-  and `pico symbolize` for release traces.
+- **Do**: DWARF/CodeView emission, `pikoc dap` built on lldb-dap, pretty-printers for pikoc values,
+  and `pikoc symbolize` for release traces.
 - **Done when**: breakpoints and value display work in VS Code (manual check).
 - Split into slices (lldb-23 and lldb-dap-23 are installed on the Linux host):
 
 #### P10.8a Line tables
 - **Do**: DWARF compile unit, files and a subprogram per function, and a source location for every
   statement and terminator, in every file (modules and the core library too: MIR locations
-  carry the file); `pico build` emits them unless `--release`.
+  carry the file); `pikoc build` emits them unless `--release`.
 - **Done when**: an lldb batch test (skipped without lldb) stops at a breakpoint set by
-  `file:line` and its backtrace shows the pico functions with their files and lines.
-- **Done (decision 280)**: `Dbg`/`begin_debug`/`debug_loc` in `pico-codegen`, `mir::Program::sources`
+  `file:line` and its backtrace shows the pikoc functions with their files and lines.
+- **Done (decision 280)**: `Dbg`/`begin_debug`/`debug_loc` in `pikoc-codegen`, `mir::Program::sources`
   (filled by the driver), `Options::debug`, `dsymutil` on macOS; test
-  `crates/pico-driver/tests/debug_info.rs`.
+  `crates/pikoc-driver/tests/debug_info.rs`.
 
 #### P10.8b Variables
 - **Do**: parameters and locals as DWARF variables with their types (integers, floats, `bool`,
   `char`, strings, arrays, structs, classes, enums, nullables) and scopes.
 - **Done when**: an lldb batch test shows the variables of a frame with their values.
-- **Done (decision 281)**: `declare_variables`, `di_type` in `pico-codegen`; test `variables` in
-  `crates/pico-driver/tests/debug_info.rs`.
+- **Done (decision 281)**: `declare_variables`, `di_type` in `pikoc-codegen`; test `variables` in
+  `crates/pikoc-driver/tests/debug_info.rs`.
 
 #### P10.8c Debugging in VS Code
-- **Do**: lldb formatters (Python) that show pico values (strings, arrays, maps, enums,
-  nullables, objects' fields), `pico dap` (lldb-dap with them loaded), and the extension's
+- **Do**: lldb formatters (Python) that show pikoc values (strings, arrays, maps, enums,
+  nullables, objects' fields), `pikoc dap` (lldb-dap with them loaded), and the extension's
   debugger (a launch configuration that builds and debugs a `.pi` program).
 - **Done when**: breakpoints, stepping and value display work in VS Code (manual check).
-- **Done (decision 282)**: `crates/pico-cli/src/dap.rs`, `pico_lldb.py`, the extension's debugger;
-  test `crates/pico-cli/tests/dap.rs` (a scripted DAP session).
+- **Done (decision 282)**: `crates/pikoc-cli/src/dap.rs`, `pikoc_lldb.py`, the extension's debugger;
+  test `crates/pikoc-cli/tests/dap.rs` (a scripted DAP session).
 
-#### P10.8d `pico symbolize`
-- **Do**: release builds keep a separate debug file; `pico symbolize` turns a release stack
+#### P10.8d `pikoc symbolize`
+- **Do**: release builds keep a separate debug file; `pikoc symbolize` turns a release stack
   trace's addresses into functions, files and lines.
 - **Done when**: a test symbolizes a release program's panic trace.
 - **Done (decision 283)**: release builds link twice (`app.dbg` with DWARF, `app` stripped, one
   build ID), `dsymutil` + `strip -S` on macOS; the runtime prints offsets and the build ID;
-  `crates/pico-cli/src/symbolize.rs` (addr2line); test `crates/pico-cli/tests/symbolize.rs`.
+  `crates/pikoc-cli/src/symbolize.rs` (addr2line); test `crates/pikoc-cli/tests/symbolize.rs`.
 
 ### P10.9 Documentation tooling
-- **Do**: `pico doc` (HTML from `/** */`) and `pico explain E####` for every error code.
+- **Do**: `pikoc doc` (HTML from `/** */`) and `pikoc explain E####` for every error code.
 - **Done when**: stdlib docs are generated.
 - Split into two slices:
 
-#### P10.9a `pico explain`
+#### P10.9a `pikoc explain`
 - **Do**: a long-form explanation for every error and lint code (`docs/errors/E0308.md`: what
-  it means, an erroneous example, the fix), embedded in `pico`; `pico explain E0308` prints it,
+  it means, an erroneous example, the fix), embedded in `pikoc`; `pikoc explain E0308` prints it,
   and the compiler's messages mention it.
 - **Done when**: a test checks every explanation exists and its examples are real: each
   erroneous example reports its code, each fixed one compiles.
 - **Done (decision 287)**: `docs/errors/*.md` (83 error and 5 lint codes), embedded by
-  `pico-diag/build.rs` (`codes::explain`, `codes::parse`); `pico explain`; the CLI's hint after
-  errors; test `crates/pico-tests/tests/explain.rs`.
+  `pikoc-diag/build.rs` (`codes::explain`, `codes::parse`); `pikoc explain`; the CLI's hint after
+  errors; test `crates/pikoc-tests/tests/explain.rs`.
 
-#### P10.9b `pico doc`
+#### P10.9b `pikoc doc`
 - **Do**: HTML from doc comments: an index and a page per module, each exported declaration's
   signature (as written) and its rendered Markdown, members of types, links between pages;
-  `pico doc --std` for the standard library and the core library, `pico doc` for the current
+  `pikoc doc --std` for the standard library and the core library, `pikoc doc` for the current
   project's API (its `index.pi`).
 - **Done when**: stdlib docs are generated (and a test checks a page's declarations and links).
 
@@ -1191,8 +1191,8 @@ single binary.
 
 #### P10.10a Release archives
 - **Spec**: 14 §14.6
-- **Do**: the compiler finds its resources next to the executable (`share/pico`) or in
-  `PICO_HOME`; `scripts/package.sh` builds `pico-<version>-<host>.tar.gz`; a release workflow
+- **Do**: the compiler finds its resources next to the executable (`share/pikoc`) or in
+  `PIKOC_HOME`; `scripts/package.sh` builds `pikoc-<version>-<host>.tar.gz`; a release workflow
   builds macOS arm64 and Linux x64/arm64 archives on a tag, tries them on clean runners and
   publishes a GitHub release.
 - **Done when**: on a runner with only LLVM 23 installed, the extracted archive builds and runs
@@ -1204,8 +1204,8 @@ Split (2026-11-05) into three:
 ##### P10.10b1 Embedded resources
 - **Spec**: 14 §14.6
 - **Do**: the runtime, vendored C sources, stdlib and host runtime libraries bundled into
-  `pico` (feature `embed`, used by release builds) and unpacked into the cache on first use; the
-  archive is `bin/pico` plus license files.
+  `pikoc` (feature `embed`, used by release builds) and unpacked into the cache on first use; the
+  archive is `bin/pikoc` plus license files.
 - **Done when**: the binary alone, with an empty cache, builds and runs programs (decision 297).
 
 ##### P10.10b2 No LLVM installation
@@ -1220,7 +1220,7 @@ Split (2026-11-05) into three:
 Moved after Phase 11 by the author (2026-11-05): a port of the compiler to Windows hosts (a MinGW
 build, `*-pc-windows-gnullvm`, with LLVM 23's MinGW static libraries), for x64 and arm64.
 - **Spec**: 14 §14.6
-- **Do**: Windows x64/arm64 hosts in the release workflow; how pico documents
+- **Do**: Windows x64/arm64 hosts in the release workflow; how pikoc documents
   the mingw-w64 ZPL notice for programs it builds for Windows.
 - **Done when**: every host archive passes the release workflow's try job.
 
@@ -1247,7 +1247,7 @@ Vue-like reactive state (the author, 2026-11-03): `reactive` declarations of `Re
 - **Done when**: the spec chapter and its decisions are committed.
 
 ### P11.2 Core runtime
-- **Do**: in the core library (pico): the dependency graph, the stack of the effect being
+- **Do**: in the core library (pikoc): the dependency graph, the stack of the effect being
   tracked, lazy cached `computed` values with dirty marking, effect scheduling, cleanup through
   `Disposable`/`using`.
 - **Done when**: golden tests of tracking, caching, invalidation and cleanup pass.
@@ -1281,10 +1281,10 @@ Split (2026-11-05) into:
 ---
 
 ## Phase 12: Later
-- **P10.7a** (moved from Phase 10 by the author): `pico run` through LLVM's ORC JIT (no object
-  file, no linking; the C runtime available to the JIT). Done when `pico run` on a script is
+- **P10.7a** (moved from Phase 10 by the author): `pikoc run` through LLVM's ORC JIT (no object
+  file, no linking; the C runtime available to the JIT). Done when `pikoc run` on a script is
   faster than an AOT build and run.
-- **P10.7b** (moved from Phase 10 by the author): a REPL (`pico` with no arguments) that keeps
+- **P10.7b** (moved from Phase 10 by the author): a REPL (`pikoc` with no arguments) that keeps
   declarations and variables between inputs and continues incomplete statements on the next
   line. Done when it handles multi-line input and redefinitions.
 - **P12.1** `--no-gc` subset (`str`, `StrBuf<N>`, lightweight throwables only) and a bare-metal
@@ -1292,4 +1292,4 @@ Split (2026-11-05) into:
 - **P12.2** riscv64.
 - **P12.3** Android (`aarch64-linux-android`).
 - **P12.4** iOS (`aarch64-apple-ios`).
-- **P12.5** Self-hosting investigation (rewrite parts of the compiler in pico).
+- **P12.5** Self-hosting investigation (rewrite parts of the compiler in pikoc).

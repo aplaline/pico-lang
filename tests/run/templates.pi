@@ -6,7 +6,7 @@
 // expect: $5
 // expect: 1e+21 / 0.1 / -7
 // expect: 255 as text has 3 chars
-// expect: Usage: pico <command>
+// expect: Usage: pikoc <command>
 // expect:   build   compile the project
 // expect: <h1>Title</h1>
 // expect: <p>Body</p>
@@ -29,7 +29,7 @@ println(`${1e21} / ${0.1f32} / ${-7i8}`)
 const t = 255u8.toString()
 println(`${t} as text has ${t.length} chars`)
 const help = """
-    Usage: pico <command>
+    Usage: pikoc <command>
       build   compile the project
     """
 println(help)

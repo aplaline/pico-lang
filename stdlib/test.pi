@@ -1,14 +1,14 @@
 // `std/test` (spec §14.3): a Vitest-like test API. `describe`/`test` register tests while the
 // file's top level runs; they run (in order) once it's done, and the file reports each one
-// and a summary, exiting with 1 when any failed. `pico test` runs every `*.test.pi` file in
-// parallel, one process each; `pico run x.test.pi` runs one.
+// and a summary, exiting with 1 when any failed. `pikoc test` runs every `*.test.pi` file in
+// parallel, one process each; `pikoc run x.test.pi` runs one.
 //
 // A failed expectation stops a test (it panics, and the runner catches that); after an
 // `await` it's recorded and the test goes on. A panic or an exception in a test fails it, a
 // panic after an `await` too (#70).
 // Async tests are `async function`s or async lambdas (`it("…", async () => { … })`). Environment:
-// `PICO_TEST_FILTER` (only tests whose full name contains it), `PICO_TEST_MODE=bench` (run the
-// benchmarks instead), `PICO_TEST_TIMES=0` (no durations, for reproducible output).
+// `PIKOC_TEST_FILTER` (only tests whose full name contains it), `PIKOC_TEST_MODE=bench` (run the
+// benchmarks instead), `PIKOC_TEST_TIMES=0` (no durations, for reproducible output).
 
 import { env, exit } from "std/process"
 import { exists, mkdir, readText, writeText } from "std/fs"
@@ -98,7 +98,7 @@ class __Run {
   public current: string = ""
   public snapCount: int = 0
   /// The file's snapshots (by `<test> <n>`), whether they changed, and whether this run
-  /// updates them (`pico test -u`).
+  /// updates them (`pikoc test -u`).
   public snaps: Map<string, string> = new Map<string, string>()
   public snapsChanged: bool = false
   public snapUpdate: bool = false
@@ -117,7 +117,7 @@ function __snapText(snaps: Map<string, string>): string {
   const keys: string[] = []
   for (const k of snaps.keys()) keys.push(k)
   keys.sort()
-  const out: string[] = ["// pico test snapshots: `pico test -u` updates them."]
+  const out: string[] = ["// pikoc test snapshots: `pikoc test -u` updates them."]
   for (const k of keys) {
     out.push("")
     out.push(`[${k}]`)
@@ -164,7 +164,7 @@ function __snapshot(text: string): void {
   }
   if (old != text) {
     const shown = (s: string, sign: string) => s.split("\n").map((l) => `${sign} ${l}`).join("\n")
-    __fail(`snapshot \`${key}\` doesn't match (\`pico test -u\` updates it):\n${shown(old, "-")}\n${shown(text, "+")}`)
+    __fail(`snapshot \`${key}\` doesn't match (\`pikoc test -u\` updates it):\n${shown(old, "-")}\n${shown(text, "+")}`)
   }
 }
 
@@ -172,7 +172,7 @@ const __state = new __Run()
 
 function __run(): __Run { return __state }
 
-const __STOP = "\u{1}pico-test: expectation failed"
+const __STOP = "\u{1}pikoc-test: expectation failed"
 
 /// Records a failed expectation; in a test's synchronous part, stops it too.
 function __fail(message: string): void {
@@ -247,7 +247,7 @@ function __rejection(e: Error): string {
 ///     })
 ///   })
 /// })
-/// // pico test: ✓ Array > push > adds to the end
+/// // pikoc test: ✓ Array > push > adds to the end
 /// ```
 export function describe(name: string, fn: () => void): void {
   const r = __run()
@@ -265,7 +265,7 @@ export function describe(name: string, fn: () => void): void {
 /// test("adds", () => {
 ///   expect(1 + 2).toBe(3)
 /// })
-/// // pico test: ✓ adds
+/// // pikoc test: ✓ adds
 /// ```
 export function test(name: string, fn: () => void throws Error): void {
   __register(name, fn, null, false, false)
@@ -288,7 +288,7 @@ export function test(name: string, fn: () => void throws Error): void {
 ///   await delay(1)
 ///   expect("ok").toBe("ok")
 /// })
-/// // pico test: ✓ waits for a timer, ✓ an async lambda
+/// // pikoc test: ✓ waits for a timer, ✓ an async lambda
 /// ```
 export function test(name: string, fn: () => Promise<void, Error>): void {
   __register(name, null, fn, false, false)
@@ -307,7 +307,7 @@ export function test(name: string, fn: () => Promise<void, Error>): void {
 ///   await delay(1)
 ///   expect(1).toBe(1)
 /// }, 1000)
-/// // pico test: ✓ quick enough
+/// // pikoc test: ✓ quick enough
 /// ```
 export function test(name: string, fn: () => Promise<void, Error>, timeout: int): void {
   __register(name, null, fn, false, false, timeout)
@@ -322,7 +322,7 @@ export function test(name: string, fn: () => Promise<void, Error>, timeout: int)
 /// test("fast", () => {
 ///   expect([1, 2].length).toBe(2)
 /// }, 1000)
-/// // pico test: ✓ fast
+/// // pikoc test: ✓ fast
 /// ```
 export function test(name: string, fn: () => void throws Error, timeout: int): void {
   __register(name, fn, null, false, false, timeout)
@@ -338,7 +338,7 @@ export function test(name: string, fn: () => void throws Error, timeout: int): v
 /// test("doubles %s", [1, 2, 3], (n: int) => {
 ///   expect(n * 2 / 2).toBe(n)
 /// })
-/// // pico test: ✓ doubles 1, ✓ doubles 2, ✓ doubles 3
+/// // pikoc test: ✓ doubles 1, ✓ doubles 2, ✓ doubles 3
 /// ```
 export function test<T>(name: string, cases: T[], fn: (c: T) => void throws Error): void {
   for (let i = 0; i < cases.length; i++) {
@@ -356,7 +356,7 @@ export function test<T>(name: string, cases: T[], fn: (c: T) => void throws Erro
 /// test("resolves %s", ["a", "b"], async (s: string) => {
 ///   expect(await Promise.resolve(s)).toBe(s)
 /// })
-/// // pico test: ✓ resolves a, ✓ resolves b
+/// // pikoc test: ✓ resolves a, ✓ resolves b
 /// ```
 export function test<T>(name: string, cases: T[], fn: (c: T) => Promise<void, Error>): void {
   for (let i = 0; i < cases.length; i++) {
@@ -374,10 +374,10 @@ export function test<T>(name: string, cases: T[], fn: (c: T) => Promise<void, Er
 ///
 /// describe("string", () => {
 ///   it("uppercases", () => {
-///     expect("pico".toUpperCase()).toBe("PICO")
+///     expect("pikoc".toUpperCase()).toBe("PIKOC")
 ///   })
 /// })
-/// // pico test: ✓ string > uppercases
+/// // pikoc test: ✓ string > uppercases
 /// ```
 export function it(name: string, fn: () => void throws Error): void { test(name, fn) }
 /// An async test (the same as `test`): an `async function` passed by name; its promise is awaited,
@@ -394,7 +394,7 @@ export function it(name: string, fn: () => void throws Error): void { test(name,
 /// }
 ///
 /// it("settles later", settlesLater)
-/// // pico test: ✓ settles later
+/// // pikoc test: ✓ settles later
 /// ```
 export function it(name: string, fn: () => Promise<void, Error>): void { test(name, fn) }
 
@@ -410,7 +410,7 @@ export function it(name: string, fn: () => Promise<void, Error>): void { test(na
 /// skip("flaky on CI", () => {
 ///   expect(1).toBe(2)   // not run
 /// })
-/// // pico test: ✓ runs, - flaky on CI (skipped)
+/// // pikoc test: ✓ runs, - flaky on CI (skipped)
 /// ```
 export function skip(name: string, fn: () => void throws Error): void {
   __register(name, fn, null, true, false)
@@ -429,7 +429,7 @@ export function skip(name: string, fn: () => void throws Error): void {
 /// }
 ///
 /// skip("slow network call", slowNetworkCall)
-/// // pico test: - slow network call (skipped)
+/// // pikoc test: - slow network call (skipped)
 /// ```
 export function skip(name: string, fn: () => Promise<void, Error>): void {
   __register(name, null, fn, true, false)
@@ -447,7 +447,7 @@ export function skip(name: string, fn: () => Promise<void, Error>): void {
 /// test("everything else", () => {
 ///   expect(1).toBe(1)
 /// })
-/// // pico test: ✓ the one being debugged, - everything else (skipped)
+/// // pikoc test: ✓ the one being debugged, - everything else (skipped)
 /// ```
 export function only(name: string, fn: () => void throws Error): void {
   __register(name, fn, null, false, true)
@@ -468,7 +468,7 @@ export function only(name: string, fn: () => void throws Error): void {
 ///
 /// only("debug this", debugThis)
 /// test("not now", () => {})
-/// // pico test: ✓ debug this, - not now (skipped)
+/// // pikoc test: ✓ debug this, - not now (skipped)
 /// ```
 export function only(name: string, fn: () => Promise<void, Error>): void {
   __register(name, null, fn, false, true)
@@ -481,7 +481,7 @@ export function only(name: string, fn: () => Promise<void, Error>): void {
 /// import { todo } from "std/test"
 ///
 /// todo("parses negative numbers")
-/// // pico test: - parses negative numbers (skipped)
+/// // pikoc test: - parses negative numbers (skipped)
 /// ```
 export function todo(name: string): void {
   __register(name, null, null, true, false)
@@ -508,7 +508,7 @@ export function todo(name: string): void {
 ///     expect(items).toHaveLength(1)
 ///   })
 /// })
-/// // pico test: ✓ cart > starts empty, ✓ cart > adds
+/// // pikoc test: ✓ cart > starts empty, ✓ cart > adds
 /// ```
 export function beforeEach(fn: () => void): void {
   __currentSuite().beforeEach.push(__Hook { sync: fn, async_: null })
@@ -527,7 +527,7 @@ export function beforeEach(fn: () => void): void {
 /// it("is ready", () => {
 ///   expect(ready).toBe(true)
 /// })
-/// // pico test: ✓ is ready
+/// // pikoc test: ✓ is ready
 /// ```
 export function beforeEach(fn: () => Promise<void, Error>): void {
   __currentSuite().beforeEach.push(__Hook { sync: null, async_: fn })
@@ -552,7 +552,7 @@ export function beforeEach(fn: () => Promise<void, Error>): void {
 ///   opened.push("db")
 ///   expect(opened).toHaveLength(1)
 /// })
-/// // pico test: ✓ opens one, ✓ still one
+/// // pikoc test: ✓ opens one, ✓ still one
 /// ```
 export function afterEach(fn: () => void): void {
   __currentSuite().afterEach.push(__Hook { sync: fn, async_: null })
@@ -571,7 +571,7 @@ export function afterEach(fn: () => void): void {
 /// it("runs", () => {
 ///   expect(1).toBe(1)
 /// })
-/// // pico test: ✓ runs
+/// // pikoc test: ✓ runs
 /// ```
 export function afterEach(fn: () => Promise<void, Error>): void {
   __currentSuite().afterEach.push(__Hook { sync: null, async_: fn })
@@ -593,7 +593,7 @@ export function afterEach(fn: () => Promise<void, Error>): void {
 ///     expect(settings.get("mode")).toBe("test")
 ///   })
 /// })
-/// // pico test: ✓ config > has a mode
+/// // pikoc test: ✓ config > has a mode
 /// ```
 export function beforeAll(fn: () => void): void {
   __currentSuite().beforeAll.push(__Hook { sync: fn, async_: null })
@@ -611,7 +611,7 @@ export function beforeAll(fn: () => void): void {
 /// it("sees it", () => {
 ///   expect(n).toBe(41)
 /// })
-/// // pico test: ✓ sees it
+/// // pikoc test: ✓ sees it
 /// ```
 export function beforeAll(fn: () => Promise<void, Error>): void {
   __currentSuite().beforeAll.push(__Hook { sync: null, async_: fn })
@@ -632,7 +632,7 @@ export function beforeAll(fn: () => Promise<void, Error>): void {
 ///     expect(1).toBe(1)
 ///   })
 /// })
-/// // pico test: ✓ suite > works (and prints "all done")
+/// // pikoc test: ✓ suite > works (and prints "all done")
 /// ```
 export function afterAll(fn: () => void): void {
   __currentSuite().afterAll.push(__Hook { sync: fn, async_: null })
@@ -650,7 +650,7 @@ export function afterAll(fn: () => void): void {
 /// it("works", () => {
 ///   expect(1).toBe(1)
 /// })
-/// // pico test: ✓ works (and prints "cleaned up")
+/// // pikoc test: ✓ works (and prints "cleaned up")
 /// ```
 export function afterAll(fn: () => Promise<void, Error>): void {
   __currentSuite().afterAll.push(__Hook { sync: null, async_: fn })
@@ -661,9 +661,9 @@ function __currentSuite(): __Suite {
   return r.stack[r.stack.length - 1]
 }
 
-/// A benchmark: `pico bench` runs it (warm-up, then enough iterations for about half a
-/// second) and reports mean, median and standard deviation per iteration. `pico test` and
-/// `pico run` skip benchmarks.
+/// A benchmark: `pikoc bench` runs it (warm-up, then enough iterations for about half a
+/// second) and reports mean, median and standard deviation per iteration. `pikoc test` and
+/// `pikoc run` skip benchmarks.
 ///
 /// @example
 /// ```ts
@@ -676,7 +676,7 @@ function __currentSuite(): __Suite {
 ///   }
 ///   parts.join(",")
 /// })
-/// // pico bench: join 100 strings, its mean, median and standard deviation per iteration
+/// // pikoc bench: join 100 strings, its mean, median and standard deviation per iteration
 /// ```
 export function bench(name: string, fn: () => void): void {
   const r = __run()
@@ -731,14 +731,14 @@ async function __runAll(): Promise<void> {
   const r = __run()
   // A panic after an `await` in a test fails it (#70).
   __asyncPanicsReject = true
-  const mode = env.get("PICO_TEST_MODE") ?? "test"
-  const filter = env.get("PICO_TEST_FILTER") ?? ""
+  const mode = env.get("PIKOC_TEST_MODE") ?? "test"
+  const filter = env.get("PIKOC_TEST_FILTER") ?? ""
   if (mode == "bench") {
     __runBenches(r)
     return
   }
   // The snapshots taken before (#70).
-  r.snapUpdate = env.get("PICO_TEST_UPDATE") == "1"
+  r.snapUpdate = env.get("PIKOC_TEST_UPDATE") == "1"
   try {
     if (await exists(__snapPath())) r.snaps = __snapParse(await readText(__snapPath()))
   } catch (_e) {}
@@ -825,7 +825,7 @@ async function __runAll(): Promise<void> {
     }
     if (r.failures.length == 0) {
       r.passed += 1
-      println(if (env.get("PICO_TEST_TIMES") == "0") `  ✓ ${t.fullName}` else `  ✓ ${t.fullName} ${__ms(ms)}`)
+      println(if (env.get("PIKOC_TEST_TIMES") == "0") `  ✓ ${t.fullName}` else `  ✓ ${t.fullName} ${__ms(ms)}`)
     } else {
       r.failed += 1
       println(`  ✗ ${t.fullName}`)
@@ -844,7 +844,7 @@ async function __runAll(): Promise<void> {
       r.failed += 1
     }
   }
-  println(`pico-test: ${r.passed} passed, ${r.failed} failed, ${r.skipped} skipped`)
+  println(`pikoc-test: ${r.passed} passed, ${r.failed} failed, ${r.skipped} skipped`)
   if (r.failed > 0) exit(1)
 }
 
@@ -909,7 +909,7 @@ function __runBenches(r: __Run): void {
     const median = (sorted[9] + sorted[10]) / 2.0
     println(`  ${b.name}: mean ${__time(mean)}, median ${__time(median)}, stddev ${__time(sd)} (${batch * 20} iterations)`)
   }
-  println(`pico-bench: ${r.benches.length} benchmarks`)
+  println(`pikoc-bench: ${r.benches.length} benchmarks`)
 }
 
 /// A per-iteration time in ns, µs or ms.
@@ -943,7 +943,7 @@ function __show<T>(v: T): string {
 ///   const p: Point = { x: 1, y: 2 }
 ///   expect(p).toEqual({ x: 1, y: 2 })
 /// })
-/// // pico test: ✓ structs compare by fields
+/// // pikoc test: ✓ structs compare by fields
 /// ```
 export class Expect<T> {
   /// The value under test.
@@ -961,7 +961,7 @@ export class Expect<T> {
   ///   const e = new Expect<string?>(null)   // what `expect(value)` makes
   ///   e.toBeNull()
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(actual: T, negated: bool = false) {
     this.actual = actual
@@ -979,7 +979,7 @@ export class Expect<T> {
   ///   m.set("a", 1)
   ///   expect(m.get("a")).not.toBeNull()
   /// })
-  /// // pico test: ✓ not
+  /// // pikoc test: ✓ not
   /// ```
   public get not(): Expect<T> { new Expect<T>(this.actual, !this.negated) }
 
@@ -990,7 +990,7 @@ export class Expect<T> {
   }
 
   /// Matches the test's stored snapshot (#70): the value's debug form, kept in `__snapshots__/<file>.snap`
-  /// next to the test file the first time (or with `pico test -u`), compared after that.
+  /// next to the test file the first time (or with `pikoc test -u`), compared after that.
   ///
   /// @example
   /// ```ts
@@ -1017,7 +1017,7 @@ export class Expect<T> {
   ///   const u: User = { name: "ada" }
   ///   expect(u).toBe({ name: "ada" })
   /// })
-  /// // pico test: ✓ same string form
+  /// // pikoc test: ✓ same string form
   /// ```
   public toBe(expected: T): void { this.__check(__show(this.actual) == __show(expected), `to be ${__show(expected)}`) }
   /// The same comparison as `toBe` (equal string forms); fails with `expected <actual> to equal
@@ -1031,7 +1031,7 @@ export class Expect<T> {
   ///   const found: int? = [1, 2, 3].find((x: int) => x > 1)
   ///   expect(found).toEqual(2)
   /// })
-  /// // pico test: ✓ nullable values
+  /// // pikoc test: ✓ nullable values
   /// ```
   public toEqual(expected: T): void { this.__check(__show(this.actual) == __show(expected), `to equal ${__show(expected)}`) }
   /// Passes when `actual` is `null` (its string form is `null`): `expect(map.get(k)).toBeNull()`.
@@ -1045,7 +1045,7 @@ export class Expect<T> {
   ///   const ages = new Map<string, int>()
   ///   expect(ages.get("nobody")).toBeNull()
   /// })
-  /// // pico test: ✓ missing key
+  /// // pikoc test: ✓ missing key
   /// ```
   public toBeNull(): void { this.__check(__show(this.actual) == "null", "to be null") }
   /// Passes when `actual` isn't `null`; fails with `expected a value, got null` (negated: `expected
@@ -1060,7 +1060,7 @@ export class Expect<T> {
   ///   ages.set("ada", 36)
   ///   expect(ages.get("ada")).toBeDefined()
   /// })
-  /// // pico test: ✓ present key
+  /// // pikoc test: ✓ present key
   /// ```
   public toBeDefined(): void {
     if ((__show(this.actual) != "null") == this.negated) {
@@ -1080,7 +1080,7 @@ export class Expect<T> {
 ///   expect(n).toBe(3)
 ///   expect(n).toBeGreaterThan(2)
 /// })
-/// // pico test: ✓ ints
+/// // pikoc test: ✓ ints
 /// ```
 export class IntExpect {
   /// The value under test.
@@ -1098,7 +1098,7 @@ export class IntExpect {
   ///   new IntExpect(5).toBe(5)               // what `expect(5)` makes
   ///   new IntExpect(5, negated: true).toBe(6)   // what `expect(5).not` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(actual: int, negated: bool = false) {
     this.actual = actual
@@ -1116,7 +1116,7 @@ export class IntExpect {
   ///   expect(7).not.toBe(8)
   ///   expect(7).not.toBeLessThan(7)
   /// })
-  /// // pico test: ✓ not
+  /// // pikoc test: ✓ not
   /// ```
   public get not(): IntExpect { new IntExpect(this.actual, !this.negated) }
 
@@ -1125,7 +1125,7 @@ export class IntExpect {
   }
 
   /// Matches the test's stored snapshot (#70): the value's debug form, kept in `__snapshots__/<file>.snap`
-  /// next to the test file the first time (or with `pico test -u`), compared after that.
+  /// next to the test file the first time (or with `pikoc test -u`), compared after that.
   ///
   /// @example
   /// ```ts
@@ -1146,7 +1146,7 @@ export class IntExpect {
   /// test("toBe", () => {
   ///   expect(6 * 7).toBe(42)
   /// })
-  /// // pico test: ✓ toBe (`expect(6 * 7).toBe(41)` fails with: expected 42 to be 41)
+  /// // pikoc test: ✓ toBe (`expect(6 * 7).toBe(41)` fails with: expected 42 to be 41)
   /// ```
   public toBe(expected: int): void { this.__check(this.actual == expected, `to be ${expected}`) }
   /// The same as `toBe` (`actual == expected`); fails with `expected <actual> to equal <expected>`.
@@ -1158,7 +1158,7 @@ export class IntExpect {
   /// test("toEqual", () => {
   ///   expect("abc".length).toEqual(3)
   /// })
-  /// // pico test: ✓ toEqual
+  /// // pikoc test: ✓ toEqual
   /// ```
   public toEqual(expected: int): void { this.__check(this.actual == expected, `to equal ${expected}`) }
   /// Passes when `actual > n`; fails with `expected <actual> to be greater than <n>`.
@@ -1170,7 +1170,7 @@ export class IntExpect {
   /// test("toBeGreaterThan", () => {
   ///   expect(10).toBeGreaterThan(9)
   /// })
-  /// // pico test: ✓ toBeGreaterThan
+  /// // pikoc test: ✓ toBeGreaterThan
   /// ```
   public toBeGreaterThan(n: int): void { this.__check(this.actual > n, `to be greater than ${n}`) }
   /// Passes when `actual >= n`; fails with `expected <actual> to be at least <n>`.
@@ -1182,7 +1182,7 @@ export class IntExpect {
   /// test("toBeGreaterThanOrEqual", () => {
   ///   expect(10).toBeGreaterThanOrEqual(10)
   /// })
-  /// // pico test: ✓ toBeGreaterThanOrEqual
+  /// // pikoc test: ✓ toBeGreaterThanOrEqual
   /// ```
   public toBeGreaterThanOrEqual(n: int): void { this.__check(this.actual >= n, `to be at least ${n}`) }
   /// Passes when `actual < n`; fails with `expected <actual> to be less than <n>`.
@@ -1194,7 +1194,7 @@ export class IntExpect {
   /// test("toBeLessThan", () => {
   ///   expect(-1).toBeLessThan(0)
   /// })
-  /// // pico test: ✓ toBeLessThan
+  /// // pikoc test: ✓ toBeLessThan
   /// ```
   public toBeLessThan(n: int): void { this.__check(this.actual < n, `to be less than ${n}`) }
   /// Passes when `actual <= n`; fails with `expected <actual> to be at most <n>`.
@@ -1206,7 +1206,7 @@ export class IntExpect {
   /// test("toBeLessThanOrEqual", () => {
   ///   expect([1, 2].length).toBeLessThanOrEqual(2)
   /// })
-  /// // pico test: ✓ toBeLessThanOrEqual
+  /// // pikoc test: ✓ toBeLessThanOrEqual
   /// ```
   public toBeLessThanOrEqual(n: int): void { this.__check(this.actual <= n, `to be at most ${n}`) }
 }
@@ -1221,7 +1221,7 @@ export class IntExpect {
 ///   expect(0.1 + 0.2).toBeCloseTo(0.3)
 ///   expect(1.5).toBeGreaterThan(1.0)
 /// })
-/// // pico test: ✓ numbers
+/// // pikoc test: ✓ numbers
 /// ```
 export class NumberExpect {
   /// The value under test.
@@ -1238,7 +1238,7 @@ export class NumberExpect {
   /// test("by hand", () => {
   ///   new NumberExpect(2.5).toBe(2.5)   // what `expect(2.5)` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(actual: number, negated: bool = false) {
     this.actual = actual
@@ -1255,7 +1255,7 @@ export class NumberExpect {
   /// test("not", () => {
   ///   expect(Math.sqrt(2.0)).not.toBe(1.4)
   /// })
-  /// // pico test: ✓ not
+  /// // pikoc test: ✓ not
   /// ```
   public get not(): NumberExpect { new NumberExpect(this.actual, !this.negated) }
 
@@ -1264,7 +1264,7 @@ export class NumberExpect {
   }
 
   /// Matches the test's stored snapshot (#70): the value's debug form, kept in `__snapshots__/<file>.snap`
-  /// next to the test file the first time (or with `pico test -u`), compared after that.
+  /// next to the test file the first time (or with `pikoc test -u`), compared after that.
   ///
   /// @example
   /// ```ts
@@ -1286,7 +1286,7 @@ export class NumberExpect {
   /// test("toBe", () => {
   ///   expect(1.0 / 4.0).toBe(0.25)
   /// })
-  /// // pico test: ✓ toBe
+  /// // pikoc test: ✓ toBe
   /// ```
   public toBe(expected: number): void { this.__check(this.actual == expected, `to be ${expected}`) }
   /// The same as `toBe` (`actual == expected`); fails with `expected <actual> to equal <expected>`.
@@ -1298,7 +1298,7 @@ export class NumberExpect {
   /// test("toEqual", () => {
   ///   expect(Math.abs(-3.5)).toEqual(3.5)
   /// })
-  /// // pico test: ✓ toEqual
+  /// // pikoc test: ✓ toEqual
   /// ```
   public toEqual(expected: number): void { this.__check(this.actual == expected, `to equal ${expected}`) }
   /// Passes when `actual > n`; fails with `expected <actual> to be greater than <n>`.
@@ -1310,7 +1310,7 @@ export class NumberExpect {
   /// test("toBeGreaterThan", () => {
   ///   expect(Math.PI).toBeGreaterThan(3.14)
   /// })
-  /// // pico test: ✓ toBeGreaterThan
+  /// // pikoc test: ✓ toBeGreaterThan
   /// ```
   public toBeGreaterThan(n: number): void { this.__check(this.actual > n, `to be greater than ${n}`) }
   /// Passes when `actual >= n`; fails with `expected <actual> to be at least <n>`.
@@ -1322,7 +1322,7 @@ export class NumberExpect {
   /// test("toBeGreaterThanOrEqual", () => {
   ///   expect(Math.max(1.0, 2.0)).toBeGreaterThanOrEqual(2.0)
   /// })
-  /// // pico test: ✓ toBeGreaterThanOrEqual
+  /// // pikoc test: ✓ toBeGreaterThanOrEqual
   /// ```
   public toBeGreaterThanOrEqual(n: number): void { this.__check(this.actual >= n, `to be at least ${n}`) }
   /// Passes when `actual < n`; fails with `expected <actual> to be less than <n>`.
@@ -1334,7 +1334,7 @@ export class NumberExpect {
   /// test("toBeLessThan", () => {
   ///   expect(Math.random()).toBeLessThan(1.0)
   /// })
-  /// // pico test: ✓ toBeLessThan
+  /// // pikoc test: ✓ toBeLessThan
   /// ```
   public toBeLessThan(n: number): void { this.__check(this.actual < n, `to be less than ${n}`) }
   /// Passes when `actual <= n`; fails with `expected <actual> to be at most <n>`.
@@ -1346,7 +1346,7 @@ export class NumberExpect {
   /// test("toBeLessThanOrEqual", () => {
   ///   expect(Math.min(1.0, 2.0)).toBeLessThanOrEqual(1.0)
   /// })
-  /// // pico test: ✓ toBeLessThanOrEqual
+  /// // pikoc test: ✓ toBeLessThanOrEqual
   /// ```
   public toBeLessThanOrEqual(n: number): void { this.__check(this.actual <= n, `to be at most ${n}`) }
   /// Passes when `actual` is `NaN`; fails with `expected <actual> to be NaN`.
@@ -1358,7 +1358,7 @@ export class NumberExpect {
   /// test("toBeNaN", () => {
   ///   expect(Math.sqrt(-1.0)).toBeNaN()
   /// })
-  /// // pico test: ✓ toBeNaN
+  /// // pikoc test: ✓ toBeNaN
   /// ```
   public toBeNaN(): void { this.__check(this.actual != this.actual, "to be NaN") }
 
@@ -1372,7 +1372,7 @@ export class NumberExpect {
   ///   expect(0.1 + 0.2).toBeCloseTo(0.3)              // within ±0.005
   ///   expect(Math.PI).toBeCloseTo(3.1416, digits: 4)  // within ±0.00005
   /// })
-  /// // pico test: ✓ toBeCloseTo
+  /// // pikoc test: ✓ toBeCloseTo
   /// ```
   public toBeCloseTo(expected: number, digits: int = 2): void {
     const tol = Math.pow(10.0, -(digits as f64)) / 2.0
@@ -1391,7 +1391,7 @@ export class NumberExpect {
 ///   expect(greeting).toContain("world")
 ///   expect(greeting).toHaveLength(12)
 /// })
-/// // pico test: ✓ strings
+/// // pikoc test: ✓ strings
 /// ```
 export class StringExpect {
   /// The value under test.
@@ -1406,9 +1406,9 @@ export class StringExpect {
   /// import { test, StringExpect } from "std/test"
   ///
   /// test("by hand", () => {
-  ///   new StringExpect("pico").toBe("pico")   // what `expect("pico")` makes
+  ///   new StringExpect("pikoc").toBe("pikoc")   // what `expect("pikoc")` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(actual: string, negated: bool = false) {
     this.actual = actual
@@ -1425,7 +1425,7 @@ export class StringExpect {
   /// test("not", () => {
   ///   expect("release").not.toContain("debug")
   /// })
-  /// // pico test: ✓ not
+  /// // pikoc test: ✓ not
   /// ```
   public get not(): StringExpect { new StringExpect(this.actual, !this.negated) }
 
@@ -1434,7 +1434,7 @@ export class StringExpect {
   }
 
   /// Matches the test's stored snapshot (#70): the text, kept in `__snapshots__/<file>.snap`
-  /// next to the test file the first time (or with `pico test -u`), compared after that.
+  /// next to the test file the first time (or with `pikoc test -u`), compared after that.
   ///
   /// @example
   /// ```ts
@@ -1456,7 +1456,7 @@ export class StringExpect {
   /// test("toBe", () => {
   ///   expect(["a", "b"].join("-")).toBe("a-b")
   /// })
-  /// // pico test: ✓ toBe (`toBe("a+b")` fails with: expected "a-b" to be "a+b")
+  /// // pikoc test: ✓ toBe (`toBe("a+b")` fails with: expected "a-b" to be "a+b")
   /// ```
   public toBe(expected: string): void { this.__check(this.actual == expected, `to be ${expected:?}`) }
   /// The same as `toBe` (`actual == expected`); fails with `expected "<actual>" to equal
@@ -1467,9 +1467,9 @@ export class StringExpect {
   /// import { test, expect } from "std/test"
   ///
   /// test("toEqual", () => {
-  ///   expect("Pico".toLowerCase()).toEqual("pico")
+  ///   expect("Pikoc".toLowerCase()).toEqual("pikoc")
   /// })
-  /// // pico test: ✓ toEqual
+  /// // pikoc test: ✓ toEqual
   /// ```
   public toEqual(expected: string): void { this.__check(this.actual == expected, `to equal ${expected:?}`) }
   /// Passes when `actual` contains `part` (any string contains `""`); fails with `expected
@@ -1482,7 +1482,7 @@ export class StringExpect {
   /// test("toContain", () => {
   ///   expect("error: file not found").toContain("not found")
   /// })
-  /// // pico test: ✓ toContain
+  /// // pikoc test: ✓ toContain
   /// ```
   public toContain(part: string): void { this.__check(this.actual.includes(part), `to contain ${part:?}`) }
   /// Passes when `re` matches somewhere in `actual` (`re.test`; anchor it with `^…$` for a full
@@ -1495,7 +1495,7 @@ export class StringExpect {
   /// test("toMatch", () => {
   ///   expect("user_42").toMatch(/^[a-z]+_\d+$/)
   /// })
-  /// // pico test: ✓ toMatch
+  /// // pikoc test: ✓ toMatch
   /// ```
   public toMatch(re: RegExp): void { this.__check(re.test(this.actual), `to match ${re}`) }
   /// Passes when `actual.length == n`; fails with `expected "<actual>" to have length <n> (it's
@@ -1508,7 +1508,7 @@ export class StringExpect {
   /// test("toHaveLength", () => {
   ///   expect("abc").toHaveLength(3)
   /// })
-  /// // pico test: ✓ toHaveLength
+  /// // pikoc test: ✓ toHaveLength
   /// ```
   public toHaveLength(n: int): void { this.__check(this.actual.length == n, `to have length ${n} (it's ${this.actual.length})`) }
 }
@@ -1523,7 +1523,7 @@ export class StringExpect {
 ///   expect([1, 2].includes(2)).toBe(true)
 ///   expect("".length == 0).toBeTruthy()
 /// })
-/// // pico test: ✓ bools
+/// // pikoc test: ✓ bools
 /// ```
 export class BoolExpect {
   /// The value under test.
@@ -1540,7 +1540,7 @@ export class BoolExpect {
   /// test("by hand", () => {
   ///   new BoolExpect(true).toBeTruthy()   // what `expect(true)` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(actual: bool, negated: bool = false) {
     this.actual = actual
@@ -1557,7 +1557,7 @@ export class BoolExpect {
   /// test("not", () => {
   ///   expect("abc".startsWith("b")).not.toBe(true)
   /// })
-  /// // pico test: ✓ not
+  /// // pikoc test: ✓ not
   /// ```
   public get not(): BoolExpect { new BoolExpect(this.actual, !this.negated) }
 
@@ -1566,7 +1566,7 @@ export class BoolExpect {
   }
 
   /// Matches the test's stored snapshot (#70): the value's debug form, kept in `__snapshots__/<file>.snap`
-  /// next to the test file the first time (or with `pico test -u`), compared after that.
+  /// next to the test file the first time (or with `pikoc test -u`), compared after that.
   ///
   /// @example
   /// ```ts
@@ -1587,7 +1587,7 @@ export class BoolExpect {
   /// test("toBe", () => {
   ///   expect("abc".endsWith("c")).toBe(true)
   /// })
-  /// // pico test: ✓ toBe
+  /// // pikoc test: ✓ toBe
   /// ```
   public toBe(expected: bool): void { this.__check(this.actual == expected, `to be ${expected}`) }
   /// The same as `toBe`.
@@ -1599,7 +1599,7 @@ export class BoolExpect {
   /// test("toEqual", () => {
   ///   expect("".length == 0).toEqual(true)
   /// })
-  /// // pico test: ✓ toEqual
+  /// // pikoc test: ✓ toEqual
   /// ```
   public toEqual(expected: bool): void { this.toBe(expected) }
   /// Passes when `actual` is `true` (there's no other truthiness: `actual` is a `bool`); fails with
@@ -1610,9 +1610,9 @@ export class BoolExpect {
   /// import { test, expect } from "std/test"
   ///
   /// test("toBeTruthy", () => {
-  ///   expect("pico".includes("i")).toBeTruthy()
+  ///   expect("pikoc".includes("i")).toBeTruthy()
   /// })
-  /// // pico test: ✓ toBeTruthy
+  /// // pikoc test: ✓ toBeTruthy
   /// ```
   public toBeTruthy(): void { this.__check(this.actual, "to be true") }
   /// Passes when `actual` is `false`; fails with `expected true to be false`.
@@ -1624,7 +1624,7 @@ export class BoolExpect {
   /// test("toBeFalsy", () => {
   ///   expect([1, 2, 3].includes(4)).toBeFalsy()
   /// })
-  /// // pico test: ✓ toBeFalsy
+  /// // pikoc test: ✓ toBeFalsy
   /// ```
   public toBeFalsy(): void { this.__check(!this.actual, "to be false") }
 }
@@ -1640,7 +1640,7 @@ export class BoolExpect {
 ///   expect(xs).toEqual([1, 2, 3])
 ///   expect(xs).toContain(2)
 /// })
-/// // pico test: ✓ arrays
+/// // pikoc test: ✓ arrays
 /// ```
 export class ArrayExpect<T> {
   /// The array under test.
@@ -1657,7 +1657,7 @@ export class ArrayExpect<T> {
   /// test("by hand", () => {
   ///   new ArrayExpect<string>(["a"]).toHaveLength(1)   // what `expect(["a"])` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(actual: T[], negated: bool = false) {
     this.actual = actual
@@ -1674,7 +1674,7 @@ export class ArrayExpect<T> {
   /// test("not", () => {
   ///   expect(["a", "b"]).not.toContain("c")
   /// })
-  /// // pico test: ✓ not
+  /// // pikoc test: ✓ not
   /// ```
   public get not(): ArrayExpect<T> { new ArrayExpect<T>(this.actual, !this.negated) }
 
@@ -1683,7 +1683,7 @@ export class ArrayExpect<T> {
   }
 
   /// Matches the test's stored snapshot (#70): the value's debug form, kept in `__snapshots__/<file>.snap`
-  /// next to the test file the first time (or with `pico test -u`), compared after that.
+  /// next to the test file the first time (or with `pikoc test -u`), compared after that.
   ///
   /// @example
   /// ```ts
@@ -1704,7 +1704,7 @@ export class ArrayExpect<T> {
   /// test("toBe", () => {
   ///   expect([1, 2].map((x: int) => x * 10)).toBe([10, 20])   // equal elements: passes
   /// })
-  /// // pico test: ✓ toBe
+  /// // pikoc test: ✓ toBe
   /// ```
   public toBe(expected: T[]): void { this.toEqual(expected) }
   /// Passes when both arrays have the same string form (their elements' debug forms, in order):
@@ -1717,7 +1717,7 @@ export class ArrayExpect<T> {
   /// test("toEqual", () => {
   ///   expect("a,b,c".split(",")).toEqual(["a", "b", "c"])
   /// })
-  /// // pico test: ✓ toEqual
+  /// // pikoc test: ✓ toEqual
   /// ```
   public toEqual(expected: T[]): void { this.__check(__show(this.actual) == __show(expected), `to equal ${__show(expected)}`) }
   /// Passes when `actual.length == n`: `expect(xs).toHaveLength(3)`. Fails with `expected <actual>
@@ -1730,7 +1730,7 @@ export class ArrayExpect<T> {
   /// test("toHaveLength", () => {
   ///   expect([1, 2, 3].filter((x: int) => x > 1)).toHaveLength(2)
   /// })
-  /// // pico test: ✓ toHaveLength
+  /// // pikoc test: ✓ toHaveLength
   /// ```
   public toHaveLength(n: int): void { this.__check(this.actual.length == n, `to have length ${n} (it's ${this.actual.length})`) }
 
@@ -1743,7 +1743,7 @@ export class ArrayExpect<T> {
   /// test("toContain", () => {
   ///   expect(["red", "green"]).toContain("green")
   /// })
-  /// // pico test: ✓ toContain
+  /// // pikoc test: ✓ toContain
   /// ```
   public toContain(x: T): void {
     const want = __show(x)
@@ -1775,7 +1775,7 @@ function __isA(t: TypeInfo<Error>, name: string): bool {
 /// test("rejects a bad port", () => {
 ///   expect(() => { parsePort("x") }).toThrow("bad port")
 /// })
-/// // pico test: ✓ rejects a bad port
+/// // pikoc test: ✓ rejects a bad port
 /// ```
 export class FnExpect {
   /// The function under test (`toThrow` and `toPanic` call it).
@@ -1792,7 +1792,7 @@ export class FnExpect {
   /// test("by hand", () => {
   ///   new FnExpect(() => { throw new Error("no") }).toThrow()   // what `expect(f)` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(f: () => void throws Error, negated: bool = false) {
     this.f = f
@@ -1809,7 +1809,7 @@ export class FnExpect {
   /// test("not", () => {
   ///   expect(() => { println("fine") }).not.toThrow()
   /// })
-  /// // pico test: ✓ not (and prints "fine")
+  /// // pikoc test: ✓ not (and prints "fine")
   /// ```
   public get not(): FnExpect { new FnExpect(this.f, !this.negated) }
 
@@ -1823,7 +1823,7 @@ export class FnExpect {
   ///   expect(() => { throw new Error("disk full") }).toThrow()          // any error
   ///   expect(() => { throw new Error("disk full") }).toThrow("full")    // its message contains "full"
   /// })
-  /// // pico test: ✓ toThrow
+  /// // pikoc test: ✓ toThrow
   /// ```
   public toThrow(message: string = ""): void {
     const f = this.f
@@ -1864,7 +1864,7 @@ export class FnExpect {
   ///   expect(() => { throw new ParseError("bad digit") }).toThrowType<Error>("digit")
   ///   expect(() => { throw new Error("plain") }).not.toThrowType<ParseError>()
   /// })
-  /// // pico test: ✓ toThrowType
+  /// // pikoc test: ✓ toThrowType
   /// ```
   public toThrowType<E extends Error>(message: string = ""): void {
     const f = this.f
@@ -1902,7 +1902,7 @@ export class FnExpect {
   /// test("toPanic", () => {
   ///   expect(() => { panic("unreachable state") }).toPanic("unreachable")
   /// })
-  /// // pico test: ✓ toPanic
+  /// // pikoc test: ✓ toPanic
   /// ```
   public toPanic(message: string = ""): void {
     const f = this.f
@@ -1937,7 +1937,7 @@ export class FnExpect {
 /// }
 ///
 /// test("promises", promises)
-/// // pico test: ✓ promises
+/// // pikoc test: ✓ promises
 /// ```
 export class PromiseExpect<T, E extends Error> {
   /// The promise under test.
@@ -1954,7 +1954,7 @@ export class PromiseExpect<T, E extends Error> {
   /// }
   ///
   /// test("by hand", byHand)
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(p: Promise<T, E>) {
     this.p = p
@@ -1975,7 +1975,7 @@ export class PromiseExpect<T, E extends Error> {
   /// test("resolves", async () => {
   ///   await expect(double(21)).resolves.toBe(42)
   /// })
-  /// // pico test: ✓ resolves
+  /// // pikoc test: ✓ resolves
   /// ```
   public get resolves(): Resolves<T, E> { new Resolves<T, E>(this.p) }
   /// Matchers on the promise's rejection: `await expect(p).rejects.toThrow("not found")`.
@@ -1987,7 +1987,7 @@ export class PromiseExpect<T, E extends Error> {
   /// test("rejects", async () => {
   ///   await expect(Promise.reject<string>(new Error("timeout"))).rejects.toThrow()
   /// })
-  /// // pico test: ✓ rejects
+  /// // pikoc test: ✓ rejects
   /// ```
   public get rejects(): Rejects<T, E> { new Rejects<T, E>(this.p) }
 }
@@ -2002,7 +2002,7 @@ export class PromiseExpect<T, E extends Error> {
 /// test("resolves", async () => {
 ///   await expect(Promise.resolve("ok")).resolves.toEqual("ok")
 /// })
-/// // pico test: ✓ resolves
+/// // pikoc test: ✓ resolves
 /// ```
 export class Resolves<T, E extends Error> {
   /// The promise under test.
@@ -2017,7 +2017,7 @@ export class Resolves<T, E extends Error> {
   /// test("by hand", async () => {
   ///   await new Resolves<int, Error>(Promise.resolve(3)).toBe(3)   // what `expect(p).resolves` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(p: Promise<T, E>) {
     this.p = p
@@ -2032,7 +2032,7 @@ export class Resolves<T, E extends Error> {
   /// test("toBe", async () => {
   ///   await expect(Promise.resolve([1, 2].length)).resolves.toBe(2)
   /// })
-  /// // pico test: ✓ toBe
+  /// // pikoc test: ✓ toBe
   /// ```
   public async toBe(expected: T): Promise<void> {
     try {
@@ -2057,7 +2057,7 @@ export class Resolves<T, E extends Error> {
   ///   const r: Reply = { status: 200 }
   ///   await expect(Promise.resolve(r)).resolves.toEqual({ status: 200 })
   /// })
-  /// // pico test: ✓ toEqual
+  /// // pikoc test: ✓ toEqual
   /// ```
   public async toEqual(expected: T): Promise<void> {
     await this.toBe(expected)
@@ -2075,7 +2075,7 @@ export class Resolves<T, E extends Error> {
 /// test("missing file", async () => {
 ///   await expect(readText("/no/such/file")).rejects.toThrow("no such file")
 /// })
-/// // pico test: ✓ missing file
+/// // pikoc test: ✓ missing file
 /// ```
 export class Rejects<T, E extends Error> {
   /// The promise under test.
@@ -2090,7 +2090,7 @@ export class Rejects<T, E extends Error> {
   /// test("by hand", async () => {
   ///   await new Rejects<int, Error>(Promise.reject<int>(new Error("x"))).toThrow()   // what `expect(p).rejects` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(p: Promise<T, E>) {
     this.p = p
@@ -2106,7 +2106,7 @@ export class Rejects<T, E extends Error> {
   ///   const p = Promise.reject<int>(new Error("connection refused"))
   ///   await expect(p).rejects.toThrow("refused")
   /// })
-  /// // pico test: ✓ toThrow
+  /// // pikoc test: ✓ toThrow
   /// ```
   public async toThrow(message: string = ""): Promise<void> {
     try {
@@ -2129,7 +2129,7 @@ export class Rejects<T, E extends Error> {
 ///   expect([1, 2, 3].length).toBe(3)
 ///   expect(10 % 3).toBeLessThan(2)
 /// })
-/// // pico test: ✓ an int
+/// // pikoc test: ✓ an int
 /// ```
 export function expect(actual: int): IntExpect { new IntExpect(actual) }
 /// Expectations on a `number`: comparisons, `toBeCloseTo` and `toBeNaN` (`expect(0.1 +
@@ -2143,7 +2143,7 @@ export function expect(actual: int): IntExpect { new IntExpect(actual) }
 ///   expect(0.1 + 0.2).toBeCloseTo(0.3)
 ///   expect(0.0 / 0.0).toBeNaN()
 /// })
-/// // pico test: ✓ a number
+/// // pikoc test: ✓ a number
 /// ```
 export function expect(actual: number): NumberExpect { new NumberExpect(actual) }
 /// Expectations on a `string`: `toBe`, `toContain`, `toMatch` and `toHaveLength`.
@@ -2153,10 +2153,10 @@ export function expect(actual: number): NumberExpect { new NumberExpect(actual) 
 /// import { test, expect } from "std/test"
 ///
 /// test("a string", () => {
-///   expect("pico".toUpperCase()).toBe("PICO")
+///   expect("pikoc".toUpperCase()).toBe("PIKOC")
 ///   expect("v1.2.3").toMatch(/^v\d+\.\d+\.\d+$/)
 /// })
-/// // pico test: ✓ a string
+/// // pikoc test: ✓ a string
 /// ```
 export function expect(actual: string): StringExpect { new StringExpect(actual) }
 /// Expectations on a `bool`: `toBe`, `toBeTruthy` and `toBeFalsy`.
@@ -2168,7 +2168,7 @@ export function expect(actual: string): StringExpect { new StringExpect(actual) 
 /// test("a bool", () => {
 ///   expect("abc".includes("b")).toBeTruthy()
 /// })
-/// // pico test: ✓ a bool
+/// // pikoc test: ✓ a bool
 /// ```
 export function expect(actual: bool): BoolExpect { new BoolExpect(actual) }
 /// Expectations on an array: `toEqual` (element-wise), `toContain` and `toHaveLength`.
@@ -2181,7 +2181,7 @@ export function expect(actual: bool): BoolExpect { new BoolExpect(actual) }
 ///   expect("a b".split(" ")).toEqual(["a", "b"])
 ///   expect([1, 2, 3]).toContain(2)
 /// })
-/// // pico test: ✓ an array
+/// // pikoc test: ✓ an array
 /// ```
 export function expect<T>(actual: T[]): ArrayExpect<T> { new ArrayExpect<T>(actual) }
 /// Expectations on calling a function: `expect(() => parse("x")).toThrow("bad")`, `toPanic`.
@@ -2193,7 +2193,7 @@ export function expect<T>(actual: T[]): ArrayExpect<T> { new ArrayExpect<T>(actu
 /// test("a function", () => {
 ///   expect(() => { throw new Error("bad input") }).toThrow("bad")
 /// })
-/// // pico test: ✓ a function
+/// // pikoc test: ✓ a function
 /// ```
 export function expect(f: () => void throws Error): FnExpect { new FnExpect(f) }
 /// Expectations on a promise, through `resolves` and `rejects`: `await expect(p).resolves.toBe(v)`.
@@ -2205,7 +2205,7 @@ export function expect(f: () => void throws Error): FnExpect { new FnExpect(f) }
 /// test("a promise", async () => {
 ///   await expect(Promise.resolve(7)).resolves.toBe(7)
 /// })
-/// // pico test: ✓ a promise
+/// // pikoc test: ✓ a promise
 /// ```
 export function expect<T, E extends Error>(p: Promise<T, E>): PromiseExpect<T, E> {
   new PromiseExpect<T, E>(p)
@@ -2227,7 +2227,7 @@ export function expect<T, E extends Error>(p: Promise<T, E>): PromiseExpect<T, E
 ///   expect(a).not.toBe(new Box(1))   // another object
 ///   expect(a).toEqual(new Box(1))    // with the same fields
 /// })
-/// // pico test: ✓ objects
+/// // pikoc test: ✓ objects
 /// ```
 export class ObjectExpect<T> {
   /// The object under test.
@@ -2262,7 +2262,7 @@ export class ObjectExpect<T> {
   /// test("different objects", () => {
   ///   expect(new Box()).not.toBe(new Box())
   /// })
-  /// // pico test: ✓ different objects
+  /// // pikoc test: ✓ different objects
   /// ```
   public get not(): ObjectExpect<T> { new ObjectExpect<T>(this.actual, !this.negated) }
 
@@ -2273,7 +2273,7 @@ export class ObjectExpect<T> {
   }
 
   /// Matches the test's stored snapshot (#70): the value's debug form, kept in `__snapshots__/<file>.snap`
-  /// next to the test file the first time (or with `pico test -u`), compared after that.
+  /// next to the test file the first time (or with `pikoc test -u`), compared after that.
   ///
   /// @example
   /// ```ts
@@ -2301,7 +2301,7 @@ export class ObjectExpect<T> {
   ///   const b = a
   ///   expect(b).toBe(a)
   /// })
-  /// // pico test: ✓ identity
+  /// // pikoc test: ✓ identity
   /// ```
   public toBe(expected: T): void {
     this.__check(__identical(this.actual, expected), `to be the same object as ${__show(expected)}`)
@@ -2321,7 +2321,7 @@ export class ObjectExpect<T> {
   /// test("equal fields", () => {
   ///   expect(new Box(1)).toEqual(new Box(1))
   /// })
-  /// // pico test: ✓ equal fields
+  /// // pikoc test: ✓ equal fields
   /// ```
   public toEqual(expected: T): void {
     this.__check(__show(this.actual) == __show(expected), `to equal ${__show(expected)}`)
@@ -2338,7 +2338,7 @@ export class ObjectExpect<T> {
   /// test("not null", () => {
   ///   expect(new Box()).not.toBeNull()
   /// })
-  /// // pico test: ✓ not null
+  /// // pikoc test: ✓ not null
   /// ```
   public toBeNull(): void { this.__check(false, "to be null") }
 
@@ -2353,7 +2353,7 @@ export class ObjectExpect<T> {
   /// test("defined", () => {
   ///   expect(new Box()).toBeDefined()
   /// })
-  /// // pico test: ✓ defined
+  /// // pikoc test: ✓ defined
   /// ```
   public toBeDefined(): void { this.__check(true, "to be defined") }
 }
@@ -2375,7 +2375,7 @@ export class ObjectExpect<T> {
 ///   expect(s).toEqual({ w: 2, h: 3 })
 ///   expect(new Map<string, int>().get("x")).toBeNull()
 /// })
-/// // pico test: ✓ anything else
+/// // pikoc test: ✓ anything else
 /// ```
 export function expect<T>(actual: T): Expect<T> { new Expect<T>(actual) }
 /// Expectations on an object (#70): `toBe` is identity. (Picked over `expect<T>` for class
@@ -2391,7 +2391,7 @@ export function expect<T>(actual: T): Expect<T> { new Expect<T>(actual) }
 ///   const b = new Box()
 ///   expect(b).toBe(b)
 /// })
-/// // pico test: ✓ an object
+/// // pikoc test: ✓ an object
 /// ```
 export function expect<T extends object>(actual: T): ObjectExpect<T> { new ObjectExpect<T>(actual) }
 
@@ -2409,7 +2409,7 @@ export function expect<T extends object>(actual: T): ObjectExpect<T> { new Objec
 ///   expect(m.calls).toEqual([3])
 ///   expect(m.results).toEqual([6])
 /// })
-/// // pico test: ✓ calls
+/// // pikoc test: ✓ calls
 /// ```
 export class MockCalls<P, R> {
   /// Each call's arguments, in order.
@@ -2423,7 +2423,7 @@ export class MockCalls<P, R> {
   ///   m.fn(1, "x")
   ///   expect(m.calls[0][1]).toBe("x")
   /// })
-  /// // pico test: ✓ pairs
+  /// // pikoc test: ✓ pairs
   /// ```
   public calls: P[] = []
   /// What each call returned, in order.
@@ -2437,7 +2437,7 @@ export class MockCalls<P, R> {
   ///   m.fn()
   ///   expect(m.results).toEqual(["hi"])
   /// })
-  /// // pico test: ✓ results
+  /// // pikoc test: ✓ results
   /// ```
   public results: R[] = []
   /// (`returns`: what every call returns instead of calling the implementation.)
@@ -2457,7 +2457,7 @@ export class MockCalls<P, R> {
   ///   m.fn(2)
   ///   expect(m.callCount).toBe(2)
   /// })
-  /// // pico test: ✓ callCount
+  /// // pikoc test: ✓ callCount
   /// ```
   public get callCount(): int { return this.calls.length }
 
@@ -2472,7 +2472,7 @@ export class MockCalls<P, R> {
   ///   m.returns(7)
   ///   expect(m.fn(3)).toBe(7)
   /// })
-  /// // pico test: ✓ returns
+  /// // pikoc test: ✓ returns
   /// ```
   public returns(value: R): void { this.__always = [value] }
 
@@ -2489,7 +2489,7 @@ export class MockCalls<P, R> {
   ///   m.returnsOnce(2)
   ///   expect([m.fn(), m.fn(), m.fn()]).toEqual([1, 2, 0])
   /// })
-  /// // pico test: ✓ returnsOnce
+  /// // pikoc test: ✓ returnsOnce
   /// ```
   public returnsOnce(value: R): void { this.__once.push(value) }
 
@@ -2507,7 +2507,7 @@ export class MockCalls<P, R> {
   ///   expect(m.callCount).toBe(0)
   ///   expect(m.fn(5)).toBe(5)
   /// })
-  /// // pico test: ✓ reset
+  /// // pikoc test: ✓ reset
   /// ```
   public reset(): void {
     this.calls = []
@@ -2548,7 +2548,7 @@ function __nothing(): void {}
 ///   const m = new Mock0<int>(() => 1)
 ///   expect(m.fn()).toBe(1)
 /// })
-/// // pico test: ✓ Mock0
+/// // pikoc test: ✓ Mock0
 /// ```
 export class Mock0<R> extends MockCalls<void, R> {
   /// The function to pass where one is expected; calls are recorded.
@@ -2564,7 +2564,7 @@ export class Mock0<R> extends MockCalls<void, R> {
   ///   twice(m.fn)
   ///   expect(m).toHaveBeenCalledTimes(2)
   /// })
-  /// // pico test: ✓ fn
+  /// // pikoc test: ✓ fn
   /// ```
   public readonly fn: () => R
 
@@ -2577,7 +2577,7 @@ export class Mock0<R> extends MockCalls<void, R> {
   /// test("new Mock0", () => {
   ///   expect(new Mock0<string>(() => "x").callCount).toBe(0)
   /// })
-  /// // pico test: ✓ new Mock0
+  /// // pikoc test: ✓ new Mock0
   /// ```
   constructor(impl: () => R) {
     super()
@@ -2595,7 +2595,7 @@ export class Mock0<R> extends MockCalls<void, R> {
 ///   const m = new Mock1<int, int>((x: int) => x + 1)
 ///   expect(m.fn(1)).toBe(2)
 /// })
-/// // pico test: ✓ Mock1
+/// // pikoc test: ✓ Mock1
 /// ```
 export class Mock1<A, R> extends MockCalls<A, R> {
   /// The function to pass where one is expected; calls are recorded.
@@ -2609,7 +2609,7 @@ export class Mock1<A, R> extends MockCalls<A, R> {
   ///   expect(["a", "bb"].map(m.fn)).toEqual([1, 2])
   ///   expect(m).toHaveBeenCalledWith("bb")
   /// })
-  /// // pico test: ✓ fn
+  /// // pikoc test: ✓ fn
   /// ```
   public readonly fn: (a: A) => R
 
@@ -2622,7 +2622,7 @@ export class Mock1<A, R> extends MockCalls<A, R> {
   /// test("new Mock1", () => {
   ///   expect(new Mock1<int, bool>((x: int) => x > 0).callCount).toBe(0)
   /// })
-  /// // pico test: ✓ new Mock1
+  /// // pikoc test: ✓ new Mock1
   /// ```
   constructor(impl: (a: A) => R) {
     super()
@@ -2641,7 +2641,7 @@ export class Mock1<A, R> extends MockCalls<A, R> {
 ///   const m = new Mock2<int, int, int>((a: int, b: int) => a + b)
 ///   expect(m.fn(1, 2)).toBe(3)
 /// })
-/// // pico test: ✓ Mock2
+/// // pikoc test: ✓ Mock2
 /// ```
 export class Mock2<A, B, R> extends MockCalls<[A, B], R> {
   /// The function to pass where one is expected; calls are recorded.
@@ -2655,7 +2655,7 @@ export class Mock2<A, B, R> extends MockCalls<[A, B], R> {
   ///   m.fn(5, 3)
   ///   expect(m).toHaveBeenCalledWith([5, 3])
   /// })
-  /// // pico test: ✓ fn
+  /// // pikoc test: ✓ fn
   /// ```
   public readonly fn: (a: A, b: B) => R
 
@@ -2668,7 +2668,7 @@ export class Mock2<A, B, R> extends MockCalls<[A, B], R> {
   /// test("new Mock2", () => {
   ///   expect(new Mock2<int, int, int>((a: int, b: int) => a).callCount).toBe(0)
   /// })
-  /// // pico test: ✓ new Mock2
+  /// // pikoc test: ✓ new Mock2
   /// ```
   constructor(impl: (a: A, b: B) => R) {
     super()
@@ -2687,7 +2687,7 @@ export class Mock2<A, B, R> extends MockCalls<[A, B], R> {
 ///   expect(m.fn(1, 2, 3)).toBe(6)
 ///   expect(m).toHaveBeenCalledWith([1, 2, 3])
 /// })
-/// // pico test: ✓ Mock3
+/// // pikoc test: ✓ Mock3
 /// ```
 export class Mock3<A, B, C, R> extends MockCalls<[A, B, C], R> {
   /// The function to pass where one is expected; calls are recorded.
@@ -2700,7 +2700,7 @@ export class Mock3<A, B, C, R> extends MockCalls<[A, B, C], R> {
   ///   const m = mock((a: string, b: string, c: string) => a + b + c)
   ///   expect(m.fn("a", "b", "c")).toBe("abc")
   /// })
-  /// // pico test: ✓ fn
+  /// // pikoc test: ✓ fn
   /// ```
   public readonly fn: (a: A, b: B, c: C) => R
 
@@ -2713,7 +2713,7 @@ export class Mock3<A, B, C, R> extends MockCalls<[A, B, C], R> {
   /// test("new Mock3", () => {
   ///   expect(new Mock3<int, int, int, int>((a: int, b: int, c: int) => a).callCount).toBe(0)
   /// })
-  /// // pico test: ✓ new Mock3
+  /// // pikoc test: ✓ new Mock3
   /// ```
   constructor(impl: (a: A, b: B, c: C) => R) {
     super()
@@ -2732,7 +2732,7 @@ export class Mock3<A, B, C, R> extends MockCalls<[A, B, C], R> {
 ///   expect(m.fn(1, 2, 3, 4)).toBe(24)
 ///   expect(m).toHaveBeenCalledWith([1, 2, 3, 4])
 /// })
-/// // pico test: ✓ Mock4
+/// // pikoc test: ✓ Mock4
 /// ```
 export class Mock4<A, B, C, D, R> extends MockCalls<[A, B, C, D], R> {
   /// The function to pass where one is expected; calls are recorded.
@@ -2745,7 +2745,7 @@ export class Mock4<A, B, C, D, R> extends MockCalls<[A, B, C, D], R> {
   ///   const m = mock((a: int, b: int, c: int, d: int) => a + d)
   ///   expect(m.fn(1, 0, 0, 2)).toBe(3)
   /// })
-  /// // pico test: ✓ fn
+  /// // pikoc test: ✓ fn
   /// ```
   public readonly fn: (a: A, b: B, c: C, d: D) => R
 
@@ -2758,7 +2758,7 @@ export class Mock4<A, B, C, D, R> extends MockCalls<[A, B, C, D], R> {
   /// test("new Mock4", () => {
   ///   expect(new Mock4<int, int, int, int, int>((a: int, b: int, c: int, d: int) => a).callCount).toBe(0)
   /// })
-  /// // pico test: ✓ new Mock4
+  /// // pikoc test: ✓ new Mock4
   /// ```
   constructor(impl: (a: A, b: B, c: C, d: D) => R) {
     super()
@@ -2777,7 +2777,7 @@ export class Mock4<A, B, C, D, R> extends MockCalls<[A, B, C, D], R> {
 ///   expect(m.fn()).toBe(42)
 ///   expect(m).toHaveBeenCalled()
 /// })
-/// // pico test: ✓ mock()
+/// // pikoc test: ✓ mock()
 /// ```
 export function mock<R>(impl: () => R): Mock0<R> { new Mock0<R>(impl) }
 /// A mock of a function of one parameter that calls `impl` and records each call (#70).
@@ -2799,7 +2799,7 @@ export function mock<R>(impl: () => R): Mock0<R> { new Mock0<R>(impl) }
 ///   expect(m).toHaveBeenCalledTimes(1)
 ///   expect(m).toHaveBeenCalledWith(3)
 /// })
-/// // pico test: ✓ a callback
+/// // pikoc test: ✓ a callback
 /// ```
 export function mock<A, R>(impl: (a: A) => R): Mock1<A, R> { new Mock1<A, R>(impl) }
 /// A mock of a function of two parameters that calls `impl` and records each call.
@@ -2812,7 +2812,7 @@ export function mock<A, R>(impl: (a: A) => R): Mock1<A, R> { new Mock1<A, R>(imp
 ///   const m = mock((a: int, b: int) => a * b)
 ///   expect(m.fn(6, 7)).toBe(42)
 /// })
-/// // pico test: ✓ mock(a, b)
+/// // pikoc test: ✓ mock(a, b)
 /// ```
 export function mock<A, B, R>(impl: (a: A, b: B) => R): Mock2<A, B, R> { new Mock2<A, B, R>(impl) }
 /// A mock of a function of three parameters that calls `impl` and records each call.
@@ -2825,7 +2825,7 @@ export function mock<A, B, R>(impl: (a: A, b: B) => R): Mock2<A, B, R> { new Moc
 ///   const m = mock((a: int, b: int, c: int) => a)
 ///   expect(m.fn(1, 2, 3)).toBe(1)
 /// })
-/// // pico test: ✓ mock(a, b, c)
+/// // pikoc test: ✓ mock(a, b, c)
 /// ```
 export function mock<A, B, C, R>(impl: (a: A, b: B, c: C) => R): Mock3<A, B, C, R> {
   new Mock3<A, B, C, R>(impl)
@@ -2840,7 +2840,7 @@ export function mock<A, B, C, R>(impl: (a: A, b: B, c: C) => R): Mock3<A, B, C, 
 ///   const m = mock((a: int, b: int, c: int, d: int) => d)
 ///   expect(m.fn(1, 2, 3, 4)).toBe(4)
 /// })
-/// // pico test: ✓ mock(a, b, c, d)
+/// // pikoc test: ✓ mock(a, b, c, d)
 /// ```
 export function mock<A, B, C, D, R>(
   impl: (a: A, b: B, c: C, d: D) => R
@@ -2857,7 +2857,7 @@ export function mock<A, B, C, D, R>(
 ///   const m = mock((x: int) => x)
 ///   expect(m).not.toHaveBeenCalled()
 /// })
-/// // pico test: ✓ MockExpect
+/// // pikoc test: ✓ MockExpect
 /// ```
 export class MockExpect<P, R> {
   /// The mock under test.
@@ -2876,7 +2876,7 @@ export class MockExpect<P, R> {
   ///   m.fn()
   ///   new MockExpect<void, int>(m).toHaveBeenCalled()   // what `expect(m)` makes
   /// })
-  /// // pico test: ✓ by hand
+  /// // pikoc test: ✓ by hand
   /// ```
   constructor(mock: MockCalls<P, R>, negated: bool = false) {
     this.mock = mock
@@ -2894,7 +2894,7 @@ export class MockExpect<P, R> {
   ///   m.fn(1)
   ///   expect(m).not.toHaveBeenCalledWith(2)
   /// })
-  /// // pico test: ✓ not
+  /// // pikoc test: ✓ not
   /// ```
   public get not(): MockExpect<P, R> { new MockExpect<P, R>(this.mock, !this.negated) }
 
@@ -2915,7 +2915,7 @@ export class MockExpect<P, R> {
   ///   m.fn()
   ///   expect(m).toHaveBeenCalled()
   /// })
-  /// // pico test: ✓ toHaveBeenCalled
+  /// // pikoc test: ✓ toHaveBeenCalled
   /// ```
   public toHaveBeenCalled(): void {
     this.__check(this.mock.calls.length > 0, "to have been called")
@@ -2933,7 +2933,7 @@ export class MockExpect<P, R> {
   ///   m.fn(2)
   ///   expect(m).toHaveBeenCalledTimes(2)
   /// })
-  /// // pico test: ✓ toHaveBeenCalledTimes
+  /// // pikoc test: ✓ toHaveBeenCalledTimes
   /// ```
   public toHaveBeenCalledTimes(times: int): void {
     this.__check(this.mock.calls.length == times, `to have been called ${times} time${if (times == 1) "" else "s"}`)
@@ -2951,7 +2951,7 @@ export class MockExpect<P, R> {
   ///   m.fn("b")
   ///   expect(m).toHaveBeenCalledWith("a")
   /// })
-  /// // pico test: ✓ toHaveBeenCalledWith
+  /// // pikoc test: ✓ toHaveBeenCalledWith
   /// ```
   public toHaveBeenCalledWith(args: P): void {
     const want = __show(args)
@@ -2970,7 +2970,7 @@ export class MockExpect<P, R> {
   ///   m.fn(2)
   ///   expect(m).toHaveBeenLastCalledWith(2)
   /// })
-  /// // pico test: ✓ toHaveBeenLastCalledWith
+  /// // pikoc test: ✓ toHaveBeenLastCalledWith
   /// ```
   public toHaveBeenLastCalledWith(args: P): void {
     const n = this.mock.calls.length
@@ -2989,7 +2989,7 @@ export class MockExpect<P, R> {
   ///   m.fn(4)
   ///   expect(m).toHaveReturnedWith(40)
   /// })
-  /// // pico test: ✓ toHaveReturnedWith
+  /// // pikoc test: ✓ toHaveReturnedWith
   /// ```
   public toHaveReturnedWith(value: R): void {
     const want = __show(value)
@@ -3010,7 +3010,7 @@ export class MockExpect<P, R> {
 ///   expect(m).toHaveBeenCalledWith(3)
 ///   expect(m).toHaveReturnedWith(6)
 /// })
-/// // pico test: ✓ a mock
+/// // pikoc test: ✓ a mock
 /// ```
 export function expect<R>(m: Mock0<R>): MockExpect<void, R> { new MockExpect<void, R>(m) }
 /// Expectations on a Mock1's calls (#70).
@@ -3024,7 +3024,7 @@ export function expect<R>(m: Mock0<R>): MockExpect<void, R> { new MockExpect<voi
 ///   m.fn(1)
 ///   expect(m).toHaveBeenCalledWith(1)
 /// })
-/// // pico test: ✓ expect(Mock1)
+/// // pikoc test: ✓ expect(Mock1)
 /// ```
 export function expect<A, R>(m: Mock1<A, R>): MockExpect<A, R> { new MockExpect<A, R>(m) }
 /// Expectations on a Mock2's calls (#70).
@@ -3038,7 +3038,7 @@ export function expect<A, R>(m: Mock1<A, R>): MockExpect<A, R> { new MockExpect<
 ///   m.fn(1, 2)
 ///   expect(m).toHaveBeenCalledWith([1, 2])
 /// })
-/// // pico test: ✓ expect(Mock2)
+/// // pikoc test: ✓ expect(Mock2)
 /// ```
 export function expect<A, B, R>(m: Mock2<A, B, R>): MockExpect<[A, B], R> {
   new MockExpect<[A, B], R>(m)
@@ -3054,7 +3054,7 @@ export function expect<A, B, R>(m: Mock2<A, B, R>): MockExpect<[A, B], R> {
 ///   m.fn(1, 2, 3)
 ///   expect(m).toHaveBeenCalledTimes(1)
 /// })
-/// // pico test: ✓ expect(Mock3)
+/// // pikoc test: ✓ expect(Mock3)
 /// ```
 export function expect<A, B, C, R>(m: Mock3<A, B, C, R>): MockExpect<[A, B, C], R> {
   new MockExpect<[A, B, C], R>(m)
@@ -3070,7 +3070,7 @@ export function expect<A, B, C, R>(m: Mock3<A, B, C, R>): MockExpect<[A, B, C], 
 ///   m.fn(1, 2, 3, 4)
 ///   expect(m).toHaveBeenCalled()
 /// })
-/// // pico test: ✓ expect(Mock4)
+/// // pikoc test: ✓ expect(Mock4)
 /// ```
 export function expect<A, B, C, D, R>(m: Mock4<A, B, C, D, R>): MockExpect<[A, B, C, D], R> {
   new MockExpect<[A, B, C, D], R>(m)

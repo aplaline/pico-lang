@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This repo is **pico**, the Pico Programming Language (source files `.pi`, the `pico` tool). It has TypeScript-based syntax and compiles
+This repo is **pikoc**, the Pikoc Programming Language (source files `.pi`, the `pikoc` tool). It has TypeScript-based syntax and compiles
 through LLVM to native code (Linux, macOS, Windows) and WebAssembly. The compiler is written in Rust
 and the runtime in C.
 

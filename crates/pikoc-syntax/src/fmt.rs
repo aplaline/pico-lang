@@ -1,0 +1,861 @@
+//! `pikoc fmt` (spec §14.4, decision 265): a formatter that works on the token stream, so it's
+//! lossless: comments and the text of every token are kept, only the whitespace between tokens
+//! is rewritten.
+//!
+//! - Indentation follows bracket nesting (`{`, `(`, `[`, template substitutions), one extra
+//!   level for continuation lines (a line starting with `.`/`?.` or a binary operator, or
+//!   following a line that ends with one or with `=`).
+//! - On a line: no space before `,`, `;`, `)`, `]`, none after `(`, `[`, one after `,`; other
+//!   runs of spaces become one (spacing before a trailing comment is kept).
+//! - At most one blank line in a row, none at the start or before a closing `}`, no trailing
+//!   whitespace, `\n` line ends and a final newline.
+//! - `'single'` strings become `"double"` (with `quotes: "double"`) when that needs no new
+//!   escapes.
+//!
+//! - One space around binary operators (`a + b`; not `<`/`>`, `>>`, `..`, which tokens can't
+//!   tell apart from generics and ranges).
+//! - `semicolons`: a `;` ending a statement line in a block of statements goes (or is added),
+//!   except on a block's last statement, whose `;` decides what the block evaluates to.
+//! - A line longer than `lineWidth` breaks at its outermost bracket (one item per line), and the
+//!   result is laid out again.
+//!
+//! Tokens spanning several lines (multi-line strings and templates, block comments) are kept
+//! verbatim. (`pikoc fmt` also adds the blank lines the `blankLines` lint rule asks for, #79.)
+
+use crate::token::{Punct, TokenKind};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Quotes {
+    Double,
+    Single,
+}
+
+/// The `fmt` options of `project.json` (spec §14.4).
+#[derive(Clone, Copy, Debug)]
+pub struct FmtOptions {
+    pub indent: usize,
+    pub line_width: usize,
+    pub quotes: Quotes,
+    pub semicolons: bool,
+}
+
+impl Default for FmtOptions {
+    fn default() -> Self {
+        FmtOptions {
+            indent: 2,
+            line_width: 100,
+            quotes: Quotes::Double,
+            semicolons: false,
+        }
+    }
+}
+
+/// Formats a source file. A file that doesn't lex is an error (with the first problem).
+pub fn format(src: &str, opts: FmtOptions) -> Result<String, String> {
+    let mut text = format_once(src, opts)?;
+    // Lines longer than `lineWidth` break at a bracket (#79), then the result is laid out
+    // again; a few rounds for brackets inside brackets.
+    for _ in 0..10 {
+        let broken = break_long_lines(&text, opts.line_width);
+        if broken == text {
+            break;
+        }
+        text = format_once(&broken, opts)?;
+    }
+    Ok(text)
+}
+
+/// Breaks each line longer than `width` at its outermost bracket that opens and closes on it:
+/// after the opening bracket, after each comma inside it (not one inside `<…>`), and before
+/// the closing one. Lines without such a bracket stay as they are.
+fn break_long_lines(text: &str, width: usize) -> String {
+    if width == 0 {
+        return text.to_string();
+    }
+    let (tokens, diags) = crate::lexer::lex(pikoc_diag::FileId(0), text);
+    if diags.iter().any(|d| d.is_error()) {
+        return text.to_string();
+    }
+    let toks: Vec<(TokenKind, usize, usize)> = tokens
+        .into_iter()
+        .filter(|t| !matches!(t.kind, TokenKind::Newline | TokenKind::Eof))
+        .map(|t| (t.kind, t.span.start as usize, t.span.end as usize))
+        .collect();
+    // Where to put line breaks (byte offsets: a break goes before the text there).
+    let mut breaks: Vec<usize> = Vec::new();
+    let mut line_start = 0;
+    for line in text.split_inclusive('\n') {
+        let line_end = line_start + line.len();
+        let shown = line.trim_end_matches('\n');
+        if shown.chars().count() > width {
+            let on: Vec<usize> = (0..toks.len())
+                .filter(|&k| toks[k].1 >= line_start && toks[k].2 <= line_end)
+                .collect();
+            if let Some(b) = best_break(&toks, &on) {
+                breaks.extend(b);
+            }
+        }
+        line_start = line_end;
+    }
+    if breaks.is_empty() {
+        return text.to_string();
+    }
+    breaks.sort_unstable();
+    breaks.dedup();
+    let mut out = String::with_capacity(text.len() + breaks.len() * 2);
+    let mut last = 0;
+    for b in breaks {
+        out.push_str(text[last..b].trim_end_matches(' '));
+        out.push('\n');
+        last = b;
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
+/// The line breaks for one long line (its tokens `on`): around the outermost bracket pair on
+/// it with the most inside, and after its top-level commas. `None` if it has none, or one
+/// holds a token that spans lines or a template (kept as written).
+fn best_break(toks: &[(TokenKind, usize, usize)], on: &[usize]) -> Option<Vec<usize>> {
+    let mut pairs: Vec<(usize, usize, usize)> = Vec::new(); // (depth, open, close) token indices
+    let mut open: Vec<usize> = Vec::new();
+    for &k in on {
+        match toks[k].0 {
+            TokenKind::Punct(Punct::LParen | Punct::LBracket | Punct::LBrace) => open.push(k),
+            TokenKind::Punct(Punct::RParen | Punct::RBracket | Punct::RBrace) => {
+                if let Some(o) = open.pop() {
+                    // (Not a condition's `(…)`: `for (` can't end a line.)
+                    let ctl = o > 0
+                        && matches!(toks[o].0, TokenKind::Punct(Punct::LParen))
+                        && matches!(
+                            toks[o - 1].0,
+                            TokenKind::Kw(
+                                crate::token::Kw::If
+                                    | crate::token::Kw::While
+                                    | crate::token::Kw::For
+                                    | crate::token::Kw::Match
+                                    | crate::token::Kw::Switch
+                                    | crate::token::Kw::Catch
+                            )
+                        );
+                    if !ctl {
+                        pairs.push((open.len(), o, k));
+                    }
+                }
+            }
+            TokenKind::TemplateHead(_)
+            | TokenKind::TemplateMiddle { .. }
+            | TokenKind::TemplateTail { .. } => return None,
+            _ => {}
+        }
+    }
+    // (Empty pairs, `{}`, have nothing to break.)
+    pairs.retain(|p| p.2 > p.1 + 1);
+    let min_depth = pairs.iter().map(|p| p.0).min()?;
+    let &(_, o, c) = pairs
+        .iter()
+        .filter(|p| p.0 == min_depth)
+        .max_by_key(|p| toks[p.2].1 - toks[p.1].2)?;
+    let mut breaks = vec![toks[o].2];
+    let (mut depth, mut angle) = (0usize, 0usize);
+    for k in o + 1..c {
+        match &toks[k].0 {
+            TokenKind::Punct(Punct::LParen | Punct::LBracket | Punct::LBrace) => depth += 1,
+            TokenKind::Punct(Punct::RParen | Punct::RBracket | Punct::RBrace) => {
+                depth = depth.saturating_sub(1)
+            }
+            // (A generic's `<…>`: `Map<K, V>` is one item.)
+            TokenKind::Punct(Punct::Lt)
+                if k > 0 && matches!(toks[k - 1].0, TokenKind::Ident(_)) =>
+            {
+                angle += 1
+            }
+            TokenKind::Punct(Punct::Gt) if angle > 0 => angle -= 1,
+            TokenKind::Punct(Punct::Shr) if angle > 0 => angle = angle.saturating_sub(2),
+            TokenKind::Punct(Punct::Comma) if depth == 0 && angle == 0 => {
+                if let Some(next) = toks.get(k + 1)
+                    && next.1 < toks[c].1
+                {
+                    breaks.push(next.1);
+                }
+            }
+            _ => {}
+        }
+    }
+    breaks.push(toks[c].1);
+    Some(breaks)
+}
+
+fn format_once(src: &str, opts: FmtOptions) -> Result<String, String> {
+    let src = src.replace("\r\n", "\n");
+    let (tokens, diags) = crate::lexer::lex(pikoc_diag::FileId(0), &src);
+    if let Some(d) = diags.iter().find(|d| d.is_error()) {
+        return Err(d.message.clone());
+    }
+    let toks: Vec<(TokenKind, usize, usize)> = tokens
+        .into_iter()
+        .filter(|t| !matches!(t.kind, TokenKind::Newline | TokenKind::Eof))
+        .map(|t| (t.kind, t.span.start as usize, t.span.end as usize))
+        .collect();
+    let mut out = String::new();
+    // Open brackets, each with the indentation of the line it was opened on.
+    let mut stack: Vec<usize> = Vec::new();
+    let mut line_indent: usize = 0;
+    // The first token of the previous code line (`if`/`else` or not) and its indentation, and
+    // this line's.
+    let mut prev_line_first: Option<(bool, usize)> = None;
+    let mut this_line_first: Option<(bool, usize)> = None;
+    let mut prev: Option<usize> = None; // index into toks
+    // Whether the token at `prev` is a binary operator (spaced on both sides).
+    let mut prev_binary = false;
+    // Open `(`s: whether each is a condition's (`if (`); whether `prev` closed one.
+    let mut ctl_parens: Vec<(bool, bool)> = Vec::new();
+    let mut prev_closed_ctl = false;
+    // Whether `prev` closed a `match (…)`/`switch (…)` (its `{` holds arms, not statements).
+    let mut closed_match = false;
+    // Between `operator` and its parameters (the operator's name).
+    let mut in_operator_name = false;
+    // The kinds of the open brackets (`{`, `(`, `[`; a template's `${` is `(`), innermost last,
+    // and the first token of this line: where semicolons may be added or removed (#79).
+    let mut brackets: Vec<(Punct, bool)> = Vec::new();
+    let mut line_first_tok: Option<usize> = None;
+    // A `class`/`struct`/`enum`/`interface` keyword seen, whose body's `{` hasn't come yet.
+    let mut type_header = false;
+    let mut line_start = true;
+    let mut prev_line_last: Option<usize> = None; // last token of the previous code line
+    let mut pos = 0;
+    for i in 0..=toks.len() {
+        let next_start = toks.get(i).map_or(src.len(), |t| t.1);
+        let gap = &src[pos..next_start];
+        // The gap: whitespace and comments.
+        let mut newlines = 0usize;
+        let mut pieces: Vec<(usize, &str)> = Vec::new(); // (newlines before, comment)
+        let mut k = 0;
+        let g = gap.as_bytes();
+        let mut spaces = 0usize;
+        let mut nl_before_piece = 0usize;
+        let mut spaces_before_first = 0usize;
+        while k < g.len() {
+            match g[k] {
+                b'\n' => {
+                    newlines += 1;
+                    nl_before_piece += 1;
+                    spaces = 0;
+                    k += 1;
+                }
+                b' ' | b'\t' | b'\r' => {
+                    spaces += 1;
+                    k += 1;
+                }
+                b'/' if g.get(k + 1) == Some(&b'/') => {
+                    let end = gap[k..].find('\n').map_or(g.len(), |e| k + e);
+                    if pieces.is_empty() {
+                        spaces_before_first = spaces;
+                    }
+                    // (Verbatim: trailing spaces in a comment may matter, `// expect: a `.)
+                    pieces.push((nl_before_piece, &gap[k..end]));
+                    nl_before_piece = 0;
+                    k = end;
+                }
+                b'/' if g.get(k + 1) == Some(&b'*') => {
+                    let end = gap[k + 2..].find("*/").map_or(g.len(), |e| k + 2 + e + 2);
+                    if pieces.is_empty() {
+                        spaces_before_first = spaces;
+                    }
+                    pieces.push((nl_before_piece, &gap[k..end]));
+                    newlines += gap[k..end].matches('\n').count();
+                    nl_before_piece = 0;
+                    k = end;
+                }
+                _ => {
+                    k += 1;
+                }
+            }
+        }
+        let tok = toks.get(i);
+        let closer = tok.is_some_and(|t| closes(&t.0));
+        // A gap holding more than whitespace and comments (a template's format spec, `:x`)
+        // is part of the code: kept as it is.
+        if gap.chars().any(|c| !c.is_whitespace()) && pieces.is_empty() {
+            out.push_str(gap);
+            if let Some(&(ref kind, start, end)) = tok {
+                out.push_str(&src[start..end]);
+                stack_update(&mut stack, kind, &mut line_indent);
+                prev = Some(i);
+                pos = end;
+                line_start = false;
+                continue;
+            }
+            break;
+        }
+        // Comments first.
+        for (nl, c) in &pieces {
+            if prev.is_none() && out.is_empty() {
+                // At the start of the file.
+            } else if *nl == 0 && !line_start {
+                // A comment after code on the same line: its spacing is kept.
+                out.push_str(&" ".repeat(spaces_before_first.max(1)));
+            } else {
+                if !line_start {
+                    out.push('\n');
+                }
+                if *nl > 1 && !out.is_empty() {
+                    out.push('\n');
+                }
+                line_start = true;
+            }
+            if line_start {
+                let d = stack.last().map_or(0, |l| l + 1);
+                out.push_str(&" ".repeat(d * opts.indent));
+            }
+            out.push_str(c);
+            line_start = false;
+            if c.starts_with("//") {
+                // A line comment ends its line.
+                out.push('\n');
+                line_start = true;
+            }
+        }
+        let Some(&(ref kind, start, end)) = tok else {
+            break;
+        };
+        // `semicolons: false`: a `;` that ends a statement line inside a block goes (#79).
+        if !opts.semicolons
+            && matches!(kind, TokenKind::Punct(Punct::Semi))
+            && newlines == 0
+            && pieces.is_empty()
+            && semi_ends_statement(&toks, i, &src, &brackets)
+        {
+            pos = end;
+            if let Some(next) = toks.get(i + 1)
+                && src[end..next.1].contains('\n')
+            {
+                prev_line_last = prev;
+                prev_line_first = this_line_first;
+            }
+            continue;
+        }
+        // Line breaks before the token.
+        if prev.is_some() && newlines > 0 && !line_start {
+            out.push('\n');
+            line_start = true;
+        }
+        if !out.is_empty() && line_start {
+            // A blank line kept (one at most), but not right before a closing bracket.
+            // (After comments: the line breaks that followed the last one.)
+            let blank = if pieces.is_empty() {
+                newlines > 1
+            } else {
+                nl_before_piece > 1
+            };
+            if blank && !closer && !out.ends_with("\n\n") && !out.ends_with("{\n") {
+                out.push('\n');
+            }
+        }
+        if line_start {
+            let mut d = stack.last().map_or(0, |l| l + 1);
+            if closer {
+                d = stack.last().copied().unwrap_or(0);
+            }
+            let is_else = matches!(kind, TokenKind::Kw(crate::token::Kw::Else));
+            let cont = prev.is_some()
+                && !closer
+                && !is_else
+                && (continues_line(kind)
+                    || prev_line_last
+                        .is_some_and(|p| ends_line_open(&toks[p].0, &src[toks[p].1..toks[p].2])));
+            if cont && !opens_on(&toks, prev_line_last) {
+                d += 1;
+            }
+            // An `else` line of an expression chain: as the `if`/`else` line before it, or one
+            // level past a line where the `if` came later (`const v = if (…) a`).
+            if is_else && let Some((first_kw, ind)) = prev_line_first {
+                d = if first_kw { ind } else { ind + 1 };
+            }
+            this_line_first = Some((
+                matches!(
+                    kind,
+                    TokenKind::Kw(crate::token::Kw::If | crate::token::Kw::Else)
+                ),
+                d,
+            ));
+            out.push_str(&" ".repeat(d * opts.indent));
+            line_indent = d;
+            line_first_tok = Some(i);
+        } else if let Some(p) = prev {
+            // Spacing on the line.
+            let pk = &toks[p].0;
+            let none = gap.is_empty()
+                || matches!(
+                    kind,
+                    TokenKind::Punct(Punct::Comma | Punct::Semi | Punct::RParen | Punct::RBracket)
+                )
+                || matches!(pk, TokenKind::Punct(Punct::LParen | Punct::LBracket));
+            // One space around a binary operator (#79): `a+b` is `a + b`.
+            let around_binary = !in_operator_name
+                && ((binary_op(kind) && ends_operand(pk, prev_closed_ctl)) || prev_binary);
+            if matches!(pk, TokenKind::Punct(Punct::Comma)) || !none || around_binary {
+                out.push(' ');
+            }
+        }
+        // (Whether this token is a binary operator: then the next one is spaced from it.)
+        let this_binary = !in_operator_name
+            && binary_op(kind)
+            && prev.is_some_and(|p| ends_operand(&toks[p].0, prev_closed_ctl));
+        // `operator []=(…)`, `operator +(…)`: an operator's name, as written.
+        match kind {
+            TokenKind::Kw(crate::token::Kw::Operator) => in_operator_name = true,
+            TokenKind::Punct(Punct::LParen) => in_operator_name = false,
+            _ => {}
+        }
+        // `if (…)`, `while (…)`: their `)` ends a condition, not an operand (`if (c) -1`).
+        prev_closed_ctl = false;
+        // (Whether the token before this one closed a `match (…)`: for a `{` here.)
+        let after_match = std::mem::take(&mut closed_match);
+        match kind {
+            TokenKind::Punct(Punct::LParen) => {
+                use crate::token::Kw;
+                let before = prev.map(|p| &toks[p].0);
+                ctl_parens.push((
+                    matches!(
+                        before,
+                        Some(TokenKind::Kw(
+                            Kw::If | Kw::While | Kw::For | Kw::Match | Kw::Switch | Kw::Catch
+                        ))
+                    ),
+                    matches!(before, Some(TokenKind::Kw(Kw::Match | Kw::Switch))),
+                ));
+            }
+            TokenKind::Punct(Punct::RParen) => {
+                let (ctl, m) = ctl_parens.pop().unwrap_or((false, false));
+                prev_closed_ctl = ctl;
+                closed_match = m;
+            }
+            _ => {}
+        }
+        // The token, its text as written (strings may change quotes).
+        let text = &src[start..end];
+        match kind {
+            TokenKind::Str(_) if opts.quotes == Quotes::Double => {
+                out.push_str(&double_quoted(text))
+            }
+            _ => out.push_str(text),
+        }
+        line_start = false;
+        stack_update(&mut stack, kind, &mut line_indent);
+        match kind {
+            TokenKind::Punct(Punct::LBrace) => {
+                // A block of statements, or a body of another kind (#79).
+                let stmts = !std::mem::take(&mut type_header)
+                    && !after_match
+                    && prev.is_none_or(|p| !opens_literal(&toks[p].0));
+                brackets.push((Punct::LBrace, stmts));
+            }
+            TokenKind::Punct(p @ (Punct::LParen | Punct::LBracket)) => brackets.push((*p, false)),
+            TokenKind::TemplateHead(_) => brackets.push((Punct::LParen, false)),
+            k if closes(k) => {
+                brackets.pop();
+            }
+            TokenKind::Kw(
+                crate::token::Kw::Class
+                | crate::token::Kw::Struct
+                | crate::token::Kw::Enum
+                | crate::token::Kw::Interface,
+            ) => type_header = true,
+            _ => {}
+        }
+        // `semicolons: true`: a statement line inside a block ends with `;` (#79).
+        if opts.semicolons
+            && semi_wanted_after(&toks, i, &src, &brackets, line_first_tok, prev_closed_ctl)
+        {
+            out.push(';');
+        }
+        if let Some(next) = toks.get(i + 1)
+            && src[end..next.1].contains('\n')
+        {
+            prev_line_last = Some(i);
+            prev_line_first = this_line_first;
+        }
+        prev = Some(i);
+        prev_binary = this_binary;
+        pos = end;
+    }
+    // Trailing whitespace, then exactly one final newline.
+    // (Not after a line comment, whose text is kept as it is.)
+    let mut lines: Vec<&str> = out
+        .lines()
+        .map(|l| if l.contains("//") { l } else { l.trim_end() })
+        .collect();
+    while lines.last().is_some_and(|l| l.is_empty()) {
+        lines.pop();
+    }
+    while lines.first().is_some_and(|l| l.is_empty()) {
+        lines.remove(0);
+    }
+    let mut text = lines.join("\n");
+    text.push('\n');
+    Ok(text)
+}
+
+/// Whether the `;` at `toks[i]` ends a statement line that isn't a block's last (#79): it's
+/// the last token of its line, directly in a block (or at the top level), and the next line
+/// doesn't close the block. (Removing the `;` of a block's last statement would make it the
+/// block's value; one inside `(…)` is a `for` header's.)
+fn semi_ends_statement(
+    toks: &[(TokenKind, usize, usize)],
+    i: usize,
+    src: &str,
+    brackets: &[(Punct, bool)],
+) -> bool {
+    if !matches!(brackets.last(), None | Some((Punct::LBrace, true))) {
+        return false;
+    }
+    let end = toks[i].2;
+    match toks.get(i + 1) {
+        // (At the end of the file: a top-level statement, whose value nothing uses.)
+        None => brackets.is_empty(),
+        Some(next) => {
+            src[end..next.1].contains('\n')
+                && !matches!(next.0, TokenKind::Punct(Punct::RBrace | Punct::Semi))
+                && i > 0
+                && !matches!(toks[i - 1].0, TokenKind::Punct(Punct::Semi | Punct::LBrace))
+        }
+    }
+}
+
+/// Whether a `;` goes after `toks[i]` (`semicolons: true`, #79): it ends a line that ends an
+/// operand (a name, a literal, `)`, `]`), directly in a block (or at the top level), the next
+/// line neither closes the block nor continues the expression (`.x`, `+ y`, `else`), and the
+/// line isn't a decorator's or a condition's (`if (c)` with its body on the next line).
+fn semi_wanted_after(
+    toks: &[(TokenKind, usize, usize)],
+    i: usize,
+    src: &str,
+    brackets: &[(Punct, bool)],
+    line_first: Option<usize>,
+    closed_ctl: bool,
+) -> bool {
+    use crate::token::Kw;
+    if !matches!(brackets.last(), None | Some((Punct::LBrace, true))) {
+        return false;
+    }
+    let k = &toks[i].0;
+    if closed_ctl || matches!(k, TokenKind::Punct(Punct::RBrace)) || !ends_operand(k, false) {
+        return false;
+    }
+    if line_first.is_some_and(|f| matches!(toks[f].0, TokenKind::Punct(Punct::At))) {
+        return false;
+    }
+    let Some(next) = toks.get(i + 1) else {
+        return brackets.is_empty();
+    };
+    src[toks[i].2..next.1].contains('\n')
+        && !continues_line(&next.0)
+        && !binary_op(&next.0)
+        && !matches!(
+            next.0,
+            TokenKind::Punct(
+                Punct::RBrace
+                    | Punct::RParen
+                    | Punct::RBracket
+                    | Punct::LBrace
+                    | Punct::Comma
+                    | Punct::Semi
+                    | Punct::Dot
+                    | Punct::QDot
+                    | Punct::FatArrow
+            ) | TokenKind::Kw(Kw::Else | Kw::Catch | Kw::Finally)
+        )
+}
+
+/// Whether a `{` after this token starts an object, map or type literal (not statements).
+fn opens_literal(k: &TokenKind) -> bool {
+    use crate::token::Kw;
+    binary_op(k)
+        || matches!(
+            k,
+            TokenKind::Punct(
+                Punct::LParen
+                    | Punct::LBracket
+                    | Punct::Comma
+                    | Punct::Colon
+                    | Punct::Question
+                    | Punct::Lt
+                    | Punct::Ellipsis
+            ) | TokenKind::Kw(Kw::Return | Kw::Throw | Kw::Yield | Kw::Await)
+                | TokenKind::TemplateHead(_)
+                | TokenKind::TemplateMiddle { .. }
+        )
+}
+
+/// Operators spaced on both sides when they're binary (they follow an operand). `<` and `>`
+/// aren't: tokens can't tell a comparison from a generic's brackets, so they're kept as
+/// written, and so are `>>`/`>>>` (`A<B<C>>` closes two), `..` (ranges) and `*` after a
+/// keyword (`import * as`).
+fn binary_op(k: &TokenKind) -> bool {
+    use Punct::*;
+    matches!(
+        k,
+        TokenKind::Punct(
+            EqEq | NotEq
+                | LtEq
+                | GtEq
+                | AndAnd
+                | OrOr
+                | QQ
+                | FatArrow
+                | Eq
+                | PlusEq
+                | MinusEq
+                | StarEq
+                | SlashEq
+                | PercentEq
+                | AndEq
+                | OrEq
+                | CaretEq
+                | StarStarEq
+                | ShlEq
+                | ShrEq
+                | UShrEq
+                | AndAndEq
+                | OrOrEq
+                | QQEq
+                | Plus
+                | Minus
+                | Star
+                | Slash
+                | Percent
+                | StarStar
+                | Shl
+                | And
+                | Or
+                | Caret
+        )
+    )
+}
+
+/// Whether a token ends an operand, so an operator after it is binary (`a - b`, not `-b`).
+/// `closed_ctl`: the token is a `)` closing a condition (`if (c)`), which doesn't.
+fn ends_operand(k: &TokenKind, closed_ctl: bool) -> bool {
+    use crate::token::Kw;
+    if closed_ctl && matches!(k, TokenKind::Punct(Punct::RParen)) {
+        return false;
+    }
+    matches!(
+        k,
+        TokenKind::Ident(_)
+            | TokenKind::Int { .. }
+            | TokenKind::BigInt(_)
+            | TokenKind::Float { .. }
+            | TokenKind::Str(_)
+            | TokenKind::Template(_)
+            | TokenKind::TemplateTail { .. }
+            | TokenKind::Punct(Punct::RParen | Punct::RBracket | Punct::RBrace | Punct::Question)
+            | TokenKind::Kw(Kw::This | Kw::True | Kw::False | Kw::Null | Kw::Super)
+    )
+}
+
+/// Brackets opened on one line all indent their contents one level past that line.
+/// `line_indent` is the level brackets opened next on the line take: closing a bracket opened
+/// on an earlier line brings it back to that bracket's level (`noBody: bool): T {`).
+fn stack_update(stack: &mut Vec<usize>, kind: &TokenKind, line_indent: &mut usize) {
+    if opens(kind) {
+        // (Several on a line count once: their contents share the next level.)
+        stack.push(*line_indent);
+    } else if closes(kind)
+        && let Some(base) = stack.pop()
+        && base < *line_indent
+    {
+        *line_indent = base;
+    }
+}
+
+fn opens(k: &TokenKind) -> bool {
+    matches!(
+        k,
+        TokenKind::Punct(Punct::LBrace | Punct::LParen | Punct::LBracket)
+            | TokenKind::TemplateHead(_)
+    )
+}
+
+fn closes(k: &TokenKind) -> bool {
+    matches!(
+        k,
+        TokenKind::Punct(Punct::RBrace | Punct::RParen | Punct::RBracket)
+            | TokenKind::TemplateTail { .. }
+    )
+}
+
+/// A line starting with this token continues the previous one.
+fn continues_line(k: &TokenKind) -> bool {
+    use Punct::*;
+    matches!(
+        k,
+        TokenKind::Punct(
+            Dot | QDot
+                | AndAnd
+                | OrOr
+                | QQ
+                | Plus
+                | Star
+                | Slash
+                | Percent
+                | EqEq
+                | NotEq
+                | Or
+                | And
+                | Caret
+                | Question
+        )
+    )
+}
+
+/// A line ending with this token continues on the next one.
+fn ends_line_open(k: &TokenKind, _text: &str) -> bool {
+    use Punct::*;
+    matches!(
+        k,
+        TokenKind::Punct(
+            Eq | AndAnd
+                | OrOr
+                | QQ
+                | Plus
+                | Minus
+                | Star
+                | Slash
+                | Percent
+                | FatArrow
+                | PlusEq
+                | MinusEq
+        )
+    )
+}
+
+/// Whether the previous line's last token opened a bracket (its contents are indented by the
+/// nesting already).
+fn opens_on(toks: &[(TokenKind, usize, usize)], last: Option<usize>) -> bool {
+    last.is_some_and(|i| opens(&toks[i].0))
+}
+
+/// `'text'` as `"text"` when that needs no new escapes (others as written).
+fn double_quoted(text: &str) -> String {
+    if text.len() >= 2 && text.starts_with('\'') && !text.starts_with("'''") && text.ends_with('\'')
+    {
+        let inner = &text[1..text.len() - 1];
+        // (One character in single quotes may be a `char`: left alone.)
+        let one_char = inner.chars().count() == 1 || (inner.starts_with('\\') && inner.len() <= 6);
+        if !one_char && !inner.contains('"') && !inner.contains("\\'") {
+            return format!("\"{inner}\"");
+        }
+    }
+    text.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn f(s: &str) -> String {
+        format(s, FmtOptions::default()).unwrap()
+    }
+
+    #[test]
+    fn basics() {
+        assert_eq!(
+            f(
+                "function add(a: int,b: int): int {\n    return a+b   \n}\n\n\n\nprintln( add(1 , 2) )"
+            ),
+            "function add(a: int, b: int): int {\n  return a + b\n}\n\nprintln(add(1, 2))\n"
+        );
+        assert_eq!(f("const s = 'hi'\n"), "const s = \"hi\"\n");
+        assert_eq!(f("const s = 'say \"hi\"'\n"), "const s = 'say \"hi\"'\n");
+    }
+
+    #[test]
+    fn comments_and_continuations() {
+        let src = "// head\nconst x = foo   // trailing\n  .bar()\n  .baz()\n/* block */\nif (x) {\n// inside\nprintln(1)\n}\n";
+        assert_eq!(
+            f(src),
+            "// head\nconst x = foo   // trailing\n  .bar()\n  .baz()\n/* block */\nif (x) {\n  // inside\n  println(1)\n}\n"
+        );
+    }
+
+    #[test]
+    fn binary_operators_are_spaced() {
+        assert_eq!(f("const x = a+b*-c\n"), "const x = a + b * -c\n");
+        // A bigint literal is an operand (#60).
+        assert_eq!(f("const n = 12n-3n\n"), "const n = 12n - 3n\n");
+        assert_eq!(
+            f("x+=1\ny=x??0\nz=(a)-1\n"),
+            "x += 1\ny = x ?? 0\nz = (a) - 1\n"
+        );
+        // Unary after a condition, generics, `>>` closing them, operator names: as written.
+        assert_eq!(
+            f("const v = if (n<0) -1 else 1\n"),
+            "const v = if (n<0) -1 else 1\n"
+        );
+        assert_eq!(
+            f("function s<T extends A<T>>(xs: T[]) {}\n"),
+            "function s<T extends A<T>>(xs: T[]) {}\n"
+        );
+        assert_eq!(
+            f("class B {\n  operator []=(i: int, v: int): void {}\n}\n"),
+            "class B {\n  operator []=(i: int, v: int): void {}\n}\n"
+        );
+        assert_eq!(f("const f = (x)=>x\n"), "const f = (x) => x\n");
+    }
+
+    #[test]
+    fn semicolons() {
+        let off = FmtOptions::default();
+        let on = FmtOptions {
+            semicolons: true,
+            ..off
+        };
+        // Removed where a statement line isn't its block's last; a last one is its value.
+        let src = "function f(): void {\n  a();\n  b();\n}\nfor (let i = 0; i < 3; i++) {}\n";
+        assert_eq!(
+            format(src, off).unwrap(),
+            "function f(): void {\n  a()\n  b();\n}\nfor (let i = 0; i < 3; i++) {}\n"
+        );
+        // Added the same way; not in a match, a class, an object, a decorator's line or after
+        // a condition whose body is on the next line.
+        let src = "const x = 1\nfunction g(): int {\n  log(x)\n  x\n}\nconst k = match (x) {\n  1 => \"a\"\n  _ => \"b\"\n}\nclass C {\n  @dec\n  m(): void {}\n}\nif (x)\n  log(x)\n";
+        assert_eq!(
+            format(src, on).unwrap(),
+            "const x = 1;\nfunction g(): int {\n  log(x);\n  x\n}\nconst k = match (x) {\n  1 => \"a\"\n  _ => \"b\"\n}\nclass C {\n  @dec\n  m(): void {}\n}\nif (x)\nlog(x);\n"
+        );
+    }
+
+    #[test]
+    fn long_lines_break_at_their_outermost_bracket() {
+        let opts = FmtOptions {
+            line_width: 30,
+            ..FmtOptions::default()
+        };
+        assert_eq!(
+            format("const xs = call(alpha, beta, gamma, delta)\n", opts).unwrap(),
+            "const xs = call(\n  alpha,\n  beta,\n  gamma,\n  delta\n)\n"
+        );
+        // Not a condition's parentheses; a generic's commas stay together.
+        assert_eq!(
+            format("for (const v of [first, second, third]) {}\n", opts).unwrap(),
+            "for (const v of [\n  first,\n  second,\n  third\n]) {}\n"
+        );
+        assert_eq!(
+            format("const m = make(Map<string, int>(), other)\n", opts).unwrap(),
+            "const m = make(\n  Map<string, int>(),\n  other\n)\n"
+        );
+        // Stable once broken, and short lines stay.
+        let once = format("const xs = call(alpha, beta, gamma, delta)\n", opts).unwrap();
+        assert_eq!(format(&once, opts).unwrap(), once);
+        assert_eq!(format("f(a, b)\n", opts).unwrap(), "f(a, b)\n");
+    }
+
+    #[test]
+    fn idempotent() {
+        let src = "const t = `a ${\n  x\n} b`\nconst y =\n  1 +\n  2\n";
+        let once = f(src);
+        assert_eq!(f(&once), once);
+    }
+}

@@ -5,7 +5,7 @@
 // expect: tick tick
 // expect: once
 // expect: msg
-// expect: q=pico+lang&page=2
+// expect: q=pikoc+lang&page=2
 // expect: x=1
 // expect: end
 const { promise, resolve, reject } = Promise.withResolvers<int, Error>()
@@ -28,7 +28,7 @@ t.dispatchEvent(new Event("tick"))
 t.addEventListener("message", (e: MessageEvent) => println("msg"), { once: true })
 t.dispatchEvent(new MessageEvent("hi"))
 t.dispatchEvent(new MessageEvent("hi"))
-const p = new URLSearchParams({ q: "pico lang", page: "2" })
+const p = new URLSearchParams({ q: "pikoc lang", page: "2" })
 println(p.toString())
 println(new URLSearchParams([["x", "1"]]).toString())
 println("end")

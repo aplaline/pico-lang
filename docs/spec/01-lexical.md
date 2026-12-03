@@ -5,7 +5,7 @@
 - Identifiers follow the TS/JS rules (Unicode ID_Start / ID_Continue, `$`, `_`).
 
 ## 1.2 Statement termination
-Semicolons are optional. pico does **not** use JavaScript's automatic semicolon insertion rules.
+Semicolons are optional. pikoc does **not** use JavaScript's automatic semicolon insertion rules.
 It uses a simpler newline rule:
 
 > A newline ends a statement **unless** the newline is inside `(` `)` or `[` `]`, the line ends
@@ -75,9 +75,9 @@ Leading whitespace common to all lines is removed, as are the first and last lin
 backtick form interpolates:
 ````ts
 const help = """
-    Usage: pico <command>
+    Usage: pikoc <command>
       build   compile the project
-    """                        // "Usage: pico <command>\n  build   compile the project"
+    """                        // "Usage: pikoc <command>\n  build   compile the project"
 
 const page = ```
     <h1>${title}</h1>

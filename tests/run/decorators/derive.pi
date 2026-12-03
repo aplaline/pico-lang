@@ -3,7 +3,7 @@
 // expect: 2
 // expect: a:2 a:3 b:1
 // expect: true
-// `@derive` is a decorator written in pico (stdlib/core/derive.pi): `==` through the generated
+// `@derive` is a decorator written in pikoc (stdlib/core/derive.pi): `==` through the generated
 // `equals`, `<` and `sort` through `compareTo`, `Map` keys through `hashCode`.
 @derive(Eq, Hash, Ord)
 class Key {

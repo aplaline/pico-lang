@@ -128,7 +128,7 @@ export async function names(n: int): Promise<string[]> {
 
 println("started")
 
-// Arrays are shared, as in TypeScript (#77): JavaScript gets a live proxy of a pico array.
+// Arrays are shared, as in TypeScript (#77): JavaScript gets a live proxy of a pikoc array.
 const kept: int[] = [1, 2]
 
 @export("js")

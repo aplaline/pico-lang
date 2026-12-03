@@ -1,0 +1,13 @@
+[package]
+name = "pikoc-golden-run"
+description = "Runs golden-test executables exported by pikoc-tests (PIKOC_TEST_EXPORT) and checks them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# No dependencies: it's built on machines without LLVM (the Windows CI runners).
+
+[lints]
+workspace = true

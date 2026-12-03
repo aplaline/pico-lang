@@ -2,7 +2,7 @@
 # Packages editors/vscode as a .vsix with Microsoft's vsce (the package the Marketplace gets),
 # its npm dependencies installed first from the lockfile, and, with --install, installs it with
 # VS Code's CLI (`code`, or $CODE). Needs Node.js and npm.
-# Usage: scripts/vscode-package.sh [--install]   → target/vscode/pico-lang-<version>.vsix
+# Usage: scripts/vscode-package.sh [--install]   → target/vscode/pikoc-<version>.vsix
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="$PWD/target/vscode"

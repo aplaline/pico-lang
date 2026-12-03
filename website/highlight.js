@@ -1,4 +1,4 @@
-// Pico website: syntax highlighting of pico source, shared by the pages.
+// Pikoc website: syntax highlighting of pikoc source, shared by the pages.
 "use strict";
 
 // --- Highlighting -------------------------------------------------------------------------------
@@ -18,7 +18,7 @@ const TYPES = new Set(`
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const span = (cls, s) => `<span class="t-${cls}">${escape(s)}</span>`;
 
-/** Highlights pico source (plain text) into HTML. */
+/** Highlights pikoc source (plain text) into HTML. */
 function highlight(src) {
   let out = "";
   let i = 0;

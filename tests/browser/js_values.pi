@@ -11,7 +11,7 @@ println(`a.length ${parsed.get("a").get("length").asNumber()} s ${parsed.get("s"
 println(`typeof ${parsed.typeOf()} ${parsed.get("missing").typeOf()} ${js.global.get("Math").get("max").typeOf()}`)
 println(`nullish ${parsed.get("missing").isNullish()}`)
 
-// A pico function called from JavaScript.
+// A pikoc function called from JavaScript.
 let sum = 0.0
 const add = JsValue.fn((args: JsValue) => {
   sum += args.at(0).asNumber()
@@ -19,7 +19,7 @@ const add = JsValue.fn((args: JsValue) => {
 parsed.get("a").call("forEach", add)
 println(`sum ${sum}`)
 
-// A pico function JavaScript calls later (on the event loop).
+// A pikoc function JavaScript calls later (on the event loop).
 js.global.call("setTimeout", JsValue.fn((args: JsValue) => {
   println("timer from JavaScript")
 }), 10)
@@ -36,6 +36,6 @@ try {
 }
 const obj = js.global.get("Object").construct()
 obj.set("x", 42.0)
-obj.set("name", "pico")
+obj.set("name", "pikoc")
 println(js.global.get("JSON").call("stringify", obj).asString())
 console.log("console.log", 1.5, true)

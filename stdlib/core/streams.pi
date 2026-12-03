@@ -2,7 +2,7 @@
 // and `TransformStream` with their default controllers, readers and writers, queuing with a
 // high-water mark (counted in chunks), backpressure, `pipeTo` and `pipeThrough`.
 //
-// pico has no `async` lambdas yet, so a source or sink whose work finishes later gives it as
+// pikoc has no `async` lambdas yet, so a source or sink whose work finishes later gives it as
 // a promise: `pullAsync`, `writeAsync`, `closeAsync` and `transformAsync` sit beside the plain
 // `pull`, `write`, `close` and `transform` callbacks (which finish when they return).
 
@@ -2610,7 +2610,7 @@ class __Transform<I, O> {
 ///   transform: (chunk, c) => c.enqueue(chunk.split("").reverse().join("")),
 /// })
 /// const writer = t.writable.getWriter()
-/// writer.write("pico")
+/// writer.write("pikoc")
 /// writer.close()
 /// for await (const s of t.readable) {
 ///   println(s)   // ocip

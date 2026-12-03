@@ -7,7 +7,7 @@
 // expect: stderr: oops
 // expect: code 3 false
 // expect: 2
-// expect: NotFound: cannot run no-such-program-pico: no such file or directory
+// expect: NotFound: cannot run no-such-program-pikoc: no such file or directory
 // expect: killed: false 143 15
 // `Command` (spec §13.3): `echo` and `cat` with pipes, a shell, failures and `kill`. (On
 // Windows the tools are Git's `usr\bin`, which CI puts on `PATH`; the shell is `cmd.exe`.)
@@ -57,7 +57,7 @@ const lines = await Command.shell("printf \"a\\nb\\n\" | wc -l").output()
 println(lines.stdout.trim())
 
 try {
-  await new Command("no-such-program-pico").status()
+  await new Command("no-such-program-pikoc").status()
 } catch (e: ProcessError) {
   println(`${e.kind}: ${e.message}`)
 }

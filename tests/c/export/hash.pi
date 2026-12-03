@@ -1,4 +1,4 @@
-// A library for C programs (spec §12.4), called by main.c (crates/pico-tests/tests/c_headers.rs).
+// A library for C programs (spec §12.4), called by main.c (crates/pikoc-tests/tests/c_headers.rs).
 @pod struct Stats {
   count: u64
   sum: u64
@@ -9,7 +9,7 @@ const salt: u64 = 7u64
 let calls = 0
 
 @export("c")
-export function pico_hash(data: ptr<u8>, len: usize): u64 {
+export function pikoc_hash(data: ptr<u8>, len: usize): u64 {
   calls += 1
   let h: u64 = 0u64
   unsafe {
@@ -21,7 +21,7 @@ export function pico_hash(data: ptr<u8>, len: usize): u64 {
 }
 
 @export("c")
-export function pico_stats(xs: ptr<i32>, n: usize, out: ptr<Stats>): bool {
+export function pikoc_stats(xs: ptr<i32>, n: usize, out: ptr<Stats>): bool {
   calls += 1
   // Some garbage-collected work: an array and strings.
   const parts: string[] = []
@@ -38,12 +38,14 @@ export function pico_stats(xs: ptr<i32>, n: usize, out: ptr<Stats>): bool {
 }
 
 @export("c")
-export function pico_calls(): i32 { calls as i32 }
+export function pikoc_calls(): i32 { calls as i32 }
 
 // Strings both ways (#76): a `const char *` in, a `malloc`ed `char *` the caller frees out.
 @export("c")
-export function pico_greet(name: string): string { `hello, ${name} (${name.length} characters)` }
+export function pikoc_greet(name: string): string { `hello, ${name} (${name.length} characters)` }
 
 // A `@pod` struct by value both ways (#76, through a C shim).
 @export("c")
-export function pico_scale(s: Stats, k: u64): Stats { Stats { count: s.count * k, sum: s.sum * k } }
+export function pikoc_scale(s: Stats, k: u64): Stats {
+  Stats { count: s.count * k, sum: s.sum * k }
+}

@@ -57,8 +57,8 @@ class Error {
   }
 
   /// `name: message`, then where the error was made, innermost call first, as in JavaScript:
-  /// a line `    at f` per pico function (`<main>` for the top level). Release builds name the
-  /// functions as `app+0x…` offsets, which `pico symbolize` turns into names; where a target
+  /// a line `    at f` per pikoc function (`<main>` for the top level). Release builds name the
+  /// functions as `app+0x…` offsets, which `pikoc symbolize` turns into names; where a target
   /// can't walk its stack (musl, Windows, the browser), there's only the first line.
   ///
   /// @example
@@ -448,7 +448,7 @@ function __captureFrames(): string {
   return text
 }
 
-/// `Error.stack`'s frame lines: `    at name` for each pico function after the error's own
+/// `Error.stack`'s frame lines: `    at name` for each pikoc function after the error's own
 /// constructors (and this machinery), innermost first.
 function __frameNames(frames: string): string {
   if (frames.length == 0) {

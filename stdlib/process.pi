@@ -85,12 +85,12 @@ export const args: string[] = __fields(__text(__io(113, 0, 0, 0, "", "")))
 
 /// The program as it was started: the first word of its command line as given (`./pm`, `pm`,
 /// `C:\bin\pm.exe`), which names it (commander's `nameFromFilename`); under
-/// `pico run --interp`, the entry file. `""` when there's none.
+/// `pikoc run --interp`, the entry file. `""` when there's none.
 export const argv0: string = __text(__io(125, 0, 0, 0, "", ""))
 
 /// The running program's file as an absolute path, symlinks resolved (an executable found
 /// through `PATH` or a link too): what's next to it is the program's. Under
-/// `pico run --interp`, the entry file. `null` where it can't be known (WASI).
+/// `pikoc run --interp`, the entry file. `null` where it can't be known (WASI).
 ///
 /// @example
 /// ```ts

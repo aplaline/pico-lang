@@ -1,6 +1,6 @@
 name: windows-host
 
-# The port of the compiler to Windows hosts (P10.10b3): a MinGW build of pico (Rust's
+# The port of the compiler to Windows hosts (P10.10b3): a MinGW build of pikoc (Rust's
 # `*-pc-windows-gnullvm`) against MSYS2's LLVM 23 (clang64 / clangarm64 environments, static
 # libraries). Run by hand while the port is in progress.
 
@@ -51,21 +51,21 @@ jobs:
           rustup toolchain install 1.99.0-${{ matrix.rust }} --profile minimal
           echo "RUSTUP_TOOLCHAIN=1.99.0-${{ matrix.rust }}" >> "$GITHUB_ENV"
 
-      - name: Build pico
+      - name: Build pikoc
         run: |
           export LLVM_SYS_231_PREFIX="$(cygpath -m /${{ matrix.prefix }})"
           export CC=clang CXX=clang++
           rustc -vV
           set -o pipefail
-          cargo build --release -p pico-cli 2>&1 | tail -80
+          cargo build --release -p pikoc-cli 2>&1 | tail -80
 
       - name: Try it
         run: |
-          ./target/release/pico.exe --version
+          ./target/release/pikoc.exe --version
           printf 'println("hello from windows")\n' > hello.pi
-          ./target/release/pico.exe run --interp hello.pi
-          ./target/release/pico.exe run hello.pi
+          ./target/release/pikoc.exe run --interp hello.pi
+          ./target/release/pikoc.exe run hello.pi
           printf 'reactive n = 1\nconst d = computed(() => n * 2)\nwatchEffect(() => println(`d ${d}`))\nn = 5\n' > r.pi
-          ./target/release/pico.exe run r.pi
-          ./target/release/pico.exe build --target wasm32-wasi hello.pi -o hello.wasm
+          ./target/release/pikoc.exe run r.pi
+          ./target/release/pikoc.exe build --target wasm32-wasi hello.pi -o hello.wasm
           ls -la hello.wasm

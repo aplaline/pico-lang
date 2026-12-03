@@ -1,4 +1,4 @@
-// Pico website: the code samples (highlighted by highlight.js) and the scroll-driven feature tour.
+// Pikoc website: the code samples (highlighted by highlight.js) and the scroll-driven feature tour.
 "use strict";
 
 for (const code of document.querySelectorAll("pre.code:not(.term) code")) {

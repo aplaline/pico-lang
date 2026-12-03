@@ -1,4 +1,4 @@
-# A tour of pico
+# A tour of pikoc
 
 One example (or a few) for every language feature, in the order of the spec chapters. It's meant
 to be read top to bottom, to show how the language looks and feels. The rules themselves live in
@@ -112,11 +112,11 @@ backtick form interpolates.
 
 ````ts
 const help = """
-    Usage: pico <command>
+    Usage: pikoc <command>
       build   compile the project
       run     build and run
     """
-// "Usage: pico <command>\n  build   compile the project\n  run     build and run"
+// "Usage: pikoc <command>\n  build   compile the project\n  run     build and run"
 
 const page = ```
     <h1>${title}</h1>
@@ -150,7 +150,7 @@ const bad = `${x:.2q}`            // error: invalid format spec
 // line comment
 /* block comment (not nested) */
 
-/** Doc comment, picked up by `pico doc`. */
+/** Doc comment, picked up by `pikoc doc`. */
 function documented() {}
 ```
 
@@ -1081,7 +1081,7 @@ Globals that need no import: `print`, `println`, `assert`, `panic`, `Math`, `JSO
   "entry": "src/main.pi",
   "dependencies": {
     "padcom/json-schema": "^1.2.0",
-    "sdl": { "git": "https://github.com/someone/pico-sdl", "tag": "v2.0.0" }
+    "sdl": { "git": "https://github.com/someone/pikoc-sdl", "tag": "v2.0.0" }
   },
   "devDependencies": {},
   "targets": ["native", "wasm32-browser", "wasm32-wasi"]
@@ -1094,9 +1094,9 @@ A workspace:
 ```
 
 ```sh
-pico add padcom/json-schema@^1.2   # registry
-pico remove padcom/json-schema
-pico publish                       # tag + PR against the GitHub index
+pikoc add padcom/json-schema@^1.2   # registry
+pikoc remove padcom/json-schema
+pikoc publish                       # tag + PR against the GitHub index
 ```
 
 ---
@@ -1179,7 +1179,7 @@ ptr.of(x)                                 // error: pointers need `unsafe`
 
 ### `--no-gc`
 ```ts
-// pico build --no-gc
+// pikoc build --no-gc
 struct Sensor { id: u8; value: f32 }
 
 function report(s: Sensor): StrBuf<64> {
@@ -1436,7 +1436,7 @@ SDL_Delay(16)
 
 unsafe {
   const win = SDL_CreateWindow("game", 0, 0, 800, 600, 0)   // returns ptr<T>: needs unsafe
-  const err = string.fromC(SDL_GetError())                  // copy a C string into a pico string
+  const err = string.fromC(SDL_GetError())                  // copy a C string into a pikoc string
 }
 
 SDL_CreateWindow("x", 0, 0, 1, 1, 0)      // error: pointer-returning FFI call outside unsafe
@@ -1457,11 +1457,11 @@ println(m.cbrt(27.0))
 ### Export to C
 ```ts
 @export("c")
-export function pico_hash(data: ptr<u8>, len: usize): u64 { … }
+export function pikoc_hash(data: ptr<u8>, len: usize): u64 { … }
 ```
 ```sh
-pico build --lib static            # libfoo.a + foo.h
-pico build --lib shared            # .so / .dylib / .dll + foo.h
+pikoc build --lib static            # libfoo.a + foo.h
+pikoc build --lib shared            # .so / .dylib / .dll + foo.h
 ```
 
 ### JavaScript (wasm32-browser)
@@ -1481,7 +1481,7 @@ const n = v.as<f64>()                         // throws JsError on mismatch
 export function render(state: AppState): string { … }
 ```
 ```sh
-pico build --target wasm32-browser # app.wasm, app.js (ESM glue), app.d.ts
+pikoc build --target wasm32-browser # app.wasm, app.js (ESM glue), app.d.ts
 ```
 ```js
 // in JavaScript
@@ -1504,7 +1504,7 @@ const res = await fetch("https://api.example.com/users", {
 })
 const users = await res.json<User[]>()   // typed, generated like JSON.parse<T>
 
-const url = new URL("https://x.dev/search?q=pico")
+const url = new URL("https://x.dev/search?q=pikoc")
 println(url.searchParams.get("q"))
 
 const bytes = new TextEncoder().encode("żółw")
@@ -1586,7 +1586,7 @@ const q = new PriorityQueue<Task>((a, b) => a.priority - b.priority)
 const model = Mat4.translation(Vec3 { x: 1, y: 0, z: 0 }) * Mat4.rotation(Quat.identity())
 
 const words = "  a,b ,c  ".trim().split(",").map(s => s.trim())
-println("pico".padStart(5, "*"), "abc".toUpperCase(), "abc".includes("b"))
+println("pikoc".padStart(7, "*"), "abc".toUpperCase(), "abc".includes("b"))
 
 const nums = [5, 3, 8]
 nums.sort()
@@ -1612,20 +1612,20 @@ println(`${Money { cents: 1234 }}`)     // $12.34
 [Spec 14](spec/14-tooling-cli.md)
 
 ```sh
-pico                               # REPL
-pico run script.pi arg1           # JIT and run
-pico build --release               # native executable
-pico build --target wasm32-wasi
-pico test                          # every *.test.pi
-pico test parser --watch
-pico bench sort
-pico fmt --check
-pico lint
-pico init
-pico doc
-pico lsp                           # used by the VS Code extension
-pico explain E0308
-pico symbolize crash.txt           # resolve a release stack trace
+pikoc                               # REPL
+pikoc run script.pi arg1           # JIT and run
+pikoc build --release               # native executable
+pikoc build --target wasm32-wasi
+pikoc test                          # every *.test.pi
+pikoc test parser --watch
+pikoc bench sort
+pikoc fmt --check
+pikoc lint
+pikoc init
+pikoc doc
+pikoc lsp                           # used by the VS Code extension
+pikoc explain E0308
+pikoc symbolize crash.txt           # resolve a release stack trace
 ```
 
 ### Tests and benchmarks
@@ -1668,7 +1668,7 @@ error[E0308]: mismatched types
   │          │
   │          expected because of this annotation
   │
-  = note: `Meters` and `Feet` have the same shape, but pico types are nominal
+  = note: `Meters` and `Feet` have the same shape, but pikoc types are nominal
   = help: convert explicitly: `Meters.fromFeet(new Feet(3))`
 ```
 
@@ -1683,13 +1683,13 @@ error[E0308]: mismatched types
 [Spec 15](spec/15-targets.md)
 
 ```sh
-pico build --target linux-x64              # x86_64-unknown-linux-gnu, glibc 2.31 stubs
-pico build --target x86_64-unknown-linux-gnu.2.35   # pick the glibc version
-pico build --target linux-arm64-musl       # fully static
-pico build --target macos-x64
-pico build --target windows-x64            # MinGW ABI, from any host
-pico build --target wasm32-browser
-pico build --target wasm32-wasi
+pikoc build --target linux-x64              # x86_64-unknown-linux-gnu, glibc 2.31 stubs
+pikoc build --target x86_64-unknown-linux-gnu.2.35   # pick the glibc version
+pikoc build --target linux-arm64-musl       # fully static
+pikoc build --target macos-x64
+pikoc build --target windows-x64            # MinGW ABI, from any host
+pikoc build --target wasm32-browser
+pikoc build --target wasm32-wasi
 ```
 
 ### Platform-specific code

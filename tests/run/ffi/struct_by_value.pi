@@ -3,7 +3,7 @@
 // expect: lldiv 3333333333 1
 // expect: neg -3 -2
 // Spec §12.1: `@pod` structs cross to C by value: libc's `div` and `lldiv` return theirs
-// (`div_t`, `lldiv_t`), as each target's C ABI says (pico calls a C shim clang compiled).
+// (`div_t`, `lldiv_t`), as each target's C ABI says (pikoc calls a C shim clang compiled).
 @pod struct DivT { quot: c_int; rem: c_int }
 @pod struct LldivT { quot: c_longlong; rem: c_longlong }
 

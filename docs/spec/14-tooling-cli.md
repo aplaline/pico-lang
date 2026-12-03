@@ -1,23 +1,23 @@
 # 14. Tooling & CLI
 
-Everything ships in a single static `pico` binary.
+Everything ships in a single static `pikoc` binary.
 
 ## 14.1 Commands
 | Command | Purpose |
 |---------|---------|
-| `pico run file.pi [args]` | compile with the LLVM JIT and run (script mode); `--target t` builds for `t` and runs it here (#77): `wasm32-wasi` under wasmtime, `wasm32-browser` under Node.js, another Linux architecture through qemu-user |
-| `pico` (no args) | REPL |
-| `pico build [--target t] [--release] [-L dir]` | ahead-of-time build to native or wasm (`-L`: where `@link` libraries are, §12.1) |
-| `pico test [filter]` | run `*.test.pi` |
-| `pico bench [filter]` | run `bench()` cases in `*.bench.pi` / `*.test.pi` |
-| `pico symbolize file` | resolve release stack traces using the debug file |
-| `pico fmt [--check]` | format sources |
-| `pico lint` | lints: naming, unused code, complexity, blank lines, docs (§14.7) |
-| `pico init` | create `project.json` and `src/main.pi` |
-| `pico add pkg[@ver]` / `pico remove pkg` | manage dependencies |
-| `pico publish` | publish to the registry |
-| `pico lsp` | language server (stdio), used by the VS Code extension |
-| `pico doc` | generate HTML API docs from doc comments: the package's `index.pi` (`--std`: the standard and core libraries; `--out dir`, default `target/doc`; decision 294); `@example` blocks are shown after the description, and `--json file` writes the reference as data instead (decision 348) |
+| `pikoc run file.pi [args]` | compile with the LLVM JIT and run (script mode); `--target t` builds for `t` and runs it here (#77): `wasm32-wasi` under wasmtime, `wasm32-browser` under Node.js, another Linux architecture through qemu-user |
+| `pikoc` (no args) | REPL |
+| `pikoc build [--target t] [--release] [-L dir]` | ahead-of-time build to native or wasm (`-L`: where `@link` libraries are, §12.1) |
+| `pikoc test [filter]` | run `*.test.pi` |
+| `pikoc bench [filter]` | run `bench()` cases in `*.bench.pi` / `*.test.pi` |
+| `pikoc symbolize file` | resolve release stack traces using the debug file |
+| `pikoc fmt [--check]` | format sources |
+| `pikoc lint` | lints: naming, unused code, complexity, blank lines, docs (§14.7) |
+| `pikoc init` | create `project.json` and `src/main.pi` |
+| `pikoc add pkg[@ver]` / `pikoc remove pkg` | manage dependencies |
+| `pikoc publish` | publish to the registry |
+| `pikoc lsp` | language server (stdio), used by the VS Code extension |
+| `pikoc doc` | generate HTML API docs from doc comments: the package's `index.pi` (`--std`: the standard and core libraries; `--out dir`, default `target/doc`; decision 294); `@example` blocks are shown after the description, and `--json file` writes the reference as data instead (decision 348) |
 
 ## 14.2 Diagnostics
 Errors are Elm/Rust-style: the error code, a snippet with the source span marked, an explanation
@@ -31,10 +31,10 @@ error[E0308]: mismatched types
   │          │
   │          expected because of this annotation
   │
-  = note: `Meters` and `Feet` have the same shape, but pico types are nominal
+  = note: `Meters` and `Feet` have the same shape, but pikoc types are nominal
   = help: convert explicitly: `Meters.fromFeet(new Feet(3))`
 ```
-`pico explain E0308` prints the long-form explanation.
+`pikoc explain E0308` prints the long-form explanation.
 
 ## 14.3 Testing
 Tests live in `*.test.pi` files and use a Vitest-like API:
@@ -57,7 +57,7 @@ describe("add", () => {
   test("missing files reject", missingFilesReject)
 })
 ```
-Tests run in parallel, one isolated process per file (`pico test [paths] [-t filter] [--interp]
+Tests run in parallel, one isolated process per file (`pikoc test [paths] [-t filter] [--interp]
 [--watch] [--coverage] [-j jobs] [-u]`; it finds `*.test.pi` files under the paths; `-j` defaults to one file per
 CPU, but no more than the available memory holds at about 512 MB each). `--watch` runs them,
 then again after each change to a `.pi` file under the paths: only the test files that are, or
@@ -77,8 +77,8 @@ isn't planned (a crash or `exit` ends only its own file).
   parentheses), and `test(name, fn, ms)` gives a time limit: an async test fails with `timed out
   after <ms> ms` (it isn't stopped), a sync one when it took longer (#70).
   The tests run once the file's top level is done, in order; the file prints one line per test
-  and `pico-test: N passed, M failed, K skipped`, and exits with 1 when any failed. So
-  `pico run x.test.pi` runs a single file too.
+  and `pikoc-test: N passed, M failed, K skipped`, and exits with 1 when any failed. So
+  `pikoc run x.test.pi` runs a single file too.
 - `expect(v)` picks matchers by type: numbers and `int`s (`toBe`, `toEqual`, `toBeGreaterThan`,
   `toBeLessThan`, `…OrEqual`, `toBeCloseTo(x, digits)`, `toBeNaN`), strings (`toContain`,
   `toMatch(re)`, `toHaveLength`), `bool`s (`toBeTruthy`, `toBeFalsy`), arrays (`toEqual`,
@@ -88,7 +88,7 @@ isn't planned (a crash or `exit` ends only its own file).
   other value (`toBe`, `toEqual`, `toBeNull`, `toBeDefined`). `.not` negates. Every `expect`
   also has `toMatchSnapshot()` (#70): the value's debug form (a string's text) is stored in
   `__snapshots__/<file>.snap` next to the test file the first time and compared after that,
-  per test and in order; a difference fails with both versions, and `pico test -u` stores
+  per test and in order; a difference fails with both versions, and `pikoc test -u` stores
   them again. Values compare by
   their debug form (a class by its string form), except that `toBe` on a class instance
   (`expect<T extends object>`) tests identity, the same object (#70); `toEqual` compares its
@@ -104,24 +104,24 @@ isn't planned (a crash or `exit` ends only its own file).
 - A failed expectation stops the test (in an async test, after an `await`, it's recorded and the
   test continues). A panic or an exception escaping the test fails it, and the file goes on
   (also a panic after an `await` in an async test, #70).
-- Environment: `PICO_TEST_FILTER`, `PICO_TEST_MODE=bench` and `PICO_TEST_TIMES=0` (no durations).
+- Environment: `PIKOC_TEST_FILTER`, `PIKOC_TEST_MODE=bench` and `PIKOC_TEST_TIMES=0` (no durations).
 
 ### Benchmarks
 ```ts
 import { bench } from "std/test"
 bench("sort 10k", () => data.slice().sort())    // warmup + adaptive iterations; mean/median/stddev
 ```
-`pico bench [paths]` runs the benchmarks in `*.bench.pi` and `*.test.pi` files, one file at a
+`pikoc bench [paths]` runs the benchmarks in `*.bench.pi` and `*.test.pi` files, one file at a
 time and optimized: a warm-up that doubles the iterations until a batch takes 20 ms, then 20
 samples of about 25 ms; it prints mean, median and standard deviation per iteration.
-`pico test` and `pico run` skip benchmarks.
+`pikoc test` and `pikoc run` skip benchmarks.
 
 ## 14.4 Formatter
 A Prettier-like style with **a few options**, set in `project.json`:
 ```json
 { "fmt": { "indent": 2, "lineWidth": 100, "quotes": "double", "semicolons": false } }
 ```
-`pico fmt --check` lists the files that aren't formatted and fails if there are any. The formatter
+`pikoc fmt --check` lists the files that aren't formatted and fails if there are any. The formatter
 works on tokens (comments are kept, files with syntax errors are skipped): indentation, spacing
 around commas, brackets and binary operators (`a+b` is `a + b`; `<`/`>`, `>>` and `..` are kept
 as written, since tokens can't tell a comparison from a generic), blank lines and quotes. A line
@@ -129,27 +129,27 @@ longer than `lineWidth` breaks at its outermost bracket that opens and closes on
 condition's `if (…)`): one item per line between the brackets. With `semicolons: false` a `;`
 that ends a statement line goes, and with `true` one is added, but only where the statement
 isn't its block's last (whose value the `;` would change) and only in blocks of statements
-(not `match` arms, type bodies or literals). When the `blankLines` lint rule is on, `pico fmt`
+(not `match` arms, type bodies or literals). When the `blankLines` lint rule is on, `pikoc fmt`
 adds the blank lines it asks for. Decisions 265, 375.
 
 ## 14.5 Debugging
-Debug builds (`pico build` without `--release`) emit DWARF (CodeView on Windows): a line table
-for every pico source, the core library's too, so breakpoints by file and line and backtraces
-work in lldb and gdb; on macOS the DWARF goes into `program.dSYM`. `pico dap` is a Debug Adapter Protocol server
+Debug builds (`pikoc build` without `--release`) emit DWARF (CodeView on Windows): a line table
+for every pikoc source, the core library's too, so breakpoints by file and line and backtraces
+work in lldb and gdb; on macOS the DWARF goes into `program.dSYM`. `pikoc dap` is a Debug Adapter Protocol server
 (on top of lldb-dap) that the VS Code extension uses for breakpoints, stepping, watches and
-pretty-printing of pico values (strings, arrays, maps, sets, enums): a `launch` whose `program`
-is a `.pi` file builds it first, and lldb loads pico's formatters. Decisions 280–282.
+pretty-printing of pikoc values (strings, arrays, maps, sets, enums): a `launch` whose `program`
+is a `.pi` file builds it first, and lldb loads pikoc's formatters. Decisions 280–282.
 
 ## 14.6 Builds
-- **Incremental**: `pico build` keeps a fingerprint of each output: the compiler, the options and
+- **Incremental**: `pikoc build` keeps a fingerprint of each output: the compiler, the options and
   target, and the content of every input (the entry, the modules it imports, the standard
   library modules it uses, files read by `comptime` code, `project.json`). When none changed and
   the output is still the one it built, the build does nothing (`--force` builds anyway).
   Programs that import C headers or JavaScript modules, and browser builds, always build.
   Planned: code generation per module (the core library and each module as object files of
   their own), cached by content. Decision 279.
-- **License notices**: `pico build` writes `<output>.notices.txt` next to the executable
-  (`app.notices.txt`, `app.exe.notices.txt`), the license texts to ship with it: pico's own
+- **License notices**: `pikoc build` writes `<output>.notices.txt` next to the executable
+  (`app.notices.txt`, `app.exe.notices.txt`), the license texts to ship with it: pikoc's own
   (the runtime and the standard library, MIT) and those of the third-party code linked in, as
   the linker's map shows it. Mbed TLS (Apache-2.0) when the program uses TLS or `std/crypto`;
   compiler-rt's builtins when any are needed; musl (MIT) on musl targets and for Windows' math;
@@ -157,28 +157,28 @@ is a `.pi` file builds it first, and lldb loads pico's formatters. Decisions 280
   `wasm32-wasi`. Programs for glibc and macOS link the system's C library dynamically, so it
   isn't listed. The release archives carry the vendored sources' license files under
   `licenses/`.
-- **Single binary**: the `pico` executable bundles LLVM, lld, libclang (for `c:` imports), the
+- **Single binary**: the `pikoc` executable bundles LLVM, lld, libclang (for `c:` imports), the
   runtime and the stdlib sources.
-- **Timings**: with `PICO_TIMINGS=1` in the environment, a check prints how long each stage
+- **Timings**: with `PIKOC_TIMINGS=1` in the environment, a check prints how long each stage
   took (parse, imports, decorators, resolve, typecheck, mir, comptime) and the compiler's peak
-  memory so far, and `pico build`/`pico run` print the peak once the build is done, code
+  memory so far, and `pikoc build`/`pikoc run` print the peak once the build is done, code
   generation and linking included (on Unix; the program's own memory isn't counted).
 
 ## 14.7 Lint
-`pico lint` checks the project's modules and reports **warnings** (as `W0xxx` diagnostics, like
+`pikoc lint` checks the project's modules and reports **warnings** (as `W0xxx` diagnostics, like
 the compiler's errors); it exits with status 1 when there are any. The language server shows
 them in the editor too. A file's own errors are reported with its warnings: those of parsing,
-name resolution, type checking and the C and JavaScript signatures. `pico lint` stops there, before
+name resolution, type checking and the C and JavaScript signatures. `pikoc lint` stops there, before
 lowering, so errors only a build finds (a constant expression that always panics, failing
-`comptime` code) are `pico build`'s. Files are linted in parallel: `-j N` at a time, by default
+`comptime` code) are `pikoc build`'s. Files are linted in parallel: `-j N` at a time, by default
 one per CPU but no more than the available memory holds (about 256 MB each, #166).
-`pico lint --fix` applies the fixes warnings come with and rewrites the files, linting again until
+`pikoc lint --fix` applies the fixes warnings come with and rewrites the files, linting again until
 none are left, then reports the rest (#80): unused imports are removed (a name, or the whole
 import), a function's result gets its `return`, and missing blank lines (`blankLines`) are
 inserted; names (`naming`) are left to the language server's rename, which updates every use.
 
-A comment turns warnings off for one line (#80), as ESLint's do: `// pico-lint-disable-line` at
-the end of a line, or `// pico-lint-disable-next-line` on the line above. Without names it covers
+A comment turns warnings off for one line (#80), as ESLint's do: `// pikoc-lint-disable-line` at
+the end of a line, or `// pikoc-lint-disable-next-line` on the line above. Without names it covers
 every rule; otherwise the rules named (`unused`, `naming, W0003`: rule names or codes, separated by
 commas or spaces; a description can follow ` -- `). A warning belongs to the line its location
 starts on.
@@ -216,7 +216,7 @@ one character, and a pattern without `/` matches the file name in any directory.
 | `explicitReturn` | a function whose result is a simple value returns it with `return`: a variable, a literal (number, boolean, `null`, string, template, array, object), an operation (`a + b`, `!x`, `a ?? b`, `c ? a : b`, `x as T`, `x!`, a range), a member or element read (`return sum`, not a final `sum`); calls, `new`, `if`, `match`, `switch`, blocks, `try`, `await` and closures stay implicit; expression-bodied arrows, constructors, setters, generators, `: void` functions and blocks used as values are exempt (decision 331) |
 
 The rules from the author's ESLint configuration (decision 332), each off unless turned on;
-`pico explain W0xxx` shows an example of each:
+`pikoc explain W0xxx` shows an example of each:
 
 | Rule | Checks |
 |------|--------|
@@ -278,8 +278,8 @@ The rules from the author's ESLint configuration (decision 332), each off unless
 | `underscoreDangle` | a variable, parameter or function whose name starts or ends with `_` but is used; unused ones are fine, that's how to keep state or parameters you don't need. `__` names (the core library's internals) aren't reported |
 | `preferNamedCaptureGroup` | a regex with an unnamed capture group (`(…)`, not `(?:…)` or `(?<name>…)`) |
 
-Not taken over: `no-return-await` (pico doesn't flatten a returned promise, so `return await p`
-is needed), the rules about JavaScript features pico doesn't have, and the ones the compiler
+Not taken over: `no-return-await` (pikoc doesn't flatten a returned promise, so `return await p`
+is needed), the rules about JavaScript features pikoc doesn't have, and the ones the compiler
 enforces (decision 331).
 
 **Complexity** starts at 1 per function and adds 1 for each `if` and `else if`, loop (`for`,
@@ -288,4 +288,4 @@ each `&&`, `||` and `??`. A closure counts as a function of its own and adds not
 function around it.
 
 `if` and `match` in expression position (`const x = if (c) 1 else 2`) don't need a blank line.
-`pico fmt` inserts them when the rule is on (decision 375). The standard library follows the rules that are on by default (a test lints it). Decisions 277, 331, 332, 333.
+`pikoc fmt` inserts them when the rule is on (decision 375). The standard library follows the rules that are on by default (a test lints it). Decisions 277, 331, 332, 333.

@@ -1,0 +1,18 @@
+[package]
+name = "pikoc-codegen"
+description = "LLVM code generation for pikoc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+# The WasmGC backend (P8.7, decision 264).
+wasm-encoder = "0.263"
+inkwell.workspace = true
+pikoc-mir.workspace = true
+pikoc-sema.workspace = true
+
+[lints]
+workspace = true

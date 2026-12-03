@@ -1,0 +1,18 @@
+[package]
+name = "pikoc-sema"
+description = "Name resolution, type checking and typed HIR for pikoc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pikoc-diag.workspace = true
+pikoc-syntax.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+
+[lints]
+workspace = true

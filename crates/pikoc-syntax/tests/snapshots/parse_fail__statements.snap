@@ -1,0 +1,29 @@
+---
+source: crates/pikoc-syntax/tests/parse_fail.rs
+expression: "render_all(&diags, &sm)"
+---
+error[E0100]: expected an expression, found keyword `const`
+  ┌─ parse/statements.pi:7:1
+  │
+6 │ const a = 1 +
+  │             - the line ends here
+7 │ const b = 2
+  │ ^^^^^ expected an expression
+  │
+  = note: a line ending with `+` continues on the next line
+
+error[E0100]: expected `)`, found identifier `println`
+  ┌─ parse/statements.pi:9:1
+  │
+8 │ let c = (3 * 4
+  │         - to close this
+9 │ println(a b)
+  │ ^^^^^^^ expected `)`
+
+error[E0100]: expected `)`, found `{`
+   ┌─ parse/statements.pi:12:19
+   │
+12 │ function f(x: i32 { x }
+   │           -       ^ expected `)`
+   │           │
+   │           to close this

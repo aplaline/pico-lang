@@ -43,7 +43,7 @@ the host's loop (browser) or WASI poll.
 - Top-level `await` runs the event loop until the promise settles. In the browser
   (`wasm32-browser`, #352) it hands control back to the page meanwhile, as a JavaScript module's
   top-level `await` does: the program is suspended with JavaScript Promise Integration, the page
-  and its JavaScript keep running, and a timer or a call into pico (a `JsValue.fn` callback)
+  and its JavaScript keep running, and a timer or a call into pikoc (a `JsValue.fn` callback)
   resumes it; the glue's `init()` resolves once the top level has finished. Where the browser
   has no JSPI, the wait blocks the page as before. A trailing `void`
   parameter may be left out when calling a function value (`resolve()`), and a lambda whose
@@ -145,7 +145,7 @@ const res = await fetch(url, { signal: ac.signal })    // throws HttpError | Abo
 - `AbortController` (`signal`, `abort(reason?: Error)`), `AbortSignal` (`aborted`, `reason`,
   `onabort`, `addEventListener("abort", f)`, `throwIfAborted()`, static `abort(reason?)` and
   `timeout(ms)`) and `AbortError` are globals. The `reason` is always an `AbortError`; the
-  reason passed to `abort` becomes its `cause` (Web code may abort with any value; pico keeps the
+  reason passed to `abort` becomes its `cause` (Web code may abort with any value; pikoc keeps the
   thrown type precise instead).
 - Timers: `import { delay } from "std/timers"`; `delay(ms, signal?)` is a
   `Promise<void, AbortError>` that rejects (and clears its timer) when the signal aborts, at once

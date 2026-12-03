@@ -3,7 +3,7 @@
 // entities are replaced (old objects receive young ones), and every frame allocates
 // short-lived particles and strings. Prints the pause statistics.
 //
-//   pico build --release bench/gc_pause.pi -o gc_pause && ./gc_pause
+//   pikoc build --release bench/gc_pause.pi -o gc_pause && ./gc_pause
 import { gc } from "std/gc"
 
 class Vec { constructor(public x: f64, public y: f64) {} }

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pico Programming Language</title>
-  <meta name="description" content="Pico: a statically typed, garbage-collected language with TypeScript-based syntax that compiles to native code and WebAssembly.">
-  <link rel="icon" href="media/pico-icon.svg" type="image/svg+xml">
+  <title>Pikoc Programming Language</title>
+  <meta name="description" content="Pikoc: a statically typed, garbage-collected language with TypeScript-based syntax that compiles to native code and WebAssembly.">
+  <link rel="icon" href="media/pikoc-icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -14,10 +14,10 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#top" aria-label="Pico home">
-      <img src="media/pico-icon.svg" alt="" class="brand-icon light-only" width="28" height="28">
-      <img src="media/pico-icon-white.svg" alt="" class="brand-icon dark-only" width="28" height="28">
-      <span>Pico</span>
+    <a class="brand" href="#top" aria-label="Pikoc home">
+      <img src="media/pikoc-icon.svg" alt="" class="brand-icon light-only" width="28" height="28">
+      <img src="media/pikoc-icon-white.svg" alt="" class="brand-icon dark-only" width="28" height="28">
+      <span>Pikoc</span>
     </a>
     <nav class="topnav">
       <a href="#start">Get started</a>
@@ -25,8 +25,8 @@
       <a href="#features">Features</a>
       <a href="#tooling">Tooling</a>
       <a href="reference.html">Library</a>
-      <a href="https://github.com/aplaline/pico-lang/releases/latest">Download</a>
-      <a href="https://github.com/aplaline/pico-lang">GitHub</a>
+      <a href="https://github.com/aplaline/pikoc/releases/latest">Download</a>
+      <a href="https://github.com/aplaline/pikoc">GitHub</a>
     </nav>
   </header>
 
@@ -35,20 +35,20 @@
     <section class="hero">
       <div class="hero-text">
         <div class="hero-mark">
-          <img src="media/pico-icon.svg" alt="" class="light-only" width="72" height="72">
-          <img src="media/pico-icon-white.svg" alt="" class="dark-only" width="72" height="72">
-          <span>Pico</span>
+          <img src="media/pikoc-icon.svg" alt="" class="light-only" width="72" height="72">
+          <img src="media/pikoc-icon-white.svg" alt="" class="dark-only" width="72" height="72">
+          <span>Pikoc</span>
         </div>
         <h1>The syntax you know.<br><em>Native speed.</em></h1>
         <p class="lede">
-          Pico is a statically typed, garbage-collected language with TypeScript-based syntax.
+          Pikoc is a statically typed, garbage-collected language with TypeScript-based syntax.
           It compiles ahead of time through LLVM to native code on Linux, macOS and Windows,
           and to WebAssembly for the browser and WASI.
         </p>
         <div class="cta">
           <a class="button primary" href="#features">Take the tour</a>
-          <a class="button" href="https://marketplace.visualstudio.com/items?itemName=padcom.pico-lang">VS Code extension</a>
-          <a class="button" href="https://github.com/aplaline/pico-lang">View on GitHub</a>
+          <a class="button" href="https://marketplace.visualstudio.com/items?itemName=padcom.pikoc">VS Code extension</a>
+          <a class="button" href="https://github.com/aplaline/pikoc">View on GitHub</a>
         </div>
       </div>
       <div class="hero-code">
@@ -62,7 +62,7 @@ for (const line of text.split("\n")) {
   if (line.startsWith("#")) count++
 }
 println(`${count} headings`)</code></pre>
-          <div class="window-term"><span class="prompt">$</span> pico run hello.pi<br><span class="out">12 headings</span></div>
+          <div class="window-term"><span class="prompt">$</span> pikoc run hello.pi<br><span class="out">12 headings</span></div>
         </div>
       </div>
     </section>
@@ -70,32 +70,32 @@ println(`${count} headings`)</code></pre>
     <!-- Get started -->
     <section id="start" class="start">
       <h2 class="section-title">Get started</h2>
-      <p class="section-lede">One download, nothing else to install: the compiler, clang, lld, the runtime and the standard library are inside <code>pico</code>.</p>
+      <p class="section-lede">One download, nothing else to install: the compiler, clang, lld, the runtime and the standard library are inside <code>pikoc</code>.</p>
       <div class="start-grid">
         <article class="card">
           <h3>macOS <small>Apple silicon</small></h3>
-<pre class="code term"><code>curl -L https://github.com/aplaline/pico-lang/releases/download/v0.13.1/pico-0.13.1-macos-arm64.tar.gz | tar xz
-export PATH="$PWD/pico-0.13.1-macos-arm64/bin:$PATH"</code></pre>
+<pre class="code term"><code>curl -L https://github.com/aplaline/pikoc/releases/download/v0.13.1/pikoc-0.13.1-macos-arm64.tar.gz | tar xz
+export PATH="$PWD/pikoc-0.13.1-macos-arm64/bin:$PATH"</code></pre>
           <p>Programs for macOS itself also need the Xcode command line tools (<code>xcode-select --install</code>).</p>
         </article>
         <article class="card">
           <h3>Linux <small>x86_64 · arm64</small></h3>
-<pre class="code term"><code>curl -L https://github.com/aplaline/pico-lang/releases/download/v0.13.1/pico-0.13.1-linux-x64.tar.gz | tar xz
-export PATH="$PWD/pico-0.13.1-linux-x64/bin:$PATH"</code></pre>
+<pre class="code term"><code>curl -L https://github.com/aplaline/pikoc/releases/download/v0.13.1/pikoc-0.13.1-linux-x64.tar.gz | tar xz
+export PATH="$PWD/pikoc-0.13.1-linux-x64/bin:$PATH"</code></pre>
           <p>For arm64, <code>linux-arm64</code>. Needs glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40).</p>
         </article>
         <article class="card">
           <h3>Windows <small>x86_64 · arm64</small></h3>
-<pre class="code term"><code>curl.exe -LO https://github.com/aplaline/pico-lang/releases/download/v0.13.1/pico-0.13.1-windows-x64.zip
-tar -xf pico-0.13.1-windows-x64.zip
-$env:PATH = "$PWD\pico-0.13.1-windows-x64\bin;$env:PATH"</code></pre>
+<pre class="code term"><code>curl.exe -LO https://github.com/aplaline/pikoc/releases/download/v0.13.1/pikoc-0.13.1-windows-x64.zip
+tar -xf pikoc-0.13.1-windows-x64.zip
+$env:PATH = "$PWD\pikoc-0.13.1-windows-x64\bin;$env:PATH"</code></pre>
           <p>In PowerShell, on Windows 10 or later. For arm64, <code>windows-arm64</code>.</p>
         </article>
       </div>
       <div class="start-try">
         <div>
           <h3>Then play with reactivity</h3>
-          <p>Save this as <code>counter.pi</code> and run <code>pico run counter.pi</code>. Change it and run it again: <code>pico run --interp</code> skips the native build. For VS Code, install <a href="https://marketplace.visualstudio.com/items?itemName=padcom.pico-lang">the Pico extension</a> from the Marketplace (search for “Pico” in the Extensions view, or <code>code --install-extension padcom.pico-lang</code>): highlighting, diagnostics, completion and debugging, through the <code>pico</code> on your PATH. Every release is on the <a href="https://github.com/aplaline/pico-lang/releases/latest">releases page</a>, and the language is described in the <a href="https://github.com/aplaline/pico-lang/blob/main/docs/TOUR.md">tour</a>, <a href="https://github.com/aplaline/pico-lang/blob/main/docs/FROM_TYPESCRIPT.md">coming from TypeScript</a> and the <a href="https://github.com/aplaline/pico-lang/tree/main/docs/spec">spec</a>.</p>
+          <p>Save this as <code>counter.pi</code> and run <code>pikoc run counter.pi</code>. Change it and run it again: <code>pikoc run --interp</code> skips the native build. For VS Code, install <a href="https://marketplace.visualstudio.com/items?itemName=padcom.pikoc">the Pikoc extension</a> from the Marketplace (search for “Pikoc” in the Extensions view, or <code>code --install-extension padcom.pikoc</code>): highlighting, diagnostics, completion and debugging, through the <code>pikoc</code> on your PATH. Every release is on the <a href="https://github.com/aplaline/pikoc/releases/latest">releases page</a>, and the language is described in the <a href="https://github.com/aplaline/pikoc/blob/main/docs/TOUR.md">tour</a>, <a href="https://github.com/aplaline/pikoc/blob/main/docs/FROM_TYPESCRIPT.md">coming from TypeScript</a> and the <a href="https://github.com/aplaline/pikoc/tree/main/docs/spec">spec</a>.</p>
         </div>
 <pre class="code"><code>class Todo {
   constructor(public title: string, public done: bool) {}
@@ -106,7 +106,7 @@ const left = computed(() => todos.filter(t => !t.done).length)
 
 watchEffect(() => println(`${left} of ${todos.length} left`))
 
-todos.push(new Todo("download pico", true))
+todos.push(new Todo("download pikoc", true))
 todos.push(new Todo("try reactivity", false))
 todos[1].done = true</code></pre>
       </div>
@@ -139,7 +139,7 @@ todos[1].done = true</code></pre>
         </article>
         <article class="card">
           <h3>One tool</h3>
-          <p><code>pico</code> builds, runs, tests, formats and lints, manages packages, and runs the REPL, the debugger and the language server.</p>
+          <p><code>pikoc</code> builds, runs, tests, formats and lints, manages packages, and runs the REPL, the debugger and the language server.</p>
         </article>
       </div>
     </section>
@@ -277,7 +277,7 @@ println(area(3))                          // 9
 
 function len(s: string): int { s.length }           // overloads, picked statically
 function len&lt;T&gt;(a: T[]): int { a.length }
-println(`${len("pico")} ${len([1, 2, 3])}`)
+println(`${len("pikoc")} ${len([1, 2, 3])}`)
 const measure: (s: string) =&gt; int = len   // the expected type picks the overload</code></pre>
           </article>
 
@@ -565,7 +565,7 @@ const hashes = await parallelMap(files, (f: string) =&gt; sha256File(f),
           <article class="step" id="f-comptime" data-title="Comptime">
             <span class="step-num">18</span>
             <h3>Comptime</h3>
-            <p>Ordinary Pico code can run inside the compiler. Use it to build lookup tables, read files at build time, take compile-time parameters, or pick an implementation per target.</p>
+            <p>Ordinary Pikoc code can run inside the compiler. Use it to build lookup tables, read files at build time, take compile-time parameters, or pick an implementation per target.</p>
 <pre class="code"><code>function buildCrcTable(): [u32; 256] {
   const t: [u32; 256] = [0; 256]
   for (const i of 0..256) {
@@ -654,17 +654,17 @@ reflect.typeOf&lt;User&gt;().field("name")!.set&lt;string&gt;(user, "Annie")</co
       <h2 class="section-title">One tool for the whole workflow</h2>
       <p class="section-lede">No separate build system, formatter, test runner or package manager to set up.</p>
       <div class="tooling-grid">
-<pre class="code term"><code>pico run script.pi            # compile and run
-pico build --release          # native executable
-pico build --target wasm32-wasi
-pico test --watch             # every *.test.pi
-pico fmt --check
-pico lint
-pico doc
-pico explain E0308            # long-form error help</code></pre>
+<pre class="code term"><code>pikoc run script.pi            # compile and run
+pikoc build --release          # native executable
+pikoc build --target wasm32-wasi
+pikoc test --watch             # every *.test.pi
+pikoc fmt --check
+pikoc lint
+pikoc doc
+pikoc explain E0308            # long-form error help</code></pre>
         <ul class="tooling-list">
           <li><strong>Language server</strong> for diagnostics, formatting and navigation in VS Code.</li>
-          <li><strong>Debugger</strong> through <code>pico dap</code> and lldb.</li>
+          <li><strong>Debugger</strong> through <code>pikoc dap</code> and lldb.</li>
           <li><strong>Packages</strong> come straight from git, pinned by <code>project.json</code>.</li>
           <li><strong>Targets</strong>: Linux, macOS and Windows on x86_64 and arm64, WASI and the browser.</li>
         </ul>
@@ -674,7 +674,7 @@ pico explain E0308            # long-form error help</code></pre>
   </main>
 
   <footer class="footer">
-    <p>Pico Programming Language · MIT licensed · <a href="https://github.com/aplaline/pico-lang/releases/latest">Releases</a> · <a href="https://github.com/aplaline/pico-lang">github.com/aplaline/pico-lang</a></p>
+    <p>Pikoc Programming Language · MIT licensed · <a href="https://github.com/aplaline/pikoc/releases/latest">Releases</a> · <a href="https://github.com/aplaline/pikoc">github.com/aplaline/pikoc</a></p>
   </footer>
 
   <script src="highlight.js"></script>

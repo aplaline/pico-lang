@@ -301,7 +301,7 @@ async function __acceptAll(server: HttpServer): Promise<void> {
 ///   return new Response("not found", { status: 404 })
 /// })
 /// const base = `http://127.0.0.1:${server.addr.port}`
-/// println(await (await fetch(`${base}/hello?name=pico`)).text())   // hello, pico
+/// println(await (await fetch(`${base}/hello?name=pikoc`)).text())   // hello, pikoc
 /// println((await fetch(`${base}/nope`)).status)                    // 404
 /// await server.shutdown()
 /// ```
