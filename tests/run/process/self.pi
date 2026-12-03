@@ -29,11 +29,9 @@ println(`PIKOC_TEST_X: ${env.get("PIKOC_TEST_X")}`)
 env.set("PIKOC_TEST_X", "42")
 println(`set: ${env.get("PIKOC_TEST_X")}`)
 println(
-  (
-    await Command.shell(
-      if (windows) "echo child sees %PIKOC_TEST_X%" else "echo child sees $PIKOC_TEST_X"
-    ).output()
-  ).stdout.trim()
+  (await Command.shell(
+    if (windows) "echo child sees %PIKOC_TEST_X%" else "echo child sees $PIKOC_TEST_X"
+  ).output()).stdout.trim()
 )
 println(
   (
@@ -51,9 +49,7 @@ const bare = await (
 ).output()
 println(`cleared: <${bare.stdout.trim()}>`)
 await mkdir("sub")
-const sub = await (
-  if (windows) Command.shell("cd", cwd: "sub") else new Command("pwd", cwd: "sub")
-).output()
+const sub = await (if (windows) Command.shell("cd", cwd: "sub") else new Command("pwd", cwd: "sub")).output()
 println(`in sub: ${sub.stdout.trim().endsWith(`${sep}sub`)}`)
 println(`cwd absolute: ${isAbsolute(cwd())}`)
 const n = await stdout.writeText("written to stdout\n")

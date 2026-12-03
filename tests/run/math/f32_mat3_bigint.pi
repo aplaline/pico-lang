@@ -30,9 +30,7 @@ println(
   )
 )
 // Mat3: 2D transforms, inverse, normal matrices
-const m = Mat3.translation(
-  Vec2.of(10, 0)
-) * Mat3.rotation(Math.PI / 2) * Mat3.scaling(Vec2.of(2, 2))
+const m = Mat3.translation(Vec2.of(10, 0)) * Mat3.rotation(Math.PI / 2) * Mat3.scaling(Vec2.of(2, 2))
 println(`${m.transformPoint(Vec2.of(1, 0)):.3f} ${m.transformDirection(Vec2.of(1, 0)):.3f}`)
 const inv = m.invert()
 if (inv != null) println((m * inv).approxEquals(Mat3.identity))

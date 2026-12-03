@@ -35,10 +35,7 @@ for (const h of ["straße.de", "faß.de", "ＥＸＡＭＰＬＥ.com", "xn--mnch
   println(if (out == h) `${h} stays ${out}` else `${h} → ${out}`)
 }
 for (const h of ["xn--a.com", "a\u{200C}b.com", "\u{0644}1\u{0661}.com", "ex%00ample.com"]) {
-  const shown = h.replace("\u{200C}", "\\u{200c}").replace("\u{0644}", "\\u{0644}").replace(
-    "\u{0661}",
-    "\\u{0661}"
-  )
+  const shown = h.replace("\u{200C}", "\\u{200c}").replace("\u{0644}", "\\u{0644}").replace("\u{0661}", "\\u{0661}")
   try {
     println(`valid?? ${new URL(`https://${h}/`).hostname}`)
   } catch (e: TypeError) {

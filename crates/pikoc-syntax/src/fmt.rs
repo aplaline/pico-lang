@@ -65,9 +65,10 @@ pub fn format(src: &str, opts: FmtOptions) -> Result<String, String> {
     Ok(text)
 }
 
-/// Breaks each line longer than `width` at its outermost bracket that opens and closes on it:
-/// after the opening bracket, after each comma inside it (not one inside `<…>`), and before
-/// the closing one. Lines without such a bracket stay as they are.
+/// Breaks each line longer than `width` where [`best_break`] says: at a bracket that opens and
+/// closes on it (after the opening bracket, after each comma inside it, not one inside `<…>`,
+/// and before the closing one) or after its logical operators. Lines without a good place stay
+/// as they are.
 fn break_long_lines(text: &str, width: usize) -> String {
     if width == 0 {
         return text.to_string();
@@ -91,7 +92,14 @@ fn break_long_lines(text: &str, width: usize) -> String {
             let on: Vec<usize> = (0..toks.len())
                 .filter(|&k| toks[k].1 >= line_start && toks[k].2 <= line_end)
                 .collect();
-            if let Some(b) = best_break(&toks, &on) {
+            let indent = shown.len() - shown.trim_start_matches(' ').len();
+            let line = Line {
+                start: line_start + indent,
+                end: line_start + shown.len(),
+                indent,
+                width,
+            };
+            if let Some(b) = best_break(&toks, &on, line) {
                 breaks.extend(b);
             }
         }
@@ -113,13 +121,23 @@ fn break_long_lines(text: &str, width: usize) -> String {
     out
 }
 
-/// The line breaks for one long line (its tokens `on`): around the outermost bracket pair on
-/// it with the most inside, and after its top-level commas. `None` if it has none, or one
-/// holds a token that spans lines or a template (kept as written).
-fn best_break(toks: &[(TokenKind, usize, usize)], on: &[usize]) -> Option<Vec<usize>> {
+/// The line breaks for one long line (its tokens `on`), whichever is less deeply nested (the
+/// operators when both are as deep):
+/// - around the widest bracket pair worth breaking, and after its top-level commas: a `{…}`, or
+///   one holding enough ([`long_item`]) that is a list or a call's or index's brackets (not a
+///   grouping `(…)` around one item);
+/// - after its lowest-precedence logical operators (`??`/`||`, else `&&`; not those in a
+///   condition without a block, `if (a || b) x else y`).
+///
+/// Breaking a short bracket, `frame[0]`, `f(x)` or `of(1, 2)`, helps nothing, so the line stays long. `None`
+/// as well when a token on it spans lines or is a template (kept as written).
+fn best_break(toks: &[(TokenKind, usize, usize)], on: &[usize], line: Line) -> Option<Vec<usize>> {
     let mut pairs: Vec<(usize, usize, usize)> = Vec::new(); // (depth, open, close) token indices
+    // (depth, enclosing bracket or none, operator) token indices
+    let mut logical: Vec<(usize, Option<usize>, usize)> = Vec::new();
+    let mut bare_conditions: Vec<usize> = Vec::new();
     let mut open: Vec<usize> = Vec::new();
-    for &k in on {
+    for (i, &k) in on.iter().enumerate() {
         match toks[k].0 {
             TokenKind::Punct(Punct::LParen | Punct::LBracket | Punct::LBrace) => open.push(k),
             TokenKind::Punct(Punct::RParen | Punct::RBracket | Punct::RBrace) => {
@@ -140,8 +158,19 @@ fn best_break(toks: &[(TokenKind, usize, usize)], on: &[usize]) -> Option<Vec<us
                         );
                     if !ctl {
                         pairs.push((open.len(), o, k));
+                    } else if !matches!(
+                        on.get(i + 1).map(|&n| &toks[n].0),
+                        Some(TokenKind::Punct(Punct::LBrace))
+                    ) {
+                        // (A condition without a block after it, `if (a || b) x else y`: its
+                        // operators stay together.)
+                        bare_conditions.push(o);
                     }
                 }
+            }
+            // (Not the line's last token: nothing would follow the break.)
+            TokenKind::Punct(Punct::OrOr | Punct::QQ | Punct::AndAnd) if i + 1 < on.len() => {
+                logical.push((open.len(), open.last().copied(), k))
             }
             TokenKind::TemplateHead(_)
             | TokenKind::TemplateMiddle { .. }
@@ -149,14 +178,133 @@ fn best_break(toks: &[(TokenKind, usize, usize)], on: &[usize]) -> Option<Vec<us
             _ => {}
         }
     }
+    logical.retain(|p| !p.1.is_some_and(|o| bare_conditions.contains(&o)));
     // (Empty pairs, `{}`, have nothing to break.)
     pairs.retain(|p| p.2 > p.1 + 1);
-    let min_depth = pairs.iter().map(|p| p.0).min()?;
+    // Brackets worth breaking: lists, braces, and calls or indexes holding one long item.
+    let worth: Vec<(usize, usize, usize)> = pairs
+        .iter()
+        .copied()
+        .filter(|&(_, o, c)| {
+            matches!(toks[o].0, TokenKind::Punct(Punct::LBrace))
+                || (toks[c].1 - toks[o].2 >= long_item(line.width)
+                    && (!items(toks, o, c).is_empty() || !grouping(toks, o)))
+        })
+        .collect();
+    let bracket_depth = worth.iter().map(|p| p.0).min();
+    // The least nested operators, if they're all in the same bracket (not in two conditions).
+    let op_depth = logical.iter().map(|p| p.0).min().filter(|&d| {
+        let mut within = logical.iter().filter(|p| p.0 == d).map(|p| p.1);
+        let first = within.next();
+        within.all(|w| Some(w) == first)
+    });
+    match (bracket_depth, op_depth) {
+        (Some(b), Some(d)) if d <= b => Some(after_operators(toks, &logical, d, line)),
+        (None, Some(d)) => Some(after_operators(toks, &logical, d, line)),
+        (Some(b), _) => Some(around(toks, widest(toks, &worth, b))),
+        (None, None) => None,
+    }
+}
+
+/// Whether the `(` at `o` only groups an expression, `(a & b) != 0` (not a call's or a
+/// declaration's parameters): breaking inside it never reads well.
+fn grouping(toks: &[(TokenKind, usize, usize)], o: usize) -> bool {
+    use crate::token::Kw;
+    if !matches!(toks[o].0, TokenKind::Punct(Punct::LParen)) || o == 0 {
+        return o == 0;
+    }
+    let call = match &toks[o - 1].0 {
+        TokenKind::Ident(_)
+        | TokenKind::Kw(Kw::Super | Kw::This)
+        | TokenKind::Punct(Punct::RParen | Punct::RBracket | Punct::Gt | Punct::Shr) => true,
+        // A method named by a keyword: `.finally(…)`, `.catch(…)`.
+        TokenKind::Kw(_) => {
+            o >= 2 && matches!(toks[o - 2].0, TokenKind::Punct(Punct::Dot | Punct::QDot))
+        }
+        _ => false,
+    };
+    !call
+}
+
+/// How much (in bytes) a bracket has to hold before it's worth breaking: 30, or a third of a
+/// narrower line. Breaking `Vec2.of(10, 0)` gets too little off the line.
+fn long_item(width: usize) -> usize {
+    (width / 3).min(30)
+}
+
+/// The bracket pair at `depth` with the most inside.
+fn widest(
+    toks: &[(TokenKind, usize, usize)],
+    pairs: &[(usize, usize, usize)],
+    depth: usize,
+) -> (usize, usize) {
     let &(_, o, c) = pairs
         .iter()
-        .filter(|p| p.0 == min_depth)
-        .max_by_key(|p| toks[p.2].1 - toks[p.1].2)?;
+        .filter(|p| p.0 == depth)
+        .max_by_key(|p| toks[p.2].1 - toks[p.1].2)
+        .expect("a pair at the least depth");
+    (o, c)
+}
+
+/// Breaks after the opening bracket, before each item after the first and before the closing one.
+fn around(toks: &[(TokenKind, usize, usize)], (o, c): (usize, usize)) -> Vec<usize> {
     let mut breaks = vec![toks[o].2];
+    breaks.extend(items(toks, o, c));
+    breaks.push(toks[c].1);
+    breaks
+}
+
+/// A long line: where its text starts (after the indentation) and ends, its indentation and
+/// the width it should fit in.
+#[derive(Clone, Copy)]
+struct Line {
+    start: usize,
+    end: usize,
+    indent: usize,
+    width: usize,
+}
+
+/// Breaks after the logical operators at `depth` with the lowest precedence (`??` and `||`, else
+/// `&&`), each line ending with an operator so that it continues on the next. Lines are filled:
+/// a break goes after the last operator that keeps the line within the width.
+fn after_operators(
+    toks: &[(TokenKind, usize, usize)],
+    logical: &[(usize, Option<usize>, usize)],
+    depth: usize,
+    line: Line,
+) -> Vec<usize> {
+    let at: Vec<usize> = logical
+        .iter()
+        .filter(|p| p.0 == depth)
+        .map(|p| p.2)
+        .collect();
+    let loosest = at
+        .iter()
+        .any(|&k| matches!(toks[k].0, TokenKind::Punct(Punct::OrOr | Punct::QQ)));
+    let places: Vec<usize> = at
+        .into_iter()
+        .filter(|&k| !loosest || !matches!(toks[k].0, TokenKind::Punct(Punct::AndAnd)))
+        .map(|k| toks[k + 1].1)
+        .collect();
+    let mut breaks = Vec::new();
+    let (mut from, mut indent) = (line.start, line.indent);
+    for (i, &p) in places.iter().enumerate() {
+        // Would the line still fit if it went on to the next place (or the end)?
+        let next = places.get(i + 1).copied().unwrap_or(line.end);
+        if indent + (next - from) > line.width {
+            breaks.push(p);
+            from = p;
+            // (The layout indents a continuation 2, or 4 inside a bracket.)
+            indent = line.indent + if depth == 0 { 2 } else { 4 };
+        }
+    }
+    breaks
+}
+
+/// Where the items of the bracket pair `o`…`c` after the first start: after its top-level commas
+/// (not one inside `<…>`). Empty for a bracket holding one item.
+fn items(toks: &[(TokenKind, usize, usize)], o: usize, c: usize) -> Vec<usize> {
+    let mut starts = Vec::new();
     let (mut depth, mut angle) = (0usize, 0usize);
     for k in o + 1..c {
         match &toks[k].0 {
@@ -176,14 +324,13 @@ fn best_break(toks: &[(TokenKind, usize, usize)], on: &[usize]) -> Option<Vec<us
                 if let Some(next) = toks.get(k + 1)
                     && next.1 < toks[c].1
                 {
-                    breaks.push(next.1);
+                    starts.push(next.1);
                 }
             }
             _ => {}
         }
     }
-    breaks.push(toks[c].1);
-    Some(breaks)
+    starts
 }
 
 fn format_once(src: &str, opts: FmtOptions) -> Result<String, String> {
@@ -850,6 +997,69 @@ mod tests {
         let once = format("const xs = call(alpha, beta, gamma, delta)\n", opts).unwrap();
         assert_eq!(format(&once, opts).unwrap(), once);
         assert_eq!(format("f(a, b)\n", opts).unwrap(), "f(a, b)\n");
+    }
+
+    #[test]
+    fn long_lines_skip_short_brackets() {
+        // A short index or argument isn't worth a line of its own: the `||` is.
+        let narrow = FmtOptions {
+            line_width: 80,
+            ..FmtOptions::default()
+        };
+        let src = "if (frame.length < MavLinkProtocolV1.PAYLOAD_OFFSET || frame[0] != MavLinkProtocolV1.START_BYTE) {\n  fail()\n}\n";
+        let out = format(src, narrow).unwrap();
+        assert_eq!(
+            out,
+            "if (frame.length < MavLinkProtocolV1.PAYLOAD_OFFSET ||\n    frame[0] != MavLinkProtocolV1.START_BYTE) {\n  fail()\n}\n"
+        );
+        assert_eq!(format(&out, narrow).unwrap(), out);
+        // Nowhere good to break: the line stays as it is.
+        let src = "if ((header.incompatibilityFlags & MavLinkProtocolV2.IFLAG_SIGNED) != 0) new MavLinkPacketSignature(frame) else null\n";
+        assert_eq!(format(src, narrow).unwrap(), src);
+        // `||` before `&&`, and a list deeper than the operator waits for the next round.
+        let opts = FmtOptions {
+            line_width: 40,
+            ..FmtOptions::default()
+        };
+        assert_eq!(
+            format("const ok = ready && armed || override(a, b)\n", opts).unwrap(),
+            "const ok = ready && armed ||\n  override(a, b)\n"
+        );
+        // Lines are filled: a break only where the next part wouldn't fit.
+        assert_eq!(
+            format(
+                "const bad = a == 1 || b == 2 || c == 3 || d == 4 || e == 5\n",
+                opts
+            )
+            .unwrap(),
+            "const bad = a == 1 || b == 2 ||\n  c == 3 || d == 4 || e == 5\n"
+        );
+        // Operators in two conditions aren't one list: the line stays.
+        let src = "const r = if (p == 1 || q == 2) 16 else if (p == 3 || q == 4) 8 else 0\n";
+        assert_eq!(format(src, opts).unwrap(), src);
+        // An `if` expression's condition stays whole.
+        let src = "const prefix = if (!alternate || radix == 10) \"\" else \"0x\"\n";
+        assert_eq!(format(src, opts).unwrap(), src);
+        // The outermost bracket worth it, not a short list deep inside.
+        let src = "expect(hex(new MavLinkProtocolV2(79, 143).serialize(m, 80))).toBe(\"fd090000504f8f000000daa8c4b549f31a60a776b0\")\n";
+        assert_eq!(
+            f(src),
+            "expect(\n  hex(new MavLinkProtocolV2(79, 143).serialize(m, 80))\n).toBe(\"fd090000504f8f000000daa8c4b549f31a60a776b0\")\n"
+        );
+        // Short lists aren't worth a break either.
+        let src = "const m = Mat3.translation(Vec2.of(10, 0)) * Mat3.rotation(Math.PI / 2) * Mat3.scaling(Vec2.of(2, 2))\n";
+        assert_eq!(f(src), src);
+        // A method named by a keyword is a call: its argument is worth a break.
+        let src = "async function f(): Promise<void> {\n  const t = await Promise.reject<string>(new Error(\"nope\")).finally(() => println(\"finally on rejection\"))\n}\n";
+        assert_eq!(
+            f(src),
+            "async function f(): Promise<void> {\n  const t = await Promise.reject<string>(new Error(\"nope\")).finally(\n    () => println(\"finally on rejection\")\n  )\n}\n"
+        );
+        // A list at the top beats an operator inside it.
+        assert_eq!(
+            format("const x = call(alpha || beta, gamma, delta)\n", opts).unwrap(),
+            "const x = call(\n  alpha || beta,\n  gamma,\n  delta\n)\n"
+        );
     }
 
     #[test]

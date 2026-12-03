@@ -56,18 +56,12 @@ println(JSON.stringify(P { x: 1, y: 2, z: 3 }, ["z", "x"]))
 println(
   JSON.stringify(
     [1, 2, 3],
-    (
-      k: string,
-      value: unknown
-    ): unknown => if (value is number && (value as number) == 2.0) null else value
+    (k: string, value: unknown): unknown => if (value is number && (value as number) == 2.0) null else value
   )
 )
 const it = JSON.parse<Item>(
   `{"name": "pen", "price": "12"}`,
-  (
-    key: string,
-    value: unknown
-  ): unknown => if (key == "price" && value is string) parseInt(value as string) else value
+  (key: string, value: unknown): unknown => if (key == "price" && value is string) parseInt(value as string) else value
 )
 println(it.price + 1)
 const keys: string[] = []

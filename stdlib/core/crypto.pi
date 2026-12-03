@@ -753,9 +753,7 @@ struct SubtleCrypto {
   ): Promise<Uint8Array> throws CryptoError {
     __usage(wrappingKey, "wrapKey")
     __need(key.extractable, "the key isn't extractable")
-    const bytes = if (format == "jwk") new TextEncoder().encode(
-      __jwkJson(__exportJwk(key))
-    ) else __exportBytes(format, key)
+    const bytes = if (format == "jwk") new TextEncoder().encode(__jwkJson(__exportJwk(key))) else __exportBytes(format, key)
     const wa = match (wrapAlgorithm) {
       s: string => Algorithm { name: s }
       x: Algorithm => x
@@ -846,9 +844,8 @@ struct SubtleCrypto {
   ): Promise<CryptoKey> throws CryptoError {
     __usage(baseKey, "deriveKey")
     const dn = derivedKeyAlgorithm.name.toUpperCase()
-    const length = if (dn == "HMAC") derivedKeyAlgorithm.length ?? __hashBlockBits(
-      __hashOf(derivedKeyAlgorithm, null)
-    ) else derivedKeyAlgorithm.length ?? 0
+    const length = if (dn == "HMAC") derivedKeyAlgorithm.length ??
+      __hashBlockBits(__hashOf(derivedKeyAlgorithm, null)) else derivedKeyAlgorithm.length ?? 0
     __need(length > 0 && length % 8 == 0, "deriveKey needs the derived key's length in whole bytes")
     const bits = __deriveBits(algorithm, baseKey, length)
     __importRaw(dn, derivedKeyAlgorithm, bits, extractable, usages)
@@ -1162,10 +1159,8 @@ function __exportJwk(key: CryptoKey): JsonWebKey throws CryptoError {
   }
   if (key.algorithm.name == "Ed25519" || __isX25519(key)) {
     const ed = key.algorithm.name == "Ed25519"
-    const pub = if (!isPrivate) key.__bytes else if (ed) __cryptoOp(
-      2701,
-      [key.__bytes]
-    ) else key.__public ?? __cryptoOp(803, [key.__bytes])
+    const pub = if (!isPrivate) key.__bytes else if (ed) __cryptoOp(2701, [key.__bytes]) else key.__public ??
+      __cryptoOp(803, [key.__bytes])
     return JsonWebKey {
       kty: "OKP",
       crv: if (ed) "Ed25519" else "X25519",

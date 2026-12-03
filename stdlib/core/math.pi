@@ -38,9 +38,7 @@ class __Xoshiro128 {
   /// From the system's randomness.
   public static fromSystem(): __Xoshiro128 {
     const b = __randomBytes(16)
-    const word = (i: int) => b.get(i) | (b.get(i + 1) << 8) | (b.get(i + 2) << 16) | (
-      b.get(i + 3) << 24
-    )
+    const word = (i: int) => b.get(i) | (b.get(i + 1) << 8) | (b.get(i + 2) << 16) | (b.get(i + 3) << 24)
     new __Xoshiro128(word(0), word(4), word(8), word(12))
   }
 

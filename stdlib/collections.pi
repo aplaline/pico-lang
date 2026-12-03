@@ -205,9 +205,7 @@ export class Deque<T> implements Iterable<T> {
     const n = this.length
     const k = if (i < 0) n + i else i
     if (k < 0 || k >= n) return null
-    if (k < this.front.length) this.front[
-      this.front.length - 1 - k
-    ] else this.back[k - this.front.length]
+    if (k < this.front.length) this.front[this.front.length - 1 - k] else this.back[k - this.front.length]
   }
 
   /// The first element without removing it, or `null` when empty.

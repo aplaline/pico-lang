@@ -583,11 +583,8 @@ export struct Vec4 implements Formattable {
   /// println(Vec4.of(1, 2, 3, 1).approxEquals(Vec4.of(1, 2, 3.0000000001, 1)))   // true
   /// ```
   approxEquals(o: Vec4, eps: number = 1e-9): bool {
-    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(
-      z - o.z
-    ) <= eps && Math.abs(
-      w - o.w
-    ) <= eps
+    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(z - o.z) <= eps &&
+      Math.abs(w - o.w) <= eps
   }
   /// `(x, y, z, w)`, e.g. `(1, 2, 3, 1)`.
   ///
@@ -685,13 +682,7 @@ export struct Quat implements Formattable {
   /// println(`${q.rotate(Vec3.unitX):.3f}`)        // (0.000, 1.000, 0.000)
   /// ```
   static fromEuler(rx: number, ry: number, rz: number): Quat {
-    return Quat.fromAxisAngle(Vec3.unitZ, rz) * Quat.fromAxisAngle(
-      Vec3.unitY,
-      ry
-    ) * Quat.fromAxisAngle(
-      Vec3.unitX,
-      rx
-    )
+    return Quat.fromAxisAngle(Vec3.unitZ, rz) * Quat.fromAxisAngle(Vec3.unitY, ry) * Quat.fromAxisAngle(Vec3.unitX, rx)
   }
 
   /// The Hamilton product: `a * b` rotates by `b`, then by `a`.
@@ -845,11 +836,8 @@ export struct Quat implements Formattable {
   /// println(q.approxEquals(-q))                                  // false
   /// ```
   approxEquals(o: Quat, eps: number = 1e-9): bool {
-    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(
-      z - o.z
-    ) <= eps && Math.abs(
-      w - o.w
-    ) <= eps
+    return Math.abs(x - o.x) <= eps && Math.abs(y - o.y) <= eps && Math.abs(z - o.z) <= eps &&
+      Math.abs(w - o.w) <= eps
   }
   /// `(x, y, z, w)`, e.g. `(0, 0, 0, 1)` for the identity.
   ///
@@ -1232,126 +1220,22 @@ export struct Mat4 implements Formattable {
   /// The adjugate (transposed cofactors) of a column-major matrix.
   static __cofactors(m: [number; 16]): [number; 16] {
     let inv = m
-    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[
-      14
-    ] + m[
-      13
-    ] * m[6] * m[
-      11
-    ] - m[
-      13
-    ] * m[7] * m[
-      10
-    ]
-    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[
-      14
-    ] - m[
-      12
-    ] * m[6] * m[
-      11
-    ] + m[
-      12
-    ] * m[7] * m[
-      10
-    ]
-    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[
-      13
-    ] + m[
-      12
-    ] * m[5] * m[
-      11
-    ] - m[
-      12
-    ] * m[7] * m[9]
-    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[
-      13
-    ] - m[
-      12
-    ] * m[5] * m[
-      10
-    ] + m[
-      12
-    ] * m[6] * m[9]
-    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[
-      14
-    ] - m[
-      13
-    ] * m[2] * m[
-      11
-    ] + m[
-      13
-    ] * m[3] * m[
-      10
-    ]
-    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[
-      14
-    ] + m[
-      12
-    ] * m[2] * m[
-      11
-    ] - m[
-      12
-    ] * m[3] * m[
-      10
-    ]
-    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[
-      13
-    ] - m[
-      12
-    ] * m[1] * m[
-      11
-    ] + m[
-      12
-    ] * m[3] * m[9]
-    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[
-      13
-    ] + m[
-      12
-    ] * m[1] * m[
-      10
-    ] - m[
-      12
-    ] * m[2] * m[9]
-    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[
-      14
-    ] + m[
-      13
-    ] * m[2] * m[7] - m[
-      13
-    ] * m[3] * m[6]
-    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[
-      14
-    ] - m[
-      12
-    ] * m[2] * m[7] + m[
-      12
-    ] * m[3] * m[6]
-    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[
-      13
-    ] + m[
-      12
-    ] * m[1] * m[7] - m[
-      12
-    ] * m[3] * m[5]
-    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[
-      13
-    ] - m[
-      12
-    ] * m[1] * m[6] + m[
-      12
-    ] * m[2] * m[5]
-    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[
-      10
-    ] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6]
-    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[
-      10
-    ] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6]
-    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[
-      11
-    ] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
-    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[
-      10
-    ] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10]
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10]
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9]
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9]
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10]
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10]
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9]
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9]
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6]
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6]
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5]
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5]
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6]
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6]
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
+    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
     return inv
   }
 
@@ -1639,9 +1523,7 @@ export struct Mat3 implements Formattable {
   /// println(Mat3.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24
   /// ```
   determinant(): number {
-    return m[0] * (m[4] * m[8] - m[7] * m[5]) - m[3] * (m[1] * m[8] - m[7] * m[2]) + m[6] * (
-      m[1] * m[5] - m[4] * m[2]
-    )
+    return m[0] * (m[4] * m[8] - m[7] * m[5]) - m[3] * (m[1] * m[8] - m[7] * m[2]) + m[6] * (m[1] * m[5] - m[4] * m[2])
   }
 
   /// The inverse, or `null` if the matrix isn't invertible.
@@ -1660,15 +1542,9 @@ export struct Mat3 implements Formattable {
     if (Math.abs(d) < 1e-300) return null
     const a = m
     const r = [
-      (a[4] * a[8] - a[7] * a[5]) / d, (a[7] * a[2] - a[1] * a[8]) / d, (
-        a[1] * a[5] - a[4] * a[2]
-      ) / d,
-      (a[6] * a[5] - a[3] * a[8]) / d, (a[0] * a[8] - a[6] * a[2]) / d, (
-        a[3] * a[2] - a[0] * a[5]
-      ) / d,
-      (a[3] * a[7] - a[6] * a[4]) / d, (a[6] * a[1] - a[0] * a[7]) / d, (
-        a[0] * a[4] - a[3] * a[1]
-      ) / d,
+      (a[4] * a[8] - a[7] * a[5]) / d, (a[7] * a[2] - a[1] * a[8]) / d, (a[1] * a[5] - a[4] * a[2]) / d,
+      (a[6] * a[5] - a[3] * a[8]) / d, (a[0] * a[8] - a[6] * a[2]) / d, (a[3] * a[2] - a[0] * a[5]) / d,
+      (a[3] * a[7] - a[6] * a[4]) / d, (a[6] * a[1] - a[0] * a[7]) / d, (a[0] * a[4] - a[3] * a[1]) / d,
     ]
     return Mat3.fromColumnMajor(r)
   }
@@ -2098,9 +1974,8 @@ export struct Vec3f implements Formattable {
   /// println(v.approxEquals(Vec3f.of(1, 2, 3)))   // true
   /// ```
   approxEquals(o: Vec3f, eps: f32 = 1e-6): bool {
-    return (Math.abs(x - o.x) as f32) <= eps && (Math.abs(y - o.y) as f32) <= eps && (
-      Math.abs(z - o.z) as f32
-    ) <= eps
+    return (Math.abs(x - o.x) as f32) <= eps && (Math.abs(y - o.y) as f32) <= eps &&
+      (Math.abs(z - o.z) as f32) <= eps
   }
   /// `(x, y, z)`, e.g. `(1, 2, 3)`.
   ///
@@ -2264,11 +2139,8 @@ export struct Vec4f implements Formattable {
   /// println(Vec4f.of(1, 2, 3, 1).approxEquals(Vec4f.of(1, 2, 3.0000000001, 1)))   // true
   /// ```
   approxEquals(o: Vec4f, eps: f32 = 1e-6): bool {
-    return (Math.abs(x - o.x) as f32) <= eps && (Math.abs(y - o.y) as f32) <= eps && (
-      Math.abs(z - o.z) as f32
-    ) <= eps && (
-      Math.abs(w - o.w) as f32
-    ) <= eps
+    return (Math.abs(x - o.x) as f32) <= eps && (Math.abs(y - o.y) as f32) <= eps &&
+      (Math.abs(z - o.z) as f32) <= eps && (Math.abs(w - o.w) as f32) <= eps
   }
   /// `(x, y, z, w)`, e.g. `(1, 2, 3, 1)`.
   ///
@@ -2632,126 +2504,22 @@ export struct Mat4f implements Formattable {
   /// The adjugate (transposed cofactors) of a column-major matrix.
   static __cofactors(m: [f32; 16]): [f32; 16] {
     let inv = m
-    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[
-      14
-    ] + m[
-      13
-    ] * m[6] * m[
-      11
-    ] - m[
-      13
-    ] * m[7] * m[
-      10
-    ]
-    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[
-      14
-    ] - m[
-      12
-    ] * m[6] * m[
-      11
-    ] + m[
-      12
-    ] * m[7] * m[
-      10
-    ]
-    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[
-      13
-    ] + m[
-      12
-    ] * m[5] * m[
-      11
-    ] - m[
-      12
-    ] * m[7] * m[9]
-    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[
-      13
-    ] - m[
-      12
-    ] * m[5] * m[
-      10
-    ] + m[
-      12
-    ] * m[6] * m[9]
-    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[
-      14
-    ] - m[
-      13
-    ] * m[2] * m[
-      11
-    ] + m[
-      13
-    ] * m[3] * m[
-      10
-    ]
-    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[
-      14
-    ] + m[
-      12
-    ] * m[2] * m[
-      11
-    ] - m[
-      12
-    ] * m[3] * m[
-      10
-    ]
-    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[
-      13
-    ] - m[
-      12
-    ] * m[1] * m[
-      11
-    ] + m[
-      12
-    ] * m[3] * m[9]
-    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[
-      13
-    ] + m[
-      12
-    ] * m[1] * m[
-      10
-    ] - m[
-      12
-    ] * m[2] * m[9]
-    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[
-      14
-    ] + m[
-      13
-    ] * m[2] * m[7] - m[
-      13
-    ] * m[3] * m[6]
-    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[
-      14
-    ] - m[
-      12
-    ] * m[2] * m[7] + m[
-      12
-    ] * m[3] * m[6]
-    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[
-      13
-    ] + m[
-      12
-    ] * m[1] * m[7] - m[
-      12
-    ] * m[3] * m[5]
-    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[
-      13
-    ] - m[
-      12
-    ] * m[1] * m[6] + m[
-      12
-    ] * m[2] * m[5]
-    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[
-      10
-    ] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6]
-    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[
-      10
-    ] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6]
-    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[
-      11
-    ] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
-    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[
-      10
-    ] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10]
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10]
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9]
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9]
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10]
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10]
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9]
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9]
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6]
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6]
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5]
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5]
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6]
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6]
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
+    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
     return inv
   }
 
@@ -3039,9 +2807,7 @@ export struct Mat3f implements Formattable {
   /// println(Mat3f.fromRows([2, 0, 0, 0, 3, 0, 0, 0, 4]).determinant())   // 24
   /// ```
   determinant(): f32 {
-    return m[0] * (m[4] * m[8] - m[7] * m[5]) - m[3] * (m[1] * m[8] - m[7] * m[2]) + m[6] * (
-      m[1] * m[5] - m[4] * m[2]
-    )
+    return m[0] * (m[4] * m[8] - m[7] * m[5]) - m[3] * (m[1] * m[8] - m[7] * m[2]) + m[6] * (m[1] * m[5] - m[4] * m[2])
   }
 
   /// The inverse, or `null` if the matrix isn't invertible.
@@ -3060,15 +2826,9 @@ export struct Mat3f implements Formattable {
     if ((Math.abs(d) as f32) < 1e-30) return null
     const a = m
     const r = [
-      (a[4] * a[8] - a[7] * a[5]) / d, (a[7] * a[2] - a[1] * a[8]) / d, (
-        a[1] * a[5] - a[4] * a[2]
-      ) / d,
-      (a[6] * a[5] - a[3] * a[8]) / d, (a[0] * a[8] - a[6] * a[2]) / d, (
-        a[3] * a[2] - a[0] * a[5]
-      ) / d,
-      (a[3] * a[7] - a[6] * a[4]) / d, (a[6] * a[1] - a[0] * a[7]) / d, (
-        a[0] * a[4] - a[3] * a[1]
-      ) / d,
+      (a[4] * a[8] - a[7] * a[5]) / d, (a[7] * a[2] - a[1] * a[8]) / d, (a[1] * a[5] - a[4] * a[2]) / d,
+      (a[6] * a[5] - a[3] * a[8]) / d, (a[0] * a[8] - a[6] * a[2]) / d, (a[3] * a[2] - a[0] * a[5]) / d,
+      (a[3] * a[7] - a[6] * a[4]) / d, (a[6] * a[1] - a[0] * a[7]) / d, (a[0] * a[4] - a[3] * a[1]) / d,
     ]
     return Mat3f.fromColumnMajor(r)
   }

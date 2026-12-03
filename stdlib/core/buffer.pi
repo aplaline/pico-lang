@@ -1550,9 +1550,7 @@ function __f16ToF64(h: int): f64 {
     const v = (m as f64) * 0.000000059604644775390625
     return if (sign != 0) -v else v
   }
-  const bits = if (e == 0x1f) sign | (0x7ff << 52) | (m << 42) else sign | (
-    (e - 15 + 1023) << 52
-  ) | (m << 42)
+  const bits = if (e == 0x1f) sign | (0x7ff << 52) | (m << 42) else sign | ((e - 15 + 1023) << 52) | (m << 42)
   unsafe { unsafe.cast<f64>(bits) }
 }
 

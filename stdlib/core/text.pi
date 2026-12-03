@@ -204,11 +204,8 @@ class TextDecoder {
       }
     }
     let start = 0
-    if (this.atStart && !this.ignoreBOM && end >= 3 && bytes.get(0) == 0xEF && bytes.get(
-      1
-    ) == 0xBB && bytes.get(
-      2
-    ) == 0xBF) {
+    if (this.atStart && !this.ignoreBOM && end >= 3 && bytes.get(0) == 0xEF &&
+        bytes.get(1) == 0xBB && bytes.get(2) == 0xBF) {
       start = 3
     }
     if (end > 0 || !stream) {
@@ -243,9 +240,7 @@ class TextDecoder {
       // (Whole code units only, and not a high surrogate at the end.)
       n -= n % 2
       if (n >= 2) {
-        const last = if (be) (bytes.get(n - 2) << 8) | bytes.get(n - 1) else (
-          bytes.get(n - 1) << 8
-        ) | bytes.get(n - 2)
+        const last = if (be) (bytes.get(n - 2) << 8) | bytes.get(n - 1) else (bytes.get(n - 1) << 8) | bytes.get(n - 2)
         if (last >= 0xD800 && last <= 0xDBFF) n -= 2
       }
       for (let i = n; i < bytes.length; i++) {
@@ -259,9 +254,7 @@ class TextDecoder {
     }
     if (n > 0 || !stream) this.atStart = stream && n == 0
     if (!stream) this.atStart = true
-    const unit = (at: int): int => if (be) (bytes.get(at) << 8) | bytes.get(at + 1) else (
-      bytes.get(at + 1) << 8
-    ) | bytes.get(at)
+    const unit = (at: int): int => if (be) (bytes.get(at) << 8) | bytes.get(at + 1) else (bytes.get(at + 1) << 8) | bytes.get(at)
     const out: int[] = []
     while (i < n) {
       if (i + 1 >= n) {
@@ -541,9 +534,7 @@ class __LegacyDecoder {
         this.third = 0
         return -2
       }
-      const p = (this.first - 0x81) * 12600 + (
-        this.second - 0x30
-      ) * 1260 + (this.third - 0x81) * 10 + b - 0x30
+      const p = (this.first - 0x81) * 12600 + (this.second - 0x30) * 1260 + (this.third - 0x81) * 10 + b - 0x30
       this.first = 0
       this.second = 0
       this.third = 0
