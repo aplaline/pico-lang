@@ -1,0 +1,9 @@
+// error: E0202
+// at: 5:14
+// A class whose statics initialize where it is declared (#391): reading one above the class is an
+// error, as JavaScript's TDZ.
+println(Late.x)
+const base = 10
+class Late {
+  public static x: int = base + 1
+}

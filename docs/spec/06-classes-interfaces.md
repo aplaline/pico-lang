@@ -24,6 +24,11 @@ class Dog extends Animal {
 - **Visibility**: class members are **private by default**. `private` means class-private. Use `public` or `protected` to widen
   them. Module-level declarations are private unless `export`ed.
 - **Implicit members**: inside methods, `name` means `this.name` unless a local shadows it.
+- **Static initialization** (#391): a class of the program's code runs its static initializers
+  and `static {}` blocks where it's declared, in file order with the other top-level code, as
+  JavaScript does, so they can use the bindings above them. Reading one of its static fields in
+  top-level code above the class is an error (E0202). A class whose statics are only literals is
+  set up before any code runs (that can't be told apart), and so are library classes.
 - **Inheritance**: single inheritance. Classes are **open** to extension by default, and
   `final class` prevents it.
 - **Methods are final by default.** A method has to be `virtual` (or `abstract`) before it can be
