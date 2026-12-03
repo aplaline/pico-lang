@@ -1,0 +1,23 @@
+// Static initializers run where the class is declared, in file order as in JavaScript (#391), so
+// they can read top-level bindings above them; literal-only statics are set from the start.
+// expect: start
+// expect: Config ready: 20
+// expect: 20
+// expect: plain
+// expect: end
+println("start")
+const base = 10
+class Config {
+  public static scale: int = base * 2
+  static {
+    println(`Config ready: ${Config.scale}`)
+  }
+}
+println(Config.scale)
+class Plain {
+  public static name: string = "plain"
+  static n: int = 3
+}
+function early(): string { Plain.name }
+println(early())
+println("end")

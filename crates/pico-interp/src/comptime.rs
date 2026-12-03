@@ -184,6 +184,10 @@ const CORE_DATA: &[(&str, &str)] = &[
         include_str!("../../../stdlib/core/data/numfmt.txt"),
     ),
     (
+        "data/case.txt",
+        include_str!("../../../stdlib/core/data/case.txt"),
+    ),
+    (
         "data/idna.txt",
         include_str!("../../../stdlib/core/data/idna.txt"),
     ),
