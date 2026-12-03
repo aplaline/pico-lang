@@ -19820,26 +19820,27 @@
               "name": "formatToParts",
               "kind": "method",
               "signature": "public formatToParts( d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null ): DateTimeFormatPart[]",
-              "doc": "<p><code>d</code> (now by default) formatted: a <code>Date</code> or <code>Instant</code> in the format's zone (the local zone\nunless <code>timeZone</code>), a <code>DateTime</code> in its own zone (unless <code>timeZone</code>), and the plain types\nas their wall-clock fields (zone fields then show <code>GMT</code>).</p>\n<p><code>d</code> formatted as typed pieces, as JavaScript's <code>formatToParts</code> (#385).</p>\n",
+              "doc": "<p><code>d</code> formatted as typed pieces, as JavaScript's <code>formatToParts</code> (#385).</p>\n",
               "examples": [
-                {
-                  "caption": "",
-                  "code": "import * as Intl from \"std/intl\"\nimport { DateTime, PlainTime } from \"std/time\"\n\nconst f = new Intl.DateTimeFormat(\"en-GB\", { hour: \"numeric\", minute: \"2-digit\" })\nprintln(f.format(PlainTime.of(18, 30)))                                   // 18:30\nprintln(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, \"Asia/Tokyo\")))     // 09:15"
-                },
                 {
                   "caption": "",
                   "code": "import * as Intl from \"std/intl\"\n\nconst f = new Intl.DateTimeFormat(\"en-US\", { dateStyle: \"medium\", timeZone: \"UTC\" })\nconst parts = f.formatToParts(new Date(Date.UTC(2024, 2, 10)))\nprintln(parts.map((p) => p.type).join(\",\"))   // month,literal,day,literal,year"
                 }
               ],
-              "source": "intl.pi:93",
+              "source": "intl.pi:80",
               "members": []
             },
             {
               "name": "format",
               "kind": "method",
               "signature": "public format( d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null ): string",
-              "doc": "",
-              "examples": [],
+              "doc": "<p><code>d</code> (now by default) formatted: a <code>Date</code> or <code>Instant</code> in the format's zone (the local zone\nunless <code>timeZone</code>), a <code>DateTime</code> in its own zone (unless <code>timeZone</code>), and the plain types\nas their wall-clock fields (zone fields then show <code>GMT</code>).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "import * as Intl from \"std/intl\"\nimport { DateTime, PlainTime } from \"std/time\"\n\nconst f = new Intl.DateTimeFormat(\"en-GB\", { hour: \"numeric\", minute: \"2-digit\" })\nprintln(f.format(PlainTime.of(18, 30)))                                   // 18:30\nprintln(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, \"Asia/Tokyo\")))     // 09:15"
+                }
+              ],
               "source": "intl.pi:101",
               "members": []
             },
