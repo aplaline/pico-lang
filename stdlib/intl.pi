@@ -67,19 +67,6 @@ export class DateTimeFormat {
     this.__f = new __DateTimeFormat(__intlPick(locales), options, "any", "date")
   }
 
-  /// `d` (now by default) formatted: a `Date` or `Instant` in the format's zone (the local zone
-  /// unless `timeZone`), a `DateTime` in its own zone (unless `timeZone`), and the plain types
-  /// as their wall-clock fields (zone fields then show `GMT`).
-  ///
-  /// @example
-  /// ```ts
-  /// import * as Intl from "std/intl"
-  /// import { DateTime, PlainTime } from "std/time"
-  ///
-  /// const f = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit" })
-  /// println(f.format(PlainTime.of(18, 30)))                                   // 18:30
-  /// println(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, "Asia/Tokyo")))     // 09:15
-  /// ```
   /// `d` formatted as typed pieces, as JavaScript's `formatToParts` (#385).
   ///
   /// @example
@@ -98,6 +85,19 @@ export class DateTimeFormat {
     return this.__f.lastParts
   }
 
+  /// `d` (now by default) formatted: a `Date` or `Instant` in the format's zone (the local zone
+  /// unless `timeZone`), a `DateTime` in its own zone (unless `timeZone`), and the plain types
+  /// as their wall-clock fields (zone fields then show `GMT`).
+  ///
+  /// @example
+  /// ```ts
+  /// import * as Intl from "std/intl"
+  /// import { DateTime, PlainTime } from "std/time"
+  ///
+  /// const f = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit" })
+  /// println(f.format(PlainTime.of(18, 30)))                                   // 18:30
+  /// println(f.format(DateTime.of(2024, 5, 1, 9, 15, 0, 0, "Asia/Tokyo")))     // 09:15
+  /// ```
   public format(
     d: Date | Instant | DateTime | PlainDate | PlainDateTime | PlainTime | PlainYearMonth | PlainMonthDay | null = null
   ): string {
