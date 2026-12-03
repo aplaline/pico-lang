@@ -1224,6 +1224,23 @@ impl<'p> Checker<'p> {
                         },
                     };
                 }
+                // `v is T` on an `unknown`: `v` is a `T` when it's true (nothing is known when
+                // it's false).
+                if let (
+                    Ty::Unknown,
+                    PatKind::Type {
+                        ty,
+                        bind: None,
+                        fields: None,
+                    },
+                ) = (&vt, &pat.kind)
+                    && !matches!(ty, Ty::Unknown | Ty::Null | Ty::Error)
+                {
+                    return Facts {
+                        when_true: vec![(v, ty.clone())],
+                        when_false: Vec::new(),
+                    };
+                }
                 let Ty::Nullable(inner) = &vt else {
                     return Facts::default();
                 };

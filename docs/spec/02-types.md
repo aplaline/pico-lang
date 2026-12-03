@@ -100,7 +100,8 @@ re-tagged on the way.
 
 `unknown` (#53) is the top type: any value goes where it's expected, `null` included, and is
 boxed with its type. It's used only after narrowing: `match` (type patterns `n: int`, `null`;
-a `_` arm is required, since there are infinitely many types), `is`, or a checked `as` that
+a `_` arm is required, since there are infinitely many types), `is` (`if (u is i64) u + 1`: the
+variable is a `T` where `u is T` is true, as for a union member), or a checked `as` that
 panics when the value has another type. A class object is kept as itself, so `x: Animal` also
 matches a `Dog`, and a test for an interface matches the classes, structs and enums that
 implement it (`x: Named` matches a `User` that `implements Named`). `typeof u` names the type of the value it holds (`"i64[]"`, `"Dog"`, `"null"`; #367), as for a union, so `Array.isArray(u)` sees an array in it. Nothing else applies to an `unknown` (no members, operators or string form).

@@ -1,0 +1,97 @@
+// `v is T` narrows an `unknown` to `T` where it is true, as on a union: a primitive, a string,
+// an array, a class (or subclass), an interface, a struct; in `&&`, after `!`, and where the
+// value is assigned, captured or changed through the narrowed name.
+// expect: int 42
+// expect: float 3
+// expect: string 3 ABC
+// expect: bool false
+// expect: array 2 7
+// expect: dog woof
+// expect: animal cat
+// expect: struct 3
+// expect: other null
+// expect: named dog
+// expect: not named
+// expect: long string
+// expect: not an int
+// expect: an int
+// expect: 3
+// expect: i64
+// expect: 14
+// expect: 4
+// expect: 4
+
+interface Named { name(): string }
+class Animal implements Named {
+  constructor(public readonly kind: string) {}
+  public name(): string { return this.kind }
+}
+class Dog extends Animal {
+  constructor() { super("dog") }
+  public bark(): string { return "woof" }
+}
+struct P {
+  x: int
+  y: int
+}
+
+function show(u: unknown): string {
+  if (u is i64) return `int ${u + 1}`
+  if (u is f64) return `float ${u * 2.0}`
+  if (u is string) return `string ${u.length} ${u.toUpperCase()}`
+  if (u is bool) return `bool ${!u}`
+  if (u is int[]) return `array ${u.length} ${u[0]}`
+  if (u is Dog) return `dog ${u.bark()}`
+  if (u is Animal) return `animal ${u.kind}`
+  if (u is P) return `struct ${u.x + u.y}`
+  return `other ${typeof u}`
+}
+
+function named(u: unknown): string {
+  if (u is Named) {
+    return `named ${u.name()}`
+  }
+  return "not named"
+}
+
+function both(u: unknown): string {
+  if (u is string && u.length > 2) return "long string"
+  if (!(u is i64)) return "not an int"
+  return "an int"
+}
+
+println(show(41))
+println(show(1.5))
+println(show("abc"))
+println(show(true))
+println(show([7, 8]))
+println(show(new Dog()))
+println(show(new Animal("cat")))
+println(show(P { x: 1, y: 2 }))
+println(show(null))
+println(named(new Dog()))
+println(named(3))
+println(both("abcd"))
+println(both("ab"))
+println(both(5))
+
+function g(): void {
+  let w: unknown = "abc"
+  if (w is string) {
+    println(w.length)
+    w = 5
+    println(typeof w)
+  }
+  const u: unknown = 7
+  if (u is i64) {
+    const g = () => u * 2
+    println(g())
+  }
+  const s: unknown = [1, 2, 3]
+  if (s is int[]) {
+    s.push(4)
+    println(s.length)
+  }
+  if (s is int[]) println(s.length)
+}
+g()
