@@ -197,6 +197,8 @@ pub fn resolve_modules(
         async_methods: HashSet::new(),
         awaits: 0,
         worker_files: Vec::new(),
+        positional_statics: HashMap::new(),
+        positional_done: HashSet::new(),
         worker_ids: HashMap::new(),
         uses_inline_workers: false,
         exports: Vec::new(),
@@ -462,6 +464,11 @@ struct Resolver {
     links: Vec<String>,
     /// Worker modules by id - 1, and what `new Worker("spec")` in a module refers to.
     worker_files: Vec<FileId>,
+    /// Classes of the program's own modules whose static initialization runs where the class
+    /// is declared (#391), by the class name's span.
+    positional_statics: HashMap<Span, FnId>,
+    /// Those whose declaration the top-level code has passed.
+    positional_done: HashSet<Span>,
     worker_ids: HashMap<(FileId, String), u32>,
     /// `await`s desugared so far (their temporaries get unique names).
     awaits: u32,
@@ -996,6 +1003,18 @@ impl Resolver {
             .collect();
         self.check_overload_sets(sets);
         let mut static_inits = Vec::new();
+        // (The classes declared in the program's own top-level code.)
+        let own_classes: std::collections::HashSet<Span> = module
+            .stmts
+            .iter()
+            .filter_map(|s| match &s.kind {
+                ast::StmtKind::Decl(d) => match &d.kind {
+                    ast::DeclKind::Class(c) => Some(c.name.span),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
         for c in &classes {
             for (id, f, this, is_abstract) in &c.methods {
                 self.cur_fn = *id;
@@ -1025,7 +1044,19 @@ impl Resolver {
             if let Some(id) = c.static_init {
                 let init = self.static_init(c);
                 self.fns[id.0 as usize] = Some(init);
-                static_inits.push(id);
+                // A class of the program's own code runs its static initializers where it's
+                // declared, as JavaScript does (#391), unless they're only literals: then
+                // nothing can tell, and code above the class may use them (pico hoists
+                // classes).
+                let literal = c.static_blocks.is_empty()
+                    && c.static_inits
+                        .iter()
+                        .all(|(_, _, e)| e.is_none_or(literal_init));
+                if !literal && own_classes.contains(&c.decl.name.span) {
+                    self.positional_statics.insert(c.decl.name.span, id);
+                } else {
+                    static_inits.push(id);
+                }
             }
         }
         let sets = std::mem::take(&mut self.method_overloads);
@@ -1810,6 +1841,27 @@ impl Resolver {
                             }
                         }
                     }
+                }
+                // A class's static initialization, where it's declared (#391).
+                ast::StmtKind::Decl(d)
+                    if matches!(&d.kind, ast::DeclKind::Class(c)
+                        if self.positional_statics.contains_key(&c.name.span)) =>
+                {
+                    let ast::DeclKind::Class(c) = &d.kind else {
+                        unreachable!()
+                    };
+                    let id = self.positional_statics[&c.name.span];
+                    self.positional_done.insert(c.name.span);
+                    let callee = self.expr(ExprKind::Fn(id), c.name.span);
+                    let call = self.expr(
+                        ExprKind::Call {
+                            callee: Box::new(callee),
+                            args: Vec::new(),
+                            type_args: Vec::new(),
+                        },
+                        c.name.span,
+                    );
+                    out.push(Stmt::Expr(call));
                 }
                 ast::StmtKind::Decl(d)
                     if matches!(
@@ -7438,6 +7490,19 @@ impl Resolver {
         self.name_refs.push((class.span, def.name_span));
         let def = &self.structs[sid.0 as usize];
         let overloads = def.static_methods_named(&prop.name);
+        // (Top-level code above a class whose statics initialize where it's declared: they
+        // aren't set yet, #391.)
+        let class_span = self.structs[sid.0 as usize].name_span;
+        if field.is_some()
+            && self.f.in_entry
+            && !self.f.is_closure
+            && self.positional_statics.contains_key(&class_span)
+            && !self.positional_done.contains(&class_span)
+        {
+            let name = format!("{cname}.{}", prop.name);
+            self.use_before_decl(&name, prop.span, class_span);
+        }
+        let def = &self.structs[sid.0 as usize];
         let found = match (field, method) {
             (Some(g), _) => ExprKind::Var(Var::Global(g)),
             (_, Some(_)) if overloads.len() > 1 => ExprKind::Overloaded(overloads),
@@ -9167,4 +9232,19 @@ fn c_signature(f: &Function) -> String {
     let dots = if f.c_variadic { ", ..." } else { "" };
     let ret = f.ret.as_ref().map_or("void".to_string(), |t| t.to_string());
     format!("({}{dots}): {ret}", ps.join(", "))
+}
+
+/// Whether a static field's initializer is a literal (a number, string, `bool`, `null`, or an
+/// array or object of them): then when it runs can't be told (#391).
+fn literal_init(e: &ast::Expr) -> bool {
+    match &e.kind {
+        ast::ExprKind::Lit(_) => true,
+        ast::ExprKind::Unary { expr, .. } => literal_init(expr),
+        ast::ExprKind::Paren(x) => literal_init(x),
+        ast::ExprKind::Array(xs) => xs.iter().all(|x| match x {
+            ast::ArrayElem::Expr(x) => literal_init(x),
+            _ => false,
+        }),
+        _ => false,
+    }
 }

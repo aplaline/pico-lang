@@ -2,64 +2,65 @@
 source: crates/pico-driver/tests/mir.rs
 expression: "mir(r#\"\nstruct Size {\n  w: i32\n  h: i32\n}\nfunction area(): i32 {\n  const s = Size { w: 3, h: 4 }\n  return s.w * s.h\n}\nfunction base(): i32 { return 40 }\nfunction answer(): i32 { return base() + 2 }\nfunction noisy(): i32 {\n  println(\"side effect\")\n  return 1\n}\nprintln(`${area()} ${answer()} ${noisy()}`)\n\"#)"
 ---
-global @g0: () => bool[]? // __finalizationRegistries
-global @g1: i64 // __finalizedAtCycle
-global @g2: i64 // __stepsSinceFinalizers
-global @g3: __Reactivity? // __reactivity
-global @g4: bool // __tracking
-global @g5: i64 // __reactiveObjects
-global @g6: __Loop? // __loop
-global @g7: i64 // __lastJob
-global @g8: bool // __asyncPanicsReject
-global @g9: FinalizationRegistry<i64>? // __buffers
-global @g10: i64 // __reclaimedAtCycle
-global @g11: i64 // __bytesSinceReclaim
-global @g12: __EncData? // __encCache
-global @g13: FinalizationRegistry<__BodyState>? // __bodies
-global @g14: __ConnPool? // __pool
-global @g15: Map<string, __RCompiled>? // __rCompiledCache
-global @g16: Map<string, __RClass>? // __uniClasses
-global @g17: Map<i64, i64>? // __uniFolds
-global @g18: Map<i64, i64[]>? // __uniOrbits
-global @g19: __UniData? // __uniData
-global @g20: __IdnaData? // __idnaCache
-global @g21: Map<string, __Zone>? // __zoneCache
-global @g22: Performance // performance
-global @g23: __IntlData? // __intlCache
-global @g24: __Xoshiro128? // __mathRng
-global @g25: string // __ED25519_SPKI
-global @g26: string // __ED25519_PKCS8
-global @g27: string // __X25519_SPKI
-global @g28: string // __X25519_PKCS8
-global @g29: string // __P256_SPKI
-global @g30: string // __P384_SPKI
-global @g31: Crypto // crypto
-global @g32: i64 // Uint8Array.BYTES_PER_ELEMENT
-global @g33: i64 // Int32Array.BYTES_PER_ELEMENT
-global @g34: i64 // Uint32Array.BYTES_PER_ELEMENT
-global @g35: i64 // Float32Array.BYTES_PER_ELEMENT
-global @g36: i64 // Float64Array.BYTES_PER_ELEMENT
-global @g37: __TypeInfo<Error>? // __typeInfo0
-global @g38: __TypeInfo<Error>? // __typeInfo1
-global @g39: __TypeInfo<Error>? // __typeInfo2
-global @g40: __TypeInfo<Error>? // __typeInfo3
-global @g41: __TypeInfo<Error>? // __typeInfo4
-global @g42: __TypeInfo<Error>? // __typeInfo5
-global @g43: __TypeInfo<Error>? // __typeInfo6
-global @g44: __TypeInfo<Error>? // __typeInfo7
-global @g45: __TypeInfo<Error>? // __typeInfo8
-global @g46: __TypeInfo<Error>? // __typeInfo9
-global @g47: __TypeInfo<Error>? // __typeInfo10
-global @g48: __TypeInfo<Error>? // __typeInfo11
-global @g49: __TypeInfo<Error>? // __typeInfo12
-global @g50: __TypeInfo<Error>? // __typeInfo13
+global @g0: __CaseData? // __caseData
+global @g1: () => bool[]? // __finalizationRegistries
+global @g2: i64 // __finalizedAtCycle
+global @g3: i64 // __stepsSinceFinalizers
+global @g4: __Reactivity? // __reactivity
+global @g5: bool // __tracking
+global @g6: i64 // __reactiveObjects
+global @g7: __Loop? // __loop
+global @g8: i64 // __lastJob
+global @g9: bool // __asyncPanicsReject
+global @g10: FinalizationRegistry<i64>? // __buffers
+global @g11: i64 // __reclaimedAtCycle
+global @g12: i64 // __bytesSinceReclaim
+global @g13: __EncData? // __encCache
+global @g14: FinalizationRegistry<__BodyState>? // __bodies
+global @g15: __ConnPool? // __pool
+global @g16: Map<string, __RCompiled>? // __rCompiledCache
+global @g17: Map<string, __RClass>? // __uniClasses
+global @g18: Map<i64, i64>? // __uniFolds
+global @g19: Map<i64, i64[]>? // __uniOrbits
+global @g20: __UniData? // __uniData
+global @g21: __IdnaData? // __idnaCache
+global @g22: Map<string, __Zone>? // __zoneCache
+global @g23: Performance // performance
+global @g24: __IntlData? // __intlCache
+global @g25: __Xoshiro128? // __mathRng
+global @g26: string // __ED25519_SPKI
+global @g27: string // __ED25519_PKCS8
+global @g28: string // __X25519_SPKI
+global @g29: string // __X25519_PKCS8
+global @g30: string // __P256_SPKI
+global @g31: string // __P384_SPKI
+global @g32: Crypto // crypto
+global @g33: i64 // Uint8Array.BYTES_PER_ELEMENT
+global @g34: i64 // Int32Array.BYTES_PER_ELEMENT
+global @g35: i64 // Uint32Array.BYTES_PER_ELEMENT
+global @g36: i64 // Float32Array.BYTES_PER_ELEMENT
+global @g37: i64 // Float64Array.BYTES_PER_ELEMENT
+global @g38: __TypeInfo<Error>? // __typeInfo0
+global @g39: __TypeInfo<Error>? // __typeInfo1
+global @g40: __TypeInfo<Error>? // __typeInfo2
+global @g41: __TypeInfo<Error>? // __typeInfo3
+global @g42: __TypeInfo<Error>? // __typeInfo4
+global @g43: __TypeInfo<Error>? // __typeInfo5
+global @g44: __TypeInfo<Error>? // __typeInfo6
+global @g45: __TypeInfo<Error>? // __typeInfo7
+global @g46: __TypeInfo<Error>? // __typeInfo8
+global @g47: __TypeInfo<Error>? // __typeInfo9
+global @g48: __TypeInfo<Error>? // __typeInfo10
+global @g49: __TypeInfo<Error>? // __typeInfo11
+global @g50: __TypeInfo<Error>? // __typeInfo12
+global @g51: __TypeInfo<Error>? // __typeInfo13
 
 fn area() -> i32 {
     let _0: Size // s
     let _1: Size
     let _2: i32
   bb0:
-    _1 = struct#187{const 3_i32, const 4_i32}
+    _1 = struct#189{const 3_i32, const 4_i32}
     _0 = _1
     return const 12_i32
   bb1:
@@ -95,31 +96,31 @@ fn noisy() -> i32 {
 
 fn Uint8Array.<static>() -> void {
   bb0:
-    @g32 = const 1_i64
+    @g33 = const 1_i64
     return
 }
 
 fn Int32Array.<static>() -> void {
   bb0:
-    @g33 = const 4_i64
+    @g34 = const 4_i64
     return
 }
 
 fn Uint32Array.<static>() -> void {
   bb0:
-    @g34 = const 4_i64
+    @g35 = const 4_i64
     return
 }
 
 fn Float32Array.<static>() -> void {
   bb0:
-    @g35 = const 4_i64
+    @g36 = const 4_i64
     return
 }
 
 fn Float64Array.<static>() -> void {
   bb0:
-    @g36 = const 8_i64
+    @g37 = const 8_i64
     return
 }
 
@@ -148,41 +149,42 @@ fn <main>() -> void {
   bb4:
     call Float64Array.<static>() -> bb5
   bb5:
-    @g0 = const null<() => bool[]?>
-    @g1 = const -1_i64
-    @g2 = const 0_i64
-    @g3 = const null<__Reactivity?>
-    @g4 = const false
-    @g5 = const 0_i64
-    @g6 = const null<__Loop?>
-    @g7 = const -1_i64
-    @g8 = const false
-    @g9 = const null<FinalizationRegistry<i64>?>
-    @g10 = const -1_i64
-    @g11 = const 0_i64
-    @g12 = const null<__EncData?>
-    @g13 = const null<FinalizationRegistry<__BodyState>?>
-    @g14 = const null<__ConnPool?>
-    @g15 = const null<Map<string, __RCompiled>?>
-    @g16 = const null<Map<string, __RClass>?>
-    @g17 = const null<Map<i64, i64>?>
-    @g18 = const null<Map<i64, i64[]>?>
-    @g19 = const null<__UniData?>
-    @g20 = const null<__IdnaData?>
-    @g21 = const null<Map<string, __Zone>?>
-    _0 = struct#170{}
-    @g22 = _0
-    @g23 = const null<__IntlData?>
-    @g24 = const null<__Xoshiro128?>
-    @g25 = const "302a300506032b6570032100"
-    @g26 = const "302e020100300506032b657004220420"
-    @g27 = const "302a300506032b656e032100"
-    @g28 = const "302e020100300506032b656e04220420"
-    @g29 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
-    @g30 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _1 = struct#185{}
-    _2 = struct#186{_1}
-    @g31 = _2
+    @g0 = const null<__CaseData?>
+    @g1 = const null<() => bool[]?>
+    @g2 = const -1_i64
+    @g3 = const 0_i64
+    @g4 = const null<__Reactivity?>
+    @g5 = const false
+    @g6 = const 0_i64
+    @g7 = const null<__Loop?>
+    @g8 = const -1_i64
+    @g9 = const false
+    @g10 = const null<FinalizationRegistry<i64>?>
+    @g11 = const -1_i64
+    @g12 = const 0_i64
+    @g13 = const null<__EncData?>
+    @g14 = const null<FinalizationRegistry<__BodyState>?>
+    @g15 = const null<__ConnPool?>
+    @g16 = const null<Map<string, __RCompiled>?>
+    @g17 = const null<Map<string, __RClass>?>
+    @g18 = const null<Map<i64, i64>?>
+    @g19 = const null<Map<i64, i64[]>?>
+    @g20 = const null<__UniData?>
+    @g21 = const null<__IdnaData?>
+    @g22 = const null<Map<string, __Zone>?>
+    _0 = struct#172{}
+    @g23 = _0
+    @g24 = const null<__IntlData?>
+    @g25 = const null<__Xoshiro128?>
+    @g26 = const "302a300506032b6570032100"
+    @g27 = const "302e020100300506032b657004220420"
+    @g28 = const "302a300506032b656e032100"
+    @g29 = const "302e020100300506032b656e04220420"
+    @g30 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
+    @g31 = const "3076301006072a8648ce3d020106052b81040022036200"
+    _1 = struct#187{}
+    _2 = struct#188{_1}
+    @g32 = _2
     goto bb6
   bb6:
     goto bb7
@@ -196,4 +198,19 @@ fn <main>() -> void {
     goto bb10
   bb10:
     return
+}
+
+fn Iterator<string>.iterator(_0: Iterator<string>) -> Iterator<string> {
+  bb0:
+    return _0
+}
+
+fn Iterator.iterator<Iterable>(_0: Iterable<T>) -> Iterator<string> {
+    let _1: Iterator<string>
+    let _2: Iterator<string>
+  bb0:
+    _1 = IfaceData(_0)
+    _2 = call Iterator<string>.iterator(_1) -> bb1
+  bb1:
+    return _2
 }

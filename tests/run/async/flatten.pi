@@ -1,0 +1,49 @@
+// Promises flatten as in JavaScript (#386): an async function's `return p` of a promise settles
+// as p does, then(f) with f returning a promise chains on it, Promise.reject takes any throwable.
+// expect: 42
+// expect: 10
+// expect: 0
+// expect: 42
+// expect: 3
+// expect: busy
+// expect: inner failed
+import { delay } from "std/timers"
+
+struct Busy implements Throwable {
+  message(): string { "busy" }
+}
+
+async function inner(n: int): Promise<int> throws AbortError {
+  await delay(1)
+  return n * 2
+}
+
+async function outer(n: int): Promise<int> throws AbortError {
+  return inner(n)
+}
+
+async function pick(n: int): Promise<int> throws AbortError {
+  if (n > 0) return inner(n)
+  return 0
+}
+
+println(await outer(21))
+println(await pick(5))
+println(await pick(0))
+const twice = (n: int): Promise<int> => Promise.resolve(n * 2)
+println(await Promise.resolve(21).then(twice))
+println(await Promise.resolve(2).then((n) => n + 1))
+const p = Promise.reject<int, Busy>(Busy {})
+try {
+  await p
+} catch (e: Busy) {
+  println(e.message())
+}
+async function failing(): Promise<int> throws Error {
+  return Promise.reject<int>(new Error("inner failed"))
+}
+try {
+  await failing()
+} catch (e) {
+  println(e.message)
+}

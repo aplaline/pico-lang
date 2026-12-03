@@ -208,6 +208,24 @@ class Event {
   }
 }
 
+/// The options of `addEventListener`, as JavaScript's (#384).
+///
+/// @example
+/// ```ts
+/// const o: AddEventListenerOptions = { once: true }
+/// println(o.once)   // true
+/// ```
+struct AddEventListenerOptions {
+  /// Only the next event.
+  once?: bool
+  /// Removes the listener when it aborts.
+  signal?: AbortSignal
+  /// Accepted (there's no event tree to capture in).
+  capture?: bool
+  /// Accepted (listeners can't cancel anything here).
+  passive?: bool
+}
+
 /// A listener of an `EventTarget`: what's called, and the function as it was given (one of
 /// `ev`, `plain`, `msg`, `close`), which removal compares.
 struct __Listener {
@@ -378,6 +396,118 @@ class EventTarget {
       }
     }
     this.add({ type, f, once, ev: null, plain: null, msg: null, close: listener })
+  }
+
+  /// `addEventListener` with JavaScript's options object (#384): `once`, and `signal`, an
+  /// `AbortSignal` whose abort removes the listener (not added at all if it's aborted already).
+  /// `capture` and `passive` are accepted (there's no event tree to capture in).
+  ///
+  /// @example
+  /// ```ts
+  /// const t = new EventTarget()
+  /// const c = new AbortController()
+  /// t.addEventListener("tick", (e) => println(e.type), { signal: c.signal })
+  /// t.dispatchEvent(new Event("tick"))   // tick
+  /// c.abort()
+  /// t.dispatchEvent(new Event("tick"))   // (nothing)
+  /// ```
+  public addEventListener(
+    type: string,
+    listener: (e: Event) => void throws Error,
+    options: AddEventListenerOptions
+  ): void {
+    this.addWith(
+      {
+        type,
+        f: listener,
+        once: options.once ?? false,
+        ev: listener,
+        plain: null,
+        msg: null,
+        close: null
+      },
+      options.signal
+    )
+  }
+
+  /// `addEventListener` for a listener taking no event, with an options object.
+  ///
+  /// @example
+  /// ```ts
+  /// const t = new EventTarget()
+  /// t.addEventListener("tick", () => println("once"), { once: true })
+  /// t.dispatchEvent(new Event("tick"))   // once
+  /// t.dispatchEvent(new Event("tick"))   // (nothing)
+  /// ```
+  public addEventListener(
+    type: string,
+    listener: () => void throws Error,
+    options: AddEventListenerOptions
+  ): void {
+    const f = (_e: Event) => listener()
+    this.addWith(
+      { type, f, once: options.once ?? false, ev: null, plain: listener, msg: null, close: null },
+      options.signal
+    )
+  }
+
+  /// `addEventListener` for messages, with an options object.
+  ///
+  /// @example
+  /// ```ts
+  /// const t = new EventTarget()
+  /// t.addEventListener("message", (e: MessageEvent) => println("got"), { once: true })
+  /// t.dispatchEvent(new MessageEvent("hi"))   // got
+  /// ```
+  public addEventListener(
+    type: "message",
+    listener: (e: MessageEvent) => void throws Error,
+    options: AddEventListenerOptions
+  ): void {
+    const f = (e: Event) => {
+      match (e) {
+        m: MessageEvent => listener(m),
+        _ => {},
+      }
+    }
+    this.addWith(
+      { type, f, once: options.once ?? false, ev: null, plain: null, msg: listener, close: null },
+      options.signal
+    )
+  }
+
+  /// `addEventListener` for closes, with an options object.
+  ///
+  /// @example
+  /// ```ts
+  /// const t = new EventTarget()
+  /// t.addEventListener("close", (e: CloseEvent) => println(e.code), { once: true })
+  /// t.dispatchEvent(new CloseEvent(1000, "", true))   // 1000
+  /// ```
+  public addEventListener(
+    type: "close",
+    listener: (e: CloseEvent) => void throws Error,
+    options: AddEventListenerOptions
+  ): void {
+    const f = (e: Event) => {
+      match (e) {
+        c: CloseEvent => listener(c),
+        _ => {},
+      }
+    }
+    this.addWith(
+      { type, f, once: options.once ?? false, ev: null, plain: null, msg: null, close: listener },
+      options.signal
+    )
+  }
+
+  /// Adds `l`; with a `signal`, its abort removes `l` again (an aborted one adds nothing).
+  addWith(l: __Listener, signal: AbortSignal?): void {
+    if (signal != null) {
+      if (signal.aborted) return
+      signal.addEventListener("abort", () => this.remove(l))
+    }
+    this.add(l)
   }
 
   /// Stops calling `listener` for events of `type` (the same function that was added).
