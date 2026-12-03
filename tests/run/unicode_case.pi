@@ -1,0 +1,27 @@
+// Unicode case mapping and white space as in JavaScript (#380): full mappings (ß → SS), final
+// sigma, Turkish/Azerbaijani i in toLocale*Case, trim's Unicode spaces. Every code point's upper
+// and lower case was checked against Node (Unicode 17).
+// expect: HELLO, WORLD
+// expect: STRASSE
+// expect: SSÉÀÇÑ FI Ǆ ʼN
+// expect: àéîõü i̇
+// expect: οδος σας σ
+// expect: ας.
+// expect: жук ЖУК
+// expect: İSTANBUL
+// expect: ısparta
+// expect: I
+// expect: [hi]
+// expect: [x ]
+println("Hello, world".toUpperCase())
+println("straße".toUpperCase())
+println("ßéàçñ ﬁ ǅ ŉ".toUpperCase())
+println("ÀÉÎÕÜ İ".toLowerCase())
+println("ΟΔΟΣ ΣΑΣ Σ".toLowerCase())
+println("ΑΣ.".toLowerCase())
+println("ЖУК".toLowerCase() + " " + "жук".toUpperCase())
+println("istanbul".toLocaleUpperCase("tr"))
+println("ISPARTA".toLocaleLowerCase("tr"))
+println("i".toLocaleUpperCase("en-US"))
+println(`[${"\u{A0}\u{2003}hi\u{3000}\u{FEFF}".trim()}]`)
+println(`[${"\u{2028} x ".trimStart()}]`)

@@ -135,3 +135,15 @@ fn tour_samples_parse() {
         failures.join("\n")
     );
 }
+
+#[test]
+fn from_typescript_samples_parse() {
+    let blocks = ts_blocks(&repo_root().join("docs/FROM_TYPESCRIPT.md"));
+    let failures = check(blocks, |_| false);
+    assert!(
+        failures.is_empty(),
+        "{} \"Coming from TypeScript\" samples failed to parse:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

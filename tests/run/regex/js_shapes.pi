@@ -1,0 +1,40 @@
+// Records and RegExp results as in JavaScript (#383): rec.name reads and writes a Map<string, V>'s
+// entry (m.groups.year), matchAll gives an iterator (a TypeError without g), replace takes
+// JavaScript's (match, p1, …) => … callbacks.
+// expect: 2026
+// expect: 2026
+// expect: 12
+// expect: 3
+// expect: true
+// expect: 1,2
+// expect: 3
+// expect: matchAll must be called with a global RegExp
+// expect: y-x
+// expect: y-x
+// expect: A-B C-D
+// expect: a_b_
+// expect: 3
+const m = "2026-12".match(/(?<year>\d+)-(?<month>\d+)/)!
+println(m.groups!.get("year"))
+println(m.groups?.year)
+println(m.groups!.month ?? "none")
+const rec = new Map<string, int>()
+rec.count = 1
+rec.count += 2
+println(rec.count)
+println(rec.missing == null)
+const found: string[] = []
+for (const x of "a1b2".matchAll(/\d/g)) found.push(x[0] ?? "")
+println(found.join(","))
+println(Array.from("a1b2c3".matchAll(/\d/g)).length)
+try {
+  "a1".matchAll(/\d/)
+} catch (e: TypeError) {
+  println(e.message)
+}
+println("x-y".replace(/(\w)-(\w)/, (m) => `${m[2]}-${m[1]}`))
+println("x-y".replace(/(\w)-(\w)/, (all: string, a: string, b: string) => `${b}-${a}`))
+println("a-b c-d".replace(/(\w)-(\w)/g, (all: string) => all.toUpperCase()))
+println("aXbX".replaceAll("X", (all: string) => "_"))
+const o = { a: 1, b: 2 }
+println(o.a + o.b)
