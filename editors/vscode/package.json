@@ -2,7 +2,7 @@
   "name": "pikoc",
   "displayName": "Pikoc",
   "description": "The Pikoc Programming Language: highlighting, diagnostics, completion, hover, rename, formatting and debugging, through the pikoc language server.",
-  "version": "0.13.1",
+  "version": "0.15.0",
   "publisher": "padcom",
   "license": "MIT",
   "icon": "images/pikoc-icon.png",
