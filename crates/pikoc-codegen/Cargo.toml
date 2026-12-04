@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 # The WasmGC backend (P8.7, decision 264).
-wasm-encoder = "0.263"
+wasm-encoder = "0.264"
 inkwell.workspace = true
 pikoc-mir.workspace = true
 pikoc-sema.workspace = true
