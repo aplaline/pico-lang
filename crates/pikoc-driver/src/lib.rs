@@ -1015,8 +1015,9 @@ pub fn build_cached(checked: &Checked, opts: BuildOptions) -> Result<PathBuf, St
     Ok(exe)
 }
 
-/// `new Worker(…)` in the program's own code on wasm32-wasi, which has no threads yet (spec
-/// §13.3, #19): E0356, like an unavailable import. The standard library's code isn't checked.
+/// `new Worker(…)` in the program's own code on wasm32-wasi or wasm32-browser, which have no
+/// threads yet (spec §13.3, #19, #432): E0356, like an unavailable import. The standard
+/// library's code isn't checked.
 fn workers_unavailable(
     program: &pikoc_sema::hir::Program,
     modules: &pikoc_sema::Modules,
@@ -1024,9 +1025,11 @@ fn workers_unavailable(
     os: &str,
 ) -> Vec<Diagnostic> {
     use pikoc_sema::hir::{Expr, ExprKind, Stmt};
-    if os != "wasi" {
-        return Vec::new();
-    }
+    let target = match os {
+        "wasi" => "wasm32-wasi",
+        "browser" => "wasm32-browser",
+        _ => return Vec::new(),
+    };
     let Some(worker) = program
         .structs
         .iter()
@@ -1070,9 +1073,9 @@ fn workers_unavailable(
         .map(|span| {
             Diagnostic::error(
                 pikoc_diag::codes::UNAVAILABLE,
-                "`Worker` isn't available on wasm32-wasi",
+                format!("`Worker` isn't available on {target}"),
             )
-            .primary(span, "not on wasm32-wasi (no threads there yet)")
+            .primary(span, format!("not on {target} (no threads there yet)"))
             .note("use a platform file (`x.wasm.pi`, `x.linux.pi`, …) or `comptime if (target.os == …)`")
         })
         .collect()

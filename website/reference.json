@@ -11,6 +11,7 @@
     "Arena": "core#Arena",
     "Array": "core#Array",
     "ArrayBuffer": "core#ArrayBuffer",
+    "ArrayLength": "core#ArrayLength",
     "AsyncDisposable": "core#AsyncDisposable",
     "AsyncIterable": "core#AsyncIterable",
     "AsyncIterator": "core#AsyncIterator",
@@ -839,6 +840,34 @@
             {
               "name": "from",
               "kind": "method",
+              "signature": "public static from(r: Range<int>): int[]",
+              "doc": "<p>A new array of a range's values (#428).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Array.from(0..4).join(\",\"))   // 0,1,2,3"
+                }
+              ],
+              "source": "core/array.pi:926",
+              "members": []
+            },
+            {
+              "name": "from",
+              "kind": "method",
+              "signature": "public static from<U>(size: ArrayLength, f: (x: unknown, i: int) => U): U[]",
+              "doc": "<p>A new array of <code>length</code> values <code>f</code> makes from each index, as JavaScript's\n<code>Array.from({ length: n }, (_, i) =&gt; …)</code> (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(Array.from({ length: 3 }, (_, i) => i * i).join(\",\"))   // 0,1,4"
+                }
+              ],
+              "source": "core/array.pi:941",
+              "members": []
+            },
+            {
+              "name": "from",
+              "kind": "method",
               "signature": "public static from<T, U, E extends Error>( items: Iterable<T>, f: (x: T, i: int) => U throws E, ): U[] throws E",
               "doc": "<p>A new array of <code>f</code> of each item <code>items</code> yields, with its index.</p>\n",
               "examples": [
@@ -847,7 +876,7 @@
                   "code": "println(Array.from([1, 2, 3], (x) => x * 2).join(\",\"))   // 2,4,6"
                 }
               ],
-              "source": "core/array.pi:926",
+              "source": "core/array.pi:955",
               "members": []
             },
             {
@@ -861,7 +890,7 @@
                   "code": "println(Array.of(\"a\", \"b\").join(\",\"))   // a,b"
                 }
               ],
-              "source": "core/array.pi:945",
+              "source": "core/array.pi:974",
               "members": []
             },
             {
@@ -875,7 +904,7 @@
                   "code": "const a: string | string[] = [\"x\"]\nprintln(Array.isArray(a))     // true\nprintln(Array.isArray(\"x\"))   // false"
                 }
               ],
-              "source": "core/array.pi:958",
+              "source": "core/array.pi:987",
               "members": []
             }
           ]
@@ -961,6 +990,30 @@
           ]
         },
         {
+          "name": "ArrayLength",
+          "kind": "struct",
+          "signature": "struct ArrayLength",
+          "doc": "<p><code>{ length: n }</code>, as <code>Array.from({ length: n }, f)</code> takes it (#429).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const size: ArrayLength = { length: 2 }\nprintln(Array.from(size, (_, i) => i).join(\",\"))   // 0,1"
+            }
+          ],
+          "source": "core/array.pi:999",
+          "members": [
+            {
+              "name": "length",
+              "kind": "field",
+              "signature": "length: int",
+              "doc": "",
+              "examples": [],
+              "source": "core/array.pi:1000",
+              "members": []
+            }
+          ]
+        },
+        {
           "name": "AsyncDisposable",
           "kind": "interface",
           "signature": "interface AsyncDisposable",
@@ -971,7 +1024,7 @@
               "code": "class Session implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"session closed\")\n  }\n}\n\nasync function run(): Promise<void> {\n  await using s = new Session()\n  println(\"working\")   // working\n}                      // session closed\n\nawait run()"
             }
           ],
-          "source": "core/promise.pi:909",
+          "source": "core/promise.pi:924",
           "members": [
             {
               "name": "disposeAsync",
@@ -984,7 +1037,7 @@
                   "code": "class Upload implements AsyncDisposable {\n  public async disposeAsync(): Promise<void> {\n    println(\"upload finished\")\n  }\n}\n\nconst u = new Upload()\nawait u.disposeAsync()   // upload finished"
                 }
               ],
-              "source": "core/promise.pi:923",
+              "source": "core/promise.pi:938",
               "members": []
             }
           ]
@@ -1000,7 +1053,7 @@
               "code": "async function* count(n: int): AsyncIterator<int> {\n  for (let i = 1; i <= n; i++) yield i\n}\n\nasync function sum(xs: AsyncIterable<int>): Promise<int> {\n  let n = 0\n  for await (const x of xs) n += x\n  n\n}\nprintln(await sum(count(3)))   // 6"
             }
           ],
-          "source": "core/promise.pi:658",
+          "source": "core/promise.pi:673",
           "members": [
             {
               "name": "asyncIterator",
@@ -1013,7 +1066,7 @@
                   "code": "async function* two(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst xs: AsyncIterable<string> = two()\nprintln(await xs.asyncIterator().next())   // a"
                 }
               ],
-              "source": "core/promise.pi:671",
+              "source": "core/promise.pi:686",
               "members": []
             }
           ]
@@ -1029,7 +1082,7 @@
               "code": "async function* countdown(n: int): AsyncIterator<int> {\n  for (let i = n; i > 0; i--) {\n    yield i\n  }\n}\n\nfor await (const i of countdown(3)) {\n  println(i)   // 3, 2, 1\n}"
             }
           ],
-          "source": "core/promise.pi:691",
+          "source": "core/promise.pi:706",
           "members": [
             {
               "name": "constructor",
@@ -1042,7 +1095,7 @@
                   "code": "// `async function*` makes the iterators that produce values; this one is empty.\nconst it = new AsyncIterator<int>()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:711",
+              "source": "core/promise.pi:726",
               "members": []
             },
             {
@@ -1056,7 +1109,7 @@
                   "code": "async function* letters(): AsyncIterator<string> {\n  yield \"a\"\n  yield \"b\"\n}\n\nconst it = letters()\nprintln(await it.next())   // a\nprintln(await it.next())   // b\nprintln(await it.next())   // null"
                 }
               ],
-              "source": "core/promise.pi:743",
+              "source": "core/promise.pi:758",
               "members": []
             },
             {
@@ -1070,7 +1123,7 @@
                   "code": "async function* one(): AsyncIterator<int> {\n  yield 1\n}\n\nconst it = one()\nprintln(it.asyncIterator() == it)   // true"
                 }
               ],
-              "source": "core/promise.pi:767",
+              "source": "core/promise.pi:782",
               "members": []
             }
           ]
@@ -1307,7 +1360,7 @@
               "code": "println(Boolean(\"\"))     // false\nprintln(Boolean(\"a\"))    // true\nprintln(Boolean(0))      // false"
             }
           ],
-          "source": "core/number.pi:256",
+          "source": "core/number.pi:271",
           "members": []
         },
         {
@@ -5010,7 +5063,21 @@
                   "code": "let n = 0\nconst countdown = new Iterator<int>(() => {\n  n += 1\n  if (n > 3) null else 4 - n\n})\nfor (const x of countdown) {\n  println(x)\n}\n// 3\n// 2\n// 1"
                 }
               ],
-              "source": "core/iterator.pi:111",
+              "source": "core/iterator.pi:113",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(step: () => T?, generator: bool)",
+              "doc": "<p>A generator's iterator (<code>function*</code> makes one): with <code>generator</code>, <code>return()</code> resumes it\nwhere it's paused, so its <code>finally</code> blocks run (#424).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "let n = 0\nconst it = new Iterator<int>(() => {\n  n += 1\n  if (n > 2) null else n\n}, false)\nprintln(it.next())   // 1"
+                }
+              ],
+              "source": "core/iterator.pi:129",
               "members": []
             },
             {
@@ -5024,7 +5091,7 @@
                   "code": "const it = [\"a\", \"b\"].iterator()\nprintln(it.next())   // a\nprintln(it.next())   // b\nprintln(it.next())   // null"
                 }
               ],
-              "source": "core/iterator.pi:124",
+              "source": "core/iterator.pi:143",
               "members": []
             },
             {
@@ -5038,7 +5105,7 @@
                   "code": "function* totals(): Iterator<int> {\n  let sum = 0\n  while (true) {\n    const x = yield sum\n    if (x is int) sum += x as int\n  }\n}\nconst t = totals()\nt.next()\nprintln(t.next(5))    // 5\nprintln(t.next(10))   // 15"
                 }
               ],
-              "source": "core/iterator.pi:155",
+              "source": "core/iterator.pi:174",
               "members": []
             },
             {
@@ -5052,7 +5119,7 @@
                   "code": "const it = [1, 2, 3].iterator()\nit.next()\nit.return()\nprintln(it.next())   // null"
                 }
               ],
-              "source": "core/iterator.pi:170",
+              "source": "core/iterator.pi:189",
               "members": []
             },
             {
@@ -5066,7 +5133,7 @@
                   "code": "function* g(): Iterator<string> {\n  try {\n    yield \"a\"\n  } catch (e) {\n    yield `caught ${e.message}`\n  }\n}\nconst it = g()\nit.next()\nprintln(it.throw(new Error(\"x\")))   // caught x"
                 }
               ],
-              "source": "core/iterator.pi:193",
+              "source": "core/iterator.pi:218",
               "members": []
             },
             {
@@ -5080,7 +5147,7 @@
                   "code": "const it = [1, 2, 3].iterator()\nit.next()\nfor (const x of it.iterator()) {\n  println(x)\n}\n// 2\n// 3"
                 }
               ],
-              "source": "core/iterator.pi:214",
+              "source": "core/iterator.pi:239",
               "members": []
             },
             {
@@ -5094,7 +5161,7 @@
                   "code": "const lengths = [\"one\", \"three\"].iterator().map((s) => s.length)\nprintln(lengths.toArray().join(\", \"))   // 3, 5"
                 }
               ],
-              "source": "core/iterator.pi:225",
+              "source": "core/iterator.pi:250",
               "members": []
             },
             {
@@ -5108,7 +5175,7 @@
                   "code": "const odd = [1, 2, 3, 4, 5].iterator().filter((x) => x % 2 == 1)\nprintln(odd.toArray().join(\", \"))   // 1, 3, 5"
                 }
               ],
-              "source": "core/iterator.pi:240",
+              "source": "core/iterator.pi:265",
               "members": []
             },
             {
@@ -5122,7 +5189,7 @@
                   "code": "const firstTwo = [10, 20, 30].iterator().take(2)\nprintln(firstTwo.toArray().join(\", \"))   // 10, 20"
                 }
               ],
-              "source": "core/iterator.pi:262",
+              "source": "core/iterator.pi:287",
               "members": []
             },
             {
@@ -5136,7 +5203,7 @@
                   "code": "const rest = [10, 20, 30].iterator().skip(1)\nprintln(rest.toArray().join(\", \"))   // 20, 30"
                 }
               ],
-              "source": "core/iterator.pi:281",
+              "source": "core/iterator.pi:306",
               "members": []
             },
             {
@@ -5150,7 +5217,7 @@
                   "code": "const names = [\"ann\", \"bob\", \"cy\"].iterator()\nconst ages = [31, 27].iterator()\nfor (const [name, age] of names.zip(ages)) {\n  println(`${name} is ${age}`)\n}\n// ann is 31\n// bob is 27"
                 }
               ],
-              "source": "core/iterator.pi:305",
+              "source": "core/iterator.pi:330",
               "members": []
             },
             {
@@ -5164,7 +5231,7 @@
                   "code": "for (const [i, s] of [\"a\", \"b\"].iterator().enumerate()) {\n  println(`${i}: ${s}`)\n}\n// 0: a\n// 1: b"
                 }
               ],
-              "source": "core/iterator.pi:330",
+              "source": "core/iterator.pi:355",
               "members": []
             },
             {
@@ -5178,7 +5245,7 @@
                   "code": "const it = [1, 2, 3, 4].iterator()\nit.next()\nprintln(it.toArray().join(\",\"))   // 2,3,4"
                 }
               ],
-              "source": "core/iterator.pi:352",
+              "source": "core/iterator.pi:377",
               "members": []
             },
             {
@@ -5192,7 +5259,7 @@
                   "code": "[\"x\", \"y\"].iterator().forEach((s) => println(s))\n// x\n// y"
                 }
               ],
-              "source": "core/iterator.pi:372",
+              "source": "core/iterator.pi:397",
               "members": []
             }
           ]
@@ -7498,6 +7565,20 @@
               "members": []
             },
             {
+              "name": "resolve",
+              "kind": "method",
+              "signature": "public static resolve(): Promise<void>",
+              "doc": "<p>A promise already fulfilled, with no value: <code>await Promise.resolve()</code> (and <code>await null</code>)\nlets the queued microtasks run first (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "queueMicrotask(() => println(\"first\"))\nawait Promise.resolve()\nprintln(\"second\")"
+                }
+              ],
+              "source": "core/promise.pi:356",
+              "members": []
+            },
+            {
               "name": "reject",
               "kind": "method",
               "signature": "public static reject<U>(error: Error): Promise<U, Error>",
@@ -7508,7 +7589,7 @@
                   "code": "const p = Promise.reject<int>(new Error(\"not found\"))\ntry {\n  println(await p)\n} catch (e: Error) {\n  println(e.message)   // not found\n}"
                 }
               ],
-              "source": "core/promise.pi:358",
+              "source": "core/promise.pi:373",
               "members": []
             },
             {
@@ -7522,13 +7603,13 @@
                   "code": "struct Busy implements Throwable {\n  message(): string { \"busy\" }\n}\nconst p = Promise.reject<int, Busy>(Busy {})\ntry {\n  await p\n} catch (e: Busy) {\n  println(e.message())   // busy\n}"
                 }
               ],
-              "source": "core/promise.pi:379",
+              "source": "core/promise.pi:394",
               "members": []
             },
             {
               "name": "all",
               "kind": "method",
-              "signature": "public static all<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U[], F>",
+              "signature": "public static all<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<U[], F>",
               "doc": "<p>All the values, in order; rejected with the first error.</p>\n",
               "examples": [
                 {
@@ -7536,13 +7617,13 @@
                   "code": "import { delay } from \"std/timers\"\n\nasync function square(n: int): Promise<int> throws AbortError {\n  await delay(n)\n  return n * n\n}\n\nconst all = await Promise.all([square(3), square(1), square(2)])\nprintln(all.join(\", \"))   // 9, 1, 4"
                 }
               ],
-              "source": "core/promise.pi:399",
+              "source": "core/promise.pi:414",
               "members": []
             },
             {
               "name": "race",
               "kind": "method",
-              "signature": "public static race<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U, F>",
+              "signature": "public static race<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<U, F>",
               "doc": "<p>Settles like the first of <code>ps</code> to settle.</p>\n",
               "examples": [
                 {
@@ -7550,13 +7631,13 @@
                   "code": "import { delay } from \"std/timers\"\n\nasync function after(ms: int, label: string): Promise<string> throws AbortError {\n  await delay(ms)\n  return label\n}\n\nprintln(await Promise.race([after(50, \"slow\"), after(5, \"fast\")]))   // fast"
                 }
               ],
-              "source": "core/promise.pi:443",
+              "source": "core/promise.pi:458",
               "members": []
             },
             {
               "name": "any",
               "kind": "method",
-              "signature": "public static any<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U, AggregateError>",
+              "signature": "public static any<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<U, AggregateError>",
               "doc": "<p>The first of <code>ps</code> to fulfil; rejected with an <code>AggregateError</code> of all their errors, in\norder, when every one was rejected (or <code>ps</code> is empty), as JavaScript's <code>Promise.any</code> (#381).</p>\n",
               "examples": [
                 {
@@ -7564,7 +7645,7 @@
                   "code": "const v = await Promise.any([Promise.reject<int>(new Error(\"a\")), Promise.resolve(2)])\nprintln(v)   // 2\ntry {\n  await Promise.any([Promise.reject<int>(new Error(\"x\"))])\n} catch (e: AggregateError) {\n  println(e.errors[0].message)   // x\n}"
                 }
               ],
-              "source": "core/promise.pi:470",
+              "source": "core/promise.pi:485",
               "members": []
             },
             {
@@ -7578,13 +7659,13 @@
                   "code": "const r = Promise.withResolvers<int, Error>()\nsetTimeout(() => r.resolve(7), 10)\nprintln(await r.promise)   // 7"
                 }
               ],
-              "source": "core/promise.pi:512",
+              "source": "core/promise.pi:527",
               "members": []
             },
             {
               "name": "allSettled",
               "kind": "method",
-              "signature": "public static allSettled<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<Settled<U>[]>",
+              "signature": "public static allSettled<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<Settled<U>[]>",
               "doc": "<p>Waits for all of <code>ps</code>, never rejecting: how each one ended.</p>\n",
               "examples": [
                 {
@@ -7592,7 +7673,7 @@
                   "code": "const results = await Promise.allSettled([Promise.resolve(1), Promise.reject<int>(new Error(\"boom\"))])\nfor (const r of results) {\n  println(r.status)   // fulfilled, then: rejected\n}\nprintln(results[1].reason!.message)   // boom"
                 }
               ],
-              "source": "core/promise.pi:526",
+              "source": "core/promise.pi:541",
               "members": []
             }
           ]
@@ -7608,7 +7689,7 @@
               "code": "const r = Promise.withResolvers<string, Error>()\nr.resolve(\"ready\")\nprintln(await r.promise)   // ready"
             }
           ],
-          "source": "core/promise.pi:568",
+          "source": "core/promise.pi:583",
           "members": [
             {
               "name": "promise",
@@ -7616,7 +7697,7 @@
               "signature": "public readonly promise: Promise<T, E>",
               "doc": "<p>The pending promise.</p>\n",
               "examples": [],
-              "source": "core/promise.pi:570",
+              "source": "core/promise.pi:585",
               "members": []
             },
             {
@@ -7625,7 +7706,7 @@
               "signature": "public readonly resolve: (value: T) => void",
               "doc": "<p>Fulfills the promise with a value (the first call wins). A function, so it can be\ndestructured: <code>const { promise, resolve } = Promise.withResolvers&lt;int, Error&gt;()</code> (#384).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:573",
+              "source": "core/promise.pi:588",
               "members": []
             },
             {
@@ -7634,7 +7715,7 @@
               "signature": "public readonly reject: (error: Error) => void",
               "doc": "<p>Rejects the promise with an error (the first call wins).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:575",
+              "source": "core/promise.pi:590",
               "members": []
             },
             {
@@ -7648,7 +7729,7 @@
                   "code": "const r = new PromiseWithResolvers<int, Error>(new Promise<int, Error>())\nr.resolve(5)\nprintln(await r.promise)   // 5"
                 }
               ],
-              "source": "core/promise.pi:583",
+              "source": "core/promise.pi:598",
               "members": []
             }
           ]
@@ -9460,6 +9541,104 @@
               ],
               "source": "core/map.pi:630",
               "members": []
+            },
+            {
+              "name": "union",
+              "kind": "method",
+              "signature": "public union(other: Set<T>): Set<T>",
+              "doc": "<p>A new set of this set's values and <code>other</code>'s, as JavaScript's <code>union</code> (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const u = new Set<int>([1, 2]).union(new Set<int>([2, 3]))\nprintln(Array.from(u).join(\",\"))   // 1,2,3"
+                }
+              ],
+              "source": "core/map.pi:647",
+              "members": []
+            },
+            {
+              "name": "intersection",
+              "kind": "method",
+              "signature": "public intersection(other: Set<T>): Set<T>",
+              "doc": "<p>A new set of the values in both this set and <code>other</code> (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const i = new Set<int>([1, 2]).intersection(new Set<int>([2, 3]))\nprintln(Array.from(i).join(\",\"))   // 2"
+                }
+              ],
+              "source": "core/map.pi:660",
+              "members": []
+            },
+            {
+              "name": "difference",
+              "kind": "method",
+              "signature": "public difference(other: Set<T>): Set<T>",
+              "doc": "<p>A new set of this set's values that aren't in <code>other</code> (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const d = new Set<int>([1, 2]).difference(new Set<int>([2, 3]))\nprintln(Array.from(d).join(\",\"))   // 1"
+                }
+              ],
+              "source": "core/map.pi:673",
+              "members": []
+            },
+            {
+              "name": "symmetricDifference",
+              "kind": "method",
+              "signature": "public symmetricDifference(other: Set<T>): Set<T>",
+              "doc": "<p>A new set of the values in exactly one of this set and <code>other</code> (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "const x = new Set<int>([1, 2]).symmetricDifference(new Set<int>([2, 3]))\nprintln(Array.from(x).join(\",\"))   // 1,3"
+                }
+              ],
+              "source": "core/map.pi:686",
+              "members": []
+            },
+            {
+              "name": "isSubsetOf",
+              "kind": "method",
+              "signature": "public isSubsetOf(other: Set<T>): bool",
+              "doc": "<p>Whether every value of this set is in <code>other</code> (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new Set<int>([1]).isSubsetOf(new Set<int>([1, 2])))   // true"
+                }
+              ],
+              "source": "core/map.pi:699",
+              "members": []
+            },
+            {
+              "name": "isSupersetOf",
+              "kind": "method",
+              "signature": "public isSupersetOf(other: Set<T>): bool",
+              "doc": "<p>Whether every value of <code>other</code> is in this set (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new Set<int>([1, 2]).isSupersetOf(new Set<int>([2])))   // true"
+                }
+              ],
+              "source": "core/map.pi:710",
+              "members": []
+            },
+            {
+              "name": "isDisjointFrom",
+              "kind": "method",
+              "signature": "public isDisjointFrom(other: Set<T>): bool",
+              "doc": "<p>Whether this set and <code>other</code> have no value in common (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(new Set<int>([1]).isDisjointFrom(new Set<int>([2])))   // true"
+                }
+              ],
+              "source": "core/map.pi:720",
+              "members": []
             }
           ]
         },
@@ -9474,7 +9653,7 @@
               "code": "const [a, b] = await Promise.allSettled([Promise.resolve(10), Promise.reject<int>(new Error(\"bad\"))])\nprintln(`${a.status} ${a.value}`)            // fulfilled 10\nprintln(`${b.status} ${b.reason!.message}`)  // rejected bad"
             }
           ],
-          "source": "core/promise.pi:599",
+          "source": "core/promise.pi:614",
           "members": [
             {
               "name": "status",
@@ -9482,7 +9661,7 @@
               "signature": "status: string",
               "doc": "<p><code>\"fulfilled\"</code> or <code>\"rejected\"</code>.</p>\n",
               "examples": [],
-              "source": "core/promise.pi:601",
+              "source": "core/promise.pi:616",
               "members": []
             },
             {
@@ -9491,7 +9670,7 @@
               "signature": "value: T?",
               "doc": "<p>The value, if it was fulfilled (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:603",
+              "source": "core/promise.pi:618",
               "members": []
             },
             {
@@ -9500,7 +9679,7 @@
               "signature": "reason: Error?",
               "doc": "<p>The error, if it was rejected (else <code>null</code>).</p>\n",
               "examples": [],
-              "source": "core/promise.pi:605",
+              "source": "core/promise.pi:620",
               "members": []
             }
           ]
@@ -9592,7 +9771,22 @@
             }
           ],
           "source": "core/number.pi:234",
-          "members": []
+          "members": [
+            {
+              "name": "fromCharCode",
+              "kind": "method",
+              "signature": "public static fromCharCode(...codes: int[]): string",
+              "doc": "<p>The string of the characters with these codes, as JavaScript's <code>String.fromCharCode</code> for\ncodes below U+10000 (#429).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "println(String.fromCharCode(104, 105))   // hi"
+                }
+              ],
+              "source": "core/number.pi:252",
+              "members": []
+            }
+          ]
         },
         {
           "name": "StringBuilder",
@@ -9605,7 +9799,7 @@
               "code": "const b = new StringBuilder()\nfor (let i = 1; i <= 3; i++) b.append(i).append(\",\")\nprintln(b.toString())   // 1,2,3,\nprintln(b.length)       // 6"
             }
           ],
-          "source": "core/string.pi:903",
+          "source": "core/string.pi:980",
           "members": [
             {
               "name": "constructor",
@@ -9618,7 +9812,7 @@
                   "code": "println(new StringBuilder().length)   // 0"
                 }
               ],
-              "source": "core/string.pi:913",
+              "source": "core/string.pi:990",
               "members": []
             },
             {
@@ -9632,7 +9826,7 @@
                   "code": "const b = new StringBuilder()\nb.append(\"x = \").append(4.5).append(true)\nprintln(b.toString())   // x = 4.5true"
                 }
               ],
-              "source": "core/string.pi:923",
+              "source": "core/string.pi:1000",
               "members": []
             },
             {
@@ -9646,7 +9840,7 @@
                   "code": "println(new StringBuilder().append(\"héllo\").length)   // 5"
                 }
               ],
-              "source": "core/string.pi:938",
+              "source": "core/string.pi:1015",
               "members": []
             },
             {
@@ -9660,7 +9854,7 @@
                   "code": "const b = new StringBuilder().append(\"a\")\nb.clear()\nprintln(b.append(\"b\").toString())   // b"
                 }
               ],
-              "source": "core/string.pi:950",
+              "source": "core/string.pi:1027",
               "members": []
             },
             {
@@ -9674,7 +9868,7 @@
                   "code": "println(new StringBuilder().append(\"a\").append(\"b\").toString())   // ab"
                 }
               ],
-              "source": "core/string.pi:961",
+              "source": "core/string.pi:1038",
               "members": []
             }
           ]
@@ -10533,7 +10727,7 @@
               "code": "const url = new URL(\"https://example.com:8080/docs/index.html?v=2#intro\")\nprintln(url.hostname)   // example.com\nprintln(url.port)       // 8080\nprintln(url.pathname)   // /docs/index.html\nprintln(url.hash)       // #intro"
             }
           ],
-          "source": "core/url.pi:416",
+          "source": "core/url.pi:477",
           "members": [
             {
               "name": "username",
@@ -10541,7 +10735,7 @@
               "signature": "public username: string = \"\"",
               "doc": "<p>The user name (percent-encoded), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:419",
+              "source": "core/url.pi:480",
               "members": []
             },
             {
@@ -10550,7 +10744,7 @@
               "signature": "public password: string = \"\"",
               "doc": "<p>The password (percent-encoded), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:421",
+              "source": "core/url.pi:482",
               "members": []
             },
             {
@@ -10559,7 +10753,7 @@
               "signature": "public hostname: string = \"\"",
               "doc": "<p>The host, lowercased (an IPv6 address in brackets, <code>[::1]</code>), or \"\".</p>\n",
               "examples": [],
-              "source": "core/url.pi:423",
+              "source": "core/url.pi:484",
               "members": []
             },
             {
@@ -10568,7 +10762,7 @@
               "signature": "public port: string = \"\"",
               "doc": "<p>The port as text, or \"\" when there's none or it's the scheme's default (<code>80</code> for <code>http:</code>).</p>\n",
               "examples": [],
-              "source": "core/url.pi:425",
+              "source": "core/url.pi:486",
               "members": []
             },
             {
@@ -10582,7 +10776,7 @@
                   "code": "const abs = new URL(\"https://example.com/a/b\")\nprintln(abs.href)   // https://example.com/a/b\nconst rel = new URL(\"../c?x=1\", \"https://example.com/a/b/\")\nprintln(rel.href)   // https://example.com/a/c?x=1\ntry {\n  const bad = new URL(\"not a url\")\n  println(bad.href)\n} catch (e: TypeError) {\n  println(e.message)   // Invalid URL: not a url\n}"
                 }
               ],
-              "source": "core/url.pi:450",
+              "source": "core/url.pi:511",
               "members": []
             },
             {
@@ -10596,7 +10790,7 @@
                   "code": "const good = URL.parse(\"http://localhost:3000/api\")\nprintln(good?.port)                  // 3000\nprintln(URL.parse(\"::nonsense::\"))   // null"
                 }
               ],
-              "source": "core/url.pi:468",
+              "source": "core/url.pi:529",
               "members": []
             },
             {
@@ -10610,7 +10804,7 @@
                   "code": "println(URL.canParse(\"https://example.com\"))      // true\nprintln(URL.canParse(\"/relative/path\"))           // false\nprintln(URL.canParse(\"/relative/path\", \"https://example.com\"))   // true"
                 }
               ],
-              "source": "core/url.pi:483",
+              "source": "core/url.pi:544",
               "members": []
             },
             {
@@ -10624,7 +10818,7 @@
                   "code": "const url = new URL(\"HTTPS://example.com\")\nprintln(url.protocol)   // https:"
                 }
               ],
-              "source": "core/url.pi:755",
+              "source": "core/url.pi:816",
               "members": []
             },
             {
@@ -10638,7 +10832,7 @@
                   "code": "println(new URL(\"http://example.com:8080/\").host)   // example.com:8080\nprintln(new URL(\"http://example.com:80/\").host)     // example.com"
                 }
               ],
-              "source": "core/url.pi:766",
+              "source": "core/url.pi:827",
               "members": []
             },
             {
@@ -10652,7 +10846,7 @@
                   "code": "const url = new URL(\"https://example.com/a/./b/../c\")\nprintln(url.pathname)   // /a/c"
                 }
               ],
-              "source": "core/url.pi:778",
+              "source": "core/url.pi:839",
               "members": []
             },
             {
@@ -10666,7 +10860,7 @@
                   "code": "println(new URL(\"https://example.com/find?q=pikoc\").search)   // ?q=pikoc\nprintln(new URL(\"https://example.com/find\").search.length)   // 0"
                 }
               ],
-              "source": "core/url.pi:789",
+              "source": "core/url.pi:850",
               "members": []
             },
             {
@@ -10680,7 +10874,7 @@
                   "code": "const url = new URL(\"https://example.com/guide#install\")\nprintln(url.hash)   // #install"
                 }
               ],
-              "source": "core/url.pi:801",
+              "source": "core/url.pi:862",
               "members": []
             },
             {
@@ -10694,7 +10888,7 @@
                   "code": "println(new URL(\"https://example.com:8443/x?y\").origin)   // https://example.com:8443\nprintln(new URL(\"mailto:ada@example.com\").origin)         // null"
                 }
               ],
-              "source": "core/url.pi:813",
+              "source": "core/url.pi:874",
               "members": []
             },
             {
@@ -10708,7 +10902,7 @@
                   "code": "const url = new URL(\"https://example.com/search?q=pikoc\")\nprintln(url.searchParams.get(\"q\"))   // pikoc\nurl.searchParams.append(\"page\", \"2\")\nprintln(url.href)   // https://example.com/search?q=pikoc&page=2"
                 }
               ],
-              "source": "core/url.pi:826",
+              "source": "core/url.pi:887",
               "members": []
             },
             {
@@ -10722,7 +10916,7 @@
                   "code": "const url = new URL(\"HTTP://User@Example.COM:80/a/../b?x#y\")\nprintln(url.href)   // http://User@example.com/b?x#y"
                 }
               ],
-              "source": "core/url.pi:845",
+              "source": "core/url.pi:906",
               "members": []
             },
             {
@@ -10736,7 +10930,7 @@
                   "code": "const url = new URL(\"https://example.com/a?x=1\")\nurl.pathname = \"/docs/read me\"\nprintln(url.href)   // https://example.com/docs/read%20me?x=1"
                 }
               ],
-              "source": "core/url.pi:879",
+              "source": "core/url.pi:940",
               "members": []
             },
             {
@@ -10750,7 +10944,7 @@
                   "code": "const url = new URL(\"https://example.com/find?q=old#top\")\nurl.search = \"q=new&page=2\"\nprintln(url.href)                    // https://example.com/find?q=new&page=2#top\nprintln(url.searchParams.get(\"page\"))   // 2"
                 }
               ],
-              "source": "core/url.pi:896",
+              "source": "core/url.pi:957",
               "members": []
             },
             {
@@ -10764,7 +10958,7 @@
                   "code": "const url = new URL(\"https://example.com/guide\")\nurl.hash = \"install\"\nprintln(url.href)   // https://example.com/guide#install"
                 }
               ],
-              "source": "core/url.pi:909",
+              "source": "core/url.pi:970",
               "members": []
             },
             {
@@ -10778,7 +10972,7 @@
                   "code": "const url = new URL(\"https://example.com/a\")\nurl.host = \"pikoc.dev:8443\"\nprintln(url.href)   // https://pikoc.dev:8443/a"
                 }
               ],
-              "source": "core/url.pi:923",
+              "source": "core/url.pi:984",
               "members": []
             },
             {
@@ -10792,7 +10986,7 @@
                   "code": "const url = new URL(\"http://example.com:443/\")\nurl.protocol = \"https\"\nprintln(url.href)   // https://example.com/"
                 }
               ],
-              "source": "core/url.pi:944",
+              "source": "core/url.pi:1005",
               "members": []
             },
             {
@@ -10806,7 +11000,7 @@
                   "code": "const url = new URL(\"https://example.com/path\")\nprintln(url.toString())   // https://example.com/path\nprintln(`link: ${url}`)   // link: https://example.com/path"
                 }
               ],
-              "source": "core/url.pi:991",
+              "source": "core/url.pi:1052",
               "members": []
             },
             {
@@ -10820,7 +11014,7 @@
                   "code": "const url = new URL(\"https://example.com/a\")\nprintln(url.toJSON())   // https://example.com/a"
                 }
               ],
-              "source": "core/url.pi:1002",
+              "source": "core/url.pi:1063",
               "members": []
             }
           ]
@@ -10836,7 +11030,7 @@
               "code": "const params = new URLSearchParams(\"q=pikoc&page=2\")\nprintln(params.get(\"q\"))       // pikoc\nprintln(params.toString())     // q=pikoc&page=2"
             }
           ],
-          "source": "core/url.pi:114",
+          "source": "core/url.pi:175",
           "members": [
             {
               "name": "constructor",
@@ -10849,7 +11043,7 @@
                   "code": "const fromRecord = new URLSearchParams({ q: \"pikoc lang\", page: \"2\" })\nprintln(fromRecord.toString())  // q=pikoc+lang&page=2\nconst fromQuery = new URLSearchParams(\"?a=1&b=two%20words\")\nprintln(fromQuery.get(\"b\"))     // two words\nconst fromPairs = new URLSearchParams([[\"x\", \"1\"], [\"y\", \"2\"]])\nprintln(fromPairs.toString())   // x=1&y=2"
                 }
               ],
-              "source": "core/url.pi:130",
+              "source": "core/url.pi:191",
               "members": []
             },
             {
@@ -10863,7 +11057,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&a=2&b=3\")\nprintln(params.size)   // 3"
                 }
               ],
-              "source": "core/url.pi:180",
+              "source": "core/url.pi:241",
               "members": []
             },
             {
@@ -10877,7 +11071,7 @@
                   "code": "const params = new URLSearchParams(\"tag=a\")\nparams.append(\"tag\", \"b\")\nprintln(params.toString())   // tag=a&tag=b"
                 }
               ],
-              "source": "core/url.pi:192",
+              "source": "core/url.pi:253",
               "members": []
             },
             {
@@ -10891,7 +11085,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nparams.delete(\"a\")\nprintln(params.toString())   // b=2"
                 }
               ],
-              "source": "core/url.pi:205",
+              "source": "core/url.pi:266",
               "members": []
             },
             {
@@ -10905,7 +11099,7 @@
                   "code": "const params = new URLSearchParams(\"name=Ada&lang=pikoc\")\nprintln(params.get(\"name\"))      // Ada\nprintln(params.get(\"missing\"))   // null"
                 }
               ],
-              "source": "core/url.pi:224",
+              "source": "core/url.pi:285",
               "members": []
             },
             {
@@ -10919,7 +11113,7 @@
                   "code": "const params = new URLSearchParams(\"tag=a&x=1&tag=b\")\nprintln(params.getAll(\"tag\").join(\", \"))   // a, b"
                 }
               ],
-              "source": "core/url.pi:240",
+              "source": "core/url.pi:301",
               "members": []
             },
             {
@@ -10933,7 +11127,7 @@
                   "code": "const params = new URLSearchParams(\"debug=&level=3\")\nprintln(params.has(\"debug\"))   // true\nprintln(params.has(\"trace\"))   // false"
                 }
               ],
-              "source": "core/url.pi:258",
+              "source": "core/url.pi:319",
               "members": []
             },
             {
@@ -10947,7 +11141,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nparams.set(\"a\", \"9\")\nprintln(params.toString())   // a=9&b=2"
                 }
               ],
-              "source": "core/url.pi:270",
+              "source": "core/url.pi:331",
               "members": []
             },
             {
@@ -10961,7 +11155,7 @@
                   "code": "const params = new URLSearchParams(\"c=3&a=1&b=2\")\nparams.sort()\nprintln(params.toString())   // a=1&b=2&c=3"
                 }
               ],
-              "source": "core/url.pi:298",
+              "source": "core/url.pi:359",
               "members": []
             },
             {
@@ -10975,7 +11169,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nprintln(params.keys().toArray().join(\" \"))   // a b a"
                 }
               ],
-              "source": "core/url.pi:319",
+              "source": "core/url.pi:380",
               "members": []
             },
             {
@@ -10989,7 +11183,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2&a=3\")\nprintln(params.values().toArray().join(\" \"))   // 1 2 3"
                 }
               ],
-              "source": "core/url.pi:330",
+              "source": "core/url.pi:391",
               "members": []
             },
             {
@@ -11003,7 +11197,7 @@
                   "code": "const params = new URLSearchParams(\"a=1&b=2\")\nfor (const [name, value] of params.entries()) {\n  println(`${name} -> ${value}`)\n}\n// a -> 1\n// b -> 2"
                 }
               ],
-              "source": "core/url.pi:357",
+              "source": "core/url.pi:418",
               "members": []
             },
             {
@@ -11017,7 +11211,7 @@
                   "code": "const params = new URLSearchParams(\"x=10&y=20\")\nfor (const [name, value] of params) {\n  println(`${name}=${value}`)\n}\n// x=10\n// y=20"
                 }
               ],
-              "source": "core/url.pi:380",
+              "source": "core/url.pi:441",
               "members": []
             },
             {
@@ -11031,7 +11225,7 @@
                   "code": "const params = new URLSearchParams()\nparams.append(\"q\", \"hello world\")\nparams.append(\"lang\", \"en&de\")\nprintln(params.toString())   // q=hello+world&lang=en%26de"
                 }
               ],
-              "source": "core/url.pi:393",
+              "source": "core/url.pi:454",
               "members": []
             }
           ]
@@ -13352,6 +13546,34 @@
           ]
         },
         {
+          "name": "decodeURI",
+          "kind": "function",
+          "signature": "function decodeURI(s: string): string",
+          "doc": "<p><code>s</code> with its <code>%XX</code> escapes decoded, except those of <code>;/?:@&amp;=+$,#</code>, which stay, as\nJavaScript's <code>decodeURI</code> (#429).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(decodeURI(\"a%20b%2Fc%3F\"))   // a b%2Fc%3F"
+            }
+          ],
+          "source": "core/url.pi:130",
+          "members": []
+        },
+        {
+          "name": "decodeURIComponent",
+          "kind": "function",
+          "signature": "function decodeURIComponent(s: string): string",
+          "doc": "<p><code>s</code> with its <code>%XX</code> escapes decoded (as UTF-8), as JavaScript's <code>decodeURIComponent</code> (#429).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(decodeURIComponent(\"a%20b%26c\"))   // a b&c"
+            }
+          ],
+          "source": "core/url.pi:119",
+          "members": []
+        },
+        {
           "name": "derive",
           "kind": "function",
           "signature": "decorator function derive(c: ClassDecl, ...protocols: string[])",
@@ -13380,6 +13602,34 @@
           "members": []
         },
         {
+          "name": "encodeURI",
+          "kind": "function",
+          "signature": "function encodeURI(s: string): string",
+          "doc": "<p><code>s</code> percent-encoded as a whole URI, as JavaScript's <code>encodeURI</code> (#429): like\n<code>encodeURIComponent</code>, but <code>;,/?:@&amp;=+$#</code> stay too.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(encodeURI(\"http://x.org/a b?q=1#f\"))   // http://x.org/a%20b?q=1#f"
+            }
+          ],
+          "source": "core/url.pi:109",
+          "members": []
+        },
+        {
+          "name": "encodeURIComponent",
+          "kind": "function",
+          "signature": "function encodeURIComponent(s: string): string",
+          "doc": "<p><code>s</code> percent-encoded as a URI component, as JavaScript's <code>encodeURIComponent</code> (#429): letters,\ndigits and <code>-_.!~*'()</code> stay, everything else becomes <code>%XX</code> per UTF-8 byte.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(encodeURIComponent(\"a b&c/d\"))   // a%20b%26c%2Fd"
+            }
+          ],
+          "source": "core/url.pi:98",
+          "members": []
+        },
+        {
           "name": "eprint",
           "kind": "function",
           "signature": "function eprint(text: string): void",
@@ -13390,7 +13640,7 @@
               "code": "eprint(\"warning: \")\neprintln(\"disk almost full\")   // stderr: warning: disk almost full"
             }
           ],
-          "source": "core/string.pi:814",
+          "source": "core/string.pi:891",
           "members": []
         },
         {
@@ -13404,7 +13654,7 @@
               "code": "eprintln(\"something went wrong\")   // written to stderr"
             }
           ],
-          "source": "core/string.pi:824",
+          "source": "core/string.pi:901",
           "members": []
         },
         {
@@ -13432,7 +13682,7 @@
               "code": "println(isFinite(1.0 / 0.0))   // false"
             }
           ],
-          "source": "core/number.pi:337",
+          "source": "core/number.pi:352",
           "members": []
         },
         {
@@ -13446,7 +13696,7 @@
               "code": "println(isFinite(\"12\"))   // true"
             }
           ],
-          "source": "core/number.pi:347",
+          "source": "core/number.pi:362",
           "members": []
         },
         {
@@ -13460,7 +13710,7 @@
               "code": "println(isNaN(0.0 / 0.0))   // true\nprintln(isNaN(1.5))         // false"
             }
           ],
-          "source": "core/number.pi:316",
+          "source": "core/number.pi:331",
           "members": []
         },
         {
@@ -13474,7 +13724,7 @@
               "code": "println(isNaN(\"abc\"))   // true\nprintln(isNaN(\"12\"))    // false"
             }
           ],
-          "source": "core/number.pi:327",
+          "source": "core/number.pi:342",
           "members": []
         },
         {
@@ -13640,6 +13890,48 @@
       "about": "<p>The methods and properties of the built-in <code>String</code> type.</p>\n",
       "items": [
         {
+          "name": "at",
+          "kind": "method",
+          "signature": "at(i: int): string?",
+          "doc": "<p>The character at position <code>i</code> as a string, counting from the end when <code>i</code> is negative, or\n<code>null</code> outside the string, as JavaScript's <code>at</code> (#429).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(\"abc\".at(-1))   // c\nprintln(\"abc\".at(5))    // null"
+            }
+          ],
+          "source": "core/string.pi:796",
+          "members": []
+        },
+        {
+          "name": "charAt",
+          "kind": "method",
+          "signature": "charAt(i: int = 0): string",
+          "doc": "<p>The character at position <code>i</code> as a string, or <code>\"\"</code> outside the string, as JavaScript's\n<code>charAt</code> (#429).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(\"abc\".charAt(1))          // b\nprintln(\"abc\".charAt(9) == \"\")    // true"
+            }
+          ],
+          "source": "core/string.pi:810",
+          "members": []
+        },
+        {
+          "name": "charCodeAt",
+          "kind": "method",
+          "signature": "charCodeAt(i: int = 0): number",
+          "doc": "<p>The code of the character at position <code>i</code> (its code point), or <code>NaN</code> outside the string,\nas JavaScript's <code>charCodeAt</code> for characters below U+10000 (#429).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(\"abc\".charCodeAt(1))   // 98\nprintln(\"abc\".charCodeAt(7))   // NaN"
+            }
+          ],
+          "source": "core/string.pi:823",
+          "members": []
+        },
+        {
           "name": "codePointAt",
           "kind": "method",
           "signature": "codePointAt(i: int): int?",
@@ -13651,6 +13943,20 @@
             }
           ],
           "source": "core/string.pi:783",
+          "members": []
+        },
+        {
+          "name": "concat",
+          "kind": "method",
+          "signature": "concat(...parts: string[]): string",
+          "doc": "<p><code>s</code> followed by each of <code>parts</code>, as JavaScript's <code>concat</code> (#429).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "println(\"x\".concat(\"y\", \"z\"))   // xyz"
+            }
+          ],
+          "source": "core/string.pi:834",
           "members": []
         },
         {
@@ -13706,7 +14012,7 @@
               "code": "const it = \"héllo\".iterator()\nprintln(it.next())                       // h\nprintln(it.take(2).toArray().join(\"\"))   // él"
             }
           ],
-          "source": "core/iterator.pi:410",
+          "source": "core/iterator.pi:435",
           "members": []
         },
         {
@@ -13720,7 +14026,7 @@
               "code": "println(\"a/b/c\".lastIndexOf(\"/\"))   // 3\nprintln(\"a/b/c\".lastIndexOf(\"x\"))   // -1"
             }
           ],
-          "source": "core/string.pi:855",
+          "source": "core/string.pi:932",
           "members": []
         },
         {
@@ -13748,7 +14054,7 @@
               "code": "const names = [\"bob\", \"Alice\", \"carol\"]\nnames.sort((a, b) => a.localeCompare(b))\nprintln(names.join(\", \"))   // Alice, bob, carol"
             }
           ],
-          "source": "core/string.pi:798",
+          "source": "core/string.pi:875",
           "members": []
         },
         {
@@ -13777,6 +14083,20 @@
             }
           ],
           "source": "core/string.pi:415",
+          "members": []
+        },
+        {
+          "name": "normalize",
+          "kind": "method",
+          "signature": "normalize<C = char>(form: string = \"NFC\"): string",
+          "doc": "<p><code>s</code> in Unicode Normalization Form C (composed, the default) or D (decomposed), as\nJavaScript's <code>normalize</code> (#429). The compatibility forms <code>NFKC</code>/<code>NFKD</code> aren't available\nyet: they throw a <code>RangeError</code>, as an unknown form does.</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "const composed = \"\\u00e9\"\nconst decomposed = \"e\\u0301\"\nprintln(composed.normalize(\"NFD\") == decomposed)   // true\nprintln(decomposed.normalize() == composed)        // true\nprintln(decomposed.normalize(\"NFD\").length)        // 2"
+            }
+          ],
+          "source": "core/string.pi:852",
           "members": []
         },
         {
@@ -14123,6 +14443,20 @@
           "members": []
         },
         {
+          "name": "enumerate",
+          "kind": "method",
+          "signature": "enumerate<T>(): Iterator<[int, T]>",
+          "doc": "<p>The array's elements with their indices, lazily, as <code>xs.iterator().enumerate()</code> (#428).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "for (const [i, name] of [\"a\", \"b\"].enumerate()) println(`${i}: ${name}`)   // 0: a, 1: b"
+            }
+          ],
+          "source": "core/array.pi:1064",
+          "members": []
+        },
+        {
           "name": "every",
           "kind": "method",
           "signature": "every<T, E extends Error>(f: (x: T, i: int, xs: T[]) => bool throws E, ): bool throws E",
@@ -14329,7 +14663,7 @@
               "code": "const it = [1, 2, 3].iterator()\nprintln(it.next())   // 1\nprintln(it.map((x) => x * 10).toArray().join(\", \"))   // 20, 30"
             }
           ],
-          "source": "core/iterator.pi:391",
+          "source": "core/iterator.pi:416",
           "members": []
         },
         {
@@ -14764,6 +15098,20 @@
             }
           ],
           "source": "core/array.pi:875",
+          "members": []
+        },
+        {
+          "name": "zip",
+          "kind": "method",
+          "signature": "zip<T, U>(other: U[]): Iterator<[T, U]>",
+          "doc": "<p>The array's elements paired with <code>other</code>'s, until either ends (#428).</p>\n",
+          "examples": [
+            {
+              "caption": "",
+              "code": "for (const [a, b] of [1, 2].zip([10, 20])) println(a + b)   // 11, 22"
+            }
+          ],
+          "source": "core/array.pi:1074",
           "members": []
         }
       ]

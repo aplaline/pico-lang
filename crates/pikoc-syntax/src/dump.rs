@@ -299,6 +299,11 @@ pub fn expr_s(e: &Expr) -> S {
             items.extend(args_s(args));
             list("call", items)
         }
+        ExprKind::OptCall { callee, args } => {
+            let mut items = vec![expr_s(callee)];
+            items.extend(args_s(args));
+            list("opt-call", items)
+        }
         ExprKind::New {
             callee,
             type_args,

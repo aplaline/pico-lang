@@ -1,0 +1,15 @@
+// A struct argument doesn't fit an overload's generic interface parameter it doesn't implement
+// (#434), so `f(s, (_, i) => i)` picks the struct overload instead of being ambiguous; one that
+// implements the interface still fits it.
+// expect: struct
+// expect: iterable
+// expect: 0,1
+
+struct S { n: i64 }
+function f<T, U>(xs: Iterable<T>, g: (x: T, i: int) => U): string { "iterable" }
+function f<U>(s: S, g: (x: unknown, i: int) => U): string { "struct" }
+const s: S = { n: 1 }
+println(f(s, (_, i) => i))
+println(f([1, 2], (_, i) => i))
+const size: ArrayLength = { length: 2 }
+println(Array.from(size, (_, i) => i).join(","))

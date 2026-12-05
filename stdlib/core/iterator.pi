@@ -91,6 +91,8 @@ class Iterator<T> implements Iterable<T> {
   step: () => T?
   done: bool = false
   started: bool = false
+  /// A generator's: `return()` resumes it, so its `finally` blocks run (#424).
+  generator: bool = false
 
   /// An iterator whose values come from calling `step` until it returns `null`.
   ///
@@ -110,6 +112,23 @@ class Iterator<T> implements Iterable<T> {
   /// ```
   constructor(step: () => T?) {
     this.step = step
+  }
+
+  /// A generator's iterator (`function*` makes one): with `generator`, `return()` resumes it
+  /// where it's paused, so its `finally` blocks run (#424).
+  ///
+  /// @example
+  /// ```ts
+  /// let n = 0
+  /// const it = new Iterator<int>(() => {
+  ///   n += 1
+  ///   if (n > 2) null else n
+  /// }, false)
+  /// println(it.next())   // 1
+  /// ```
+  constructor(step: () => T?, generator: bool) {
+    this.step = step
+    this.generator = generator
   }
 
   /// The next value, or `null` at the end (and every time after).
@@ -168,6 +187,12 @@ class Iterator<T> implements Iterable<T> {
   /// println(it.next())   // null
   /// ```
   public return(value: T? = null): T? {
+    if (this.generator && this.started && !this.done) {
+      // The paused `yield` returns, running the generator's `finally` blocks (#424).
+      __genReturn = true
+      this.next()
+      __genReturn = false
+    }
     this.done = true
     this.started = true
     return value
@@ -422,6 +447,17 @@ function __String_iterator(s: string): Iterator<char> {
 let __genSent: unknown = null
 /// What `throw(error)` raises at a generator's paused `yield` (#387).
 let __genThrow: Error? = null
+/// Whether `return()` is finishing a generator at its paused `yield` (#424).
+let __genReturn: bool = false
+
+/// A generator's `yield` resuming: whether `return()` is finishing it there (#424).
+function __genReturning(): bool {
+  if (__genReturn) {
+    __genReturn = false
+    return true
+  }
+  return false
+}
 
 /// A generator's `yield` resuming: the error `throw(e)` raises, or the value `next(v)` sent
 /// (`null` for `next()`).
@@ -434,4 +470,103 @@ function __genResume(): unknown {
   const v = __genSent
   __genSent = null
   return v
+}
+
+/// The range's values as an iterator (#428), so the adapters work on ranges: `(0..10).filter(…)`.
+///
+/// @example
+/// ```ts
+/// const it = (0..3).iterator()
+/// println(it.next())   // 0
+/// ```
+function* __Range_iterator(r: Range<int>): Iterator<int> {
+  for (const i of r) {
+    yield i
+  }
+}
+
+/// The range's values through `f`, lazily (#428).
+///
+/// @example
+/// ```ts
+/// println((1..4).map((n) => n * n).toArray().join(","))   // 1,4,9
+/// ```
+function __Range_map<U>(r: Range<int>, f: (x: int) => U): Iterator<U> {
+  return __Range_iterator(r).map(f)
+}
+
+/// The range's values for which `f` is true, lazily (#428).
+///
+/// @example
+/// ```ts
+/// println((0..10).filter((n) => n % 3 == 0).toArray().join(","))   // 0,3,6,9
+/// ```
+function __Range_filter(r: Range<int>, f: (x: int) => bool): Iterator<int> {
+  return __Range_iterator(r).filter(f)
+}
+
+/// The range's first `n` values (#428).
+///
+/// @example
+/// ```ts
+/// println((5..100).take(2).toArray().join(","))   // 5,6
+/// ```
+function __Range_take(r: Range<int>, n: int): Iterator<int> {
+  return __Range_iterator(r).take(n)
+}
+
+/// The range's values after the first `n` (#428).
+///
+/// @example
+/// ```ts
+/// println((0..5).skip(3).toArray().join(","))   // 3,4
+/// ```
+function __Range_skip(r: Range<int>, n: int): Iterator<int> {
+  return __Range_iterator(r).skip(n)
+}
+
+/// The range's values paired with `other`'s, until either ends (#428).
+///
+/// @example
+/// ```ts
+/// for (const [i, s] of (1..3).zip(["a", "b"].iterator())) println(`${i}${s}`)   // 1a, 2b
+/// ```
+function __Range_zip<U>(r: Range<int>, other: Iterator<U>): Iterator<[int, U]> {
+  return __Range_iterator(r).zip(other)
+}
+
+/// The range's values with their positions (#428).
+///
+/// @example
+/// ```ts
+/// for (const [i, v] of (10..12).enumerate()) println(`${i}:${v}`)   // 0:10, 1:11
+/// ```
+function __Range_enumerate(r: Range<int>): Iterator<[int, int]> {
+  return __Range_iterator(r).enumerate()
+}
+
+/// The range's values in an array (#428).
+///
+/// @example
+/// ```ts
+/// println((0..20).step(5).toArray().join(","))   // 0,5,10,15
+/// ```
+function __Range_toArray(r: Range<int>): int[] {
+  const out: int[] = []
+  for (const i of r) {
+    out.push(i)
+  }
+  return out
+}
+
+/// `f` for each of the range's values (#428).
+///
+/// @example
+/// ```ts
+/// (1..3).forEach((n) => println(n))   // 1, 2
+/// ```
+function __Range_forEach(r: Range<int>, f: (x: int) => void): void {
+  for (const i of r) {
+    f(i)
+  }
 }

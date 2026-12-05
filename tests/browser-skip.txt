@@ -4,6 +4,8 @@
 run/fs/              no file system in the browser
 run/process/         Command isn't available in the browser (spec §13.3)
 run/workers/         no threads in the browser yet
+fail/workers/        Worker is a compile error in the browser (E0356, #432)
+fail/reactive/worker_message  Worker is a compile error in the browser (E0356, #432)
 run/net/             no sockets in the browser
 run/http/            no sockets in the browser (fetch through the browser's own: P8.8)
 run/time/date        reads the environment (std/process isn't available in the browser)

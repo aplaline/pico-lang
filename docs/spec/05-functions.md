@@ -154,7 +154,12 @@ function* fib(): Iterator<i64> {
 }
 for (const n of fib().take(10)) println(n)
 ```
-Generators compile to stackless state machines, the same machinery as `async`.
+Generators compile to stackless state machines, the same machinery as `async`. A generator's
+`Iterator<T>` carries no error type, so a generator can't throw a checked error (E0336, #427):
+it catches what it calls, or it's an `async function*`, whose `AsyncIterator<T, E>` does carry
+one. When its consumer stops early (`break`, `return` or an exception out of `for-of`, or
+`it.return()`), the generator finishes at its paused `yield`, running its `finally` blocks and
+`using` disposals (#424).
 
 JavaScript's generator protocol (#387): `yield* it` yields each value of an iterable; `yield v` is
 an expression whose value is what `next(x)` sent (an `unknown`: narrow it; `null` for `next()`),

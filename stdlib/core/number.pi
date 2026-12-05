@@ -241,6 +241,21 @@ class String {
   public static __call<T>(x: T): string {
     return `${x}`
   }
+
+  /// The string of the characters with these codes, as JavaScript's `String.fromCharCode` for
+  /// codes below U+10000 (#429).
+  ///
+  /// @example
+  /// ```ts
+  /// println(String.fromCharCode(104, 105))   // hi
+  /// ```
+  public static fromCharCode(...codes: int[]): string {
+    let out = ""
+    for (const c of codes) {
+      out += `${(c as u32) as char}`
+    }
+    return out
+  }
 }
 
 /// JavaScript's `Boolean`: called as a function, whether a value is truthy in JavaScript's

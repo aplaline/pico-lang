@@ -2075,6 +2075,25 @@ impl Resolver {
         let ret = f.ret.as_ref().map(|t| self.resolve_type(t));
         // `function* g(): Iterator<T> { body }` is `{ new Iterator(<step function>) }`, where
         // the step function runs `body` up to the next `yield`.
+        // A sync generator's errors can't leave through `next()` (its `Iterator<T>` carries
+        // no error type): say so where it's declared, not as a lambda's (#427).
+        if f.flags.generator
+            && !f.flags.is_async
+            && let Some(t) = &f.throws
+        {
+            self.error(
+                codes::UNHANDLED_ERROR,
+                t.span,
+                "a generator (`function*`) can't throw a checked error",
+                "its `Iterator<T>` has no error type for `next()` to carry",
+            );
+            if let Some(d) = self.diags.last_mut() {
+                *d = d.clone().help(
+                    "catch the error inside the generator (and yield what that means), or make \
+                     it `async function*`, whose `AsyncIterator<T, E>` rethrows it in `for await`",
+                );
+            }
+        }
         let generated;
         let body_src = if f.flags.generator {
             let span = f.span;
@@ -2100,14 +2119,25 @@ impl Resolver {
                         span,
                     }),
                     type_args: Vec::new(),
-                    args: vec![ast::Arg {
-                        name: None,
-                        spread: false,
-                        value: ast::Expr {
-                            kind: ast::ExprKind::Function(Box::new(step)),
-                            span,
+                    args: vec![
+                        ast::Arg {
+                            name: None,
+                            spread: false,
+                            value: ast::Expr {
+                                kind: ast::ExprKind::Function(Box::new(step)),
+                                span,
+                            },
                         },
-                    }],
+                        // A generator's iterator: `return()` resumes it (#424).
+                        ast::Arg {
+                            name: None,
+                            spread: false,
+                            value: ast::Expr {
+                                kind: ast::ExprKind::Lit(ast::Lit::Bool(true)),
+                                span,
+                            },
+                        },
+                    ],
                 },
                 span,
             };
@@ -2503,6 +2533,8 @@ impl Resolver {
         decls: &[(StructId, &'a ast::InterfaceDecl)],
     ) -> Vec<(StructId, &'a ast::InterfaceDecl)> {
         for (sid, d) in decls {
+            // In the interface's own module: names in `extends` are looked up there (#433).
+            self.enter_module(d.name.span);
             self.resolve_implements(*sid, &d.extends);
         }
         let mut out = Vec::new();
@@ -3509,15 +3541,28 @@ impl Resolver {
                 }
             }
             None => {
-                // The default constructor forwards its parameters to the base's.
-                let tys = self.structs[sid.0 as usize]
-                    .ctors
-                    .iter()
-                    .find(|(f, _)| *f == id)
-                    .map(|(_, t)| t.clone())
+                // The default constructor forwards its parameters to the base's, under the base
+                // constructor's parameter names, so named arguments reach it too
+                // (`new ConfigError("bad", cause: e)`, #426).
+                let ctors = &self.structs[sid.0 as usize].ctors;
+                let k = ctors.iter().position(|(f, _)| *f == id);
+                let tys = k.map(|k| ctors[k].1.clone()).unwrap_or_default();
+                let base_ctor = base
+                    .zip(k)
+                    .and_then(|(b, k)| self.structs[b.0 as usize].ctors.get(k).map(|(f, _)| *f));
+                let names: Vec<String> = base_ctor
+                    .and_then(|f| self.fns.get(f.0 as usize))
+                    .and_then(|f| f.as_ref())
+                    .map(|f| {
+                        f.params
+                            .iter()
+                            .map(|p| f.locals[p.0 as usize].name.clone())
+                            .collect()
+                    })
                     .unwrap_or_default();
                 for (i, t) in tys.into_iter().enumerate() {
-                    let pid = self.hidden_local(&format!("<arg{i}>"), span);
+                    let name = names.get(i).cloned().unwrap_or_else(|| format!("<arg{i}>"));
+                    let pid = self.hidden_local(&name, span);
                     self.f.locals[pid.0 as usize].ty = Some(t);
                     params.push(pid);
                 }
@@ -4037,7 +4082,13 @@ impl Resolver {
                         let lit = self.expr(ExprKind::Array(std::mem::take(&mut plain)), span);
                         parts.push(lit);
                     }
-                    parts.push(self.lower_expr(x));
+                    // An array, iterator, set, map or string (#429).
+                    let operand = build::call(
+                        build::ident("__spreadArray", x.span),
+                        vec![x.clone()],
+                        x.span,
+                    );
+                    parts.push(self.lower_expr(&operand));
                 }
             }
         }
@@ -4064,12 +4115,10 @@ impl Resolver {
                 span,
             )
         };
+        // (A lone spread is already a fresh array: `__spreadArray` copies.)
         let mut acc = match it.next() {
             Some(second) => call(self, first, "concat", vec![second]),
-            None => {
-                let zero = self.expr(ExprKind::Int(0, None), span);
-                call(self, first, "slice", vec![zero])
-            }
+            None => first,
         };
         for part in it {
             acc = call(self, acc, "concat", vec![part]);
@@ -5062,6 +5111,27 @@ impl Resolver {
                 if path.len() == 1 && path[0].name == "Array" && args.len() == 1 =>
             {
                 Ty::Array(Box::new(self.resolve_type(&args[0])))
+            }
+            // `Range<int>`: the type of `a..b` (#428; the core library's `__Range_…` take one).
+            ast::TypeKind::Path { path, args }
+                if path.len() == 1
+                    && path[0].name == "Range"
+                    && args.len() == 1
+                    && !self.top_structs.contains_key(&self.mods, "Range") =>
+            {
+                match self.resolve_type(&args[0]) {
+                    Ty::Int(it) => Ty::Range(it),
+                    Ty::Error => Ty::Error,
+                    other => {
+                        self.error(
+                            codes::MISMATCHED_TYPES,
+                            args[0].span,
+                            format!("a range's values are integers, not `{other}`"),
+                            "use an integer type, e.g. `Range<int>`",
+                        );
+                        Ty::Error
+                    }
+                }
             }
             // A raw pointer (spec §9.5); represented like the internal references.
             ast::TypeKind::Path { path, args }
@@ -6353,20 +6423,35 @@ impl Resolver {
                 return self.lower_expr(&y);
             }
             // A generator's `yield v` is an expression: what `next(x)` sent (or the error
-            // `throw(e)` raises there), `{ yield v; __genResume() }` (#387).
+            // `throw(e)` raises there), `{ yield v; if (__genReturning()) return;
+            // __genResume() }` (#387): `return()` finishes the generator there, running its
+            // `finally` blocks (#424).
             A::Yield {
                 expr: Some(inner),
                 delegate: false,
             } if self.f.generator && !self.f.async_step => {
                 let v = self.lower_expr(inner);
                 let y = self.expr(ExprKind::Yield(Box::new(v)), span);
+                let returning = build::e(
+                    ast::ExprKind::If {
+                        cond: Box::new(build::call(
+                            build::ident("__genReturning", span),
+                            Vec::new(),
+                            span,
+                        )),
+                        then: Box::new(build::e(ast::ExprKind::Return(None), span)),
+                        else_: None,
+                    },
+                    span,
+                );
+                let returning = self.lower_expr(&returning);
                 let resume = self.lower_expr(&build::call(
                     build::ident("__genResume", span),
                     Vec::new(),
                     span,
                 ));
                 ExprKind::Block(Block {
-                    stmts: vec![Stmt::Expr(y)],
+                    stmts: vec![Stmt::Expr(y), Stmt::Expr(returning)],
                     tail: Some(Box::new(resume)),
                     span,
                 })
@@ -8218,7 +8303,8 @@ fn opt_link_base(e: &ast::Expr) -> Option<&ast::Expr> {
                 object,
                 optional: true,
                 ..
-            } => return Some(object),
+            }
+            | ast::ExprKind::OptCall { callee: object, .. } => return Some(object),
             ast::ExprKind::Member { object, .. } | ast::ExprKind::Index { object, .. } => object,
             ast::ExprKind::Call { callee, .. } => callee,
             _ => return None,
@@ -8250,6 +8336,14 @@ fn rewrite_opt_link(e: &ast::Expr, name: &str) -> ast::Expr {
             object: Box::new(rewrite_opt_link(object, name)),
             prop: prop.clone(),
             optional: *optional,
+        },
+        A::OptCall { callee, args } => A::Call {
+            callee: Box::new(ast::Expr {
+                kind: A::Ident(name.to_string()),
+                span: callee.span,
+            }),
+            type_args: Vec::new(),
+            args: args.clone(),
         },
         A::Index {
             object,
@@ -9102,6 +9196,28 @@ impl Resolver {
             span,
         );
         let inner = &wrapped;
+        // `await null` (or `undefined`): a turn of the microtask queue, as in JavaScript (#429);
+        // a bare `null` has no type to bind it with.
+        let null_promise;
+        let original = match &original.kind {
+            ast::ExprKind::Lit(ast::Lit::Null) => {
+                null_promise = build::call(
+                    build::member(build::ident("Promise", span), "resolve", span),
+                    Vec::new(),
+                    span,
+                );
+                &null_promise
+            }
+            ast::ExprKind::Ident(n) if n == "undefined" => {
+                null_promise = build::call(
+                    build::member(build::ident("Promise", span), "resolve", span),
+                    Vec::new(),
+                    span,
+                );
+                &null_promise
+            }
+            _ => original,
+        };
         let bind = build::const_(&operand, original.clone());
         if self.f.async_step {
             let name = format!("__await{}", self.awaits);

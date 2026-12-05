@@ -199,7 +199,7 @@ impl Parser {
                     )
                 }
                 BinKind::Instanceof => {
-                    let ty = self.ty_no_union();
+                    let ty = self.expr_type();
                     let span = lhs.span.to(ty.span);
                     mk(
                         ExprKind::Instanceof {
@@ -316,11 +316,19 @@ impl Parser {
         }
     }
 
+    /// The type after `as`/`instanceof`, where `T ? a : b` is a ternary (#425).
+    fn expr_type(&mut self) -> Type {
+        let saved = std::mem::replace(&mut self.in_expr_type, true);
+        let ty = self.ty_no_union();
+        self.in_expr_type = saved;
+        ty
+    }
+
     fn as_expr(&mut self) -> Expr {
         let mut e = self.unary();
         while self.at_kw(Kw::As) {
             self.bump();
-            let ty = self.ty_no_union();
+            let ty = self.expr_type();
             let span = e.span.to(ty.span);
             e = mk(
                 ExprKind::As {
@@ -428,6 +436,21 @@ impl Parser {
                             object: Box::new(e),
                             index: Box::new(index),
                             optional: true,
+                        },
+                        span,
+                    );
+                }
+                TokenKind::Punct(Punct::QDot)
+                    if matches!(self.peek_nth(1), TokenKind::Punct(Punct::LParen)) =>
+                {
+                    // `f?.(args)` (#429).
+                    self.bump();
+                    let args = self.call_args();
+                    let span = e.span.to(self.prev_span());
+                    e = mk(
+                        ExprKind::OptCall {
+                            callee: Box::new(e),
+                            args,
                         },
                         span,
                     );
@@ -770,6 +793,20 @@ impl Parser {
             }
             TokenKind::Kw(Kw::Comptime) if !self.peek_nth(1).is_punct(Punct::Dot) => {
                 self.bump();
+                // `comptime function f() {}` would be a function expression run at compile time
+                // and dropped: the function would silently not exist (#430).
+                if self.at_kw(Kw::Function)
+                    || (self.at_kw(Kw::Async) && self.peek_nth(1).is_kw(Kw::Function))
+                {
+                    self.report(
+                        Diagnostic::error(
+                            codes::UNEXPECTED_TOKEN,
+                            "`comptime` can't mark a function declaration",
+                        )
+                        .primary(start, "a function runs at compile time when comptime code calls it")
+                        .help("remove `comptime`; call the function from `comptime const`, `comptime { … }` or a `comptime` expression"),
+                    );
+                }
                 let e = if self.at(Punct::LBrace) {
                     let b = self.block();
                     let span = b.span;

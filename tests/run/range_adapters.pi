@@ -1,0 +1,30 @@
+// Ranges have the iterator adapters (`(0..100).filter(…).map(…)`, `.iterator()`, `.toArray()`),
+// `Array.from` takes a range or `{ length }`, and arrays have `enumerate()`/`zip()`, as the tour
+// shows (#428, #429).
+// expect: 0,4,16,36
+// expect: 0,5,10,15
+// expect: 0,5,10,15
+// expect: 5
+// expect: 0: a
+// expect: 1: b
+// expect: 11
+// expect: 22
+// expect: 0,1,4
+// expect: 1,2,3
+// expect: 6
+// expect: 0:10
+// expect: 1:11
+
+const evens = (0..100).filter(n => n % 2 == 0).map(n => n * n)
+println(evens.take(4).toArray().join(","))
+println((0..20).step(5).toArray().join(","))
+println(Array.from((0..20).step(5)).join(","))
+println(Array.from(0..5).length)
+for (const [i, name] of ["a", "b"].enumerate()) println(`${i}: ${name}`)
+for (const [a, b] of [1, 2].zip([10, 20])) println(a + b)
+println(Array.from({ length: 3 }, (_, i) => i * i).join(","))
+println((1..4).iterator().toArray().join(","))
+let s = 0
+(1..4).forEach(n => { s += n })
+println(s)
+for (const [i, v] of (10..12).enumerate()) println(`${i}:${v}`)

@@ -1,0 +1,55 @@
+// A generator's `finally` blocks (and `using` disposals) run when its consumer stops early:
+// `break`, `return` or an exception out of `for-of`, and an explicit `it.return()` (#424), as
+// in JavaScript; not when it runs to the end or on `continue`, and not for a plain iterator.
+// expect: break-finally
+// expect: 2 break-finally,return-finally
+// expect: break-finally,return-finally,throw-finally,caught
+// expect: break-finally,return-finally,throw-finally,caught,explicit-finally
+// expect: null
+// expect: complete-finally
+// expect: continue-finally
+// expect: disposed
+// expect: plain 0
+// expect: inner-finally,outer-finally
+
+const log: string[] = []
+function* g(tag: string): Iterator<i64> {
+  try { yield 1; yield 2; yield 3 } finally { log.push(`${tag}-finally`) }
+}
+for (const v of g("break")) { if (v == 2) break }
+println(log.join(","))
+function firstOver(n: i64): i64 {
+  for (const v of g("return")) { if (v > n) return v }
+  - 1
+}
+println(`${firstOver(1)} ${log.join(",")}`)
+class Boom extends Error {}
+function thrower(): void throws Boom {
+  for (const v of g("throw")) { if (v == 1) throw new Boom("b") }
+}
+try { thrower() } catch (e: Boom) { log.push("caught") }
+println(log.join(","))
+const it = g("explicit")
+it.next()
+it.return()
+println(log.join(","))
+println(`${it.next()}`)
+log.splice(0)
+for (const v of g("complete")) {}
+println(log.join(","))
+log.splice(0)
+for (const v of g("continue")) { if (v == 1) continue }
+println(log.join(","))
+class Res implements Disposable { public dispose() { log.push("disposed") } }
+function* withRes(): Iterator<i64> { using r = new Res(); yield 1; yield 2 }
+log.splice(0)
+for (const v of withRes()) break
+println(log.join(","))
+log.splice(0)
+const arr = [1, 2, 3]
+for (const v of arr) { if (v == 2) break }
+for (const v of [1, 2].iterator()) { break }
+println(`plain ${log.length}`)
+function* outer(): Iterator<i64> { try { yield* g("inner") } finally { log.push("outer-finally") } }
+for (const v of outer()) break
+println(log.join(","))

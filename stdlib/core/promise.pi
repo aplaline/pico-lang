@@ -344,6 +344,21 @@ class Promise<T, E extends Throwable = never> {
     return p
   }
 
+  /// A promise already fulfilled, with no value: `await Promise.resolve()` (and `await null`)
+  /// lets the queued microtasks run first (#429).
+  ///
+  /// @example
+  /// ```ts
+  /// queueMicrotask(() => println("first"))
+  /// await Promise.resolve()
+  /// println("second")
+  /// ```
+  public static resolve(): Promise<void> {
+    const p = new Promise<void>()
+    p.__resolve()
+    return p
+  }
+
   /// A promise already rejected with `error`.
   ///
   /// @example
@@ -396,7 +411,7 @@ class Promise<T, E extends Throwable = never> {
   /// const all = await Promise.all([square(3), square(1), square(2)])
   /// println(all.join(", "))   // 9, 1, 4
   /// ```
-  public static all<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U[], F> {
+  public static all<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<U[], F> {
     const out = new Promise<U[], F>()
     const slots: U[][] = []
     for (const _ of ps) {
@@ -440,7 +455,7 @@ class Promise<T, E extends Throwable = never> {
   ///
   /// println(await Promise.race([after(50, "slow"), after(5, "fast")]))   // fast
   /// ```
-  public static race<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U, F> {
+  public static race<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<U, F> {
     const out = new Promise<U, F>()
     for (const p of ps) {
       p.__onSettle(() => {
@@ -467,7 +482,7 @@ class Promise<T, E extends Throwable = never> {
   ///   println(e.errors[0].message)   // x
   /// }
   /// ```
-  public static any<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<U, AggregateError> {
+  public static any<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<U, AggregateError> {
     const out = new Promise<U, AggregateError>()
     const errors: Error[][] = []
     for (const _ of ps) {
@@ -523,7 +538,7 @@ class Promise<T, E extends Throwable = never> {
   /// }
   /// println(results[1].reason!.message)   // boom
   /// ```
-  public static allSettled<U, F extends Throwable>(ps: Promise<U, F>[]): Promise<Settled<U>[]> {
+  public static allSettled<U, F extends Throwable = never>(ps: Promise<U, F>[]): Promise<Settled<U>[]> {
     const out = new Promise<Settled<U>[]>()
     const slots: Settled<U>[][] = []
     for (const _ of ps) {

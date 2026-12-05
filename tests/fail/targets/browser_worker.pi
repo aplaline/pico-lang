@@ -1,0 +1,5 @@
+// target: wasm32-browser
+// error: E0356
+// #432: no threads in the browser yet, so `std/worker` is E0356 there, as on wasm32-wasi (it
+// used to compile and trap at run time).
+import { parallelMap } from "std/worker"

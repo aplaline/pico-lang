@@ -307,6 +307,11 @@ pub enum ExprKind {
         type_args: Vec<Type>,
         args: Vec<Arg>,
     },
+    /// `f?.(args)`: a call of a nullable function value, `null` when it's `null` (#429).
+    OptCall {
+        callee: Box<Expr>,
+        args: Vec<Arg>,
+    },
     New {
         callee: Box<Expr>,
         type_args: Vec<Type>,

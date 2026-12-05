@@ -79,6 +79,9 @@ member, as one returning `undefined` does in JavaScript.
   class for shared, mutable objects.
 - `==` calls `equals()` and compares structs field by field. `Map` and `Set` match keys by
   `equals`/`hashCode`, so equal structs are the same key.
+  A plain class (no `equals`/`hashCode`) can't be a `Map` key or a `Set` value, since there's
+  no stable identity hash: give it `@derive(Eq, Hash)`, key the map by an id, or use a
+  `WeakMap`, whose keys are objects by identity.
 - A method used as a value is bound: `const f = obj.m; f()` keeps `obj`. `call`/`apply`/`bind`
   accept a `thisArg` and ignore it.
 - An object can't gain properties: `Object.assign` copies only the fields the target has. Use a
@@ -101,6 +104,9 @@ member, as one returning `undefined` does in JavaScript.
 - I/O is **async only**: there's no `readFileSync` and there won't be. Use `await` (top-level
   `await` works in the entry module).
 - Iterators' `next()` returns `T?`, with `null` meaning done.
+- A function value's parameters must match where it's passed: a promise's `resolve` is
+  `(value: T) => void`, so for a `Promise<void>` pass `() => resolve()` to `setTimeout`, not
+  `resolve` itself.
 
 ## Syntax
 
@@ -109,7 +115,8 @@ member, as one returning `undefined` does in JavaScript.
   it.
 - A block body returns its last expression: `() => { f() }` returns `f()`'s value. A trailing `;`
   makes it `void`.
-- Arrays have no holes, and they don't grow by assigning past the end: use `push`.
+- Arrays have no holes, and they don't grow by assigning past the end: use `push`. Their
+  `length` can't be assigned either: `xs.splice(n)` shortens an array (`xs.splice(0)` empties it).
 
 ## The JavaScript boundary (browser builds)
 

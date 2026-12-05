@@ -49,7 +49,9 @@ impl Parser {
                 self.bump();
                 let span = t.span.to(self.prev_span());
                 t = mk(TypeKind::Array(Box::new(t)), span);
-            } else if self.at(Punct::Question) {
+            } else if self.at(Punct::Question)
+                && !(self.in_expr_type && super::starts_operand(self.peek_nth(1)))
+            {
                 self.bump();
                 let span = t.span.to(self.prev_span());
                 t = mk(TypeKind::Nullable(Box::new(t)), span);

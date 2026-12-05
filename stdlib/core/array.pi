@@ -917,6 +917,35 @@ class Array {
     return out
   }
 
+  /// A new array of a range's values (#428).
+  ///
+  /// @example
+  /// ```ts
+  /// println(Array.from(0..4).join(","))   // 0,1,2,3
+  /// ```
+  public static from(r: Range<int>): int[] {
+    const out: int[] = []
+    for (const i of r) {
+      out.push(i)
+    }
+    return out
+  }
+
+  /// A new array of `length` values `f` makes from each index, as JavaScript's
+  /// `Array.from({ length: n }, (_, i) => …)` (#429).
+  ///
+  /// @example
+  /// ```ts
+  /// println(Array.from({ length: 3 }, (_, i) => i * i).join(","))   // 0,1,4
+  /// ```
+  public static from<U>(size: ArrayLength, f: (x: unknown, i: int) => U): U[] {
+    const out: U[] = []
+    for (let i = 0; i < size.length; i++) {
+      out.push(f(null, i))
+    }
+    return out
+  }
+
   /// A new array of `f` of each item `items` yields, with its index.
   ///
   /// @example
@@ -958,4 +987,90 @@ class Array {
   public static isArray<T>(x: T): bool {
     (typeof x).endsWith("[]")
   }
+}
+
+/// `{ length: n }`, as `Array.from({ length: n }, f)` takes it (#429).
+///
+/// @example
+/// ```ts
+/// const size: ArrayLength = { length: 2 }
+/// println(Array.from(size, (_, i) => i).join(","))   // 0,1
+/// ```
+struct ArrayLength {
+  length: int
+}
+
+/// What `...xs` in an array literal adds: a copy of an array's elements (#429 for the others).
+///
+/// @example
+/// ```ts
+/// const xs = [1, 2]
+/// println([...xs, 3].join(","))   // 1,2,3
+/// ```
+function __spreadArray<T>(xs: T[]): T[] {
+  return xs.slice(0)
+}
+
+/// What `...it` in an array literal adds: the rest of an iterator's values (#429).
+///
+/// @example
+/// ```ts
+/// function* g(): Iterator<int> { yield 1; yield 2 }
+/// println([...g()].join(","))   // 1,2
+/// ```
+function __spreadArray<T>(it: Iterator<T>): T[] {
+  return it.toArray()
+}
+
+/// What `...s` in an array literal adds: a set's values, in order (#429).
+///
+/// @example
+/// ```ts
+/// println([...new Set<int>([3, 1, 3])].join(","))   // 3,1
+/// ```
+function __spreadArray<T extends Hashable<T>>(s: Set<T>): T[] {
+  return Array.from(s)
+}
+
+/// What `...m` in an array literal adds: a map's `[key, value]` entries, in order (#429).
+///
+/// @example
+/// ```ts
+/// const m = new Map<string, int>([["a", 1]])
+/// println([...m].length)   // 1
+/// ```
+function __spreadArray<K extends Hashable<K>, V>(m: Map<K, V>): [K, V][] {
+  return Array.from(m)
+}
+
+/// What `...s` in an array literal adds: a string's characters (#429).
+///
+/// @example
+/// ```ts
+/// println([..."żółw"].join("-"))   // ż-ó-ł-w
+/// ```
+function __spreadArray(s: string): char[] {
+  const out: char[] = []
+  for (const c of s) out.push(c)
+  return out
+}
+
+/// The array's elements with their indices, lazily, as `xs.iterator().enumerate()` (#428).
+///
+/// @example
+/// ```ts
+/// for (const [i, name] of ["a", "b"].enumerate()) println(`${i}: ${name}`)   // 0: a, 1: b
+/// ```
+function __Array_enumerate<T>(xs: T[]): Iterator<[int, T]> {
+  return xs.iterator().enumerate()
+}
+
+/// The array's elements paired with `other`'s, until either ends (#428).
+///
+/// @example
+/// ```ts
+/// for (const [a, b] of [1, 2].zip([10, 20])) println(a + b)   // 11, 22
+/// ```
+function __Array_zip<T, U>(xs: T[], other: U[]): Iterator<[T, U]> {
+  return xs.iterator().zip(other.iterator())
 }
