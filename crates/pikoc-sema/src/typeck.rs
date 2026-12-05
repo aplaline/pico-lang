@@ -89,6 +89,9 @@ pub struct Types {
     /// The patterns of `match` arms that can never match (earlier arms without guards cover
     /// them; #53): the `unreachableArm` lint warns about them.
     pub unreachable_arms: Vec<Span>,
+    /// Top-level calls that can use a top-level binding before its declaration runs (#439):
+    /// the `earlyUse` lint warns about them.
+    pub early_uses: Vec<crate::early::EarlyUse>,
     /// Patterns that test what an `unknown` value holds (#53): a type pattern (its type) or
     /// `null`.
     pub unknown_tests: HashMap<ExprId, Ty>,
@@ -235,6 +238,7 @@ pub fn check(program: &Program) -> (Types, Vec<Diagnostic>) {
             object_variants: HashMap::new(),
             union_tests: HashMap::new(),
             unreachable_arms: Vec::new(),
+            early_uses: Vec::new(),
             unknown_tests: HashMap::new(),
             instances: HashMap::new(),
             recv_args: HashMap::new(),
@@ -306,6 +310,7 @@ pub fn check(program: &Program) -> (Types, Vec<Diagnostic>) {
     }
     c.check_overrides();
     c.check_enum_impls();
+    c.types.early_uses = crate::early::early_uses(program);
     if !c
         .diags
         .iter()
@@ -1662,6 +1667,28 @@ impl<'p> Checker<'p> {
             }
         }
         for (f, bf, subst) in pairs {
+            // A generic method can't stand in for a non-generic one (or one with other type
+            // parameters): calls through the interface or base class pass none (#443).
+            let (fun, bfun) = (self.program.func(f), self.program.func(bf));
+            if fun.generics.len() != bfun.generics.len() {
+                let count = |n: usize| match n {
+                    0 => "no type parameters".to_string(),
+                    1 => "1 type parameter".to_string(),
+                    n => format!("{n} type parameters"),
+                };
+                self.diags.push(
+                    Diagnostic::error(
+                        codes::OVERRIDE_SIGNATURE,
+                        format!("`{}` doesn't match the method it implements", fun.name),
+                    )
+                    .primary(fun.name_span, format!("has {}", count(fun.generics.len())))
+                    .secondary(
+                        bfun.name_span,
+                        format!("`{}` has {}", bfun.name, count(bfun.generics.len())),
+                    ),
+                );
+                continue;
+            }
             let a = &self.types.sigs[f.0 as usize];
             let substituted;
             let b = match &subst {
