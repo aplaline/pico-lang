@@ -255,7 +255,7 @@ Generics are **monomorphized**: every instantiation is compiled separately.
 ```ts
 function max<T extends Comparable<T>>(a: T, b: T): T { if (a.compareTo(b) >= 0) a else b }
 
-function sum<T>(xs: T[]): T where T: Add<T> & Zero { … }
+function uniqueSorted<T>(xs: T[]): T[] where T: Comparable<T> & Hashable<T> { … }
 ```
 
 ## 2.10 Distinct types

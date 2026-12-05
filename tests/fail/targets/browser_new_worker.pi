@@ -1,0 +1,4 @@
+// target: wasm32-browser
+// error: E0356
+// #432: `new Worker(…)` is E0356 in the browser, which has no threads yet.
+const w = new Worker((n: i64): i64 => n)

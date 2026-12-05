@@ -2075,6 +2075,25 @@ impl Resolver {
         let ret = f.ret.as_ref().map(|t| self.resolve_type(t));
         // `function* g(): Iterator<T> { body }` is `{ new Iterator(<step function>) }`, where
         // the step function runs `body` up to the next `yield`.
+        // A sync generator's errors can't leave through `next()` (its `Iterator<T>` carries
+        // no error type): say so where it's declared, not as a lambda's (#427).
+        if f.flags.generator
+            && !f.flags.is_async
+            && let Some(t) = &f.throws
+        {
+            self.error(
+                codes::UNHANDLED_ERROR,
+                t.span,
+                "a generator (`function*`) can't throw a checked error",
+                "its `Iterator<T>` has no error type for `next()` to carry",
+            );
+            if let Some(d) = self.diags.last_mut() {
+                *d = d.clone().help(
+                    "catch the error inside the generator (and yield what that means), or make \
+                     it `async function*`, whose `AsyncIterator<T, E>` rethrows it in `for await`",
+                );
+            }
+        }
         let generated;
         let body_src = if f.flags.generator {
             let span = f.span;
@@ -3520,15 +3539,28 @@ impl Resolver {
                 }
             }
             None => {
-                // The default constructor forwards its parameters to the base's.
-                let tys = self.structs[sid.0 as usize]
-                    .ctors
-                    .iter()
-                    .find(|(f, _)| *f == id)
-                    .map(|(_, t)| t.clone())
+                // The default constructor forwards its parameters to the base's, under the base
+                // constructor's parameter names, so named arguments reach it too
+                // (`new ConfigError("bad", cause: e)`, #426).
+                let ctors = &self.structs[sid.0 as usize].ctors;
+                let k = ctors.iter().position(|(f, _)| *f == id);
+                let tys = k.map(|k| ctors[k].1.clone()).unwrap_or_default();
+                let base_ctor = base
+                    .zip(k)
+                    .and_then(|(b, k)| self.structs[b.0 as usize].ctors.get(k).map(|(f, _)| *f));
+                let names: Vec<String> = base_ctor
+                    .and_then(|f| self.fns.get(f.0 as usize))
+                    .and_then(|f| f.as_ref())
+                    .map(|f| {
+                        f.params
+                            .iter()
+                            .map(|p| f.locals[p.0 as usize].name.clone())
+                            .collect()
+                    })
                     .unwrap_or_default();
                 for (i, t) in tys.into_iter().enumerate() {
-                    let pid = self.hidden_local(&format!("<arg{i}>"), span);
+                    let name = names.get(i).cloned().unwrap_or_else(|| format!("<arg{i}>"));
+                    let pid = self.hidden_local(&name, span);
                     self.f.locals[pid.0 as usize].ty = Some(t);
                     params.push(pid);
                 }
@@ -5073,6 +5105,27 @@ impl Resolver {
                 if path.len() == 1 && path[0].name == "Array" && args.len() == 1 =>
             {
                 Ty::Array(Box::new(self.resolve_type(&args[0])))
+            }
+            // `Range<int>`: the type of `a..b` (#428; the core library's `__Range_…` take one).
+            ast::TypeKind::Path { path, args }
+                if path.len() == 1
+                    && path[0].name == "Range"
+                    && args.len() == 1
+                    && !self.top_structs.contains_key(&self.mods, "Range") =>
+            {
+                match self.resolve_type(&args[0]) {
+                    Ty::Int(it) => Ty::Range(it),
+                    Ty::Error => Ty::Error,
+                    other => {
+                        self.error(
+                            codes::MISMATCHED_TYPES,
+                            args[0].span,
+                            format!("a range's values are integers, not `{other}`"),
+                            "use an integer type, e.g. `Range<int>`",
+                        );
+                        Ty::Error
+                    }
+                }
             }
             // A raw pointer (spec §9.5); represented like the internal references.
             ast::TypeKind::Path { path, args }

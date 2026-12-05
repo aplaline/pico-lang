@@ -1,0 +1,4 @@
+// error: E0100
+// at: 4:1
+// #430: `comptime` can't mark a function declaration (the function used to vanish).
+comptime function f(): i64 { 1 }

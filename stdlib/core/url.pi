@@ -88,6 +88,38 @@ function __decode(s: string, plus: bool): string {
   return text
 }
 
+/// `s` percent-encoded as a URI component, as JavaScript's `encodeURIComponent` (#429): letters,
+/// digits and `-_.!~*'()` stay, everything else becomes `%XX` per UTF-8 byte.
+///
+/// @example
+/// ```ts
+/// println(encodeURIComponent("a b&c/d"))   // a%20b%26c%2Fd
+/// ```
+function encodeURIComponent(s: string): string {
+  return __encode(s, "\"#$%&+,/:;<=>?@[\\]^`{|}")
+}
+
+/// `s` percent-encoded as a whole URI, as JavaScript's `encodeURI` (#429): like
+/// `encodeURIComponent`, but `;,/?:@&=+$#` stay too.
+///
+/// @example
+/// ```ts
+/// println(encodeURI("http://x.org/a b?q=1#f"))   // http://x.org/a%20b?q=1#f
+/// ```
+function encodeURI(s: string): string {
+  return __encode(s, "\"%<>[\\]^`{|}")
+}
+
+/// `s` with its `%XX` escapes decoded (as UTF-8), as JavaScript's `decodeURIComponent` (#429).
+///
+/// @example
+/// ```ts
+/// println(decodeURIComponent("a%20b%26c"))   // a b&c
+/// ```
+function decodeURIComponent(s: string): string {
+  return __decode(s, false)
+}
+
 /// `application/x-www-form-urlencoded`: letters, digits and `*-._` stay, a space is `+`.
 function __formEncode(s: string): string {
   const out: string[] = []

@@ -785,6 +785,56 @@ function __String_codePointAt(s: string, i: int): int? {
   return (s[i] as u32) as int
 }
 
+/// The character at position `i` as a string, counting from the end when `i` is negative, or
+/// `null` outside the string, as JavaScript's `at` (#429).
+///
+/// @example
+/// ```ts
+/// println("abc".at(-1))   // c
+/// println("abc".at(5))    // null
+/// ```
+function __String_at(s: string, i: int): string? {
+  const k = if (i < 0) s.length + i else i
+  if (k < 0 || k >= s.length) return null
+  return `${s[k]}`
+}
+
+/// The character at position `i` as a string, or `""` outside the string, as JavaScript's
+/// `charAt` (#429).
+///
+/// @example
+/// ```ts
+/// println("abc".charAt(1))          // b
+/// println("abc".charAt(9) == "")    // true
+/// ```
+function __String_charAt(s: string, i: int = 0): string {
+  if (i < 0 || i >= s.length) return ""
+  return `${s[i]}`
+}
+
+/// The code of the character at position `i` (its code point), or `NaN` outside the string,
+/// as JavaScript's `charCodeAt` for characters below U+10000 (#429).
+///
+/// @example
+/// ```ts
+/// println("abc".charCodeAt(1))   // 98
+/// println("abc".charCodeAt(7))   // NaN
+/// ```
+function __String_charCodeAt(s: string, i: int = 0): number {
+  if (i < 0 || i >= s.length) return 0.0 / 0.0
+  return ((s[i] as u32) as int) as number
+}
+
+/// `s` followed by each of `parts`, as JavaScript's `concat` (#429).
+///
+/// @example
+/// ```ts
+/// println("x".concat("y", "z"))   // xyz
+/// ```
+function __String_concat(s: string, ...parts: string[]): string {
+  return s + parts.join("")
+}
+
 /// Compares `s` with `other` for sorting text (#156): ignoring case first, then lower case
 /// before upper case, as ICU's root collation orders ASCII (JavaScript's `localeCompare`).
 /// Negative, 0 or positive.

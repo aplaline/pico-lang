@@ -1,0 +1,54 @@
+// TypeScript-compatible forms (#425, #426, #429, #431): a ternary after `instanceof`/`as`, an
+// `Error` subclass's inherited `(message, cause:)` constructor, `operator []=` on an array
+// element and a field, and string/URI functions.
+// expect: B
+// expect: 5
+// expect: bad config <- inner
+// expect: inner
+// expect: 99
+// expect: 7
+// expect: c
+// expect: b|
+// expect: 98
+// expect: NaN
+// expect: xyz
+// expect: hiż
+// expect: a%20b%26c%2Fd%3F%C3%A9
+// expect: http://x.org/a%20b?q=1#f
+// expect: a b&cé
+
+class A {}
+class B extends A {}
+const a: A = new B()
+println(a instanceof B ? "B" : "A")
+const n: i64? = 5
+const m = (n as i64?) ?? 0
+println(m)
+class ConfigError extends Error {}
+const low = new Error("inner")
+const e = new ConfigError("bad config", cause: low)
+println(`${e.message} <- ${e.cause?.message}`)
+class Deep extends ConfigError {}
+println(new Deep("d", cause: low).cause!.message)
+struct V2 {
+  x: i64
+  y: i64
+  operator [](i: i64): i64 { if (i == 0) x else y }
+  operator []=(i: i64, v: i64) { if (i == 0) x = v else y = v }
+}
+const vs = [V2 { x: 1, y: 1 }]
+vs[0][0] = 99
+println(vs[0][0])
+class H { public v: V2 = V2 { x: 0, y: 0 } }
+const h = new H()
+h.v[1] = 7
+println(h.v.y)
+println("abc".at(-1) ?? "none")
+println("abc".charAt(1) + "abc".charAt(9) + "|")
+println("abc".charCodeAt(1))
+println("abc".charCodeAt(5))
+println("x".concat("y", "z"))
+println(String.fromCharCode(104, 105, 380))
+println(encodeURIComponent("a b&c/d?é"))
+println(encodeURI("http://x.org/a b?q=1#f"))
+println(decodeURIComponent("a%20b%26c%C3%A9"))

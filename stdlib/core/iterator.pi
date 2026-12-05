@@ -471,3 +471,122 @@ function __genResume(): unknown {
   __genSent = null
   return v
 }
+
+/// The range's values as an iterator (#428), so the adapters work on ranges: `(0..10).filter(…)`.
+///
+/// @example
+/// ```ts
+/// const it = (0..3).iterator()
+/// println(it.next())   // 0
+/// ```
+function* __Range_iterator(r: Range<int>): Iterator<int> {
+  for (const i of r) {
+    yield i
+  }
+}
+
+/// The range's values through `f`, lazily (#428).
+///
+/// @example
+/// ```ts
+/// println((1..4).map((n) => n * n).toArray().join(","))   // 1,4,9
+/// ```
+function __Range_map<U>(r: Range<int>, f: (x: int) => U): Iterator<U> {
+  return __Range_iterator(r).map(f)
+}
+
+/// The range's values for which `f` is true, lazily (#428).
+///
+/// @example
+/// ```ts
+/// println((0..10).filter((n) => n % 3 == 0).toArray().join(","))   // 0,3,6,9
+/// ```
+function __Range_filter(r: Range<int>, f: (x: int) => bool): Iterator<int> {
+  return __Range_iterator(r).filter(f)
+}
+
+/// The range's first `n` values (#428).
+///
+/// @example
+/// ```ts
+/// println((5..100).take(2).toArray().join(","))   // 5,6
+/// ```
+function __Range_take(r: Range<int>, n: int): Iterator<int> {
+  return __Range_iterator(r).take(n)
+}
+
+/// The range's values after the first `n` (#428).
+///
+/// @example
+/// ```ts
+/// println((0..5).skip(3).toArray().join(","))   // 3,4
+/// ```
+function __Range_skip(r: Range<int>, n: int): Iterator<int> {
+  return __Range_iterator(r).skip(n)
+}
+
+/// The range's values paired with `other`'s, until either ends (#428).
+///
+/// @example
+/// ```ts
+/// for (const [i, s] of (1..3).zip(["a", "b"].iterator())) println(`${i}${s}`)   // 1a, 2b
+/// ```
+function __Range_zip<U>(r: Range<int>, other: Iterator<U>): Iterator<[int, U]> {
+  return __Range_iterator(r).zip(other)
+}
+
+/// The range's values with their positions (#428).
+///
+/// @example
+/// ```ts
+/// for (const [i, v] of (10..12).enumerate()) println(`${i}:${v}`)   // 0:10, 1:11
+/// ```
+function __Range_enumerate(r: Range<int>): Iterator<[int, int]> {
+  return __Range_iterator(r).enumerate()
+}
+
+/// The range's values in an array (#428).
+///
+/// @example
+/// ```ts
+/// println((0..20).step(5).toArray().join(","))   // 0,5,10,15
+/// ```
+function __Range_toArray(r: Range<int>): int[] {
+  const out: int[] = []
+  for (const i of r) {
+    out.push(i)
+  }
+  return out
+}
+
+/// `f` for each of the range's values (#428).
+///
+/// @example
+/// ```ts
+/// (1..3).forEach((n) => println(n))   // 1, 2
+/// ```
+function __Range_forEach(r: Range<int>, f: (x: int) => void): void {
+  for (const i of r) {
+    f(i)
+  }
+}
+
+/// The array's elements with their indices, lazily, as `xs.iterator().enumerate()` (#428).
+///
+/// @example
+/// ```ts
+/// for (const [i, name] of ["a", "b"].enumerate()) println(`${i}: ${name}`)   // 0: a, 1: b
+/// ```
+function __Array_enumerate<T>(xs: T[]): Iterator<[int, T]> {
+  return xs.iterator().enumerate()
+}
+
+/// The array's elements paired with `other`'s, until either ends (#428).
+///
+/// @example
+/// ```ts
+/// for (const [a, b] of [1, 2].zip([10, 20])) println(a + b)   // 11, 22
+/// ```
+function __Array_zip<T, U>(xs: T[], other: U[]): Iterator<[T, U]> {
+  return xs.iterator().zip(other.iterator())
+}

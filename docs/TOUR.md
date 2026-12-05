@@ -367,10 +367,8 @@ function max<T extends Comparable<T>>(a: T, b: T): T {
 max(3, 7)                         // T = int, inferred
 max("a", "b")                     // T = string; each instantiation is compiled separately
 
-function sum<T>(xs: T[]): T where T: Add<T> & Zero {
-  let acc = T.zero()
-  for (const x of xs) acc = acc + x
-  acc
+function uniqueSorted<T>(xs: T[]): T[] where T: Comparable<T> & Hashable<T> {
+  Array.from(new Set<T>(xs)).sort()           // `where` bounds, here two at once
 }
 
 class Stack<T> {
@@ -383,7 +381,7 @@ struct Pair<A, B> { first: A; second: B }
 
 interface Container<T> { get(i: int): T }
 
-class Cache<K extends Hashable, V = string> { … }   // default type parameter
+class Cache<K extends Hashable<K>, V = string> { … }   // default type parameter
 ```
 
 ### Aliases and distinct types

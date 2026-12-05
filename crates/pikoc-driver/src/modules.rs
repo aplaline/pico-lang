@@ -473,8 +473,8 @@ fn unavailable_on(os: &str, spec: &str, name: Option<&str>) -> bool {
     let browser = os == "browser";
     match (spec, name) {
         ("std/process", Some("Command")) => browser || os == "wasi",
-        // (No threads on WASI yet, #19.)
-        ("std/worker", _) => os == "wasi",
+        // (No threads on WASI or in the browser yet, #19, #432.)
+        ("std/worker", _) => os == "wasi" || browser,
         ("std/fs" | "std/net" | "std/process", _) => browser,
         // (#181: std/os reads the environment; std/posix is libc's.)
         ("std/os", _) => browser,

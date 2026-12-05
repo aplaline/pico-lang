@@ -1,0 +1,8 @@
+// error: E0336
+// at: 5:1
+// #427: what a generator's body throws must be caught there ("this generator can throw").
+class ParseError extends Error {}
+function* g(): Iterator<i64> {
+  yield 1
+  throw new ParseError("x")
+}

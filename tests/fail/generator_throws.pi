@@ -1,0 +1,8 @@
+// error: E0336
+// at: 5:37
+// #427: a generator's `Iterator<T>` has no error type, so it can't declare a checked error.
+class ParseError extends Error {}
+function* g(): Iterator<i64> throws ParseError {
+  yield 1
+  throw new ParseError("x")
+}

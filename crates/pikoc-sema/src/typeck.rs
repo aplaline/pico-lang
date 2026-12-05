@@ -1115,6 +1115,24 @@ impl<'p> Checker<'p> {
                 Some(self.types.locals[f.0 as usize][l.0 as usize].clone())
             }
             ExprKind::Var(Var::Global(g)) => Some(self.types.globals[g.0 as usize].clone()),
+            // An element (`vs[1][0] = v` through `operator []=`, #431) and a field of a
+            // non-generic struct or class (`o.v[0] = x`).
+            ExprKind::Index { object, .. } => match self.peek_type(object)?.strip_immutable() {
+                Ty::Array(t) | Ty::Fixed(t, _) | Ty::FixedN(t, _) => Some(*t),
+                _ => None,
+            },
+            ExprKind::Member { object, name, .. } => {
+                match self.peek_type(object)?.strip_immutable() {
+                    Ty::Struct(sid, _, args) | Ty::Class(sid, _, args) if args.is_empty() => self
+                        .program
+                        .struct_def(sid)
+                        .fields
+                        .iter()
+                        .find(|f| f.name == *name)
+                        .map(|f| f.ty.clone()),
+                    _ => None,
+                }
+            }
             _ => None,
         }
     }
@@ -4369,6 +4387,17 @@ impl<'p> Checker<'p> {
                             )
                             .primary(self.program.func(id).name_span, format!("`{f}` can throw `{t}`"))
                             .help(format!("catch it, or add `throws {t}` to `{f}` (its promise rejects with it)")),
+                        );
+                    } else if !ok && self.program.func(id).generator {
+                        // A generator's body (#427): its `Iterator<T>` can't carry the error.
+                        self.diags.push(
+                            Diagnostic::error(
+                                codes::UNHANDLED_ERROR,
+                                format!("unhandled error `{t}`"),
+                            )
+                            .primary(e.span, format!("this generator can throw `{t}`"))
+                            .note("a generator's `Iterator<T>` has no error type for `next()` to carry")
+                            .help("catch the error inside the generator, or make it `async function*` (its `AsyncIterator<T, E>` carries it)"),
                         );
                     } else if !ok {
                         let want = want.map(|w| w.ty.to_string()).unwrap_or_default();
@@ -7863,6 +7892,8 @@ impl<'p> Checker<'p> {
             // `f64`.
             Ty::Int(_) => "Int",
             Ty::Float(_) => "Float",
+            // `(0..10).filter(…)`, `.iterator()` (#428): `__Range_…` take a `Range<int>`.
+            Ty::Range(_) => "Range",
             _ => return None,
         };
         let ids = self

@@ -57,6 +57,51 @@ pub(crate) struct Parser {
     last_error_pos: Option<usize>,
     /// Inside a match guard, `x => …` ends the guard instead of starting an arrow function.
     in_guard: bool,
+    /// The type after `as`/`instanceof`: a `?` followed by an operand starts a ternary
+    /// (`x instanceof B ? "b" : "a"`, #425), not a nullable type.
+    pub(crate) in_expr_type: bool,
+}
+
+/// Tokens an expression's operand can start with (after a `?`, they make it a ternary's).
+pub(super) fn starts_operand(kind: &TokenKind) -> bool {
+    use crate::token::Punct as P;
+    match kind {
+        TokenKind::Ident(_)
+        | TokenKind::Int { .. }
+        | TokenKind::Float { .. }
+        | TokenKind::Str(_)
+        | TokenKind::Template(_)
+        | TokenKind::BigInt(_)
+        | TokenKind::TemplateHead(_)
+        | TokenKind::Regex { .. } => true,
+        TokenKind::Punct(p) => matches!(
+            p,
+            P::LParen
+                | P::LBracket
+                | P::Bang
+                | P::Minus
+                | P::Plus
+                | P::Tilde
+                | P::PlusPlus
+                | P::MinusMinus
+        ),
+        TokenKind::Kw(k) => matches!(
+            k,
+            Kw::New
+                | Kw::This
+                | Kw::Super
+                | Kw::True
+                | Kw::False
+                | Kw::Null
+                | Kw::Typeof
+                | Kw::Await
+                | Kw::If
+                | Kw::Match
+                | Kw::Try
+                | Kw::Function
+        ),
+        _ => false,
+    }
 }
 
 /// Tokens a statement can start with; recovery stops before them.
@@ -98,6 +143,7 @@ impl Parser {
             undo: Vec::new(),
             last_error_pos: None,
             in_guard: false,
+            in_expr_type: false,
         }
     }
 
