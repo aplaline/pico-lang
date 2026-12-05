@@ -440,6 +440,21 @@ impl Parser {
                         span,
                     );
                 }
+                TokenKind::Punct(Punct::QDot)
+                    if matches!(self.peek_nth(1), TokenKind::Punct(Punct::LParen)) =>
+                {
+                    // `f?.(args)` (#429).
+                    self.bump();
+                    let args = self.call_args();
+                    let span = e.span.to(self.prev_span());
+                    e = mk(
+                        ExprKind::OptCall {
+                            callee: Box::new(e),
+                            args,
+                        },
+                        span,
+                    );
+                }
                 TokenKind::Punct(Punct::QDot) => {
                     let dot = self.bump().span;
                     if self.dangling_dot(dot) {

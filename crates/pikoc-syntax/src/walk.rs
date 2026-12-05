@@ -193,7 +193,9 @@ pub fn walk_expr<'a, V: Visit<'a> + ?Sized>(v: &mut V, e: &'a Expr) {
             v.expr(then);
             v.expr(else_);
         }
-        ExprKind::Call { callee, args, .. } | ExprKind::New { callee, args, .. } => {
+        ExprKind::Call { callee, args, .. }
+        | ExprKind::New { callee, args, .. }
+        | ExprKind::OptCall { callee, args } => {
             v.expr(callee);
             for a in args {
                 v.expr(&a.value);

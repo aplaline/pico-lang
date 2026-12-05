@@ -835,6 +835,33 @@ function __String_concat(s: string, ...parts: string[]): string {
   return s + parts.join("")
 }
 
+// (Generic, `C` is `char`, so it's only lowered where it's used: it throws, and a non-generic
+// function would bring the exception machinery into every program.)
+/// `s` in Unicode Normalization Form C (composed, the default) or D (decomposed), as
+/// JavaScript's `normalize` (#429). The compatibility forms `NFKC`/`NFKD` aren't available
+/// yet: they throw a `RangeError`, as an unknown form does.
+///
+/// @example
+/// ```ts
+/// const composed = "\u00e9"
+/// const decomposed = "e\u0301"
+/// println(composed.normalize("NFD") == decomposed)   // true
+/// println(decomposed.normalize() == composed)        // true
+/// println(decomposed.normalize("NFD").length)        // 2
+/// ```
+function __String_normalize<C = char>(s: string, form: string = "NFC"): string {
+  if (form != "NFC" && form != "NFD") {
+    const why = if (form == "NFKC" || form == "NFKD") "isn't supported yet" else "isn't a form"
+    __throw_unchecked(new RangeError(`normalize: "${form}" ${why}: use "NFC" or "NFD"`))
+  }
+  const cps: int[] = []
+  for (const c of s) cps.push((c as u32) as int)
+  const out = if (form == "NFC") __nfc(cps) else __nfd(cps)
+  const parts: string[] = []
+  for (const cp of out) parts.push(`${(cp as u32) as char}`)
+  return parts.join("")
+}
+
 /// Compares `s` with `other` for sorting text (#156): ignoring case first, then lower case
 /// before upper case, as ICU's root collation orders ASCII (JavaScript's `localeCompare`).
 /// Negative, 0 or positive.

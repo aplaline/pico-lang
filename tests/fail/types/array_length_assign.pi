@@ -1,0 +1,5 @@
+// error: E0204
+// at: 5:4
+// #429: an array's `length` can't be assigned (JavaScript's `xs.length = 0`); `splice` shortens.
+const xs = [1, 2, 3]
+xs.length = 0

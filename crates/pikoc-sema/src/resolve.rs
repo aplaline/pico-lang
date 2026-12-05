@@ -2533,6 +2533,8 @@ impl Resolver {
         decls: &[(StructId, &'a ast::InterfaceDecl)],
     ) -> Vec<(StructId, &'a ast::InterfaceDecl)> {
         for (sid, d) in decls {
+            // In the interface's own module: names in `extends` are looked up there (#433).
+            self.enter_module(d.name.span);
             self.resolve_implements(*sid, &d.extends);
         }
         let mut out = Vec::new();
@@ -4080,7 +4082,13 @@ impl Resolver {
                         let lit = self.expr(ExprKind::Array(std::mem::take(&mut plain)), span);
                         parts.push(lit);
                     }
-                    parts.push(self.lower_expr(x));
+                    // An array, iterator, set, map or string (#429).
+                    let operand = build::call(
+                        build::ident("__spreadArray", x.span),
+                        vec![x.clone()],
+                        x.span,
+                    );
+                    parts.push(self.lower_expr(&operand));
                 }
             }
         }
@@ -4107,12 +4115,10 @@ impl Resolver {
                 span,
             )
         };
+        // (A lone spread is already a fresh array: `__spreadArray` copies.)
         let mut acc = match it.next() {
             Some(second) => call(self, first, "concat", vec![second]),
-            None => {
-                let zero = self.expr(ExprKind::Int(0, None), span);
-                call(self, first, "slice", vec![zero])
-            }
+            None => first,
         };
         for part in it {
             acc = call(self, acc, "concat", vec![part]);
@@ -8297,7 +8303,8 @@ fn opt_link_base(e: &ast::Expr) -> Option<&ast::Expr> {
                 object,
                 optional: true,
                 ..
-            } => return Some(object),
+            }
+            | ast::ExprKind::OptCall { callee: object, .. } => return Some(object),
             ast::ExprKind::Member { object, .. } | ast::ExprKind::Index { object, .. } => object,
             ast::ExprKind::Call { callee, .. } => callee,
             _ => return None,
@@ -8329,6 +8336,14 @@ fn rewrite_opt_link(e: &ast::Expr, name: &str) -> ast::Expr {
             object: Box::new(rewrite_opt_link(object, name)),
             prop: prop.clone(),
             optional: *optional,
+        },
+        A::OptCall { callee, args } => A::Call {
+            callee: Box::new(ast::Expr {
+                kind: A::Ident(name.to_string()),
+                span: callee.span,
+            }),
+            type_args: Vec::new(),
+            args: args.clone(),
         },
         A::Index {
             object,
@@ -9181,6 +9196,28 @@ impl Resolver {
             span,
         );
         let inner = &wrapped;
+        // `await null` (or `undefined`): a turn of the microtask queue, as in JavaScript (#429);
+        // a bare `null` has no type to bind it with.
+        let null_promise;
+        let original = match &original.kind {
+            ast::ExprKind::Lit(ast::Lit::Null) => {
+                null_promise = build::call(
+                    build::member(build::ident("Promise", span), "resolve", span),
+                    Vec::new(),
+                    span,
+                );
+                &null_promise
+            }
+            ast::ExprKind::Ident(n) if n == "undefined" => {
+                null_promise = build::call(
+                    build::member(build::ident("Promise", span), "resolve", span),
+                    Vec::new(),
+                    span,
+                );
+                &null_promise
+            }
+            _ => original,
+        };
         let bind = build::const_(&operand, original.clone());
         if self.f.async_step {
             let name = format!("__await{}", self.awaits);

@@ -168,8 +168,8 @@ function __nfcDecompose(c: int, out: int[]): void {
   for (const x of d) __nfcDecompose(x, out)
 }
 
-/// `cps` in Normalization Form C.
-function __nfc(cps: int[]): int[] {
+/// `cps` in Normalization Form D: canonically decomposed and ordered (#429's `normalize`).
+function __nfd(cps: int[]): int[] {
   const dec: int[] = []
   for (const c of cps) __nfcDecompose(c, dec)
   // Canonical ordering: marks in a run sorted by combining class (stably).
@@ -187,6 +187,14 @@ function __nfc(cps: int[]): int[] {
       j -= 1
     }
   }
+  return dec
+}
+
+/// `cps` in Normalization Form C.
+function __nfc(cps: int[]): int[] {
+  const dec = __nfd(cps)
+  const cc: int[] = []
+  for (const c of dec) cc.push(__idnaCcc(c))
   // Canonical composition (UAX #15): a mark joins the last starter unless something between
   // them blocks it (a class 0, or one as high).
   if (dec.length == 0) return dec

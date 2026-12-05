@@ -138,7 +138,7 @@ fn <main>() -> void {
     @g23 = const null<__UniData?>
     @g24 = const null<__IdnaData?>
     @g25 = const null<Map<string, __Zone>?>
-    _1 = struct#172{}
+    _1 = struct#173{}
     @g26 = _1
     @g27 = const null<__IntlData?>
     @g28 = const null<__NumData?>
@@ -149,8 +149,8 @@ fn <main>() -> void {
     @g33 = const "302e020100300506032b656e04220420"
     @g34 = const "3059301306072a8648ce3d020106082a8648ce3d030107034200"
     @g35 = const "3076301006072a8648ce3d020106052b81040022036200"
-    _2 = struct#193{}
-    _3 = struct#194{_2}
+    _2 = struct#194{}
+    _3 = struct#195{_2}
     @g36 = _3
     _4 = call max<i64>(const 1_i64, const 2_i64) -> bb6
   bb6:

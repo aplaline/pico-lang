@@ -323,6 +323,12 @@ impl Parser {
         let mut elems = Vec::new();
         while !self.at(Punct::RBracket) && !self.at_eof() {
             let start = self.span();
+            // A hole (`[, , third]`, #429): an element skipped, as `_`.
+            if self.at(Punct::Comma) {
+                elems.push(mk(PatternKind::Wildcard, start));
+                self.bump();
+                continue;
+            }
             if self.eat(Punct::Ellipsis) {
                 let name = if matches!(self.peek(), TokenKind::Ident(_)) {
                     self.ident()

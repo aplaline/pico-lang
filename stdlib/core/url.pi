@@ -120,6 +120,35 @@ function decodeURIComponent(s: string): string {
   return __decode(s, false)
 }
 
+/// `s` with its `%XX` escapes decoded, except those of `;/?:@&=+$,#`, which stay, as
+/// JavaScript's `decodeURI` (#429).
+///
+/// @example
+/// ```ts
+/// println(decodeURI("a%20b%2Fc%3F"))   // a b%2Fc%3F
+/// ```
+function decodeURI(s: string): string {
+  const keep = ";/?:@&=+$,#"
+  const out: string[] = []
+  let start = 0
+  let i = 0
+  while (i + 2 < s.length) {
+    if (s[i] == '%' && __hexValue(s[i + 1]) >= 0 && __hexValue(s[i + 2]) >= 0) {
+      const h = __hexValue(s[i + 1]) * 16 + __hexValue(s[i + 2])
+      if (h < 128 && keep.includes(`${(h as u32) as char}`)) {
+        out.push(__decode(s.slice(start, i), false))
+        out.push(s.slice(i, i + 3))
+        i += 3
+        start = i
+        continue
+      }
+    }
+    i += 1
+  }
+  out.push(__decode(s.slice(start), false))
+  return out.join("")
+}
+
 /// `application/x-www-form-urlencoded`: letters, digits and `*-._` stay, a space is `+`.
 function __formEncode(s: string): string {
   const out: string[] = []

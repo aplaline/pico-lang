@@ -4933,6 +4933,18 @@ impl<'p> Checker<'p> {
                         (t, span)
                     }
                     Ty::Error => (Ty::Error, None),
+                    // JavaScript's `xs.length = n` (#429): arrays don't grow or shrink that way.
+                    Ty::Array(_) if name == "length" => {
+                        self.diags.push(
+                            Diagnostic::error(
+                                codes::ASSIGN_TO_CONST,
+                                "an array's `length` can't be assigned",
+                            )
+                            .primary(*name_span, "read-only")
+                            .help("shorten it with `xs.splice(n)` (`xs.splice(0)` empties it); grow it with `push`"),
+                        );
+                        (Ty::Error, None)
+                    }
                     other => {
                         self.diags.push(
                             Diagnostic::error(
@@ -6955,7 +6967,9 @@ impl<'p> Checker<'p> {
                                 || t.widens_to(p)
                                 || self.upcasts(t, p)
                                 || self.fits_union(t, p)
-                                || (p.has_any_params() && shape_fits(p, t))
+                                || (p.has_any_params()
+                                    && shape_fits(p, t)
+                                    && self.may_implement(t, p))
                                 || t.is_error()
                                 // A closure checked against a `void` function type drops
                                 // its value (`() => f(x)` where `() => void` is expected).
@@ -7408,6 +7422,15 @@ impl<'p> Checker<'p> {
                     );
                     return Ty::Error;
                 }
+                // A default method of an interface the class or struct implements, called on
+                // the class's type (#429): through the interface, as `(x as Iface).m()` would.
+                let t = match self.default_method_iface(&t, name) {
+                    Some(it) => {
+                        self.types.coercions.insert(object.id, it.clone());
+                        it
+                    }
+                    None => t,
+                };
                 if let Ty::Iface(sid, _, _) = &t {
                     let def = self.program.struct_def(*sid);
                     // Overloads: the one the arguments fit, at its own position (#153).
@@ -7870,6 +7893,109 @@ impl<'p> Checker<'p> {
         }
         self.types.extensions.insert(e.id, id);
         Some(ret)
+    }
+
+    /// Whether `t` can be a `p` that's a generic interface (`Iterable<T>`): a struct, class or
+    /// enum that implements it (directly or through a base or another interface), an array or
+    /// string for `Iterable`; anything else is left to the full check. Overload picking uses it,
+    /// so `from(items: Iterable<T>, …)` doesn't fit a struct that isn't one.
+    fn may_implement(&self, t: &Ty, p: &Ty) -> bool {
+        let Ty::Iface(want, _, _) = p else {
+            return true;
+        };
+        let start: Vec<StructId> = match t {
+            Ty::Struct(sid, ..) | Ty::Class(sid, ..) => {
+                let mut out = Vec::new();
+                let mut cur = Some(*sid);
+                while let Some(c) = cur {
+                    let d = self.program.struct_def(c);
+                    out.extend(d.implements.iter().copied());
+                    cur = d.base;
+                }
+                out
+            }
+            Ty::Enum(eid, ..) => self
+                .program
+                .enum_def(*eid)
+                .implements
+                .iter()
+                .map(|(i, _)| *i)
+                .collect(),
+            Ty::Array(_) | Ty::Str => return Some(*want) == self.program.iterable_iface,
+            _ => return true,
+        };
+        let mut todo = start;
+        let mut seen = std::collections::HashSet::new();
+        while let Some(i) = todo.pop() {
+            if i == *want {
+                return true;
+            }
+            if seen.insert(i) {
+                todo.extend(self.program.struct_def(i).implements.iter().copied());
+            }
+        }
+        false
+    }
+
+    /// The interface (as `t` sees it) whose default method `name` a class or struct `t` gets
+    /// because neither it nor a base class declares one (#429).
+    fn default_method_iface(&self, t: &Ty, name: &str) -> Option<Ty> {
+        let (Ty::Class(sid, _, args) | Ty::Struct(sid, _, args)) = t else {
+            return None;
+        };
+        let def = self.program.struct_def(*sid);
+        if def.method(name).is_some() || def.field(name).is_some() {
+            return None;
+        }
+        // The interfaces of the type and its bases, with their arguments in `t`'s terms.
+        let mut todo: Vec<(StructId, Vec<Ty>)> = Vec::new();
+        let mut cur = Some((*sid, args.to_vec()));
+        while let Some((c, cargs)) = cur {
+            let d = self.program.struct_def(c);
+            for (i, iface) in d.implements.iter().enumerate() {
+                let iargs = d
+                    .implements_args
+                    .get(i)
+                    .map(|a| {
+                        a.iter()
+                            .map(|x| x.subst(Ty::type_owner(c), &cargs))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                todo.push((*iface, iargs));
+            }
+            cur = d.base.map(|b| {
+                let bargs = d
+                    .base_args
+                    .iter()
+                    .map(|x| x.subst(Ty::type_owner(c), &cargs))
+                    .collect();
+                (b, bargs)
+            });
+        }
+        let mut seen = std::collections::HashSet::new();
+        while let Some((i, iargs)) = todo.pop() {
+            if !seen.insert(i) {
+                continue;
+            }
+            let d = self.program.struct_def(i);
+            if d.method(name).is_some() {
+                return Some(Ty::Iface(i, d.name.as_str().into(), iargs.into()));
+            }
+            for (k, sup) in d.implements.iter().enumerate() {
+                let sargs = d
+                    .implements_args
+                    .get(k)
+                    .map(|a| {
+                        a.iter()
+                            .map(|x| x.subst(Ty::type_owner(i), &iargs))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                todo.push((*sup, sargs));
+            }
+        }
+        None
     }
 
     /// `xs.map(f)` on a built-in type: a call of the pikoc extension `__Array_map(xs, f)` (the
