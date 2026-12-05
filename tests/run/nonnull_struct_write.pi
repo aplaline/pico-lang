@@ -1,0 +1,32 @@
+// A write through `!` to a nullable struct changes the value itself, not a copy (#423): a field,
+// a compound assignment, a nested struct, through a class field and an array element. On
+// `null` it panics.
+// expect: 9 3
+// expect: 4
+// expect: 5
+// expect: 6
+// panic: non-null assertion on a null value
+
+struct P { x: i64; y: i64 }
+struct L { a: P; b: P }
+class C { public p: P? = P { x: 1, y: 1 } }
+
+let np: P? = P { x: 2, y: 0 }
+np!.x = 9
+np!.y += 3
+println(`${np!.x} ${np!.y}`)
+
+let nl: L? = L { a: P { x: 0, y: 0 }, b: P { x: 0, y: 0 } }
+nl!.b.x = 4
+println(nl!.b.x)
+
+const c = new C()
+c.p!.x = 5
+println(c.p!.x)
+
+const arr: P?[] = [P { x: 0, y: 0 }]
+arr[0]!.x = 6
+println(arr[0]!.x)
+
+let gone: P? = null
+gone!.x = 1

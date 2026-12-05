@@ -2886,6 +2886,9 @@ enum Fin {
     /// An `arena` block: its named locals (`a..b`) and the temporaries from `c` on are
     /// cleared, then it's closed.
     Arena(usize, usize, usize, Span),
+    /// A `for-of` over an iterator that's left early: `it.return()` (the iterator's local and
+    /// its `return` method), so a generator runs its `finally` blocks (#424).
+    IterReturn(Local, FnId, Span),
 }
 
 /// A generator step function: its environment holds the captures, then the state (0: not
@@ -2900,6 +2903,16 @@ struct GenState {
 
 fn has_value(t: &Ty) -> bool {
     !matches!(t, Ty::Void | Ty::Never | Ty::Error)
+}
+
+/// Whether `<`/`>` on values of `t` compare them as values (field by field, or through a struct's
+/// own `compareTo`) rather than as primitives.
+fn orders_by_value(t: &Ty) -> bool {
+    match t.erase() {
+        Ty::Struct(..) | Ty::Enum(..) | Ty::Tuple(_) | Ty::Fixed(..) | Ty::Range(_) => true,
+        Ty::Nullable(inner) => orders_by_value(&inner),
+        _ => false,
+    }
 }
 
 fn bin_op(op: ast::BinOp) -> mir::BinOp {
@@ -3458,11 +3471,30 @@ impl FnBuilder<'_, '_> {
                     self.expr(fin);
                 }
                 Fin::Arena(a, b, c, span) => self.arena_exit((a, b, c), span),
+                Fin::IterReturn(it, m, span) => self.iter_return(it, m, span),
             }
         }
         self.finallies = saved_f;
         self.handlers = saved_h;
         self.guards = saved_g;
+    }
+
+    /// `it.return()` on a `for-of`'s iterator that's left early (#424).
+    fn iter_return(&mut self, it: Local, m: FnId, span: Span) {
+        let it_ty = self.locals[it.0 as usize].ty.clone();
+        let opt = it_ty
+            .type_args()
+            .first()
+            .cloned()
+            .unwrap_or(Ty::Void)
+            .nullable();
+        // `return(value = null)`: the value, and the flag saying it was given.
+        let args = vec![
+            Operand::Copy(Place::local(it)),
+            Operand::Const(Const::Null(opt.clone())),
+            Operand::Const(Const::Bool(true)),
+        ];
+        self.call_fn_value(m, args, opt, span);
     }
 
     /// Ends a generator's step: `null` from now on.
@@ -3931,6 +3963,16 @@ impl FnBuilder<'_, '_> {
             }
             ExprKind::Index { object, index, .. } if self.ty_of(object) != Ty::Str => {
                 self.index_place(object, index, checks)
+            }
+            // `np!.x = v` writes into the nullable's own value, not into a copy of it (#423).
+            ExprKind::NonNull(inner) if matches!(self.ty_of(inner), Ty::Nullable(_)) => {
+                let p = self.place_deferred(inner, checks);
+                let is_null =
+                    self.rvalue_to_temp(Rvalue::IsNull(Operand::Copy(p.clone())), Ty::Bool, e.span);
+                let ok =
+                    self.rvalue_to_temp(Rvalue::Unary(mir::UnOp::Not, is_null), Ty::Bool, e.span);
+                self.panic_unless(ok, panics::NULL_UNWRAP, e.span);
+                p.payload()
             }
             _ => match self.expr(e) {
                 Operand::Copy(p) => p,
@@ -5822,7 +5864,8 @@ impl FnBuilder<'_, '_> {
             }
             None => (v, it_ty),
         };
-        let it_place = Place::local(self.temp(it_ty.clone()));
+        let it_local = self.temp(it_ty.clone());
+        let it_place = Place::local(it_local);
         self.assign(it_place.clone(), Rvalue::Use(it), span);
         let sid = self.cx.program.iterator_class.expect("prelude");
         let next = self
@@ -5834,9 +5877,19 @@ impl FnBuilder<'_, '_> {
         let next = self.method_of(next, &it_ty);
         let elem = it_ty.type_args().first().cloned().unwrap_or(Ty::Void);
         let opt = elem.clone().nullable();
+        let ret = self
+            .cx
+            .program
+            .struct_def(sid)
+            .method("return")
+            .expect("Iterator.return");
+        let ret = self.method_of(ret, &it_ty);
         let cond_bb = self.new_block();
         let body_bb = self.new_block();
         let exit = self.new_block();
+        // Leaving early (`break`, `return`, an exception) calls `it.return()` (#424).
+        let early = self.new_block();
+        let thrown = self.new_block();
         self.terminate(Terminator::Goto(cond_bb));
         self.switch_to(cond_bb);
         let item = self.call_fn_value(next, vec![Operand::Copy(it_place)], opt.clone(), span);
@@ -5857,14 +5910,31 @@ impl FnBuilder<'_, '_> {
             let var_place = self.place(hir::Var::Local(var));
             self.assign(var_place, Rvalue::Unwrap(Operand::Copy(item_place)), span);
         }
+        self.finallies.push((
+            Fin::IterReturn(it_local, ret, span),
+            self.loops.len(),
+            self.handlers.len(),
+        ));
+        self.handlers.push(thrown);
         self.loops.push(LoopTarget {
-            brk: exit,
+            brk: early,
             cont: cond_bb,
             result: None,
         });
         self.expr(body);
         self.loops.pop();
+        self.handlers.pop();
+        self.finallies.pop();
         self.terminate(Terminator::Goto(cond_bb));
+        self.switch_to(early);
+        self.iter_return(it_local, ret, span);
+        self.terminate(Terminator::Goto(exit));
+        self.switch_to(thrown);
+        let (exc, tag) = self.take_exception(span);
+        self.iter_return(it_local, ret, span);
+        self.set_exception(Operand::Copy(exc), Operand::Copy(tag), span);
+        let target = self.raise_target();
+        self.terminate(Terminator::Goto(target));
         self.switch_to(exit);
     }
 
@@ -6135,6 +6205,20 @@ impl FnBuilder<'_, '_> {
             return eq;
         }
         if self.cx.types.derived.get(&e.id) == Some(&pikoc_sema::typeck::Derived::Compare) {
+            let t = self.ty_of(l);
+            let a = self.expr(l);
+            let b = self.expr(r);
+            let c = self.compare_values(a, b, &t, e.span);
+            return self.rvalue_to_temp(
+                Rvalue::Binary(bin_op(op), c, Operand::Const(Const::Int(0, IntTy::I32))),
+                Ty::Bool,
+                e.span,
+            );
+        }
+        // In generic code (`a < b` with `a: T extends Comparable<T>`) the type checker saw only
+        // `T`, so it recorded neither a `compareTo` call nor a derived comparison: a struct,
+        // enum, tuple, fixed array or range instance orders as its concrete code would (#421).
+        if matches!(op, B::Lt | B::Le | B::Gt | B::Ge) && orders_by_value(&self.ty_of(l)) {
             let t = self.ty_of(l);
             let a = self.expr(l);
             let b = self.expr(r);

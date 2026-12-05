@@ -91,6 +91,8 @@ class Iterator<T> implements Iterable<T> {
   step: () => T?
   done: bool = false
   started: bool = false
+  /// A generator's: `return()` resumes it, so its `finally` blocks run (#424).
+  generator: bool = false
 
   /// An iterator whose values come from calling `step` until it returns `null`.
   ///
@@ -110,6 +112,23 @@ class Iterator<T> implements Iterable<T> {
   /// ```
   constructor(step: () => T?) {
     this.step = step
+  }
+
+  /// A generator's iterator (`function*` makes one): with `generator`, `return()` resumes it
+  /// where it's paused, so its `finally` blocks run (#424).
+  ///
+  /// @example
+  /// ```ts
+  /// let n = 0
+  /// const it = new Iterator<int>(() => {
+  ///   n += 1
+  ///   if (n > 2) null else n
+  /// }, false)
+  /// println(it.next())   // 1
+  /// ```
+  constructor(step: () => T?, generator: bool) {
+    this.step = step
+    this.generator = generator
   }
 
   /// The next value, or `null` at the end (and every time after).
@@ -168,6 +187,12 @@ class Iterator<T> implements Iterable<T> {
   /// println(it.next())   // null
   /// ```
   public return(value: T? = null): T? {
+    if (this.generator && this.started && !this.done) {
+      // The paused `yield` returns, running the generator's `finally` blocks (#424).
+      __genReturn = true
+      this.next()
+      __genReturn = false
+    }
     this.done = true
     this.started = true
     return value
@@ -422,6 +447,17 @@ function __String_iterator(s: string): Iterator<char> {
 let __genSent: unknown = null
 /// What `throw(error)` raises at a generator's paused `yield` (#387).
 let __genThrow: Error? = null
+/// Whether `return()` is finishing a generator at its paused `yield` (#424).
+let __genReturn: bool = false
+
+/// A generator's `yield` resuming: whether `return()` is finishing it there (#424).
+function __genReturning(): bool {
+  if (__genReturn) {
+    __genReturn = false
+    return true
+  }
+  return false
+}
 
 /// A generator's `yield` resuming: the error `throw(e)` raises, or the value `next(v)` sent
 /// (`null` for `next()`).

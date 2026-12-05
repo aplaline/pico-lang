@@ -5010,7 +5010,21 @@
                   "code": "let n = 0\nconst countdown = new Iterator<int>(() => {\n  n += 1\n  if (n > 3) null else 4 - n\n})\nfor (const x of countdown) {\n  println(x)\n}\n// 3\n// 2\n// 1"
                 }
               ],
-              "source": "core/iterator.pi:111",
+              "source": "core/iterator.pi:113",
+              "members": []
+            },
+            {
+              "name": "constructor",
+              "kind": "constructor",
+              "signature": "constructor(step: () => T?, generator: bool)",
+              "doc": "<p>A generator's iterator (<code>function*</code> makes one): with <code>generator</code>, <code>return()</code> resumes it\nwhere it's paused, so its <code>finally</code> blocks run (#424).</p>\n",
+              "examples": [
+                {
+                  "caption": "",
+                  "code": "let n = 0\nconst it = new Iterator<int>(() => {\n  n += 1\n  if (n > 2) null else n\n}, false)\nprintln(it.next())   // 1"
+                }
+              ],
+              "source": "core/iterator.pi:129",
               "members": []
             },
             {
@@ -5024,7 +5038,7 @@
                   "code": "const it = [\"a\", \"b\"].iterator()\nprintln(it.next())   // a\nprintln(it.next())   // b\nprintln(it.next())   // null"
                 }
               ],
-              "source": "core/iterator.pi:124",
+              "source": "core/iterator.pi:143",
               "members": []
             },
             {
@@ -5038,7 +5052,7 @@
                   "code": "function* totals(): Iterator<int> {\n  let sum = 0\n  while (true) {\n    const x = yield sum\n    if (x is int) sum += x as int\n  }\n}\nconst t = totals()\nt.next()\nprintln(t.next(5))    // 5\nprintln(t.next(10))   // 15"
                 }
               ],
-              "source": "core/iterator.pi:155",
+              "source": "core/iterator.pi:174",
               "members": []
             },
             {
@@ -5052,7 +5066,7 @@
                   "code": "const it = [1, 2, 3].iterator()\nit.next()\nit.return()\nprintln(it.next())   // null"
                 }
               ],
-              "source": "core/iterator.pi:170",
+              "source": "core/iterator.pi:189",
               "members": []
             },
             {
@@ -5066,7 +5080,7 @@
                   "code": "function* g(): Iterator<string> {\n  try {\n    yield \"a\"\n  } catch (e) {\n    yield `caught ${e.message}`\n  }\n}\nconst it = g()\nit.next()\nprintln(it.throw(new Error(\"x\")))   // caught x"
                 }
               ],
-              "source": "core/iterator.pi:193",
+              "source": "core/iterator.pi:218",
               "members": []
             },
             {
@@ -5080,7 +5094,7 @@
                   "code": "const it = [1, 2, 3].iterator()\nit.next()\nfor (const x of it.iterator()) {\n  println(x)\n}\n// 2\n// 3"
                 }
               ],
-              "source": "core/iterator.pi:214",
+              "source": "core/iterator.pi:239",
               "members": []
             },
             {
@@ -5094,7 +5108,7 @@
                   "code": "const lengths = [\"one\", \"three\"].iterator().map((s) => s.length)\nprintln(lengths.toArray().join(\", \"))   // 3, 5"
                 }
               ],
-              "source": "core/iterator.pi:225",
+              "source": "core/iterator.pi:250",
               "members": []
             },
             {
@@ -5108,7 +5122,7 @@
                   "code": "const odd = [1, 2, 3, 4, 5].iterator().filter((x) => x % 2 == 1)\nprintln(odd.toArray().join(\", \"))   // 1, 3, 5"
                 }
               ],
-              "source": "core/iterator.pi:240",
+              "source": "core/iterator.pi:265",
               "members": []
             },
             {
@@ -5122,7 +5136,7 @@
                   "code": "const firstTwo = [10, 20, 30].iterator().take(2)\nprintln(firstTwo.toArray().join(\", \"))   // 10, 20"
                 }
               ],
-              "source": "core/iterator.pi:262",
+              "source": "core/iterator.pi:287",
               "members": []
             },
             {
@@ -5136,7 +5150,7 @@
                   "code": "const rest = [10, 20, 30].iterator().skip(1)\nprintln(rest.toArray().join(\", \"))   // 20, 30"
                 }
               ],
-              "source": "core/iterator.pi:281",
+              "source": "core/iterator.pi:306",
               "members": []
             },
             {
@@ -5150,7 +5164,7 @@
                   "code": "const names = [\"ann\", \"bob\", \"cy\"].iterator()\nconst ages = [31, 27].iterator()\nfor (const [name, age] of names.zip(ages)) {\n  println(`${name} is ${age}`)\n}\n// ann is 31\n// bob is 27"
                 }
               ],
-              "source": "core/iterator.pi:305",
+              "source": "core/iterator.pi:330",
               "members": []
             },
             {
@@ -5164,7 +5178,7 @@
                   "code": "for (const [i, s] of [\"a\", \"b\"].iterator().enumerate()) {\n  println(`${i}: ${s}`)\n}\n// 0: a\n// 1: b"
                 }
               ],
-              "source": "core/iterator.pi:330",
+              "source": "core/iterator.pi:355",
               "members": []
             },
             {
@@ -5178,7 +5192,7 @@
                   "code": "const it = [1, 2, 3, 4].iterator()\nit.next()\nprintln(it.toArray().join(\",\"))   // 2,3,4"
                 }
               ],
-              "source": "core/iterator.pi:352",
+              "source": "core/iterator.pi:377",
               "members": []
             },
             {
@@ -5192,7 +5206,7 @@
                   "code": "[\"x\", \"y\"].iterator().forEach((s) => println(s))\n// x\n// y"
                 }
               ],
-              "source": "core/iterator.pi:372",
+              "source": "core/iterator.pi:397",
               "members": []
             }
           ]
@@ -13706,7 +13720,7 @@
               "code": "const it = \"héllo\".iterator()\nprintln(it.next())                       // h\nprintln(it.take(2).toArray().join(\"\"))   // él"
             }
           ],
-          "source": "core/iterator.pi:410",
+          "source": "core/iterator.pi:435",
           "members": []
         },
         {
@@ -14329,7 +14343,7 @@
               "code": "const it = [1, 2, 3].iterator()\nprintln(it.next())   // 1\nprintln(it.map((x) => x * 10).toArray().join(\", \"))   // 20, 30"
             }
           ],
-          "source": "core/iterator.pi:391",
+          "source": "core/iterator.pi:416",
           "members": []
         },
         {

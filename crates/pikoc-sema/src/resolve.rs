@@ -2100,14 +2100,25 @@ impl Resolver {
                         span,
                     }),
                     type_args: Vec::new(),
-                    args: vec![ast::Arg {
-                        name: None,
-                        spread: false,
-                        value: ast::Expr {
-                            kind: ast::ExprKind::Function(Box::new(step)),
-                            span,
+                    args: vec![
+                        ast::Arg {
+                            name: None,
+                            spread: false,
+                            value: ast::Expr {
+                                kind: ast::ExprKind::Function(Box::new(step)),
+                                span,
+                            },
                         },
-                    }],
+                        // A generator's iterator: `return()` resumes it (#424).
+                        ast::Arg {
+                            name: None,
+                            spread: false,
+                            value: ast::Expr {
+                                kind: ast::ExprKind::Lit(ast::Lit::Bool(true)),
+                                span,
+                            },
+                        },
+                    ],
                 },
                 span,
             };
@@ -6353,20 +6364,35 @@ impl Resolver {
                 return self.lower_expr(&y);
             }
             // A generator's `yield v` is an expression: what `next(x)` sent (or the error
-            // `throw(e)` raises there), `{ yield v; __genResume() }` (#387).
+            // `throw(e)` raises there), `{ yield v; if (__genReturning()) return;
+            // __genResume() }` (#387): `return()` finishes the generator there, running its
+            // `finally` blocks (#424).
             A::Yield {
                 expr: Some(inner),
                 delegate: false,
             } if self.f.generator && !self.f.async_step => {
                 let v = self.lower_expr(inner);
                 let y = self.expr(ExprKind::Yield(Box::new(v)), span);
+                let returning = build::e(
+                    ast::ExprKind::If {
+                        cond: Box::new(build::call(
+                            build::ident("__genReturning", span),
+                            Vec::new(),
+                            span,
+                        )),
+                        then: Box::new(build::e(ast::ExprKind::Return(None), span)),
+                        else_: None,
+                    },
+                    span,
+                );
+                let returning = self.lower_expr(&returning);
                 let resume = self.lower_expr(&build::call(
                     build::ident("__genResume", span),
                     Vec::new(),
                     span,
                 ));
                 ExprKind::Block(Block {
-                    stmts: vec![Stmt::Expr(y)],
+                    stmts: vec![Stmt::Expr(y), Stmt::Expr(returning)],
                     tail: Some(Box::new(resume)),
                     span,
                 })
