@@ -1054,3 +1054,23 @@ function __spreadArray(s: string): char[] {
   for (const c of s) out.push(c)
   return out
 }
+
+/// The array's elements with their indices, lazily, as `xs.iterator().enumerate()` (#428).
+///
+/// @example
+/// ```ts
+/// for (const [i, name] of ["a", "b"].enumerate()) println(`${i}: ${name}`)   // 0: a, 1: b
+/// ```
+function __Array_enumerate<T>(xs: T[]): Iterator<[int, T]> {
+  return xs.iterator().enumerate()
+}
+
+/// The array's elements paired with `other`'s, until either ends (#428).
+///
+/// @example
+/// ```ts
+/// for (const [a, b] of [1, 2].zip([10, 20])) println(a + b)   // 11, 22
+/// ```
+function __Array_zip<T, U>(xs: T[], other: U[]): Iterator<[T, U]> {
+  return xs.iterator().zip(other.iterator())
+}

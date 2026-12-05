@@ -14453,7 +14453,7 @@
               "code": "for (const [i, name] of [\"a\", \"b\"].enumerate()) println(`${i}: ${name}`)   // 0: a, 1: b"
             }
           ],
-          "source": "core/iterator.pi:580",
+          "source": "core/array.pi:1064",
           "members": []
         },
         {
@@ -15111,7 +15111,7 @@
               "code": "for (const [a, b] of [1, 2].zip([10, 20])) println(a + b)   // 11, 22"
             }
           ],
-          "source": "core/iterator.pi:590",
+          "source": "core/array.pi:1074",
           "members": []
         }
       ]
